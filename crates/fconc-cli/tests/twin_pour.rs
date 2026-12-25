@@ -67,9 +67,17 @@ fn it_gives_the_answers_of_the_program_that_built_the_table() {
         let (response, expected) = (pour(&args, 0), field(answer, "data"));
         let mine = field(field(&response, "data"), "told");
         // Piece by piece, so that a difference is easy to read.
-        for key in
-            ["pour", "peak_f", "peak_hour", "tight_blanket_f", "quick_rule_f", "place_at_most_f", "beyond", "curve_f"]
-        {
+        for key in [
+            "pour",
+            "peak_f",
+            "peak_hour",
+            "tight_blanket_f",
+            "quick_rule_f",
+            "place_at_most_f",
+            "beyond",
+            "curve_f",
+            "section",
+        ] {
             assert_eq!(field(mine, key), field(expected, key), "{args:?} {key}");
         }
         assert_eq!(mine, expected, "{args:?}");
@@ -101,6 +109,37 @@ fn a_pour_that_is_only_asked_about_is_not_labelled_as_seen() {
     let epistemic = field(&response, "epistemic");
     assert_eq!(field(epistemic, "origins"), &Json::Arr(vec![Json::str("CounterfactualInference")]));
     assert_eq!(field(epistemic, "decision_grade"), &Json::Bool(false));
+}
+
+#[test]
+fn a_section_shows_a_warm_middle_and_cooler_edges() {
+    let mut args = with("--wide-ft", "12");
+    args.push("--section");
+    let response = pour(&args, 0);
+    let told = field(field(&response, "data"), "told");
+    let section = field(told, "section");
+    let curve = items(field(told, "curve_f"));
+    let hours = items(field(section, "cells_f"));
+    assert_eq!(hours.len(), curve.len());
+    let (across, down) = (items(field(section, "across_ft")), items(field(section, "down_ft")));
+    for (cells, hottest) in hours.iter().zip(curve) {
+        assert_eq!(items(cells).len(), down.len());
+        for row in items(cells) {
+            assert_eq!(items(row).len(), across.len());
+            assert!(items(row).iter().all(|cell| degrees(cell) <= degrees(hottest) + 0.1));
+        }
+    }
+    // At the end every row is coolest at the side, and the top is cooler than the middle of the depth.
+    let last = items(&hours[hours.len() - 1]);
+    for row in last {
+        assert!(degrees(&items(row)[0]) < degrees(&items(row)[across.len() - 1]));
+    }
+    let middle = |row: usize| degrees(&items(&last[row])[across.len() - 1]);
+    assert!(middle(0) < middle(down.len() / 2));
+    // Half the width and the whole depth, less half a cell at each end.
+    let ends = |places: &[Json]| degrees(&places[0]) + degrees(&places[places.len() - 1]);
+    assert!((ends(across) - 6.0).abs() < 0.03 && (ends(down) - 6.0).abs() < 0.03);
+    assert_eq!(field(field(field(&pour(&PLAIN, 0), "data"), "told"), "section"), &Json::Null);
 }
 
 #[test]

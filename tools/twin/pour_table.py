@@ -164,14 +164,14 @@ PLACES = {"thick_ft": 2, "cementitious_lb": 0, "ash_percent": 0, "slag_percent":
 ASKED = (
     {"shape": "ground", "thick-ft": "6", "wide-ft": "20", "cement": "448", "ash": "207",
      "ash-class": "F", "water": "261", "placed-f": "70", "air-f": "70", "forms": "wood",
-     "blanket": None},
+     "blanket": None, "section": None},
     {"shape": "formed", "thick-ft": "5", "wide-ft": "11", "cement": "315", "ash": "105", "ash-class": "C",
      "slag": "207", "water": "264", "placed-f": "65", "forms": "wood", "blanket": None, "plant": "1300095",
      "month": "3"},
     {"shape": "round", "thick-ft": "5.5", "cement": "600", "water": "270", "placed-f": "80", "air-f": "85",
-     "forms": "steel"},
+     "forms": "steel", "section": None},
     {"shape": "formed", "thick-ft": "4", "cement": "425", "ash": "110", "ash-class": "F", "water": "267",
-     "placed-f": "85", "air-f": "78", "forms": "wood", "limit-f": "158"},
+     "placed-f": "85", "air-f": "78", "forms": "wood", "limit-f": "158", "section": None},
     {"shape": "ground", "thick-ft": "12.5", "cement": "250", "slag": "350", "water": "250", "placed-f": "55",
      "air-f": "-5", "forms": "steel"},
 )
@@ -330,9 +330,10 @@ class Section:
         self.fg = 3600 * SOIL_CONDUCTS * 10**18 // (SOIL_HOLDS * soil**2 * self.steps)
 
 
-def solve(pour, mixed, fit, fine=1, hours=None):
+def solve(pour, mixed, fit, fine=1, hours=None, seen=None):
     """The hottest place of a pour, hour by hour in millionths of °C, until a day after its peak or for `hours`; and the
-    concrete 3 inches behind the middle of its side."""
+    concrete 3 inches behind the middle of its side. `seen` gets the cells of each hour: columns from the side to the
+    middle, each from the top down."""
     heat, speed, blanket = fit
     s = Section(pour, mixed["holds"], blanket, fine)
     fast, done = speeds(mixed["energy"]), hardened(mixed["time"] * 100 // speed, mixed["shape"])
@@ -342,6 +343,8 @@ def solve(pour, mixed, fit, fine=1, hours=None):
     curve, side = [], []
     behind = 76_200 - s.dx // 2  # from the middle of the outermost cell
     for hour in range(LONGEST + 1):
+        if seen is not None:
+            seen.append([column[:ny] for column in now])
         middle = now[nx - 1][:ny]
         if nx > 1:
             middle = [a + (a - b) // 8 for a, b in zip(middle, now[nx - 2])]
@@ -651,11 +654,20 @@ def question(table, args):
     return pour, hardening(mix, usual, lime), 10 * int(args.get("limit-f", LIMIT // 10)), name
 
 
+def section(pour, mixed, blanket, seen):
+    """The cells every six hours in °F, each hour in rows from the top down, and where their middles lie in feet."""
+    s = Section(pour, mixed["holds"], blanket, 1)
+    place = lambda size, many: [decimal(half_up((2 * i + 1) * size, 2 * FOOT), 2) for i in range(many)]  # noqa: E731
+    return {"across_ft": place(s.dx, s.nx) if s.nx > 1 else None, "down_ft": place(s.dy, s.ny),
+            "cells_f": [[[ten(fahrenheit(column[y])) for column in now] for y in range(s.ny)] for now in seen[::6]]}
+
+
 def answer(table, args):
     """What `fconc twin pour` says about it."""
     pour, mixed, limit, station = question(table, args)
     fit = tuple(int(table["rule"][key]) for key in ("heat", "speed", "blanket"))
-    curve, _ = solve(pour, mixed, fit)
+    seen = []
+    curve, _ = solve(pour, mixed, fit, seen=seen)
     most, hour = peak(curve)
     hotter = scaled(table["spread"]["hotter_f"], 10)
     low, high = 31, 111  # whole °F: at 31 it is taken to pass, at 111 to fail
@@ -679,7 +691,8 @@ def answer(table, args):
             "eight_of_ten_f": [ten(most + scaled(table["spread"]["cooler_f"], 10)), ten(most + hotter)],
             "tight_blanket_f": tight,
             "quick_rule_f": ten(quick(pour)), "limit_f": ten(limit), "place_at_most_f": str(low) if low > 31 else None,
-            "beyond": beyond(table, pour), "curve_f": [ten(fahrenheit(t)) for t in curve[::6]]}
+            "beyond": beyond(table, pour), "curve_f": [ten(fahrenheit(t)) for t in curve[::6]],
+            "section": section(pour, mixed, fit[2], seen) if "section" in args else None}
 
 
 def answers(table):

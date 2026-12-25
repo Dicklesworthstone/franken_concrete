@@ -58,7 +58,7 @@ const VALUED: [&str; 14] = [
     "month",
     "limit-f",
 ];
-const LIMITATION: &str = "This tells the hottest place inside one pour, for members like those that it was judged on: footings, columns, caps and walls of US bridges, 3.25 to 10 ft thick, in steel or wood forms and without cooling pipes. Its three numbers were fitted on these pours. `checks.rules` judges it by `told`: each pour by numbers that were fitted elsewhere, asked as this command asks, but with the air as it was measured. Up to one pour in ten got hotter than the upper end of `eight_of_ten_f`, the worst by much more (`spread.worst_f`), and `place_at_most_f` leaves room for that end only. Only seven of these pours went over 160 °F (`checks.limit`), so that part is thinly tested. For the 21 pours of one bridge the report assumed the forms and the blankets, and took the first reading for the placing temperature. Blankets are one layer sold as R 5, as in Iowa; they held back far less, and where they hold more the pour gets hotter (`tight_blanket_f`). The cement is taken to be the mean of seven analyses of type I/II. Type III and masonry cement are not in the rule. Nor are retarders and accelerators, though some of the tested pours had them. Silica fume is best counted as cement. The class of the ash stands for its lime. Aggregate fills the yard with 5% air. The air has one temperature for days and is that of an airport nearby, there is no sun, all the concrete is placed at once, and the forms stay on until after the peak. A footing stands on soil as warm as the air. Inputs in `beyond` lie outside of what was tried. The time of the peak is rough (`checks.hour`). Whether the surface cracks depends on how much colder it is than the middle; the rule cannot tell that (`checks.difference`), so this command does not say it. None of this replaces thermometers in the concrete or the plan that an owner asks for.";
+const LIMITATION: &str = "This tells the hottest place inside one pour, for members like those that it was judged on: footings, columns, caps and walls of US bridges, 3.25 to 10 ft thick, in steel or wood forms and without cooling pipes. Its three numbers were fitted on these pours. `checks.rules` judges it by `told`: each pour by numbers that were fitted elsewhere, asked as this command asks, but with the air as it was measured. Up to one pour in ten got hotter than the upper end of `eight_of_ten_f`, the worst by much more (`spread.worst_f`), and `place_at_most_f` leaves room for that end only. Only seven of these pours went over 160 °F (`checks.limit`), so that part is thinly tested. For the 21 pours of one bridge the report assumed the forms and the blankets, and took the first reading for the placing temperature. Blankets are one layer sold as R 5, as in Iowa; they held back far less, and where they hold more the pour gets hotter (`tight_blanket_f`). The cement is taken to be the mean of seven analyses of type I/II. Type III and masonry cement are not in the rule. Nor are retarders and accelerators, though some of the tested pours had them. Silica fume is best counted as cement. The class of the ash stands for its lime. Aggregate fills the yard with 5% air. The air has one temperature for days and is that of an airport nearby, there is no sun, all the concrete is placed at once, and the forms stay on until after the peak. A footing stands on soil as warm as the air. Inputs in `beyond` lie outside of what was tried. The time of the peak is rough (`checks.hour`). Whether the surface cracks depends on how much colder it is than the middle; the rule cannot tell that (`checks.difference`), so this command does not say it, and the outer cells of `section` are a picture and no forecast. None of this replaces thermometers in the concrete or the plan that an owner asks for.";
 
 /// The concrete in a cubic yard, in tenths of a pound, and the lime in its ash in billionths.
 struct Mix {
@@ -103,6 +103,9 @@ struct Rule {
 /// A cross-section in cells: columns from a side to the middle, rows from the top to the middle or the ground. The rest
 /// is how much of a difference in temperature evens out in one step, in billionths.
 struct Section {
+    /// How wide and how high a cell is, in micrometres; no width where there are no sides.
+    dx: Option<i128>,
+    dy: i128,
     ground: bool,
     nx: usize,
     ny: usize,
@@ -294,6 +297,8 @@ impl Section {
             |size: i128, over: i128| hour / (steps * holds * size * (film + over + size * 1_000_000 / (2 * CONDUCTS)));
         let through = dy * 1_000_000 / (2 * CONDUCTS) + CELL * 1_000_000 / (2 * SOIL_CONDUCTS);
         Self {
+            dx,
+            dy,
             ground: pour.ground,
             nx: usize::try_from(nx).expect("eight columns at most"),
             ny: usize::try_from(ny).expect("sixteen rows at most"),
@@ -330,6 +335,12 @@ fn share(n: i64, difference: i64) -> i64 {
 
 /// The hottest place of a pour, hour by hour in millionths of °C, until a day after its peak.
 fn solve(pour: &Pour, placed: i64, hardens: &Hardens, rule: &Rule) -> Vec<i64> {
+    watch(pour, placed, hardens, rule, |_| {})
+}
+
+/// The same, and `seen` gets the temperatures of every hour: columns from the side to the middle, each from the top down
+/// and on into the soil.
+fn watch(pour: &Pour, placed: i64, hardens: &Hardens, rule: &Rule, mut seen: impl FnMut(&[Vec<i64>])) -> Vec<i64> {
     let s = Section::new(pour, hardens.holds, rule.blanket);
     let (speeds, done) = (hardens.speeds(), hardens.done(rule.speed));
     let (rise, air, ny) = (small(hardens.rise * rule.heat / 100), pour.air, s.ny);
@@ -341,6 +352,7 @@ fn solve(pour: &Pour, placed: i64, hardens: &Hardens, rule: &Rule) -> Vec<i64> {
     let mut parts = ages.clone();
     let mut curve = Vec::new();
     for hour in 0..=LONGEST {
+        seen(&now);
         curve.push(s.hottest(&now));
         let most = curve.iter().max().expect("an hour at least");
         if hour >= 36 && !curve[curve.len() - 24..].contains(most) {
@@ -388,6 +400,24 @@ fn solve(pour: &Pour, placed: i64, hardens: &Hardens, rule: &Rule) -> Vec<i64> {
         }
     }
     curve
+}
+
+/// The cells every six hours in °F, each hour in rows from the top down, and where their middles lie in feet.
+fn section(s: &Section, seen: &[Vec<Vec<i64>>]) -> Json {
+    let place = |size: i128, many: usize| {
+        let middles = (0..many).map(|i| {
+            let halves = 2 * i128::try_from(i).expect("sixteen cells at most") + 1;
+            decimal(nearest(halves * size, 2 * FOOT), 2)
+        });
+        Json::Arr(middles.collect())
+    };
+    let row = |now: &[Vec<i64>], y: usize| now.iter().map(|column| tenths(fahrenheit(column[y]))).collect();
+    let rows = |now: &Vec<Vec<i64>>| Json::Arr((0..s.ny).map(|y| Json::Arr(row(now, y))).collect());
+    Json::obj(vec![
+        ("across_ft", s.dx.map_or(Json::Null, |dx| place(dx, s.nx))),
+        ("down_ft", place(s.dy, s.ny)),
+        ("cells_f", Json::Arr(seen.iter().step_by(6).map(rows).collect())),
+    ])
 }
 
 /// The peak in tenths of °F and the first hour of it.
@@ -480,8 +510,10 @@ fn told(table: &Json, opts: &Options) -> Result<Json, CliError> {
     };
     let fitted = |key: &str| i128::from(number(field(field(table, "rule"), key)));
     let rule = Rule { heat: fitted("heat"), speed: fitted("speed"), blanket: fitted("blanket") };
-    let curve = solve(&pour, celsius(placed), &hardens, &rule);
+    let mut seen = Vec::new();
+    let curve = watch(&pour, celsius(placed), &hardens, &rule, |now| seen.push(now.to_vec()));
     let (top, hour) = peak(&curve);
+    let shown = opts.switch("section").then(|| section(&Section::new(&pour, hardens.holds, rule.blanket), &seen));
     let tight = blanket.then(|| peak(&solve(&pour, celsius(placed), &hardens, &Rule { blanket: TIGHT, ..rule })).0);
     let [cooler, hotter] = ["cooler_f", "hotter_f"].map(|end| scaled(field(field(table, "spread"), end)));
     // The warmest whole °F at which the upper end stays under the limit; 31 is taken to pass, and 111 to fail.
@@ -549,11 +581,12 @@ fn told(table: &Json, opts: &Options) -> Result<Json, CliError> {
         ("place_at_most_f", if low > 31 { whole(low) } else { Json::Null }),
         ("beyond", Json::Arr(beyond.collect())),
         ("curve_f", Json::Arr(curve.iter().step_by(6).map(|warm| tenths(fahrenheit(*warm))).collect())),
+        ("section", shown.unwrap_or(Json::Null)),
     ]))
 }
 
 pub(super) fn pour(args: &[String]) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &VALUED, &["blanket"])?;
+    let opts = options(args, &VALUED, &["blanket", "section"])?;
     let table = Json::parse(TABLE).expect("the compiled pour table is JSON");
     let told = if args.is_empty() { Json::Null } else { told(&table, &opts)? };
     let given = |key: &'static str| (key, field(&table, key).clone());

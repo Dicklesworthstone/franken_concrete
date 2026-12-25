@@ -1842,6 +1842,8 @@ anybody knows how hot it gets. `fconc twin pour` answers that for a footing, a c
 - **Blankets.** They were sold as R 5, the report puts them at 2.5 in effect, and by the peaks they held back about 1.
   A pour under blankets that do what they are sold for gets hotter: a wall of 3.25 ft in steel forms by up to 16 °F. So
   an answer about a pour with blankets has that peak too.
+- **All over the cross-section.** With `--section` the command also gives every cell's temperature every six hours, for
+  drawings of a pour as it heats and cools. What was measured is the middle. The outer cells are a picture.
 - **What it cannot say.** The largest difference between the middle and the side decides whether the surface cracks.
   It was measured for 35 pours, and the rule is off by 11.6 °F where a guess at the mean is off by 11.2 °F. Nobody
   measured how deep the thermometers at the sides sat, and by the report's own table an inch is worth 3.7 °F. So the

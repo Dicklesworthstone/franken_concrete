@@ -1699,7 +1699,8 @@ cements, curves and weather in `archive/twin/pour/`.
   round column. Sizes have at most two decimals, everything else is whole. Anything else is a usage error (exit 2).
 - The rule is worked out in whole numbers (`i64` for the cells, `i128` for what is worked out once), so every machine
   finds the same tenth of a degree. A pour is followed for 720 hours at most.
-- `eight_of_ten_f`, `place_at_most_f`, `tight_blanket_f` and `beyond` are always there. `limitation` and `checks` are
+- `eight_of_ten_f`, `place_at_most_f`, `tight_blanket_f`, `beyond` and `section` are always there; `section` is null
+  without `--section`. `limitation` and `checks` are
   always whole. The command never says that a pour is safe.
 - `tests/twin_pour.rs` holds the command to the answers in `fixtures/twin/pour_answers.json`, which
   `pour_table.py --write` works out in another language from the same table.

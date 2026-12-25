@@ -1163,7 +1163,7 @@ fconc twin pour --shape formed --thick-ft 5 --wide-ft 11 --forms wood --blanket 
 The first command lists the measured pours. The second asks about a footing 6 ft deep. Its middle would reach 150.8 °F
 after 44 hours, and eight of ten such pours would end between 139.1 and 158.7 °F. To stay at or under 160 °F with that
 room, the concrete may be 71 °F at most when it is placed. The third puts a pier cap in the March air of Mason City,
-Iowa.
+Iowa. With `--section` the answer also holds the temperatures all over the cross-section, every six hours.
 
 - **It was judged on pours that it had not seen.** With numbers fitted on Iowa's pours it misses the peaks elsewhere by
   7.0 °F, and the other way round it misses Iowa's by 7.0 °F. All these errors are root mean squares.

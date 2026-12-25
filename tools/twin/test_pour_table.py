@@ -221,6 +221,39 @@ class Rule(unittest.TestCase):
         self.assertLessEqual(abs(most({"wide": 2400})[0] - most({"wide": None})[0]), 1)
         self.assertEqual(most({"wide": 2400})[0], most({"wide": 9000})[0])
 
+    def test_the_section_is_what_the_curve_and_the_side_are_read_from(self):
+        for name in ("tx-austin-footing", "us34-pier2-column-1", "al-harpersville-wall"):
+            q, seen = BY_ID[name], []
+            curve, side = p.solve(q.few, q.few_mixed, FIT, seen=seen)
+            self.assertEqual((curve, side), p.solve(q.few, q.few_mixed, FIT))
+            self.assertEqual(len(seen), len(curve))
+            shown = p.section(q.few, q.few_mixed, FIT[2], seen)
+            self.assertEqual(len(shown["cells_f"]), len(curve[::6]))
+            s = p.Section(q.few, q.few_mixed["holds"], FIT[2], 1)
+            thick, wide = q.few["thick"], q.few["wide"]
+            if q.few["shape"] == "round":  # the square that cools as slowly
+                thick = wide = 0.923 * thick
+            size = {"across_ft": min(wide / 2, 2 * thick) if wide else None, "down_ft": thick / (1 if s.ground else 2)}
+            for key, full in size.items():
+                if full is None:
+                    self.assertIsNone(shown[key])
+                    continue
+                at = [float(x) for x in shown[key]]
+                self.assertEqual(at, sorted(at))
+                # The first and the last cell lie half a cell from the two ends.
+                self.assertAlmostEqual(at[0] + at[-1], full / 100, delta=0.02)
+            for now, cells, hottest in zip(seen[::6], shown["cells_f"], curve[::6]):
+                self.assertEqual((len(cells), len(cells[0])), (s.ny, s.nx))
+                self.assertEqual(cells[0][0], p.ten(p.fahrenheit(now[0][0])))
+                self.assertEqual(cells[-1][-1], p.ten(p.fahrenheit(now[-1][-1])))
+                warmest = max(float(t) for row in cells for t in row)
+                self.assertLessEqual(warmest, float(p.ten(p.fahrenheit(hottest))) + 0.05)
+                self.assertGreater(warmest, float(p.ten(p.fahrenheit(hottest))) - 3)
+            late = shown["cells_f"][-1]
+            if s.nx > 1:  # every row is coolest at the side
+                self.assertTrue(all(float(row[0]) == min(map(float, row)) for row in late))
+            self.assertLess(float(late[0][-1]), max(float(row[-1]) for row in late))
+
     def test_a_curve_goes_on_for_a_day_after_the_peak(self):
         for name in ("tx-wichita-falls-cap", "i80-pier5-footing"):
             curve, _ = p.solve(BY_ID[name].asked, BY_ID[name].mixed, FIT)
