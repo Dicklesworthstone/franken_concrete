@@ -16,7 +16,7 @@ import { culled } from "./culled";
 import { breeze, type Wind } from "./breeze";
 import { v3 } from "./kit";
 import { clamp01, lerp, Noise3, rng, smoothstep } from "./maths";
-import { blend, type Mip, type Painted, painting } from "./foliage";
+import { bareTwigs, blend, type Mip, type Painted, painting } from "./foliage";
 import { painters, type Grown, type Shape } from "./painters";
 import { atOnce, slowly } from "./slowly";
 import { inTheOpen, SPECIES, type Broad, type Cord, type Lod, type Pine, type Spec, type Species, type Tier } from "./species";
@@ -1108,6 +1108,8 @@ interface Look {
   leaf: { spray?: Leaves; clump: Leaves };
   woodDepth: THREE.MeshDepthMaterial;
   bark: THREE.Color;
+  /** The same cards with nothing on them but twigs. */
+  bare(twigs: Mip[]): Leaves;
 }
 /** Each species' bark and leaves, painted once for every forest, and again if one needs them finer. */
 const paints = new Map<Species, Painted>();
@@ -1145,7 +1147,7 @@ function look(species: Species, fine: boolean): Look {
     const bark = new THREE.Color().setRGB(...p.bark.mean, THREE.SRGBColorSpace);
     const through = new THREE.Color(s.through);
     const depth = (map?: THREE.Texture) => bends(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...(map ? { map, alphaTest: 0.5 } : {}) }), sway, undefined, undefined, map && s.conifer ? 1 : 0);
-    const leaves = (map: THREE.DataTexture) => ({
+    const leaves = (map: THREE.DataTexture, through: THREE.Color) => ({
       lit: bends(
         new THREE.MeshStandardMaterial({ name: `${species}:leaf`, map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: s.conifer ? 0.75 : 0.62, vertexColors: true, envMapIntensity: 0.9 }),
         sway,
@@ -1155,11 +1157,20 @@ function look(species: Species, fine: boolean): Look {
       ),
       depth: depth(map),
     });
+    let bare: Leaves | undefined;
     l = {
       wood: bends(new THREE.MeshStandardMaterial({ map: repeating(p.bark.colour, p.bark.size, true), normalMap: repeating(p.bark.normal, p.bark.size, false), roughness: 0.94, vertexColors: true }), sway, undefined, bark),
-      leaf: { clump: leaves(picture(p.clump)), ...(p.spray ? { spray: leaves(picture(p.spray)) } : {}) },
+      leaf: { clump: leaves(picture(p.clump), through), ...(p.spray ? { spray: leaves(picture(p.spray), through) } : {}) },
       woodDepth: depth(),
       bark,
+      bare(twigs) {
+        if (!bare) {
+          bare = leaves(picture(twigs), new THREE.Color(0, 0, 0));
+          // The cards are tinted for leaves, which hold less light than bark in the sun.
+          bare.lit.color.setRGB(1.55, 1.6, 1.75);
+        }
+        return bare;
+      },
     };
     l.wood.name = `${species}:wood`;
     looks.set(species, l);
@@ -1228,6 +1239,8 @@ export interface Forest {
   settle(eye: THREE.Vector3): Promise<void>;
   /** Grows every form these trees can take, between frames, before the camera comes near them. */
   ahead(): Promise<void>;
+  /** The season: a color that the leaves take on, some trees sooner than others, or null once they are down. The twigs for that are painted first. */
+  leaves(tone: THREE.Color | null): Promise<void>;
   dispose(): void;
 }
 export interface ForestOptions {
@@ -1306,6 +1319,8 @@ function grow(species: Species, seed: number, lod: Lod, open: boolean): Promise<
   return job;
 }
 
+let twigs: Mip[] | undefined;
+let winter: Promise<Mip[]> | undefined;
 /** Many trees in few draw calls: each species, variant and level of detail is one pair of instanced meshes. */
 export function makeForest(placements: Placement[], o: ForestOptions = {}): Forest {
   const group = new THREE.Group();
@@ -1329,6 +1344,8 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
   interface Batch {
     wood: THREE.InstancedMesh;
     leaf: THREE.InstancedMesh;
+    /** What the cards show with the leaves on, and once they are down. */
+    skins(): Leaves;
     sway: THREE.InstancedBufferAttribute;
     n: number;
   }
@@ -1358,15 +1375,18 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
         group.add(i);
         return i;
       };
-      b = { wood: mesh(g.wood, l.wood, l.woodDepth), leaf: mesh(g.leaf, leaf.lit, leaf.depth), sway, n: 0 };
-      if (o.smooth) {
-        leaf.lit.alphaToCoverage = true;
+      const smoothed = (s: Leaves) => {
+        if (!o.smooth || s.lit.alphaToCoverage) return s;
+        s.lit.alphaToCoverage = true;
         // The edge's alpha picks samples; it must not also thin what is already opaque behind it.
-        leaf.lit.blending = THREE.CustomBlending;
-        leaf.lit.blendSrc = leaf.lit.blendSrcAlpha = leaf.lit.blendDstAlpha = THREE.OneFactor;
-        leaf.lit.blendDst = THREE.ZeroFactor;
-        leaf.lit.needsUpdate = true;
-      }
+        s.lit.blending = THREE.CustomBlending;
+        s.lit.blendSrc = s.lit.blendSrcAlpha = s.lit.blendDstAlpha = THREE.OneFactor;
+        s.lit.blendDst = THREE.ZeroFactor;
+        s.lit.needsUpdate = true;
+        return s;
+      };
+      smoothed(leaf);
+      b = { wood: mesh(g.wood, l.wood, l.woodDepth), leaf: mesh(g.leaf, leaf.lit, leaf.depth), skins: () => (tone ? leaf : smoothed(l.bare(twigs!))), sway, n: 0 };
       batches.set(id, b);
     }
     return b;
@@ -1379,6 +1399,9 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
   };
   let drawn = 0;
   const white = new THREE.Color(1, 1, 1);
+  let tone: THREE.Color | null = white;
+  let asked: THREE.Color | null | undefined;
+  const own = new THREE.Color();
   const arrange = () => {
     for (const b of batches.values()) b.n = 0;
     drawn = 0;
@@ -1391,11 +1414,13 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
       t.slot = b.n++;
       b.wood.setMatrixAt(t.slot, t.matrix);
       b.leaf.setMatrixAt(t.slot, t.matrix);
-      b.leaf.setColorAt(t.slot, t.tint);
+      b.leaf.setColorAt(t.slot, tone && tone !== white ? own.copy(white).lerp(tone, 0.55 + 0.45 * Math.abs(Math.sin(t.at.x * 7.1 + t.at.z * 3.3))).multiply(t.tint) : t.tint);
       b.wood.setColorAt(t.slot, white);
       b.sway.setXY(t.slot, ...t.sway);
     }
     for (const b of batches.values()) {
+      const skin = b.skins();
+      [b.leaf.material, b.leaf.customDepthMaterial] = [skin.lit, skin.depth];
       for (const m of [b.wood, b.leaf]) {
         m.count = b.n;
         m.visible = b.n > 0;
@@ -1494,6 +1519,13 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
       }
       looked = true;
       if (moved) arrange();
+    },
+    async leaves(next) {
+      asked = next;
+      if (!next) twigs ??= await (winter ??= slowly(bareTwigs()));
+      if (asked !== next) return;
+      tone = next;
+      arrange();
     },
     dispose() {
       culled.delete(group);

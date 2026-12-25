@@ -18,6 +18,7 @@ import crossingPanel from "./panels/crossing";
 import dryingPanel from "./panels/drying";
 import fleetPanel from "./panels/fleet";
 import haulPanel from "./panels/haul";
+import heatPanel from "./panels/heat";
 import cubicPanel from "./panels/cubic";
 import kilnPanel from "./panels/kiln";
 import mixerPanel from "./panels/mixer";
@@ -49,6 +50,8 @@ const hauls = knows.has("twin haul");
 const shocks = knows.has("twin shock");
 /** Whether it holds the hours of two kilns yet. */
 const stands = knows.has("twin stops");
+/** Whether it knows how hot thick concrete gets yet. */
+const warms = knows.has("twin pour");
 /** Whether it holds California's winning bids yet. */
 const sold = knows.has("twin bids");
 /** Whether it reads the hours of the weather stations yet. */
@@ -262,7 +265,7 @@ ${chapter({
   label: strength.label,
   title: strength.headline,
   lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
-  jumps: [["yard", "One yard, taken apart"], ["breaks", "Break a cylinder"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
+  jumps: [["yard", "One yard, taken apart"], warms && ["heat", "Inside a footing"], ["breaks", "Break a cylinder"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
   sections: [
     section({
       id: "yard",
@@ -273,6 +276,15 @@ ${chapter({
       to: tryIt("mix solve"),
       body: cubicPanel(),
     }),
+    warms &&
+      section({
+        id: "heat",
+        verb: "twin pour",
+        title: "Thick concrete *cooks itself* for days.",
+        text: "As cement hardens it gives off heat, and the middle of a thick footing can’t get rid of it. Most specifications stop it at 160 °F. These footings stand under two bridges over the Missouri, with thermometers cast inside. Cut one open, change what it was made of, and watch the engine’s curve run beside what was read.",
+        to: tryIt("twin pour"),
+        body: heatPanel(),
+      }),
     section({
       id: "breaks",
       verb: "quality evaluate",

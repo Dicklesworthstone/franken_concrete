@@ -169,7 +169,7 @@ async function work(page: Page, name: string, id: string) {
 
 const front = await fetch(`${base}/`).then((r) => r.text());
 /** The two that wait for the compiled engine to know their command. */
-const LATER = ["fleet", "haul", "shock", "stops", "bids", "drying"].filter((id) => front.includes(`id="fig-${id}"`));
+const LATER = ["fleet", "haul", "shock", "stops", "bids", "drying", "heat"].filter((id) => front.includes(`id="fig-${id}"`));
 const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
 const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
@@ -185,7 +185,7 @@ if (moving.length < MOVING.length) notes.push(`Not on this page, for want of the
 expect(!moving.length || moving.length === MOVING.length, `the page has only some of the moving scenes: ${moving.join(", ")}`);
 const MACHINES = ["breaks", ...moving];
 /** The ones with a scene to drag around in. */
-const LABS = ["bridges", "cubic", "country", "fleet", "haul", ...MACHINES];
+const LABS = ["bridges", "cubic", "country", "fleet", "haul", "heat", ...MACHINES];
 const third = (k: number) => [...FIGURES, ...MACHINES].filter((_, i) => i % 3 === k);
 const figures = (k: number, size: BrowserContextOptions) => async (browser: Browser, name: string) => {
   const v = await visit(browser, name, "/", size);
@@ -287,7 +287,7 @@ async function labs(browser: Browser, name: string) {
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
-    ...([["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/], ["drying", /On August 17, 2023, \d+ hours near San Antonio dried 90\s°F concrete fast enough to make cracks likelier/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
+    ...([["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/], ["drying", /On August 17, 2023, \d+ hours near San Antonio dried 90\s°F concrete fast enough to make cracks likelier/], ["heat", /The middle peaks at 157 °F, 61 hours after the pour\. The thermometer in it read 153\.5 °F/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
   ];
   for (const [id, text] of opens) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
@@ -312,6 +312,17 @@ async function labs(browser: Browser, name: string) {
     await tells("On February 28, 2023, ");
     await page.locator("#fig-drying select").selectOption("USW00024022");
     await page.waitForFunction(() => / near Laramie /.test(document.querySelector("#fig-drying [data-say]")!.textContent!), undefined, { timeout: 20_000 }).catch(async () => faults.push(`${name} drying: says “${await said("drying")}” and not Laramie`));
+  }
+  // Another footing off the list brings its sizes and its weather along, and a slider leaves the thermometer behind.
+  if (LATER.includes("heat")) {
+    const tells = (text: RegExp) =>
+      page.waitForFunction((t) => new RegExp(t).test(document.querySelector("#fig-heat [data-say]")!.textContent!), text.source, { timeout: 20_000 }).catch(async () => faults.push(`${name} heat: says “${await said("heat")}” and not ${text}`));
+    await page.locator("#fig-heat").scrollIntoViewIfNeeded();
+    await page.locator("#fig-heat select").selectOption({ index: 1 });
+    await tells(/^The middle peaks at 131 °F, 44 hours after the pour\. The thermometer in it read /);
+    await page.locator('#fig-heat input[data-key="placed"]').evaluate((el) => (((el as HTMLInputElement).value = "87"), el.dispatchEvent(new Event("input", { bubbles: true }))));
+    await tells(/^The middle peaks at 1\d\d °F, \d+ hours after the pour\. That is /);
+    await page.locator('#fig-heat [data-value="site"]').click();
   }
   // The list picks what is built, and a press on the chart the size of the job.
   if (LATER.includes("bids")) {

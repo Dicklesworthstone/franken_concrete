@@ -46,7 +46,8 @@ export function controls(root: HTMLElement, spec: Controlled, state: Record<stri
   });
   root.addEventListener("change", (e) => {
     const el = e.target as HTMLSelectElement;
-    if (el.tagName === "SELECT" && el.dataset.key) put({ [el.dataset.key]: el.value });
+    // A choice may stand for a setting of other controls too.
+    if (el.tagName === "SELECT" && el.dataset.key) put({ [el.dataset.key]: el.value, ...JSON.parse(el.selectedOptions[0]?.dataset.set ?? "{}") });
   });
   root.addEventListener("click", (e) => {
     const cell = (e.target as Element).closest<HTMLElement>("[data-set]");

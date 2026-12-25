@@ -147,9 +147,10 @@ export interface Mip {
 }
 /**
  * The canvas at every size down to one pixel. Each keeps the share of the picture that passes the alpha test, so distant
- * trees keep their leaves. `skip` leaves out so many of the largest.
+ * trees keep their leaves. `skip` leaves out so many of the largest. With `fade` each size keeps only that much of the
+ * share before it.
  */
-function* cutout(canvas: Pick<Canvas, "size" | "c">, soft: boolean, skip: number): Generator<void, Mip[]> {
+function* cutout(canvas: Pick<Canvas, "size" | "c">, soft: boolean, skip: number, fade = 1): Generator<void, Mip[]> {
   const { size, c } = canvas;
   const mean = [0, 0, 0];
   let weight = 0;
@@ -165,7 +166,7 @@ function* cutout(canvas: Pick<Canvas, "size" | "c">, soft: boolean, skip: number
     for (let i = 3; i < a.length; i += 4) if (a[i]! * scale > 0.5) n++;
     return n / (a.length / 4);
   };
-  const target = kept(level, 1);
+  let target = kept(level, 1);
   const mipmaps: Mip[] = [];
   for (let n = 0; ; n++) {
     if (n >= skip) {
@@ -199,6 +200,7 @@ function* cutout(canvas: Pick<Canvas, "size" | "c">, soft: boolean, skip: number
         }
     level = next;
     s = h;
+    target *= fade;
     yield;
   }
 }
@@ -250,6 +252,34 @@ function* leafSheet(species: Species, fine: boolean): Generator<void, { spray?: 
     }
   }
   return { ...(fine ? { spray: yield* cutout(canvas, conifer, 0) } : {}), clump: yield* cutout(far, conifer, fine ? 0 : 1) };
+}
+
+/** Four bundles of bare twigs, each from the middle of the lower edge of its quarter: what a crown shows once its leaves are down. */
+export function* bareTwigs(): Generator<void, Mip[]> {
+  const tile = 256;
+  const canvas = new Canvas(tile * 2);
+  const r = rng(77);
+  for (let n = 0; n < 4; n++) {
+    const [ox, oy] = [(n % 2) * tile, Math.floor(n / 2) * tile];
+    const clip: [number, number, number, number] = [ox + 2, oy + 2, ox + tile - 3, oy + tile - 3];
+    const shoot = (x: number, y: number, a: number, long: number, wide: number, forks: number) => {
+      const parts = 6;
+      const thick = (t: number) => Math.max(1.1, wide * (1 - 0.7 * t));
+      for (let k = 0; k < parts; k++) {
+        // Every piece bends a little, and back towards the light.
+        a = a * 0.93 + (r() - 0.5) * 0.34;
+        const [to, up] = [x + (Math.sin(a) * long) / parts, y + (Math.cos(a) * long) / parts];
+        canvas.stroke(x, y, to, up, thick(k / parts), thick((k + 1) / parts), [112, 111, 114], clip, 0.45);
+        [x, y] = [to, up];
+        if (forks && r() < 0.85) shoot(x, y, a + (k % 2 ? -1 : 1) * lerp(0.5, 0.95, r()), long * lerp(0.36, 0.62, r()) * (1 - (0.5 * k) / parts), thick(k / parts) * 0.66, forks - 1);
+      }
+    };
+    for (const a of [-0.55, 0.05, 0.6]) {
+      shoot(ox + tile / 2, oy + 2, a + (r() - 0.5) * 0.3, tile * lerp(0.8, 0.98, r()), 4, 2);
+      yield;
+    }
+  }
+  return yield* cutout(canvas, false, 0, 0.86);
 }
 
 /** Broad leaves on a twig: simple or compound, by turns or in pairs. */

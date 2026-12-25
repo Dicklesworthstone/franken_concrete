@@ -67,42 +67,63 @@ export function groundAt(x: number, z: number): number {
   return y;
 }
 
-const TRACKS = /* glsl */ `
+/** A pass of a tracked machine, in GLSL over the place `vE`: how far off its middle, how far along it, and where it shows. */
+export interface Pass {
+  off: string;
+  along: string;
+  where: string;
+}
+const PASSES: Pass[] = [
+  { off: "vE.z - 8.9 - 0.9 * sin(vE.x * 0.17 + 0.4)", along: "vE.x", where: "vE.y > -0.4" },
+  { off: "vE.z - 10.3 + 0.06 * vE.x - 0.5 * sin(vE.x * 0.11)", along: "vE.x + 0.07", where: "vE.y > -0.4" },
+];
+/** How light a wide stretch of bare ground is at a place: darker where it's damp, pale where wheels have ground it to dust. */
+export const patchy = (noise: string, at: string) => `(0.68 + 0.62 * smoothstep(0.3, 0.7, texture2D(${noise}, mat2(0.6, 0.8, -0.8, 0.6) * ${at} * 0.043).r))`;
+const tracked = (passes: Pass[], wide: boolean) => /* glsl */ `
 #include <color_fragment>
 vec4 eA = texture2D(eNoise, vE.xz * 0.11);
 vec4 eB = texture2D(eNoise, vE.xz * 0.71 + 0.3);
-vec4 eC = texture2D(eNoise, vE.zx * 2.9 + 0.1);
+vec4 eC = ${
+  // From far enough one tile of grain after the other shows as a weave. Two that are turned against each other don't.
+  wide ? "0.5 * (texture2D(eNoise, mat2(0.83, 0.56, -0.56, 0.83) * vE.xz * 2.1) + texture2D(eNoise, mat2(0.31, -0.95, 0.95, 0.31) * vE.xz * 1.13))" : "texture2D(eNoise, vE.zx * 2.9 + 0.1)"
+};
 eH = 0.022 * eC.r + 0.012 * eC.b;
 float ePress = 0.0;
-for (int i = 0; i < 2; i++) {
-  float pz = i == 0 ? 8.9 + 0.9 * sin(vE.x * 0.17 + 0.4) : 10.3 - 0.06 * vE.x + 0.5 * sin(vE.x * 0.11);
-  float side = vE.z - pz;
+${passes
+  .map(
+    (pass) => `if (${pass.where}) {
+  float side = ${pass.off};
   float across = abs(abs(side) - ${(EARTH.gauge / 2).toFixed(3)});
   float on = 1.0 - smoothstep(${(EARTH.shoe / 2 - 0.02).toFixed(3)}, ${(EARTH.shoe / 2 + 0.02).toFixed(3)}, across + 0.03 * eC.g);
-  float f = fract((vE.x + (i == 0 ? 0.0 : 0.07)) / ${EARTH.pitch.toFixed(3)});
+  float f = fract((${pass.along}) / ${EARTH.pitch.toFixed(3)});
   float bar = smoothstep(0.0, 0.10, f) - smoothstep(0.20, 0.30, f);
-  float worn = smoothstep(0.30, 0.5, eB.r) * on * (vE.y > -0.4 ? 1.0 : 0.0);
+  float worn = smoothstep(0.30, 0.5, eB.r) * on;
   eH = mix(eH, 0.006 * eC.b - 0.045 * bar, worn);
   ePress = max(ePress, worn);
-}
+}`,
+  )
+  .join("\n")}
 float eWet = clamp(vDamp + 0.35 * (eA.g - 0.45) + 0.3 * ePress, 0.0, 1.0);
 diffuseColor.rgb *= 0.74 + 0.36 * eB.g + 0.22 * (eC.b - 0.5);
-diffuseColor.rgb *= mix(1.0, 0.5, eWet);
+diffuseColor.rgb *= mix(1.0, 0.5, eWet);${wide ? `\ndiffuseColor.rgb *= mix(1.0, ${patchy("eNoise", "vE.xz")}, smoothstep(-0.7, -0.1, vE.y));` : ""}
 `;
-let made: THREE.MeshStandardMaterial | undefined;
-function earthMaterial(): THREE.MeshStandardMaterial {
-  if (made) return made;
+const made = new Map<string, THREE.MeshStandardMaterial>();
+/** Dug and driven-over soil. A mesh gives it colors and how damp it is. `wide` is for ground that is seen from tens of metres away. */
+export function soil(passes = PASSES, wide = false): THREE.MeshStandardMaterial {
+  const key = `building-earth:${wide}:${passes.map((p) => p.off + p.where).join()}`;
+  const had = made.get(key);
+  if (had) return had;
   const normalMap = gravelNormal().clone();
   normalMap.needsUpdate = true;
-  made = new THREE.MeshStandardMaterial({ name: "earth", vertexColors: true, roughness: 0.96, normalMap, normalScale: new THREE.Vector2(0.45, 0.45) });
-  made.onBeforeCompile = (s) => {
+  const m = new THREE.MeshStandardMaterial({ name: "earth", vertexColors: true, roughness: 0.96, normalMap, normalScale: new THREE.Vector2(0.45, 0.45) });
+  m.onBeforeCompile = (s) => {
     s.uniforms.eNoise = { value: noiseTexture() };
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float damp;\nvarying float vDamp;\nvarying vec3 vE;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvDamp = damp;\nvE = position;");
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform sampler2D eNoise;\nvarying float vDamp;\nvarying vec3 vE;\nfloat eH;")
-      .replace("#include <color_fragment>", TRACKS)
+      .replace("#include <color_fragment>", tracked(passes, wide))
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.42, eWet * eWet);")
       .replace(
         "#include <normal_fragment_maps>",
@@ -116,8 +137,9 @@ function earthMaterial(): THREE.MeshStandardMaterial {
 }`,
       );
   };
-  made.customProgramCacheKey = () => "building-earth";
-  return made;
+  m.customProgramCacheKey = () => key;
+  made.set(key, m);
+  return m;
 }
 
 /** The ground as one surface, finer over the pit and the heap than at its rim. */
@@ -163,7 +185,7 @@ export function* earth(parent: THREE.Object3D, detail: boolean): Generator<void>
   g.computeVertexNormals();
   bound(g);
   yield;
-  const m = new THREE.Mesh(g, earthMaterial());
+  const m = new THREE.Mesh(g, soil());
   m.castShadow = m.receiveShadow = true;
   parent.add(m);
 }

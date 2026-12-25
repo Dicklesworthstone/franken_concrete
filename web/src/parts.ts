@@ -83,6 +83,14 @@ export const slide = (name: string, key: string, label: string, min: number, max
 /** A list bound to a figure's state. */
 export const pickOne = (name: string, key: string, label: string, options: Options) => select(key, label, options, specOf(name).state[key]);
 
+/** A list of starting points, each of which puts several controls where it had them. */
+export const startFrom = (name: string, key: string, label: string, points: [value: string, text: string, set: object][]) =>
+  `<label class="select"><span>${escape(label)}</span>${later(
+    `<select data-key="${key}">${points
+      .map(([v, text, set]) => `<option value="${v}" data-set="${escape(JSON.stringify(set))}"${v === specOf(name).state[key] ? " selected" : ""}>${escape(text)}</option>`)
+      .join("")}</select>`,
+  )}</label>`;
+
 /** Controls that show only while another control has one of some values: `when("mixer", "view=cut|gears", slide(...))`. */
 export const when = (name: string, test: string, html: string) => `<div class="when" data-when="${escape(test)}"${applies(test, specOf(name).state) ? "" : " hidden"}>${html}</div>`;
 

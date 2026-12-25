@@ -96,11 +96,12 @@ if (kind >= 1 && kind <= 3) {
 if (kind < 6) diffuseColor.rgb *= cShade;
 `;
 
-let made: THREE.MeshStandardMaterial | undefined;
-/** The one material for every cast face in the building. It needs the attributes that {@link Cast} writes. */
-function castMaterial(): THREE.MeshStandardMaterial {
-  if (made) return made;
-  made = grime(new THREE.MeshStandardMaterial({ name: "cast", vertexColors: true, roughness: 0.86, metalness: 0 }), { mudAmount: 0.9, dustAmount: 0.35, scale: 0.09, variation: 0.8 });
+const materials = new Map<boolean, THREE.MeshStandardMaterial>();
+/** The one material for every cast face in the building, and its like for what stands in the open. It needs the attributes that {@link Cast} writes. */
+function castMaterial(open: boolean): THREE.MeshStandardMaterial {
+  const had = materials.get(open);
+  if (had) return had;
+  const made = grime(new THREE.MeshStandardMaterial({ name: "cast", vertexColors: true, roughness: 0.86, metalness: 0 }), { mudAmount: 0.9, dustAmount: 0.35, scale: 0.09, variation: 0.8 });
   const dirt = made.onBeforeCompile;
   made.onBeforeCompile = (s, r) => {
     dirt.call(made, s, r);
@@ -120,7 +121,7 @@ float castHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.54
 float castLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px, abs(d))) * min(1.0, (w + 0.35 * px) / px); }`,
       )
       .replace("#include <color_fragment>", LINES)
-      .replace("#include <lights_fragment_maps>", bounce("0.42 + 0.62 * exp(-castIn / 3.5)"))
+      .replace("#include <lights_fragment_maps>", bounce(open ? "1.0" : "0.42 + 0.62 * exp(-castIn / 3.5)"))
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + castR, 0.2, 1.0);")
       .replace(
         "#include <normal_fragment_maps>",
@@ -135,7 +136,8 @@ float castLine(float d, float w, float px) { return (1.0 - smoothstep(w, w + px,
 }`,
       );
   };
-  made.customProgramCacheKey = () => "building-cast";
+  made.customProgramCacheKey = () => (open ? "open-cast" : "building-cast");
+  materials.set(open, made);
   return made;
 }
 
@@ -164,15 +166,16 @@ export class Cast {
     const [u, v] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - a[0], d[1] - a[1], d[2] - a[2]]] as [number[], number[]];
     const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
     const l = Math.hypot(n[0]!, n[1]!, n[2]!) || 1;
-    for (const p of [a, b, c, a, c, d]) {
-      this.pos.push(...p);
-      this.nrm.push(n[0]! / l, n[1]! / l, n[2]! / l);
-      this.col.push(this.tint.r, this.tint.g, this.tint.b);
-      const mud = this.mudTop > 0 ? Math.max(0, 1 - p[1] / this.mudTop) : 0;
-      this.wear.push(mud, n[1]! / l > 0.7 ? 0.8 : 0.12, n[1]! / l < -0.7 ? 0.1 : 0);
-      this.kind.push(FACE[face]);
-    }
+    for (const p of [a, b, c, a, c, d]) this.put(face, p, [n[0]! / l, n[1]! / l, n[2]! / l]);
     return this;
+  }
+  private put(face: Face, p: P3, n: P3) {
+    this.pos.push(...p);
+    this.nrm.push(...n);
+    this.col.push(this.tint.r, this.tint.g, this.tint.b);
+    const mud = this.mudTop > 0 ? Math.max(0, 1 - p[1] / this.mudTop) : 0;
+    this.wear.push(mud, n[1] > 0.7 ? 0.8 : 0.12, n[1] < -0.7 ? 0.1 : 0);
+    this.kind.push(FACE[face]);
   }
   /** A block between two corners. Give the kind of its sides, top and bottom; null leaves a face out. */
   block(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, side: Face | null, top: Face | null = null, under: Face | null = null, skip = ""): this {
@@ -196,11 +199,21 @@ export class Cast {
     });
     return this;
   }
-  mesh(parent: THREE.Object3D): THREE.Mesh {
+  /** An upright round column. */
+  round(x: number, z: number, radius: number, y0: number, y1: number, sides: number): this {
+    const at = (i: number, y: number): [P3, P3] => {
+      const [c, s] = [Math.cos((i / sides) * Math.PI * 2), Math.sin((i / sides) * Math.PI * 2)];
+      return [[x + c * radius, y, z + s * radius], [c, 0, s]];
+    };
+    for (let i = 0; i < sides; i++) for (const [k, y] of [[i + 1, y0], [i, y0], [i, y1], [i + 1, y0], [i, y1], [i + 1, y1]] as const) this.put("column", ...at(k, y));
+    return this;
+  }
+  /** `open` is for what doesn't stand in the building: the sky lights all of it. */
+  mesh(parent: THREE.Object3D, open = false): THREE.Mesh {
     const g = new THREE.BufferGeometry();
     for (const [name, list, n] of [["position", this.pos, 3], ["normal", this.nrm, 3], ["color", this.col, 3], ["wear", this.wear, 3], ["kindOf", this.kind, 1]] as const)
       g.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
-    const m = new THREE.Mesh(g, castMaterial());
+    const m = new THREE.Mesh(g, castMaterial(open));
     m.name = "cast";
     m.castShadow = m.receiveShadow = true;
     parent.add(m);
