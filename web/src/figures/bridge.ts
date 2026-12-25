@@ -87,9 +87,9 @@ export default figure<State, any>({
     return `<div class="weigh"><div><div class="bridge">${truck(s, d.admissible)}<p class="dim-label" style="left:${pct(40 + s.spacing * 5, 0, 580)}">${s.spacing} ft</p></div>
 <div class="scale" aria-hidden="true"><div class="track"><i class="load ${d.admissible ? "" : "over"}" style="width:${pct(clamp((lo + hi) / 2, LO, HI), LO, HI)}"></i><i class="cap" style="left:${pct(clamp(limit, LO, HI), LO, HI)}"><b>limit ${fmt(limit)}</b></i></div>
 <div class="ends"><span>${fmt(LO)} lb</span><span>${fmt(HI)} lb</span></div></div></div>${curves(s, (lo + hi) / 2, d.admissible)}</div>${reads([
-      ["On the scale", `${fmt((lo + hi) / 2)} lb`, `± ${fmt((hi - lo) / 2)} of measurement error`, d.admissible ? undefined : "hold"],
-      ["Formula before rounding", `${fmt(num(c.bridge.raw_lb.upper), 1)} lb`, `500 × (LN ÷ (N − 1) + 12N + 36)`],
-      ["Allowed", `${fmt(limit)} lb`, "to the nearest 500"],
+      ["On the scale", `${fmt((lo + hi) / 2)}\u00a0lb`, `± ${fmt((hi - lo) / 2)} of measurement error`, d.admissible ? undefined : "hold"],
+      ["Formula before rounding", `${fmt(num(c.bridge.raw_lb.upper), 1)}\u00a0lb`, `500 × (LN ÷ (N − 1) + 12N + 36)`],
+      ["Allowed", `${fmt(limit)}\u00a0lb`, "to the nearest 500"],
     ])}${d.admissible ? "" : `<p class="because">${code(d.admission_refusal)} ${d.verdict === "Indeterminate" ? "The error band crosses the limit. An unclear weight is treated as a failed one." : "The lowest weight the scale could mean is already over the limit."}</p>`}`;
   },
   shot: (s) => ({ args: ["load", "limits", "--input", "truck.json"], files: { "truck.json": input(s) } }),

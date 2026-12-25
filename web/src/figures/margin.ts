@@ -62,7 +62,7 @@ export default figure<State, any>({
 <i class="spec" style="left:${pct(FC, LO, HI)}"></i><p class="at spec" style="left:${pct(FC, LO, HI)}"><b>4,000</b>specified</p>${mark(a, "now", "today’s target")}${mark(b, "then", "steadier target")}</div>
 <div class="rugs" aria-hidden="true">${rug(a, s.now, "now", "30 tests today")}${rug(b, s.then, "then", "30 steadier tests")}</div>${reads([
       ["Target falls by", `${exact(d.required_average_reduction_psi)} psi`, "average strength the mix has to reach"],
-      ["Cement", `${exact(c.reduction_lb_per_yd3)} lb/yd³`, "at 8 psi per pound", num(c.reduction_lb_per_yd3) > 0 ? "go" : undefined],
+      ["Cement", `${exact(c.reduction_lb_per_yd3)}\u00a0lb/yd³`, "at 8 psi per pound", num(c.reduction_lb_per_yd3) > 0 ? "go" : undefined],
       ["Material cost", `${usd(perYard, 2)}/yd³`, "at $0.077 a pound"],
       ["Over a year", usd(perYard * s.volume * 1000), `× ${fmt(s.volume * 1000)} yd³, multiplied by this page`],
     ])}`;

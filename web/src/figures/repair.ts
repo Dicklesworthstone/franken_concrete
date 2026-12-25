@@ -43,9 +43,9 @@ export default figure({
         ["busy", "Already booked"],
       ]) +
       reads([
-        ["Booked", `${served} yd³`, s.stage === "booked" ? "footing waitlisted" : "both jobs"],
-        ["Best possible", `${d.oracle.served_yd3} yd³`, `all ${d.oracle.combinations} combinations tried`],
-        ["Left on the table", `${Number(d.oracle.served_yd3) - served} yd³`, undefined, served < Number(d.oracle.served_yd3) ? "hold" : "go"],
+        ["Booked", `${served}\u00a0yd³`, s.stage === "booked" ? "footing waitlisted" : "both jobs"],
+        ["Best possible", `${d.oracle.served_yd3}\u00a0yd³`, `all ${d.oracle.combinations} combinations tried`],
+        ["Left on the table", `${Number(d.oracle.served_yd3) - served}\u00a0yd³`, undefined, served < Number(d.oracle.served_yd3) ? "hold" : "go"],
       ])
     );
   },

@@ -17,7 +17,7 @@ export const loadName = (t: { pour: string; load: string }) => (t.pour === "foot
 
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 export const summary = (p: Played) => {
-  if (p.delivered === yards) return `<b>All ${yards} yards placed.</b> ${p.cost ? `Late arrivals cost ${usd(p.cost)}.` : "Every load arrived inside its 60 minutes."}`;
+  if (p.delivered === yards) return `<b>All ${yards} yards placed.</b> ${p.cost ? `Late arrivals cost ${usd(p.cost)}.` : "Every load arrived inside its 60\u00a0minutes."}`;
   const lost = [p.held && `${p.held} stayed in the drum`, p.unbatched && `${p.unbatched} were never batched`].filter(Boolean).join(" and ");
   return `<b>${p.delivered} of ${yards} yards placed.</b> ${cap(lost)}.`;
 };
@@ -64,7 +64,7 @@ export function gates(p: Played): { trip: Trip; ticket?: Gate; weight?: Gate; pe
     return {
       trip,
       ticket: ticket && { share: age / TERM, value: fmt(age), of: `of ${TERM} min`, ok: ticket.accepted },
-      weight: load && { share: gross / Math.min(...limits), value: fmt(gross), of: `of ${fmt(Math.min(...limits))} lb`, ok: gross <= Math.min(...limits) },
+      weight: load && { share: gross / Math.min(...limits), value: fmt(gross), of: `of ${fmt(Math.min(...limits))}\u00a0lb`, ok: gross <= Math.min(...limits) },
       permit: load && { share: min(load.predicted_arrival_us) / min(permit.valid_until_us), value: spare < 0 ? `−${fmt(-spare)}` : fmt(spare), of: "min to spare", ok: spare >= 0 },
       driver: driver && { share: window / 14, value: fmt(window, 1), of: "of 14 h", ok: driver.admitted },
     };
@@ -79,7 +79,7 @@ function board(p: Played) {
   return `<table class="board"><caption>At the gate, the minute each truck is ready to leave</caption><thead><tr><th scope="col">Load</th><th scope="col">Concrete’s age at the pump</th><th scope="col">Weight on the axles</th><th scope="col">Permit</th><th scope="col">Driver’s day</th><th scope="col">Outcome</th></tr></thead><tbody>${gates(p)
     .map(
       (g) =>
-        `<tr class="${g.trip.status === "Delivered" ? "" : "held"}"><th scope="row">${loadName(g.trip)}<small>Truck ${g.trip.truck.slice(1)} · ${g.trip.yards} yd³</small></th>${cell(g.ticket, "Age")}${cell(g.weight, "Weight")}${cell(g.permit, "Permit")}${cell(g.driver, "Driver")}<td class="end">${g.trip.status === "Delivered" ? "Placed" : `${g.trip.code ? `<code class="ref">${g.trip.code.slice(-3)}</code> ` : ""}${esc(cap(why(g.trip)))}`}</td></tr>`,
+        `<tr class="${g.trip.status === "Delivered" ? "" : "held"}"><th scope="row">${loadName(g.trip)}<small>Truck ${g.trip.truck.slice(1)} · ${g.trip.yards}\u00a0yd³</small></th>${cell(g.ticket, "Age")}${cell(g.weight, "Weight")}${cell(g.permit, "Permit")}${cell(g.driver, "Driver")}<td class="end">${g.trip.status === "Delivered" ? "Placed" : `${g.trip.code ? `<code class="ref">${g.trip.code.slice(-3)}</code> ` : ""}${esc(cap(why(g.trip)))}`}</td></tr>`,
     )
     .join("")}</tbody></table>`;
 }
@@ -137,9 +137,9 @@ export default figure<Day, Data>({
       ["held", "Held full"],
       ["limit", "60-minute limit"],
     ])}</div>${map(s, p.map)}</div>${board(p)}${reads([
-      ["Placed", `${p.delivered} yd³`, `of ${yards} ordered`, p.delivered === yards ? "go" : undefined],
-      ["Held in a drum", `${p.held} yd³`, p.held ? "batched, then refused" : "none", p.held ? "hold" : undefined],
-      ["Never batched", `${p.unbatched} yd³`, p.unbatched ? "no concrete wasted" : "none"],
+      ["Placed", `${p.delivered}\u00a0yd³`, `of ${yards} ordered`, p.delivered === yards ? "go" : undefined],
+      ["Held in a drum", `${p.held}\u00a0yd³`, p.held ? "batched, then refused" : "none", p.held ? "hold" : undefined],
+      ["Never batched", `${p.unbatched}\u00a0yd³`, p.unbatched ? "no concrete wasted" : "none"],
       ["Losses", usd(p.cost), "under the example contract", p.cost ? "hold" : undefined],
     ])}`;
   },

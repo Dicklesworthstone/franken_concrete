@@ -423,7 +423,9 @@ input[type="range"]::-moz-range-thumb {
     grid-column: 1 / -1;
   }
 }
+/* A narrow tile sets its number smaller, so that it stays with its unit. */
 .reads > div {
+  container-type: inline-size;
   padding: 0.75rem 0.95rem 0.85rem;
   border: 1px solid var(--line);
   border-radius: 0.85rem;
@@ -436,7 +438,7 @@ input[type="range"]::-moz-range-thumb {
 }
 .reads dd {
   margin-top: 0.2rem;
-  font-size: 1.32rem;
+  font-size: clamp(1.05rem, 15.5cqi, 1.32rem);
   font-weight: 750;
   line-height: 1.15;
   letter-spacing: -0.035em;
@@ -558,6 +560,19 @@ input[type="range"]::-moz-range-thumb {
   overflow: hidden;
   font: 700 0.74rem/1.4rem var(--sans);
   text-align: center;
+}
+@media (max-width: 400px) {
+  .g-lane u b {
+    font-size: 0.63rem;
+  }
+}
+/* What stands in a lane that has no bar. */
+.g-lane em {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.55rem;
+  font: 500 0.78rem/1.4rem var(--sans);
+  color: var(--muted);
 }
 /* A seam between two loads that follow each other. */
 .g-lane u:has(b) + u:has(b) {
@@ -883,6 +898,7 @@ input[type="range"]::-moz-range-thumb {
 }
 .board tbody th {
   border-radius: 0.6rem 0 0 0.6rem;
+  white-space: nowrap;
   font-weight: 650;
 }
 .board tbody td:last-child {

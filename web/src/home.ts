@@ -104,7 +104,7 @@ ${chapter({
         name: "rescue",
         across: true,
         todo: "Choose what goes wrong, and the search runs again",
-        controls: choose("what", "What goes wrong", [["bridge", "Bridge posted"], ["plant", "And the plant down 20 min"], ["driver", "And a driver near 14 hours"]], "bridge"),
+        controls: choose("what", "What goes wrong", [["bridge", "Bridge posted"], ["plant", "And the plant down 20\u00a0min"], ["driver", "And a driver near 14\u00a0hours"]], "bridge"),
         note: "Priced under an example contract: $3 a minute late, $900 for a load that never comes, and $40 plus $60 a yard for concrete brought back. Load in your own terms and it prices those.",
       }),
     }),
