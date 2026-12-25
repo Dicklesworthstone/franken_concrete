@@ -8,7 +8,7 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { called } from "../../figures/country";
-import { calm } from "../../names";
+import { calm, site } from "../../names";
 import { slowly } from "../../models/slowly";
 import { points, records } from "../../records";
 import { makeGround } from "./country-land";
@@ -79,7 +79,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     terminals.forEach((t, i) =>
       marks.push({
         at: V(spots[i]!.x, spots[i]!.y + 2, spots[i]!.z),
-        html: `<b>${esc(calm(t.name))}</b><i>${[t.status === "closed" ? "closed" : "", t.last_reported ? `last reported ${t.last_reported.slice(0, 7)}` : ""].filter(Boolean).join(", ") || "terminal"}</i>`,
+        html: `<b>${esc(site(t.name, t.state))}</b><i>${[t.status === "closed" ? "closed" : "", t.last_reported ? `last reported ${t.last_reported.slice(0, 7)}` : ""].filter(Boolean).join(", ") || "terminal"}</i>`,
         cls: "side",
         shown: () => !!scene?.terminals,
       }),

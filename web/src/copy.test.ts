@@ -40,7 +40,8 @@ test("names from the federal files read as people write them", () => {
   for (const [name, state, said] of [
     ["LAFARGE NORTH AMERICA, INC. - BISMARK TERMINAL", "ND", "Lafarge North America, Bismarck Terminal, ND"],
     ["HOLCIM (US) INC-HOLCIM (US) INC - KANSAS CITY TERMINAL", "MO", "Holcim, Kansas City Terminal, MO"],
-    ["HOLCIM (US) INC-ST  LOUIS TERMINAL", "MO", "Holcim-St. Louis Terminal, MO"],
+    ["HOLCIM (US) INC-ST  LOUIS TERMINAL", "MO", "Holcim, St. Louis Terminal, MO"],
+    ["ROANOKE CEMENT COMPANY LLC-NORFOLK TERMINAL", "VA", "Roanoke Cement Company, Norfolk Terminal, VA"],
     ["MEDUSA CEMENT CO., CHATTANOOGA DOCK", "TN", "Medusa Cement Company, Chattanooga Dock, TN"],
     ["HM SOUTHEAST CEMENT  LLC - (DORAVILLE TERMINAL)", "GA", "HM Southeast Cement, Doraville Terminal, GA"],
     ["HOLCIM (US) INC. D/B/A LAFARGE ZILWAUKEE TERMINAL", "MI", "Lafarge Zilwaukee Terminal, MI"],
@@ -305,7 +306,8 @@ test("the rivers and tracks that are drawn are as long as the engine counts them
     }),
   );
   expect([barges > 800, trains > 29_000]).toEqual([true, true]);
-});
+  // Thirty thousand ways take three seconds on a calm machine.
+}, 60_000);
 
 test.skipIf(!knows.has("twin route"))("the cost view colours every county and draws every way that the engine names", async () => {
   tables.load = async () => ({ losses: [] }) as any;

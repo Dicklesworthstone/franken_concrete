@@ -4,7 +4,7 @@
  * its clinker, the district total pins what is left, and the engine works out exactly how far each plant can move.
  * Beside that stands what other federal files hold on the chosen plant.
  */
-import { calm } from "../names";
+import { calm, site } from "../names";
 import { points, records, type Country, type Plant } from "../records";
 import { esc, figure, fmt, num, pct } from "./lib";
 
@@ -63,7 +63,7 @@ async function look(id: string): Promise<Card> {
   const months = (key: string): number[] => station.months.map((m: any) => Number(m[key]));
   const F = (c: number) => (c * 9) / 5 + 32;
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
-  const listed = open ? depots.terminals.filter((t: any) => t.latitude && t.status === "reported").map((t: any) => ({ name: calm(t.name), miles: between(p.stands ?? p, t) / MILE })) : [];
+  const listed = open ? depots.terminals.filter((t: any) => t.latitude && t.status === "reported").map((t: any) => ({ name: site(t.name, t.state), miles: between(p.stands ?? p, t) / MILE })) : [];
   return {
     owner: open?.controller,
     closed: p.abandoned_on,

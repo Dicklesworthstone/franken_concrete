@@ -11,7 +11,10 @@ export const stateName = (code: string) => STATES[code] ?? code;
 const WORDS: Record<string, string> = { Ap: "airport", Rgnl: "Regional", Muni: "Municipal", Intl: "International", Dwtn: "Downtown", Co: "County", Llc: "LLC", Lp: "LP", Usa: "USA", Us: "US", Gcc: "GCC", Afb: "AFB", And: "and", Of: "of" };
 const capitals = (name: string) => name.toLowerCase().replace(/(^|[\s\-(/.,])([a-z])/g, (_, before, letter) => before + letter.toUpperCase());
 /** A plant, an airport or a town. */
-export const calm = (name: string) => capitals(name).replace(/\b[A-Z][a-z]+\b/g, (word) => WORDS[word] ?? word);
+export const calm = (name: string) =>
+  capitals(name)
+    .replace(/\b[A-Z][a-z]+\b/g, (word) => WORDS[word] ?? word)
+    .replace(/\bSt (?=[A-Z])/g, "St. ");
 
 /** What the names of terminals and plants hold beside the words above, with their misspellings put right. */
 const FIRMS: Record<string, string> = {
@@ -31,6 +34,8 @@ export function site(name: string, state: string): string {
     .replace(/^\d+ - /, "")
     .replace(/^S D Unified Port Dist 10th Ave Mar Term Ber/, "San Diego Unified Port District, 10th Avenue Marine Terminal, Berths")
     .replace(/\b(Co|Term|Dist)\./g, "$1")
+    // INC-ST LOUIS: after the legal form a hyphen starts the next part.
+    .replace(/\b(Inc|Llc|Corp|Lp|Ltd)\b\.?-/g, "$1 - ")
     .replace(/,?\s*\b(Inc|Llc|Corp|Lp|Ltd)\b\.?/g, "")
     .replace(/,?\s*\((Us|U\.\s?S\.)\)/g, "")
     .replace(/\*/g, "")
