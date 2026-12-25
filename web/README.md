@@ -10,9 +10,9 @@ You need [Bun](https://bun.sh), and Google Chrome for the browser test and the p
 bun install
 bun run wasm     # compile crates/ to engine/dist/fconc.wasm (Rust 1.95 with the wasm32-wasip1 target)
 bun run physics  # compile physics/ to physics/out, see physics/README.md
-bun run dev      # build into out/ and serve it at http://localhost:8863
+bun run dev      # build into out/ and serve it at http://127.0.0.1:8863
 bun run test     # types, every documented command in the browser build, and the numbers in the copy
-bun run smoke    # use the built site in Chrome, WebKit and Firefox, about three minutes
+bun run smoke    # use the built site in Chrome, WebKit and Firefox, three to four minutes
 bun run smoke https://franken-concrete.com
 bun run art      # photograph the scenes into media/, for the stills, the chapters and the share cards
 bun run trees    # paint the bark and leaves of every species into media/trees
@@ -29,7 +29,7 @@ bun engine/build.ts --from <new folder>     # back in web/: shrinks the module a
 
 Build again whenever `crates/` or `registries/` changes. The site offers only the commands the compiled engine knows, so a new one appears by itself after that. The counts on the page (commands, refusals, tests, lines, forecasts) are read from the repository at build time. The numbers written into sentences are checked by `src/copy.test.ts`.
 
-`PART="WebKit figures" bun run smoke` runs only the parts whose names begin that way, so that several can run side by side. `OUT_DIR` sends a build to another folder, and the check, the smoke test and `publish.ts` take it from there, so what goes online is what was tested. `ONLY=bridges,cubic` builds a front page with just those panels on it.
+`PART="WebKit figures" bun run smoke` runs only the parts whose names begin that way, so that several can run side by side, and `TELL=1` names each part as it starts and ends. A page with every scene on it holds 4 to 6 GB on a large Mac, so the test opens at most six in Chrome and WebKit and two in Firefox. `OUT_DIR` sends a build to another folder, and the check, the smoke test and `publish.ts` take it from there, so what goes online is what was tested. `ONLY=bridges,cubic` builds a front page with just those panels on it.
 
 ## Where things are
 
@@ -68,6 +68,9 @@ Build again whenever `crates/` or `registries/` changes. The site offers only th
 The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling never waits for a scene.
 
 - `client/stages.ts` hands each canvas to one worker, `drawer.ts`, which builds and draws every scene with a single WebGL context. The two ends talk through `link.ts`. A browser without such workers runs the same code on the page.
+- In Firefox on a computer every scene has a worker of its own and draws straight on the canvas that the page shows (`page.alone`). Copying each picture from the shared context took Firefox 28 to 34 ms, and now takes none. Such a canvas goes blank when the graphics card is lost or the scene is far away, so `stage.ts` shows the still picture until there is a new one (`veil` and `reveal`).
+- A scene asks for its next picture only while fewer than two still wait for the graphics card (`behind` in `stage.ts`). A worker is not held back otherwise: on a weak card pictures queued up until they came five seconds late in Firefox and half a second late in Chrome, and in Firefox several pages at once kept each other from starting.
+- A scene far from the screen gives its shapes and its shadow map back to the graphics card. A shadow map alone is up to 128 MB.
 - A figure sends its scene the whole state on every click. Tables the scene has already are named and not copied again, so an answer must never be changed in place: make a new one.
 - `client/leaves.ts` starts one or two more workers (`grower.ts`) that grow the trees and unpack their leaves.
 - A scene is built a few milliseconds at a time (`models/slowly.ts`), and the graphics card gets each part ready before it is shown (`prepare` in `stage.ts`). A click may start such a job in the middle of a picture, so its first step waits its turn too.
@@ -75,7 +78,7 @@ The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling
 - Scenes ask for their pictures with `nextFrame`, so that a job in `slowly.ts` stops while a picture is due. Short steps alone are not enough: their messages kept the worker busy, and pictures of the scene on screen came up to half a second late while the next one was built.
 - A large picture, such as the photograph of San Antonio, goes to the graphics card in strips (`send` in `stage.ts`). Sent whole it holds up everything else for a tenth of a second.
 - Trees out of view are left out one by one (`models/culled.ts`), and still parts that share a material are drawn together (`models/gather.ts`).
-- A device that can't keep up gets fewer pixels and keeps every part. The picture is drawn smaller and stretched onto its canvas, which keeps its size: Firefox smeared the edges of a canvas that had just been resized. The `tired` part of `src/smoke.ts` slows a scene down and looks at both.
+- A graphics card that can't keep up gets fewer pixels and keeps every part. When it has time again, the scene goes back to more. A computer whose processor is busy, or a phone that saves its battery with half the pictures, keeps all of them, because fewer would not help it. The picture is drawn smaller and stretched onto its canvas, which keeps its size: Firefox smeared the edges of a canvas that had just been resized. The `tired` part of `src/smoke.ts` slows the processor and then the card, gives the card its speed back, and looks at all of it.
 - A browser may take the graphics card away and give it back, for instance when a laptop wakes up. Shapes and pictures then come back by themselves, but whatever was drawn into a texture is empty: reflections, light from the sky, pictures of trees. A scene that draws such a thing once says how to draw it again with `r.regained(...)` in `stage.ts`. Without that Pittsburgh stayed black for good. The `lost` part of `src/smoke.ts` takes the card away from every scene and compares.
 - A phone starts on the half-size leaf pictures. The full ones come when a tree is first seen from close by (`late` in `models/trees.ts`).
 - A mixer truck comes at four levels: `full` (253,000 triangles), `middle` (161,000), `near` (29,000) for a phone that comes close, and `light` (14,000) for one far off. `near` leaves off the small parts but keeps every curve round. The levels are in `models/pump-parts.ts`.
@@ -86,7 +89,7 @@ The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling
 
 A control that is used before its figure is listening counts as soon as it is (`takeOver` in `client/controls.ts`), and a script that doesn't arrive is asked for again (`client/sure.ts`).
 
-`bun src/jank.ts out` scrolls through a build the way an impatient reader does. It lists slow frames, long stops with the function that caused them, layout shifts, and any canvas that went blank or jumped. `--phone --slow 4` does it on a phone with a processor four times slower, and `--resize` changes the window's size on the way. It takes an address too. Look for no frame over 50 ms while scrolling, no layout shift and no blank canvas.
+`bun src/jank.ts out` scrolls through a build the way an impatient reader does. It lists slow frames, long stops with the function that caused them, layout shifts, and any canvas that went blank or jumped. `--firefox --window` does it in a Firefox window, since a hidden one composes the page on the processor. `--phone --slow 4` does it on a phone with a processor four times slower, and `--resize` changes the window's size on the way. It takes an address too. Look for no frame over 50 ms while scrolling, no layout shift and no blank canvas.
 
 ## Adding a figure
 
