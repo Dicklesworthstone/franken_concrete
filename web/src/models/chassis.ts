@@ -55,17 +55,24 @@ export function* cabinParts(parts: THREE.Object3D, panes: THREE.Object3D, body: 
     coarse(pane, at([13, 17]), [2.02, 2.4, 2.74]);
     coarse(body, at([17, 20, 22, 24, 28]), [2.02, 2.4, 2.78]);
     fender(g, body, s, 7);
-    box(g, chrome, 0.2, 0.62, 0.075, s * 1.36, 2.32, 3.8, { r: 0 });
-    box(g, chassis, 0.34, 0.02, 0.02, s * 1.18, 2.62, 3.74, { r: 0 });
+    for (const [h, y] of [[0.4, 2.42], [0.17, 2.07]] as const) box(g, chrome, 0.2, h, 0.075, s * 1.36, y, 3.8, { r: 0 });
+    for (const [x, y] of [[0.88, 2.64], [1, 2]] as const) box(g, chassis, 1.37 - x, 0.026, 0.026, s * (1.37 + x) / 2, y, 3.75, { r: 0 });
+    box(g, chassis, 0.022, 0.72, 0.022, s * 1.36, 2.29, 3.78, { r: 0 });
     box(g, chrome, 0.4, 0.24, 0.1, s * 0.945, 0.9, 5.42, { r: 0 });
     box(g, lens.white, 0.26, 0.12, 0.02, s * 0.94, 0.9, 5.475, { r: 0 });
   }
   coarse(body, [-28, -24, -22, -20, -13, -10, -7, 0, 7, 10, 13, 20, 22, 24, 28], [2.74, 2.88, 2.955, 3.005, 3.03]);
   crown(g, body, 4);
   panel(g, body, [HOOD[0]!, HOOD[2]!, HOOD[4]!, HOOD[7]!].map((h) => hoodRow(h, 5)), 0.012, v3(0, 1.2, 4.7), 40);
-  box(g, chassis, 1.22, 0.86, 0.06, 0, 1.2, 5.38, { r: 0 });
-  box(g, chrome, 1.3, 0.07, 0.09, 0, 1.66, 5.4, { r: 0 });
-  for (let i = 0; i < 6; i++) box(g, chrome, 1.18, 0.04, 0.03, 0, 0.84 + i * 0.135, 5.425, { r: 0 });
+  // The grille keeps the round shoulders of the hood behind it.
+  const shell = (inset: number) => hoodRow([5.41, 0.655 - inset, 1.695 - inset, 0.76 + inset], 7).map((q): [number, number] => [q.x, q.y]);
+  prism(g, chrome, shell(-0.004), 0.07, "xy", 5.435, { bevel: 0 });
+  prism(g, chassis, shell(0.05), 0.01, "xy", 5.472, { bevel: 0 });
+  for (let i = 0; i < 7; i++) {
+    const y = 0.85 + i * 0.12;
+    const over = Math.max(0, (y - 1.395) / 0.27);
+    box(g, chrome, 2 * 0.6 * (1 - over ** 3.2) ** 0.31, 0.034, 0.03, 0, y, 5.486, { r: 0, rx: 0.5 });
+  }
   bumper(g, chrome, 11);
 }
 
