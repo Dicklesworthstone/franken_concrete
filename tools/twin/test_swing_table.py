@@ -187,6 +187,17 @@ class Rule(unittest.TestCase):
             w.sent([*pull[:2], round(pull[2] / math.e)], [d if i == j else 0 for i in range(2)])[2]
             for j, d in enumerate(demand)), delta=30)
 
+    def test_a_port_gets_dearer_by_what_its_price_rose_more_than_the_mills(self):
+        y = s.Years.__new__(s.Years)
+        # Dollars and tons of four ports in two years; the mills' price rose from 80 to 100 dollars.
+        y.landed = {1: [600, 600, 0, 600], 2: [1500, 750, 900, 9000]}
+        y.imports = {1: [10, 10, 0, 10], 2: [20, 10, 10, 9]}
+        y.price = {1: s.Fraction(80), 2: s.Fraction(100)}
+        # 75 dollars are 60 of the first year, as before; a port that opened has no rise; 40 dollars are the most.
+        self.assertEqual(s.Trial(y).dearer(1, 2), [0, 0, 0, 4000])
+        y.landed[2][0] = 1700
+        self.assertEqual(s.Trial(y).dearer(1, 2)[0], 800)
+
     def test_far_more_than_the_capacity_still_settles(self):
         w = world()
         pull = [s.STRONG, s.STRONG // 2, s.STRONG // 10**6]
@@ -279,6 +290,31 @@ class Fits(unittest.TestCase):
             for i, key in enumerate(("all_clinker", "all_imports")):
                 self.assertAlmostEqual(float(fit[key]["no_change"]), 100 * sums[i] / sums[i + 2], delta=0.051)
             self.assertEqual(fit["years_worse"]["no_change"], [str(t) for t, more in sorted(worse.items()) if more > 0])
+
+    def test_misses_and_swings_by_the_numbers_of_the_other_half(self):
+        y = s.Years()
+        late, early = FITS  # judged on the late years, and on the early ones
+
+        def told(b, t, fit):
+            return self.trial(y).told(b, t, int(fit["freight"]), int(fit["use"]))
+        for swing, fit in zip(TABLE["checks"]["swings"], (early, late)):
+            b, t = int(swing["from"]), int(swing["to"])
+            self.assertTrue(int(fit["judged_on"][0]) <= b < t <= int(fit["judged_on"][1]))
+            for i, (key, true) in enumerate((("clinker", y.clinker), ("imports", y.imports))):
+                before = sum(true[b])
+                for shown, tons in zip(swing[key], (told(b, t, fit)[i], true[t])):
+                    self.assertAlmostEqual(int(shown), 100 * (sum(tons) / before - 1), delta=0.51)
+        off, whole = [0] * len(TABLE["origins"]), [0] * len(TABLE["origins"])
+        for fit in FITS:
+            first, last = map(int, fit["judged_on"])
+            for b in range(first, last):
+                for t in range(b + 1, min(b + 5, last) + 1):
+                    rows = zip(sum(told(b, t, fit), []), y.clinker[t] + y.imports[t])
+                    for i, (mine, true) in enumerate(rows):
+                        off[i] += abs(mine - true)
+                        whole[i] += true
+        for origin, wrong, tons in zip(TABLE["origins"], off, whole):
+            self.assertAlmostEqual(float(origin["miss"]), 100 * wrong / tons, delta=0.51, msg=origin["name"])
 
     def test_the_words_follow_from_the_numbers(self):
         for fit, (least, _) in zip(FITS, TABLE["checks"]["other_places"]):

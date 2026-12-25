@@ -2375,6 +2375,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinRun"
+name = "twin run"
+cluster = "twin"
+summary = "Run United States cement month by month for two years from what each area wants: which kilns ship it, how much comes from abroad and how much clinker is made."
+input_schema = "FMT-TWIN-RUN-IN-1"
+output_schema = "FMT-TWIN-RUN-OUT-1"
+arguments = ["--start YYYY (optional; from January of 2006 to 2026, with the demand that there was; without it the run starts after the last month on record and repeats the demand of the last twelve)", "--percent N (optional; a whole number from -50 to 50, not 0; by how much demand is changed from the first month on)", "--area NAME (optional, with --percent; only this one of the areas that fconc twin run lists)"]
+examples = ["fconc twin run", "fconc twin run --start 2008", "fconc twin run --percent -20", "fconc twin run --percent 15 --area Florida"]
+mistakes = ["Reading it as a forecast of demand; you give the demand, or it repeats a year, and the run says who meets it.", "Taking one month of one district for a number to plan with; `miss` and `checks.runs` say how far off a year is.", "Asking it about stocks; `checks.stocks` shows that a run says nothing about them.", "Asking for a change that no judged year saw; `checks.demand` has the least and the most.", "Comparing a run that has --percent with what really happened; the record knows no such change."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-RUN-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "starts and areas listed by fconc twin run"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinWeather"
 name = "twin weather"
 cluster = "twin"

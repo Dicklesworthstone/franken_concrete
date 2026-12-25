@@ -787,7 +787,8 @@ range of 24,977 to 43,837. The rest would have come from stocks or bought clinke
 - **Who sells what the district then does not is unknown.** The past months do not settle it, so no one is named.
 - **It is no forecast.** The months are ones that happened. A stopped kiln is taken to have made an equal share of what
   its district made that month, and no other kiln runs harder for it. No row says what one plant made.
-- **It is for months.** When demand changes for years, kilns and ports do not share alike: see `fconc twin swing`.
+- **It is for months.** When demand changes for years, kilns and ports do not share alike: see `fconc twin swing`. For
+  how that comes about month by month see `fconc twin run`.
 - **The kilns are real.** USGS counts each district's kilns and their tons a day once a year. In none of 792 monthly
   figures since 2023 did a district make more clinker than that.
 
@@ -1022,6 +1023,35 @@ fconc twin swing --percent 10 --area "Texas, southern"
 - **It cannot answer for a duty, a new kiln or a closed one.** Both were tried, and the past did not bear them out.
 
 `python3 -I tools/twin/swing_table.py --check` rebuilds the table from the numbers in the repository, in a few minutes.
+
+## Run the country's cement month by month
+
+`twin run` plays two years of United States cement. You say how much is wanted, and it works out month by month which of
+18 kiln districts ships it, how much comes from abroad, and how much clinker the kilns make.
+
+```sh
+fconc twin run
+fconc twin run --start 2008
+fconc twin run --percent -20
+fconc twin run --percent 15 --area "Texas, southern"
+```
+
+- **You can replay the past.** Started in January 2008, the run knows 2007 and then only what each area took. For 2009
+  it has the kilns sell 61.5 million tons and make 58.8 million tons of clinker. They really sold 63.5 million and made
+  56.2 million. Its numbers were fitted on runs from 2016 on.
+- **It was judged on years that it had not seen.** From 2016 on it puts 6.2% of the first year's tons in the wrong place
+  or month, and 7.6% of the second year's. The best rule that knows no places gets 8.8% and 10.5% wrong. For runs that
+  start in 2006 to 2014 it is 7.8% and 11.5% against 10.6% and 14.4%.
+- **Importers give way first, and more in the second year.** With 20% less demand, imports fall by 34.2% and then by
+  45.1%. The kilns sell 16.9% less, and then 14.5%.
+- **Yearly imports are its weak side.** They were 7.6% off in the first year on average and 15.4% in the second. For
+  2008 the run was 40.3% too high.
+- **Clinker follows the kilns' own sales.** That is right in a slump. Since 2016 it was no better than to repeat the
+  usual months.
+- **It says nothing about stocks,** and it forecasts no demand. Without `--start` it repeats the demand of the last
+  twelve months.
+
+`python3 -I tools/twin/run_table.py --check` rebuilds the table from the numbers in the repository, in a few minutes.
 
 ## See what concrete costs in place
 
@@ -2501,18 +2531,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 501 beads: 500 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 502 beads: 501 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 129 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 130 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 776 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 780 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

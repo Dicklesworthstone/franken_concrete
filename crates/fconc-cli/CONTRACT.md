@@ -1665,6 +1665,27 @@ yearbooks and from `price.json` and `route.json`.
 - `tests/twin_swing.rs` holds the command to the answers in `fixtures/twin/swing_answers.json`, which
   `swing_table.py --write` works out in another language from the same table.
 
+## The country's cement month by month (BD-125)
+
+`twin run [--start YYYY] [--percent N [--area NAME]]` answers from `archive/twin/run.json` and the freight in
+`swing.json`, both compiled in, and emits `FMT-TWIN-RUN-OUT-1`. It reads no file. `tools/twin/run_table.py` builds the
+table from the monthly reports of USGS and from the tables of `twin swing`, `twin price` and `twin stock`.
+
+- Every answer is a run, so the envelope always says `CounterfactualInference`. The answer is dated by
+  `last_evidence_us`, and its input hash covers the emitted data.
+- `--start` is a year from 2006 to 2026, and the run starts in its January. Without it the run starts in the month
+  after the record. `--percent` is a whole number from -50 to 50, without 0. `--area` takes one of the listed areas
+  and changes that one only. Anything else is a usage error (exit 2).
+- A run that starts in 2006 to 2014 or in 2016 to 2024 uses the numbers that were fitted on the other of these two
+  halves; `fitted_on` says which.
+- `really` is what USGS counted, and null where it has not counted yet or withheld a number. No withheld number is
+  worked out or taken as nothing.
+- The rule is worked out in whole numbers (`i128`) and shares its power of e and its split of an area's demand with
+  `twin swing`, so every machine finds the same tons.
+- `limitation` and `checks` are always whole. No row says what one plant made or shipped.
+- `tests/twin_run.rs` holds the command to the answers in `fixtures/twin/run_answers.json`, which
+  `run_table.py --write` works out in another language from the same table.
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits

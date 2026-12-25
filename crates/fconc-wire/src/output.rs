@@ -543,6 +543,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "year", "freight", "use", "areas", "origins", "left_out",
             "left_out_percent", "at_odds", "swung", "checks", "limitation",
         ],
+        "FMT-TWIN-RUN-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "starts", "areas", "districts", "run", "checks",
+            "limitation",
+        ],
         "FMT-TWIN-ENERGY-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "fuels", "stone_t_co2_per_t", "kilns", "power", "carbon",
             "swapped", "at_odds", "checks", "limitation",
@@ -1104,6 +1108,23 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "`fits`: the rule fitted on some years and judged on the others. A question is a pair of years up to five apart: given the first year and only each area's demand and each district's capacity in the later one, what did each source send? `misplaced` is the sum of all errors in percent of all tons, for `this` rule and for others: `no_change`; `in_step`, all move like the nation's demand; `follow`, kilns move by that part of it and ports take the rest; `freight_alone`, idle kilns pull no harder. `all_clinker` and `all_imports` are the errors of the two sums in percent of them, for each rule. `years_worse` names those of the `later_years` in which another rule misplaced fewer tons than this one. `near`: pairs of `freight` and `use` that misplace nearly as little over all years, with that percent, and by how many percent the kilns would make less by them if all demand fell by 20%. `other_places`: the least and the most that is misplaced in each half if the sources trade their places. `swings`: change in percent between two years, by this rule and in truth. `not_asked`: what is misplaced in the early and the late half by `this` rule, if the ports' own prices count in full, and if districts keep the capacity of the first year; all three with `freight` and `use` as fitted on all years.",
+        )));
+    }
+    if id == "FMT-TWIN-RUN-OUT-1" {
+        fields.push(("rule", Json::str(
+            "The run knows the months before its start, and then only what each area wants. An area splits that among 18 districts of kilns and the ports by how strongly each pulls and by freight: of two sources that are alike, one that is `freight` dollars a ton nearer sells e (2.718) times as much. The pulls are those with which every source sent in the twelve months before the start what it really sent. For each percent that a district sells less than in the same months of that year, it pulls as if its cement were a hundredth of `use` dollars a ton cheaper. What counts is a mean, which each month moves by one part in `memory`. Its kilns make as much clinker as in those twelve months, spread over the months as in up to five years before; for each percent that its sales of the last three months are under those of the same months before the start, they make a percent less.",
+        )));
+        fields.push(("starts", Json::str(
+            "The years in whose January a run can start with --start. The run without it starts in the month after the record.",
+        )));
+        fields.push(("district_fields", Json::str(
+            "`miss` is the district's mean error in percent, of a year's sales and of a year's clinker, in runs whose numbers were fitted on other years.",
+        )));
+        fields.push(("run", Json::str(
+            "All in metric tons of portland and blended cement, and of clinker. `demand` is what the areas want in each of `months`, `kilns` what the plants with kilns ship, `imports` what comes from abroad by ship, train or truck, `clinker` what the kilns make, and `districts` splits kilns (`sold`) and `clinker`. `freight`, `use` and `memory` are the numbers of this run, and `fitted_on` the first and the last year in whose January the runs began that they were fitted on: other years, if this one starts in 2006 to 2014 or in 2016 to 2024. `known` is for how many months the demand is on record; for the others it repeats the month a year before. `really` is what USGS counted, null for months that it has not counted yet and where it withheld a district's clinker, as in two months of 2022. `years` has the sums of both years and compares them with `beside`: the twelve months before the start (`the_year_before`), or with --percent the same run without it (`the_run_without_the_change`). The areas take one to three percent less than is shipped, because some goes to Alaska, Hawaii, Puerto Rico and abroad. `too_full` names districts that would have to make more clinker in a year than their kilns could in the last yearbook before the start.",
+        )));
+        fields.push(("checks", Json::str(
+            "`fits`: the numbers fitted on the runs that start in some years and judged on those of others, for the first and the second year of the runs. `misplaced` is the sum of all errors, of each district and of the imports in each month, in percent of all tons, for `this` rule and for others: `same`, as in the year before the start; `in_step`, all move like the nation's demand; `follow`, kilns move by that part of it and imports take the rest; `freight_alone`, the pulls stay as they are. `clinker` is the same for the clinker of each district and month, where `usual` is the mean of five years, whatever is sold. `off`: the mean and the largest error of the sums of the first and of the second year, in percent, by each rule. `runs`: this rule's error in every run, with its sign. `part`: the errors of the clinker if the kilns followed their sales by that part and not in full, of all months and of the yearly sums, for the runs of each half. `demand`: how far the nation's demand lay under and over that before the start, at most, in percent. `near`: other numbers that misplace nearly as little over all runs, as `freight`, `use`, `memory`, that percent, and the change of the kilns' sales in the second year, in percent, if all demand fell by 20%. `stocks`: the median error in days of sales if the change of a district's counted stock over two years is told by what it makes and does not sell in a run, and if no change is expected.",
         )));
     }
     if id == "FMT-TWIN-ENERGY-OUT-1" {

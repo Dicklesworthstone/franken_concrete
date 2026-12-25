@@ -32,6 +32,7 @@ mod bids;
 mod haul;
 mod market;
 mod mirror;
+mod months;
 mod plants;
 mod price;
 mod preledger;
@@ -1009,6 +1010,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::TwinPrice => price::price(args)?,
         Verb::TwinEnergy => energy::energy(args)?,
         Verb::TwinSwing => swing::swing(args)?,
+        Verb::TwinRun => months::run(args)?,
         Verb::TwinReadymix => readymix::readymix(args)?,
         Verb::TwinWeather => weather::weather(args)?,
         Verb::GymPlay => gym::play(args)?,

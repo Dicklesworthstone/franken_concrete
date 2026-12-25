@@ -13,21 +13,21 @@ use fconc_wire::verbs::VerbOutput;
 
 const TABLE: &str = include_str!("../../../../archive/twin/swing.json");
 /// A factor of one.
-const ONE: i128 = 1_000_000_000;
+pub(super) const ONE: i128 = 1_000_000_000;
 /// Room for a source's share in an area. The tons of all areas times this stay below a tenth of the largest `i128`.
 const WIDE: i128 = 10_i128.pow(29);
 const LIMITATION: &str = "`swung` is what the kilns and ports would have sent in `year` if buyers had wanted so much more or less for years, by a rule with two numbers for the whole country. It is no forecast of demand. The rule was fitted on some years and judged on others (`checks.fits`). There it puts fewer tons in the wrong district or port than the other rules. For the two sums, of all kilns and of all ports, `follow`, which knows no places, was a little nearer since 2013 and much farther off before. In the years named in `years_worse` another rule was nearer, and no change at all was in the latest ones. In the crash of 2009 and in the growth until 2022 the rule has the kilns make too much (`checks.swings`). Single ports are often far off: `miss` is a source's mean error in percent of its tons. The rule says that a district with idle kilns keeps more of its sales, and not why: cheaper cement would look so, and so would importers who ask more or stay away. The prices that were paid (`fconc twin price`) do not decide it. Other pairs of numbers fit nearly as well and give other answers (`checks.near`). Freight is at rates of 2024 for grain in trucks and barges and at the mean of the waybills for trains. The rule knows no owners, though a company that has kilns and terminals chooses which of them rests. Nor does it know contracts, duties, or what a ship costs, and it lets no new port open. It cannot say what a duty, a new kiln or a closed one would do: `checks.not_asked` shows that the years do not bear that out. Districts in `too_full` would have to make more than their capacity, so others would send part of that cement. For the first months after a change ask `fconc twin shock`. No row says what one plant made or shipped.";
 
-fn number(value: &Json) -> i64 {
-    text(value).parse().expect("the compiled swing table holds whole numbers")
+pub(super) fn number(value: &Json) -> i64 {
+    text(value).parse().expect("a compiled table holds whole numbers")
 }
 
-fn numbers(value: &Json) -> Vec<i64> {
+pub(super) fn numbers(value: &Json) -> Vec<i64> {
     items(value).iter().map(number).collect()
 }
 
 /// e to the x, both in billionths, by the same steps as in the program that built the table.
-fn power(x: i128) -> i128 {
+pub(super) fn power(x: i128) -> i128 {
     let y = x.div_euclid(256);
     let (mut term, mut total) = (ONE, ONE);
     for n in 1..=6 {
@@ -40,9 +40,35 @@ fn power(x: i128) -> i128 {
     total
 }
 
+/// The freight from each source to each area in cents a ton.
+pub(super) fn costs() -> Vec<Vec<i64>> {
+    let table = Json::parse(TABLE).expect("the compiled swing table is JSON");
+    items(field(&table, "origins")).iter().map(|o| numbers(field(o, "cents"))).collect()
+}
+
+/// What each source's freight to each area does to its sales there, in billionths of those of the nearest source.
+pub(super) fn nearness(cost: &[Vec<i64>], freight: i128) -> Vec<Vec<i128>> {
+    let areas = 0..cost[0].len();
+    let least: Vec<i64> =
+        areas.map(|area| cost.iter().map(|row| row[area]).min().expect("the table has sources")).collect();
+    let near = |(cents, least): (&i64, &i64)| power((i128::from(least - cents) * ONE).div_euclid(100 * freight));
+    cost.iter().map(|row| row.iter().zip(&least).map(near).collect()).collect()
+}
+
+/// Tons that each source sends if the areas split their demand by pull and freight.
+pub(super) fn sent(near: &[Vec<i128>], pull: &[i128], demand: &[i64]) -> Vec<i128> {
+    let part = |(area, tons): (usize, &i64)| {
+        let all: i128 = pull.iter().zip(near).map(|(p, near)| p * near[area]).sum();
+        i128::from(*tons) * WIDE / all.max(1)
+    };
+    let part: Vec<i128> = demand.iter().enumerate().map(part).collect();
+    let share =
+        |(p, near): (&i128, &Vec<i128>)| p * near.iter().zip(&part).map(|(n, part)| n * part).sum::<i128>() / WIDE;
+    pull.iter().zip(near).map(share).collect()
+}
+
 /// The sources and the areas of the table's year.
 struct World {
-    /// What each source's freight to each area does to its sales there, in billionths.
     near: Vec<Vec<i128>>,
     pull: Vec<i128>,
     /// Clinker made and what could be made, by district.
@@ -58,17 +84,11 @@ struct World {
 impl World {
     fn new(table: &Json) -> Self {
         let origins = items(field(table, "origins"));
-        let cost: Vec<Vec<i64>> = origins.iter().map(|o| numbers(field(o, "cents"))).collect();
-        let least: Vec<i64> = (0..cost[0].len())
-            .map(|area| cost.iter().map(|row| row[area]).min().expect("the table has sources"))
-            .collect();
         let freight = i128::from(number(field(table, "freight")));
-        let nearness =
-            |(cents, least): (&i64, &i64)| power((i128::from(least - cents) * ONE).div_euclid(100 * freight));
         let kilns = || origins.iter().filter(|o| text(field(o, "kind")) == "kilns");
         let of = |o: &Json, key: &str| i128::from(number(field(o, key)));
         Self {
-            near: cost.iter().map(|row| row.iter().zip(&least).map(nearness).collect()).collect(),
+            near: nearness(&costs(), freight),
             pull: origins.iter().map(|o| of(o, "pull")).collect(),
             made: kilns().map(|o| of(o, "tons")).collect(),
             capacity: kilns().map(|o| of(o, "capacity")).collect(),
@@ -76,18 +96,6 @@ impl World {
             freight,
             idle: of(table, "use"),
         }
-    }
-
-    /// Tons that each source sends if the areas split their demand by pull and freight.
-    fn sent(&self, pull: &[i128], demand: &[i64]) -> Vec<i128> {
-        let part = |(area, tons): (usize, &i64)| {
-            let all: i128 = pull.iter().zip(&self.near).map(|(p, near)| p * near[area]).sum();
-            i128::from(*tons) * WIDE / all.max(1)
-        };
-        let part: Vec<i128> = demand.iter().enumerate().map(part).collect();
-        let share =
-            |(p, near): (&i128, &Vec<i128>)| p * near.iter().zip(&part).map(|(n, part)| n * part).sum::<i128>() / WIDE;
-        pull.iter().zip(&self.near).map(share).collect()
     }
 
     /// Tons that each source sends and the use of each district's capacity in billionths, once pull and use fit.
@@ -100,7 +108,7 @@ impl World {
             for ((pull, now), before) in pull.iter_mut().zip(&now).zip(&before) {
                 *pull = *pull * power((-self.idle * (now - before)).div_euclid(self.freight)) / ONE;
             }
-            let sent = self.sent(&pull, demand);
+            let sent = sent(&self.near, &pull, demand);
             let found: Vec<i128> = sent
                 .iter()
                 .zip(&self.capacity)
@@ -119,7 +127,7 @@ impl World {
     }
 }
 
-fn tons(n: i128) -> i64 {
+pub(super) fn tons(n: i128) -> i64 {
     i64::try_from(n).expect("tons of cement fit")
 }
 

@@ -64,6 +64,7 @@ impl Envelope {
             VerbOutput::TwinPrice(_) => Some(b"\0fconc-compiled-price-v1\0"),
             VerbOutput::TwinEnergy(_) => Some(b"\0fconc-compiled-energy-v1\0"),
             VerbOutput::TwinSwing(_) => Some(b"\0fconc-compiled-swing-v1\0"),
+            VerbOutput::TwinRun(_) => Some(b"\0fconc-compiled-run-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
             VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) | VerbOutput::MirrorClocks(_) => {
                 Some(b"\0fconc-compiled-sources-v1\0")
@@ -85,10 +86,16 @@ impl Envelope {
                 _ => false,
             };
             let (class, origin, state) = if asked_what_if
-                || matches!(output, VerbOutput::TwinHaul(_) | VerbOutput::TwinShock(_) | VerbOutput::TwinRoute(_))
-            {
-                // Worked out from public records: a plan that nobody carried out, a change that never came, or what
-                // a way would cost at grain's rates for trucks and barges and at the mean of the waybills for trains.
+                || matches!(
+                    output,
+                    VerbOutput::TwinHaul(_)
+                        | VerbOutput::TwinShock(_)
+                        | VerbOutput::TwinRoute(_)
+                        | VerbOutput::TwinRun(_)
+                ) {
+                // Worked out from public records: a plan that nobody carried out, a change that never came, what a way
+                // would cost at grain's rates for trucks and barges and at the mean of the waybills for trains, or
+                // months that are run by a rule from what buyers want.
                 (
                     EvidenceClassKind::ModelledUncalibrated,
                     EvidenceOrigin::CounterfactualInference,

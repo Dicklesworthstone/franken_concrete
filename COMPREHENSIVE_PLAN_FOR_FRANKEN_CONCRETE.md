@@ -15599,7 +15599,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-124 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-125 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15681,20 +15681,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-122 | What a ton of cement sold for before delivery in each USGS district from 2003 to 2023, and how full its kilns were | BD-119, BD-121 | the table is rebuilt byte for byte from the yearbooks' numbers; the rows meet USGS's totals; rows that contradict themselves are listed with the number used; the links to the sea and to full kilns are tested on what was left out and printed; the command gives the program's answers; no row names a plant (§44.35) |
 | BD-123 | What US cement kilns burned from 2003 to 2023, the heat and CO2 of it and the power of the plants, and what another fuel would have changed | BD-121, BD-122 | the table is rebuilt byte for byte from the numbers of the yearbooks and of EPA's workbooks; the CO2 is set against what the plants reported, with the years outside named; what the unknown wastes leave open is printed as two ends; planted effects are found; the command gives the program's answers; no row names a plant (§44.36) |
 | BD-124 | Which districts of kilns and which ports would send less or more if demand changed for years | BD-117, BD-119, BD-122 | the table is rebuilt byte for byte from the numbers of the yearbooks; the rule is judged on years that it was not fitted on and set against rules that know no places; numbers that were planted are found; what the years do not bear out is refused or named; the command gives the program's answers; no row names a plant (§44.37) |
+| BD-125 | Two years of the country's cement run month by month from what each area wants | BD-117, BD-121, BD-124 | the table is rebuilt byte for byte from the monthly reports; the numbers are judged on years that they were not fitted on and set against rules that know no places; numbers that were planted are found; a replay of a judged year never uses its own half's numbers; what a run cannot say is named; the command gives the program's answers; no row names a plant (§44.38) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-124 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-124 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-125 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-125 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-124 in §43. Apart from BD-108…BD-124 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-125 in §43. Apart from BD-108…BD-125 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -17155,6 +17156,55 @@ and a district pulls harder when its kilns stand idle.
   with the printed sums, finds numbers that were planted in both halves, and rebuilds the table. The command is held
   to
   the program's answers (`crates/fconc-cli/tests/twin_swing.rs`).
+
+### 44.38 The country's cement month by month (BD-125)
+
+`fconc twin shock` answers for the first months after a change and `fconc twin swing` for years. `fconc twin run`
+joins
+them. It starts from the months that USGS has printed and is then told only what each of 55 areas wants. It works out
+which of 18 districts ships it, how much comes from abroad and how much clinker the kilns make, for 24 months. This is
+a
+step towards the scenario runs of M2, in which owners, prices and breakdowns act.
+
+- **Three numbers for the whole country.** Freight and the pull of idle kilns work as in §44.37, but the pull answers
+  to a district's own sales and not to its capacity. It does so by and by: each month moves the mean that counts by
+  one part in twelve (one in six by the early half, one in 24 by the late one). The monthly reports know nothing of
+  the yearbooks that `twin swing` was fitted on, and yet they give nearly the same two numbers: $6 a ton for freight
+  and $30 for a kiln that stands idle, against $5 and $30.
+- **Judged on other years.** Fitted on the runs that start in 2006 to 2014 and judged on those of 2016 to 2024, the
+  rule
+  misplaces 6.2% of the tons of the first year and 7.6% of the second, by district and month. As in the year before
+  gives 10.3 and 12.8%, everybody in step 8.8 and 10.7%, kilns that follow the nation in part 8.9 and 10.5%. The other
+  way round it is 7.8 and 11.5% against 15.5 and 24.8%, 11.1 and 15.7%, 10.6 and 14.4%.
+- **What the second and third number are worth.** Freight alone misplaces 6.3 and 8.5% since 2016, and 8.8 and 14.2%
+  before. So they earn their place in the second year and in the slump.
+- **The replay is no hindsight.** A run that starts in a judged year uses the numbers of the other half. From January
+  2008 it has the kilns sell 61.5 million tons in 2009 and make 58.8 million tons of clinker; they sold 63.5 and made
+  56.2 million. It has 31.2% too much come from abroad.
+- **Clinker without a fitted number.** The first version fitted by which part of a change in sales the kilns change
+  their clinker. The halves gave 0.95 and 0.50, and with the small part the run made 29.3% too much in 2009. A fresh
+  reader showed that everybody in step was twice as near for the yearly sum. Now the kilns make what they made in the
+  year before, spread as in five years, and follow their sales in full. The mean error of a year's sum is 2.2 and
+  3.3%,
+  the largest 8.0%. This was chosen after a look at all years. Since 2016 it is no better by month than to repeat the
+  usual months (12.5 and 13.5% against 12.6 and 13.5%), and it nearly always has a little too much made.
+- **Where it is weak.** The yearly sum of imports is off by 7.6 and 15.4% in the mean and by up to 59.2%. Runs that
+  start in 2021 to 2024 leave 5.0 to 16.0% too little to the importers. No judged year had demand more than 13% over
+  or 38% under that before the start.
+- **What it cannot say.** Kilns do not measurably answer to their stocks, and the stock that a run piles up tells less
+  than to expect no change (11.4 days of sales off against 9.8, in 284 counts). Capacity is not in the rule, because
+  that of the later year made it worse; districts that would need more than theirs are named in `too_full`.
+- **What it says.** With 20% less demand from the first month on, imports fall by 34.2% in the first year and by 45.1%
+  in the second, kilns sell 16.9 and 14.5% less, and make 15.5 and 14.5% less clinker.
+- **What fresh reading found.** The clinker above; that the command showed runs of judged years with numbers that knew
+  these years; four sentences that claimed too much. The reader worked out all errors with a program of their own, and
+  compared the command's code with the program for 108 questions. A line-by-line copy of the code found that the
+  program
+  lost up to 31 tons of imports in a split. All of it is repaired.
+- **How it is held.** `tools/twin/test_run_table.py` compares the months with the reports, works a run out in another
+  way, finds numbers that were planted in both halves, works out the errors by hand, and rebuilds the table. The
+  command
+  is held to the program's answers (`crates/fconc-cli/tests/twin_run.rs`).
 
 # APPENDICES
 
