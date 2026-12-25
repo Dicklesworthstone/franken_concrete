@@ -41,6 +41,7 @@ export const ABOUT: Record<string, string> = {
   "twin weather": "See the weather measured near each US cement plant in 2023, by the month or hour by hour.",
   "twin market": "See how much cement was shipped to each US state each month since January 2025, with the clinker made and the imports.",
   "twin stock": "See how many days of cement and clinker each US district had in stock at the end of each month from 2005 to 2023, worked out between the yearly counts.",
+  "twin energy": "See what US kilns burned each year from 2003 to 2023, the heat and CO₂ of it, and what another fuel would have changed.",
   "twin price": "See what a ton of cement sold for before delivery, and how full the kilns were, by US district and year from 2003 to 2023.",
   "twin trends": "Follow cement and concrete prices, US construction spending, and Canada’s cement sales by month.",
   "twin haul": "Work out the shortest way to supply every US county with cement, and what closing a plant district or a port adds.",

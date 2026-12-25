@@ -19,7 +19,7 @@ export const tryIt = (name: string, example = 0) => `/terminal/#run=${encodeURIC
 /* ---------- Every command, where the work happens ---------- */
 const STATIONS: [name: string, chapter: string, what: string, art: string, verbs: string[]][] = [
   ["Quarry", "kiln", "What to blend", '<path d="M4 14h12l5 12h12l5 12h22"/><path d="M4 50h56M34 38l5-9h9l5 9"/>', ["rawmix solve", "rawmix check"]],
-  ["Kiln", "kiln", "What it gives off", '<path d="M8 22l44 9v11L8 33z"/><path d="M20 24.500v11M40 28.500v11M14 36v14M44 43v7M4 50h56M55 34c4 2 4 5 0 7"/>', ["kiln clinker", "kiln calcine", "twin stops"]],
+  ["Kiln", "kiln", "What it gives off", '<path d="M8 22l44 9v11L8 33z"/><path d="M20 24.500v11M40 28.500v11M14 36v14M44 43v7M4 50h56M55 34c4 2 4 5 0 7"/>', ["kiln clinker", "kiln calcine", "twin energy", "twin stops"]],
   ["Mix design", "strength", "What goes in the drum", '<path d="M14 20l18-9 18 9v22l-18 9-18-9zM14 20l18 9 18-9M32 29v22"/>', ["mix solve", "mix check", "mix compare", "mix match-risk"]],
   ["Batch plant", "dispatch", "What really went in", '<path d="M12 8h14v20l-5 6h-4l-5-6zM38 8h14v20l-5 6h-4l-5-6zM19 34v8h26v-8M24 42v8M40 42v8M4 50h56"/>', ["batch water", "yield audit"]],
   ["Dispatch desk", "dispatch", "What leaves, and when", '<circle cx="32" cy="29" r="21"/><path d="M32 16v13l9 6"/>', ["dispatch plan", "dispatch simulate", "dispatch economics", "dispatch replan", "dispatch reservations", "gym play", "gym loads", "gym compare", "gym env"]],
