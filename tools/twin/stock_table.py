@@ -3,6 +3,7 @@
 
     python3 -I tools/twin/stock_table.py --check | --write | --extract | --fetch
     python3 -I tools/twin/stock_table.py [--district NAME] [--year YYYY]
+    python3 -I tools/twin/stock_table.py --district NAME --kilns N --from YYYY-MM [--months N]
 
 USGS counts the stocks of each district once a year, at its end: cement at plants and terminals, and clinker waiting to
 be ground. Its yearbooks since 2004 have both (USGS-05). In between it prints each month how much clinker the kilns
@@ -22,6 +23,15 @@ made and how much cement was shipped (USGS-14). Together they say how the stock 
 - `left_out` has the years without an account: USGS withheld a month, or it says of the count that it includes stocks
   which belong to no district (Michigan's at the end of 2022 and of 2023).
 - Masonry cement is in neither side of the account.
+- `stopped` answers a question: what if some of the district's kilns had stood still in some months of a real year? Each
+  kiln is taken to have made an equal share of the month's clinker, as in `shock_table.py`. USGS's number has kilns in
+  it that stood all year but could be restarted within six months, so in a slack year the share is too small for one
+  that ran. A ton of clinker lost costs no more cement than in the middle of all years, since what a district grinds
+  from others' clinker would still have come. Shipments and all else stay as they were, so the whole loss comes out of
+  the stock. In truth about half of it was shipped less (`lost_sales`), and more may come from elsewhere. `under_least`
+  is the first month at whose end the days are fewer than at any month's end of the district's years (`least`), and
+  `empty` the first at whose end nothing would be left. `least` is a month that was worked out, and the most extreme of
+  about 200, so a few days under it mean little.
 
 Nobody counts stocks within the year. `checks` says how far the months can be trusted:
 - `clinker_twice`: the year's clinker by the yearbook against the sum of the months.
@@ -36,7 +46,7 @@ Nobody counts stocks within the year. `checks` says how far the months can be tr
   district's row is the part of the squares that this explains, in percent. It says that the flows return, and not that
   they are right: an error that comes back each year would count as a season.
 - `otherwise` in a district's row: the most that the middle of a month moves if things are shared out in another way.
-  Then a ton of clinker counts for no more cement than in the middle of all districts, and all that is missing goes by
+  Then a ton of clinker counts for no more cement than in the middle of all years, and all that is missing goes by
   the months' shipments. `lowest` and `highest`, the months with the least and the most stock, are named only if
   `season` is at least HALF and if both halves of the years, and this other way, give the same month or one beside it.
 - `lost_sales`: a district ships less after its kilns made less than usual (`shock_table.py`). Is that worse if its
@@ -78,7 +88,11 @@ sh = _load("shock_table", HERE / "shock_table.py")
 pt, ROOT, Refusal = sh.pt, sh.ROOT, sh.Refusal
 TABLE = ROOT / "archive/twin/stock.json"
 ANSWERS = ROOT / "fixtures/twin/stock_answers.json"
-ASKED = ({}, {"district": "Kansas"}, {"year": "2023"}, {"district": "Michigan", "year": "2009"})
+ASKED = ({}, {"district": "Kansas"}, {"year": "2023"}, {"district": "Michigan", "year": "2009"},
+         {"district": "Kansas", "kilns": 1, "from": "2023-03", "months": 3},
+         {"district": "Michigan", "kilns": 2, "from": "2012-05", "months": 4},
+         {"district": "Florida", "kilns": 7, "from": "2020-01", "months": 12},
+         {"district": "Indiana and Ohio", "kilns": 1, "from": "2012-12"})
 EXTRACT = ROOT / "archive/twin/extract-stock"
 FILES, BOOKS = EXTRACT / "files.csv", EXTRACT / "yearbooks.csv"
 AGENT = "Mozilla/5.0 (compatible; first-print-capture/0.1)"
@@ -164,7 +178,7 @@ def columns(heads, word, many):
 
 
 def yearbook_rows(year, book):
-    """(year, table, row, made the year before, made, stock at the end of the year before, stock), in tons."""
+    """(year, table, row, made the year before, made, stock at the end of the year before, stock, kilns), in tons."""
     known = {label for labels in sh.LABELS.values() for label in labels}
     known |= {"Alaska and Hawaii", "Importers", "Independent importers, n.e.c.", "Total", "Total or average",
               "Indiana, Ohio", "Montana, Nevada, Utah"}
@@ -174,6 +188,7 @@ def yearbook_rows(year, book):
             raise Refusal(f"{name} of {year}: look up which counts USGS's note on stocks of no district is for")
         both = name == "cement"
         at = columns(heads, "production", 2 if both else 1) + columns(heads, "stocks", 2 if both else 1)
+        kilns = None if both else columns(heads, "number of kilns", 1)[0]
         for row in rows:
             label = plain(row[0]) if row else ""
             if label not in known:
@@ -187,7 +202,11 @@ def yearbook_rows(year, book):
                 if not both or (year, label) not in WITH_NEIGHBOR or None in cells[::2] or cells[1::2] != [None] * 2:
                     raise Refusal(f"{name} of {year}: USGS withheld a number of {label}")
                 cells = ["" if x is None else x for x in cells]
-            yield (year, name, label, *(cells if both else ("", cells[0], "", cells[1])))
+            if both:
+                yield (year, name, label, *cells, "")
+            else:
+                number = row[kilns].strip()
+                yield (year, name, label, "", cells[0], "", cells[1], 0 if number in ("--", "") else int(number))
 
 
 def extracted():
@@ -203,7 +222,7 @@ def extracted():
         out += yearbook_rows(int(row["year"]), book)
     f = io.StringIO()
     csv.writer(f, lineterminator="\n").writerows(
-        [("yearbook", "table", "row", "made_before", "made", "stock_before", "stock"), *out])
+        [("yearbook", "table", "row", "made_before", "made", "stock_before", "stock", "kilns"), *out])
     return f.getvalue().encode()
 
 
@@ -234,11 +253,11 @@ def read_books(path=BOOKS):
             for r in mine:
                 d = district_of(r["row"])
                 if d and r[made]:
-                    a, b = sums.get(d, (0, 0))
-                    sums[d] = a + int(r[made]), b + int(r[stock])
-            for d, (a, b) in sums.items():
+                    a, b, k = sums.get(d, (0, 0, 0))
+                    sums[d] = a + int(r[made]), b + int(r[stock]), k + int(r["kilns"] or 0)
+            for d, (a, b, k) in sums.items():
                 beyond = kind == "cement" and (d, of) in BEYOND
-                counted.setdefault((d, of), {})[kind] = {"made": a, "stock": None if beyond else b}
+                counted.setdefault((d, of), {})[kind] = {"made": a, "stock": None if beyond else b, "kilns": k}
     return counted, totals
 
 
@@ -450,6 +469,12 @@ def check_ratio(years):
     return {"median": rounded(statistics.median(x for x, _, _ in order), 3), "lowest": lowest, "highest": highest}
 
 
+def least(years):
+    """[days, year, the end of which month] of the lowest stock that a district had at the end of a month."""
+    days, year, end = min((Decimal(x), r["year"], m) for r in years for m, x in enumerate(r["days"]) if m)
+    return [str(days), year, ENDS[end]]
+
+
 def build():
     counted, totals = read_books()
     cells = sh.read_archive()
@@ -470,7 +495,10 @@ def build():
         years.append({
             "district": d, "year": str(y),
             **{kind: [str(e[kind]["stock"]) for e in ends] for kind in ("cement", "clinker")},
+            "kilns": str(counted[d, y]["clinker"]["kilns"]),
             "cement_per_clinker": rounded(ratio, 3), "shipped": str(sent), "unexplained": rounded(rest),
+            "clinker_made": [str(x) for x in of_year(clinker[d], y)],
+            "cement_shipped": [str(x) for x in of_year(shipped[d], y)],
             "stock": [rounded(x) for x in path], "days": [rounded(x, 1) for x in paths[d][y]]})
     seasons, season = check_season(paths)
     districts = []
@@ -481,6 +509,7 @@ def build():
             "name": d, "years": str(len(of)), "season": str(seasons[d]),
             "lowest": ENDS[low] if low else None, "highest": ENDS[high] if high else None,
             "otherwise": rounded(max(abs(a - b) for a, b in zip(middles(mine), middles(other))), 1),
+            "least": least(r for r in years if r["district"] == d),
             "usual": [[rounded(x, 1) for x in statistics.quantiles(month, n=4, method="inclusive")]
                       for month in zip(*mine)]})
     files = [r for r in listed() if r["captured_at"]]
@@ -510,20 +539,53 @@ def digest(*paths):
     return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
 
 
-def answer(table, district=None, year=None):
-    """What `fconc twin stock` shows for a question: the districts, and the years of one district or of one year."""
+def stopped(table, district, kilns, first, months=1):
+    """The stock of a real year if `kilns` of the district's had stood still for `months` months from `first` on."""
+    year, _, month = first.partition("-")
+    row = next((r for r in table["years"] if (r["district"], r["year"]) == (district, year)), None)
+    if row is None or not re.fullmatch(r"0[1-9]|1[0-2]", month):
+        raise Refusal(f"{first} is no month of a year that the table has for {district}")
+    of, month = int(row["kilns"]), int(month)
+    if not 1 <= kilns <= of or not 1 <= months <= 13 - month:
+        raise Refusal(f"{district} had {of} kilns, and the months must end with the year")
+    ratio = min(Fraction(row["cement_per_clinker"]), Fraction(table["checks"]["cement_per_clinker"]["median"]))
+    a_year = sum(days_of(int(year)))
+    clinker, cement, stock, days = 0, 0, row["stock"][:1], row["days"][:1]
+    for m in range(1, 13):
+        if month <= m < month + months:
+            clinker += int(row["clinker_made"][m - 1]) * kilns
+        cement = int(rounded(Fraction(clinker, of) * ratio))
+        left = int(row["stock"][m]) - cement
+        stock.append(str(left))
+        days.append(rounded(Fraction(left * a_year, int(row["shipped"])), 1))
+    [record] = [r["least"][0] for r in table["districts"] if r["name"] == district]
+    under = [ENDS[m] for m in range(1, 13) if Decimal(days[m]) < Decimal(record)]
+    empty = [ENDS[m] for m in range(1, 13) if int(stock[m]) <= 0]
+    return {"kilns": str(kilns), "of": str(of), "from": first, "months": str(months),
+            "clinker_lost": rounded(Fraction(clinker, of)), "cement_lost": str(cement), "stock": stock, "days": days,
+            "under_least": under[0] if under else None, "empty": empty[0] if empty else None}
+
+
+def answer(table, district=None, year=None, kilns=None, months=None, **when):
+    """What `fconc twin stock` shows for a question: the districts, the years asked for, and kilns that stood still."""
+    first = when.get("from")
+    if (district is None or first is None or year) if kilns is not None else (first or months is not None):
+        raise Refusal("--kilns goes with --district and --from, --months with --kilns, and --year with none of them")
     if district is not None and district not in DISTRICTS:
         raise Refusal(f"no district is called {district!r}")
+    still = None if kilns is None else stopped(table, district, kilns, first, 1 if months is None else months)
+    if still:
+        year = first[:4]
     found = [r for r in table["years"] if district in (None, r["district"]) and year in (None, r["year"])]
     if not found:
         raise Refusal(f"{year} is not from {FIRST} to {LAST}, or it is one that `left_out` lists")
     return {"districts": [r for r in table["districts"] if district in (None, r["name"])],
-            "years": None if district is None and year is None else found}
+            "years": None if district is None and year is None else found, "stopped": still}
 
 
 def answers(table):
     """What the program says to `ASKED`, which `fconc twin stock` must say too."""
-    found = [{"args": [w for name, value in asked.items() for w in (f"--{name}", value)],
+    found = [{"args": [w for name, value in asked.items() for w in (f"--{name}", str(value))],
               "data": answer(table, **asked)} for asked in ASKED]
     return ("[" + ",\n".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in found) + "]\n").encode()
 
@@ -544,6 +606,9 @@ def main():
         parser.add_argument(f"--{name}", action="store_true")
     parser.add_argument("--district", metavar="NAME")
     parser.add_argument("--year", metavar="YYYY")
+    parser.add_argument("--kilns", type=int, metavar="N")
+    parser.add_argument("--from", metavar="YYYY-MM")
+    parser.add_argument("--months", type=int, metavar="N")
     args = parser.parse_args()
     if args.fetch:
         fetch()
@@ -553,7 +618,8 @@ def main():
         return 0
     if not (args.check or args.write):
         table = json.loads(TABLE.read_text(encoding="utf-8"))
-        shown = {"ends": table["ends"], **answer(table, args.district, args.year), "checks": table["checks"]}
+        asked = {k: v for k, v in vars(args).items() if k in ("district", "year", "kilns", "from", "months")}
+        shown = {"ends": table["ends"], **answer(table, **asked), "checks": table["checks"]}
         print(json.dumps(shown, ensure_ascii=False, indent=1))
         return 0
     table = build()

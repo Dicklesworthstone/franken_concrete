@@ -1,937 +1,937 @@
-yearbook,table,row,made_before,made,stock_before,stock
-2004,cement,Maine and New York,3117000,3266303,277000,167377
-2004,cement,"Pennsylvania, eastern",4327000,4705796,321000,209470
-2004,cement,"Pennsylvania, western",1393000,1522071,128000,105082
-2004,cement,Illinois,2925000,3009022,243000,263381
-2004,cement,Indiana,2928000,3076609,177000,253192
-2004,cement,Michigan and Wisconsin,5541000,5688015,370000,282732
-2004,cement,Ohio,1032000,1020370,36000,48852
-2004,cement,"Iowa, Nebraska, South Dakota",4390000,4257149,384000,346445
-2004,cement,Kansas,2270000,2686754,193000,196464
-2004,cement,Missouri,5182000,5263144,384000,470707
-2004,cement,Florida,4190000,5232252,452000,419734
-2004,cement,"Georgia, Virginia, West Virginia",2803000,2831637,200000,167926
-2004,cement,Maryland,2203000,2518855,126000,164329
-2004,cement,South Carolina,3148000,3113596,136000,271636
-2004,cement,Alabama,4332000,4796046,218000,299302
-2004,cement,"Kentucky, Mississippi, Tennessee",3151000,3232210,196000,334755
-2004,cement,Arkansas and Oklahoma,2742000,2753462,142000,253268
-2004,cement,"Texas, northern",6400000,6392719,302000,321678
-2004,cement,"Texas, southern",4652000,4790659,241000,214410
-2004,cement,Arizona and New Mexico,2618000,2750041,102000,98380
-2004,cement,Colorado and Wyoming,2470000,2706276,115000,145707
-2004,cement,"Idaho, Montana, Nevada, Utah",2992000,2972540,304000,180484
-2004,cement,Alaska and Hawaii,0,0,35000,64655
-2004,cement,"California, northern",2489000,2655712,185000,153428
-2004,cement,"California, southern",9103000,9271874,315000,331445
-2004,cement,Oregon and Washington,1707000,1920900,213000,188638
-2004,cement,"Independent importers, n.e.c.",0,0,382000,315344
-2004,cement,Total or average,88106000,92434012,6180000,6270000
-2004,clinker,Maine and New York,,3055003,,107311
-2004,clinker,"Pennsylvania, eastern",,4485798,,185076
-2004,clinker,"Pennsylvania, western",,1442174,,44679
-2004,clinker,Illinois,,2654179,,205379
-2004,clinker,Indiana,,3162928,,86720
-2004,clinker,Michigan,,4076874,,375182
-2004,clinker,Ohio,,1014776,,31187
-2004,clinker,"Iowa, Nebraska, South Dakota",,3848835,,153204
-2004,clinker,Kansas,,2607940,,123357
-2004,clinker,Missouri,,5015077,,123603
-2004,clinker,Florida,,4757710,,182373
-2004,clinker,"Georgia, Virginia, West Virginia",,2420905,,197569
-2004,clinker,Maryland,,2494565,,85298
-2004,clinker,South Carolina,,3145475,,117659
-2004,clinker,Alabama,,5047995,,184118
-2004,clinker,"Kentucky, Mississippi, Tennessee",,3108462,,230394
-2004,clinker,Arkansas and Oklahoma,,2536422,,72505
-2004,clinker,"Texas, northern",,6312177,,203715
-2004,clinker,"Texas, southern",,4416584,,232015
-2004,clinker,Arizona and New Mexico,,2565781,,112122
-2004,clinker,Colorado and Wyoming,,2485793,,68070
-2004,clinker,"Idaho, Montana, Nevada, Utah",,2777043,,71646
-2004,clinker,"California, northern",,2622865,,113534
-2004,clinker,"California, southern",,8969992,,357222
-2004,clinker,Oregon and Washington,,1632163,,67613
-2004,clinker,Total or average,,86657515,,3730000
-2005,cement,Maine and New York,3266000,3241000,167000,220000
-2005,cement,"Pennsylvania, eastern",4706000,4715000,209000,270000
-2005,cement,"Pennsylvania, western",1522000,1573000,105000,126000
-2005,cement,Illinois,3009000,3237000,263000,199000
-2005,cement,Indiana,3077000,3058000,253000,223000
-2005,cement,Michigan and Wisconsin,5688000,5599000,283000,323000
-2005,cement,Ohio,1020000,986000,49000,57000
-2005,cement,"Iowa, Nebraska, South Dakota",4257000,4502000,346000,392000
-2005,cement,Kansas,2687000,2887000,196000,146000
-2005,cement,Missouri,5263000,5332000,471000,444000
-2005,cement,Florida,5232000,5726000,420000,537000
-2005,cement,"Georgia, Virginia, West Virginia",2832000,2370000,168000,268000
-2005,cement,Maryland,2519000,2552000,164000,146000
-2005,cement,South Carolina,3114000,3267000,272000,185000
-2005,cement,Alabama,4796000,5123000,299000,270000
-2005,cement,"Kentucky, Mississippi, Tennessee",3232000,3311000,335000,304000
-2005,cement,Arkansas and Oklahoma,2753000,2810000,253000,128000
-2005,cement,"Texas, northern",6393000,6639000,322000,803000
-2005,cement,"Texas, southern",4791000,4916000,214000,211000
-2005,cement,Arizona and New Mexico,2750000,2788000,98000,106000
-2005,cement,Colorado and Wyoming,2706000,2648000,146000,185000
-2005,cement,"Idaho, Montana, Nevada, Utah",2973000,3085000,180000,203000
-2005,cement,Alaska and Hawaii,0,0,65000,71000
-2005,cement,"California, northern",2656000,2696000,153000,127000
-2005,cement,"California, southern",9272000,8868000,331000,217000
-2005,cement,Oregon and Washington,1921000,1974000,189000,163000
-2005,cement,"Independent importers, n.e.c.",0,0,315000,528000
-2005,cement,Total or average,92434000,93904000,6270000,6850000
-2005,clinker,Maine and New York,,3072000,,85000
-2005,clinker,"Pennsylvania, eastern",,4501000,,177000
-2005,clinker,"Pennsylvania, western",,1553000,,48000
-2005,clinker,Illinois,,2721000,,148000
-2005,clinker,Indiana,,3161000,,115000
-2005,clinker,Michigan,,4111000,,443000
-2005,clinker,Ohio,,1010000,,71000
-2005,clinker,"Iowa, Nebraska, South Dakota",,4093000,,173000
-2005,clinker,Kansas,,2792000,,97000
-2005,clinker,Missouri,,4871000,,137000
-2005,clinker,Florida,,5285000,,199000
-2005,clinker,"Georgia, Virginia, West Virginia",,2245000,,131000
-2005,clinker,Maryland,,2458000,,79000
-2005,clinker,South Carolina,,3147000,,163000
-2005,clinker,Alabama,,4884000,,82000
-2005,clinker,"Kentucky, Mississippi, Tennessee",,3133000,,175000
-2005,clinker,Arkansas and Oklahoma,,2628000,,62000
-2005,clinker,"Texas, northern",,6363000,,262000
-2005,clinker,"Texas, southern",,4385000,,199000
-2005,clinker,Arizona and New Mexico,,2604000,,91000
-2005,clinker,Colorado and Wyoming,,2409000,,56000
-2005,clinker,"Idaho, Montana, Nevada, Utah",,2797000,,24000
-2005,clinker,"California, northern",,2593000,,114000
-2005,clinker,"California, southern",,8873000,,352000
-2005,clinker,Oregon and Washington,,1715000,,33000
-2005,clinker,Total or average,,87405000,,3520000
-2006,cement,Maine and New York,3241000,3355712,220000,234920
-2006,cement,"Pennsylvania, eastern",4715000,4410696,270000,277487
-2006,cement,"Pennsylvania, western",1573000,1605095,126000,117265
-2006,cement,Illinois,3237000,3108363,199000,171112
-2006,cement,Indiana,3058000,3025124,223000,233557
-2006,cement,Michigan and Wisconsin,5599000,5437205,323000,421946
-2006,cement,Ohio,986000,966450,57000,59594
-2006,cement,"Iowa, Nebraska, South Dakota",4502000,4557675,392000,516015
-2006,cement,Kansas,2887000,3002972,146000,249243
-2006,cement,Missouri,5332000,5240269,444000,678401
-2006,cement,Florida,5726000,5876135,537000,590533
-2006,cement,"Georgia, Virginia, West Virginia",2370000,2445880,268000,279844
-2006,cement,Maryland,2552000,2651001,146000,222173
-2006,cement,South Carolina,3267000,3315386,185000,223072
-2006,cement,Alabama,5123000,5201384,270000,402898
-2006,cement,"Kentucky, Mississippi, Tennessee",3311000,3492017,304000,347624
-2006,cement,Arkansas and Oklahoma,2810000,2702676,128000,232889
-2006,cement,"Texas, northern",6639000,6467148,803000,903111
-2006,cement,"Texas, southern",4916000,4881731,211000,411042
-2006,cement,Arizona and New Mexico,2788000,2548547,106000,163487
-2006,cement,Colorado and Wyoming,2648000,2578553,185000,237591
-2006,cement,"Idaho, Montana, Nevada, Utah",3085000,3043343,203000,256287
-2006,cement,Alaska and Hawaii,0,0,71000,97387
-2006,cement,"California, northern",2696000,2453522,127000,318127
-2006,cement,"California, southern",8868000,8494730,217000,435139
-2006,cement,Oregon and Washington,1974000,1906037,163000,158270
-2006,cement,Importers,0,0,639000,455805
-2006,cement,Total or average,93904000,92767649,6910000,8700000
-2006,clinker,Maine and New York,,3093995,,98000
-2006,clinker,"Pennsylvania, eastern",,4132468,,186283
-2006,clinker,"Pennsylvania, western",,1584352,,50205
-2006,clinker,Illinois,,2575204,,81789
-2006,clinker,Indiana,,3100596,,131375
-2006,clinker,Michigan,,4118532,,380326
-2006,clinker,Ohio,,1048763,,93199
-2006,clinker,"Iowa, Nebraska, South Dakota",,4221809,,234647
-2006,clinker,Kansas,,2951001,,152703
-2006,clinker,Missouri,,4757255,,193130
-2006,clinker,Florida,,5629613,,380498
-2006,clinker,"Georgia, Virginia, West Virginia",,2463812,,154087
-2006,clinker,Maryland,,2663160,,130000
-2006,clinker,South Carolina,,3524919,,378938
-2006,clinker,Alabama,,5185750,,218801
-2006,clinker,"Kentucky, Mississippi, Tennessee",,3280212,,167702
-2006,clinker,Arkansas and Oklahoma,,2574829,,136764
-2006,clinker,"Texas, northern",,6388738,,441563
-2006,clinker,"Texas, southern",,4411220,,331876
-2006,clinker,Arizona and New Mexico,,2627243,,309688
-2006,clinker,Colorado and Wyoming,,2493409,,252707
-2006,clinker,"Idaho, Montana, Nevada, Utah",,2800477,,80765
-2006,clinker,"California, northern",,2341073,,97862
-2006,clinker,"California, southern",,8828789,,655267
-2006,clinker,Oregon and Washington,,1757581,,34283
-2006,clinker,Total or average,,88555000,,5370000
-2007,cement,Maine and New York,3356000,3149190,235000,306797
-2007,cement,"Pennsylvania, eastern",4411000,4069740,277000,303670
-2007,cement,"Pennsylvania, western",1605000,1590685,117000,135455
-2007,cement,Illinois,3108000,3115503,171000,284826
-2007,cement,Indiana,3025000,2981008,234000,254406
-2007,cement,Michigan,5437000,5486279,422000,292257
-2007,cement,Ohio,966000,916327,60000,34896
-2007,cement,"Iowa, Nebraska, South Dakota",4558000,4435777,516000,453260
-2007,cement,Kansas,3003000,2757083,249000,241700
-2007,cement,Missouri,5240000,5228540,678000,694523
-2007,cement,Florida,5876000,5512179,591000,519897
-2007,cement,"Georgia, Virginia, West Virginia",2446000,2293951,280000,285569
-2007,cement,Maryland,2651000,2998391,222000,310389
-2007,cement,South Carolina,3315000,3680824,223000,295498
-2007,cement,Alabama,5201000,5060866,403000,348370
-2007,cement,"Kentucky, Mississippi, Tennessee",3492000,3420313,348000,329749
-2007,cement,Arkansas and Oklahoma,2703000,2612676,233000,215710
-2007,cement,"Texas, northern",6467000,6294069,903000,682292
-2007,cement,"Texas, southern",4882000,4627455,411000,315150
-2007,cement,Arizona and New Mexico,2549000,2632769,163000,135877
-2007,cement,Colorado and Wyoming,2579000,2537613,238000,173413
-2007,cement,"Idaho, Montana, Nevada, Utah",3043000,3001552,256000,251066
-2007,cement,Alaska and Hawaii,0,0,97000,59451
-2007,cement,"California, northern",2454000,2209800,318000,232631
-2007,cement,"California, southern",8495000,8623073,435000,310907
-2007,cement,Oregon and Washington,1906000,1908246,158000,293694
-2007,cement,Importers,0,0,456000,412761
-2007,cement,Total or average,92768000,91143908,8700000,8170000
-2007,clinker,Maine and New York,,3178979,,310775
-2007,clinker,"Pennsylvania, eastern",,3880105,,219737
-2007,clinker,"Pennsylvania, western",,1590548,,67463
-2007,clinker,Illinois,,2868980,,138186
-2007,clinker,Indiana,,3082464,,219873
-2007,clinker,Michigan,,4112331,,427505
-2007,clinker,Ohio,,877043,,98572
-2007,clinker,"Iowa, Nebraska, South Dakota",,4190678,,352284
-2007,clinker,Kansas,,2626479,,122554
-2007,clinker,Missouri,,4927051,,426473
-2007,clinker,Florida,,5229119,,441697
-2007,clinker,"Georgia, Virginia, West Virginia",,2335656,,180628
-2007,clinker,Maryland,,2828704,,125453
-2007,clinker,South Carolina,,3511873,,240817
-2007,clinker,Alabama,,4898054,,182639
-2007,clinker,"Kentucky, Mississippi, Tennessee",,3316609,,251221
-2007,clinker,Arkansas and Oklahoma,,2463499,,102917
-2007,clinker,"Texas, northern",,6031192,,612631
-2007,clinker,"Texas, southern",,4143108,,302084
-2007,clinker,Arizona and New Mexico,,2499666,,347201
-2007,clinker,Colorado and Wyoming,,2194253,,119980
-2007,clinker,"Idaho, Montana, Nevada, Utah",,2722011,,132105
-2007,clinker,"California, northern",,2217418,,139766
-2007,clinker,"California, southern",,8661339,,905411
-2007,clinker,Oregon and Washington,,1742549,,77801
-2007,clinker,Total or average,,86129707,,6550000
-2008,cement,Maine and New York,3149190,3061249,306797,233969
-2008,cement,"Pennsylvania, eastern",4069740,3826022,303670,285347
-2008,cement,"Pennsylvania, western",1590685,1326933,135455,140479
-2008,cement,Illinois,3115503,2654745,284826,267786
-2008,cement,Indiana,2981008,2587457,254406,236502
-2008,cement,Michigan,5486279,4927905,292257,287331
-2008,cement,Ohio,916327,762435,34896,64482
-2008,cement,"Iowa, Nebraska, South Dakota",4435777,3987308,453260,458010
-2008,cement,Kansas,2757083,2395597,241700,246616
-2008,cement,Missouri,5228540,4651137,694523,531972
-2008,cement,Florida,5512179,4978877,519897,389159
-2008,cement,"Georgia, Maryland, Virginia, West Virginia",5292000,5057000,596000,595000
-2008,cement,South Carolina,3680824,2925312,295498,136522
-2008,cement,Alabama,5060866,4635044,348370,242414
-2008,cement,"Kentucky, Mississippi, Tennessee",3420313,3045473,329749,281891
-2008,cement,Arkansas and Oklahoma,2612676,2622913,215710,198212
-2008,cement,"Texas, northern",6294069,6302553,682292,1324420
-2008,cement,"Texas, southern",4627455,4778214,315150,259749
-2008,cement,Arizona and New Mexico,2632769,2097336,135877,101545
-2008,cement,Colorado and Wyoming,2537613,2610035,173413,173060
-2008,cement,"Idaho, Montana, Nevada, Utah",3001552,2727028,251066,221070
-2008,cement,Alaska and Hawaii,0,0,59451,82481
-2008,cement,"California, northern",2209800,1678060,232631,188257
-2008,cement,"California, southern",8623073,8201274,310907,309783
-2008,cement,Oregon and Washington,1908246,1442961,293694,248409
-2008,cement,Importers,0,0,412761,309562
-2008,cement,Total,91143908,83282820,8170000,7810000
-2008,clinker,Maine and New York,,2753256,,220330
-2008,clinker,"Pennsylvania, eastern",,3659873,,310123
-2008,clinker,"Pennsylvania, western",,1386696,,132554
-2008,clinker,Illinois,,2404181,,178997
-2008,clinker,Indiana,,2667206,,284631
-2008,clinker,Michigan,,3545845,,376253
-2008,clinker,Ohio,,746079,,94355
-2008,clinker,"Iowa, Nebraska, South Dakota",,3676056,,338551
-2008,clinker,Kansas,,2305622,,107226
-2008,clinker,Missouri,,4464112,,354764
-2008,clinker,Florida,,4749086,,351521
-2008,clinker,"Georgia, Maryland, Virginia, West Virginia",,4832520,,282497
-2008,clinker,South Carolina,,2898899,,318505
-2008,clinker,Alabama,,4520572,,276051
-2008,clinker,"Kentucky, Mississippi, Tennessee",,2955206,,127743
-2008,clinker,Arkansas and Oklahoma,,2447036,,83392
-2008,clinker,"Texas, northern",,6054975,,726517
-2008,clinker,"Texas, southern",,4385671,,405246
-2008,clinker,Arizona and New Mexico,,1980901,,387188
-2008,clinker,Colorado and Wyoming,,2548402,,268808
-2008,clinker,"Idaho, Montana, Nevada, Utah",,2587469,,243811
-2008,clinker,"California, northern",,1631293,,175139
-2008,clinker,"California, southern",,7942326,,970157
-2008,clinker,Oregon and Washington,,1238742,,56187
-2008,clinker,Total,,78382024,,7070000
-2009,cement,Maine and New York,3061249,2117520,233969,219287
-2009,cement,"Pennsylvania, eastern",3826022,3063625,285347,246821
-2009,cement,"Pennsylvania, western",1326933,678469,140479,102514
-2009,cement,Illinois,2654745,1487155,267786,237078
-2009,cement,Indiana,2587457,2685309,236502,187730
-2009,cement,Michigan,4927905,3548058,287331,162559
-2009,cement,Ohio,762435,550355,64482,24765
-2009,cement,"Iowa, Nebraska, South Dakota",3987308,2991348,458010,265846
-2009,cement,Kansas,2395597,1669212,246616,166142
-2009,cement,Missouri,4651137,4418201,531972,621866
-2009,cement,Florida,4978877,3144690,389159,260124
-2009,cement,"Georgia, Maryland, Virginia, West Virginia",5057000,3859370,595000,333605
-2009,cement,South Carolina,2925312,1868246,136522,77094
-2009,cement,Alabama,4635044,3416390,242414,230697
-2009,cement,"Kentucky, Mississippi, Tennessee",3045473,1957937,281891,146841
-2009,cement,Arkansas and Oklahoma,2622913,2067013,198212,181844
-2009,cement,"Texas, northern",6302553,3833200,1324420,609421
-2009,cement,"Texas, southern",4778214,4519007,259749,225925
-2009,cement,Arizona and New Mexico,2097336,1464384,101545,90603
-2009,cement,Colorado and Wyoming,2610035,2164696,173060,148827
-2009,cement,"Idaho, Montana, Nevada, Utah",2727028,2050029,221070,156450
-2009,cement,Alaska and Hawaii,0,0,82481,54624
-2009,cement,"California, northern",1678060,,188257,
-2009,cement,"California, southern",8201274,7153000,309783,417000
-2009,cement,Oregon and Washington,1442961,1253734,248409,275022
-2009,cement,Importers,0,0,309562,181929
-2009,cement,Total,83282820,61960799,7810000,5620000
-2009,clinker,Maine and New York,,1856183,,100121
-2009,clinker,Pennsylvania,,3523095,,271144
-2009,clinker,Illinois,,1310985,,134190
-2009,clinker,Indiana,,2578377,,198297
-2009,clinker,Michigan,,2586918,,132373
-2009,clinker,Ohio,,467292,,22503
-2009,clinker,"Iowa, Nebraska, South Dakota",,2614140,,230182
-2009,clinker,Kansas,,1682103,,63124
-2009,clinker,Missouri,,4122908,,433820
-2009,clinker,Florida,,2983926,,338297
-2009,clinker,"Georgia, Maryland, Virginia, West Virginia",,3610505,,261094
-2009,clinker,South Carolina,,1770031,,325242
-2009,clinker,Alabama,,3240058,,195737
-2009,clinker,"Kentucky, Mississippi, Tennessee",,1773166,,47244
-2009,clinker,Arkansas and Oklahoma,,1774679,,66445
-2009,clinker,"Texas, northern",,3479526,,649253
-2009,clinker,"Texas, southern",,4128046,,366024
-2009,clinker,Arizona and New Mexico,,1125157,,136041
-2009,clinker,Colorado and Wyoming,,1992493,,228500
-2009,clinker,"Idaho, Montana, Nevada, Utah",,1671185,,154296
-2009,clinker,California,,6611752,,716632
-2009,clinker,Oregon and Washington,,1213456,,63560
-2009,clinker,Total,,56115980,,5130000
-2010,cement,Maine and New York,2117520,2122348,219287,198230
-2010,cement,"Pennsylvania, eastern",3042000,3381894,246821,346230
-2010,cement,"Pennsylvania, western",678469,,102514,
-2010,cement,Illinois,1487155,1619897,237078,235043
-2010,cement,Indiana,2685309,2472761,187730,218802
-2010,cement,Michigan,3548058,3481787,162559,230096
-2010,cement,Ohio,550355,627304,24765,55974
-2010,cement,"Iowa, Nebraska, South Dakota",2991348,2677399,265846,256555
-2010,cement,Kansas,1669212,1824041,166142,239561
-2010,cement,Missouri,4418201,6469234,621866,661477
-2010,cement,Florida,3144690,3353791,260124,305864
-2010,cement,"Georgia, Maryland, Virginia, West Virginia",3859370,4305366,333605,418104
-2010,cement,South Carolina,1868246,2048322,77094,114196
-2010,cement,Alabama,3416390,3286300,230697,266336
-2010,cement,"Kentucky, Mississippi, Tennessee",1957937,2192853,146841,267892
-2010,cement,Arkansas and Oklahoma,2067013,2012326,181844,164973
-2010,cement,"Texas, northern",3833200,3866520,609421,176399
-2010,cement,"Texas, southern",4519007,5000465,225925,213819
-2010,cement,Arizona and New Mexico,1464384,1244292,90603,98230
-2010,cement,Colorado and Wyoming,2164696,2333131,148827,113747
-2010,cement,"Idaho, Montana, Nevada, Utah",2050029,2055254,156450,145807
-2010,cement,Alaska and Hawaii,0,0,54624,65858
-2010,cement,California,7153000,6945000,417000,422000
-2010,cement,Oregon and Washington,1253734,1199516,275022,268684
-2010,cement,Importers,0,0,181929,268971
-2010,cement,Total,61939000,64519679,5620000,5750000
-2010,clinker,Maine and New York,,1970956,,114680
-2010,clinker,Pennsylvania,,3198377,,244255
-2010,clinker,Illinois,,1473525,,122007
-2010,clinker,Indiana,,2326002,,108430
-2010,clinker,Michigan,,2703443,,159167
-2010,clinker,Ohio,,680409,,89397
-2010,clinker,"Iowa, Nebraska, South Dakota",,2350639,,131223
-2010,clinker,Kansas,,1937294,,89593
-2010,clinker,Missouri,,5908519,,339643
-2010,clinker,Florida,,3303253,,394046
-2010,clinker,"Georgia, Maryland, Virginia, West Virginia",,4090019,,264468
-2010,clinker,South Carolina,,1905953,,264939
-2010,clinker,Alabama,,3185388,,223154
-2010,clinker,"Kentucky, Mississippi, Tennessee",,2192927,,133699
-2010,clinker,Arkansas and Oklahoma,,1802622,,105231
-2010,clinker,"Texas, northern",,3374457,,382769
-2010,clinker,"Texas, southern",,4535676,,222263
-2010,clinker,Arizona and New Mexico,,1205013,,174213
-2010,clinker,Colorado and Wyoming,,2162288,,251711
-2010,clinker,"Idaho, Montana, Nevada, Utah",,1770401,,174092
-2010,clinker,California,,6634394,,733936
-2010,clinker,Oregon and Washington,,1090720,,46590
-2010,clinker,Total,,59802277,,4760000
-2011,cement,Maine and New York,2122348,1980743,198230,202846
-2011,cement,Pennsylvania,3381894,3269697,346230,310911
-2011,cement,Illinois,1619897,1398051,235043,224785
-2011,cement,Indiana,2472761,2292259,218802,190266
-2011,cement,Michigan,3481787,3474519,230096,301624
-2011,cement,Ohio,627304,636077,55974,26408
-2011,cement,"Iowa, Nebraska, South Dakota",2677399,2930081,256555,312856
-2011,cement,Kansas,1824041,1568283,239561,237216
-2011,cement,Missouri,6469234,7053885,661477,747891
-2011,cement,Florida,3380000,3305613,305864,264023
-2011,cement,"Georgia, Maryland, Virginia, West Virginia",4305366,4785874,418104,322084
-2011,cement,South Carolina,2048322,2482075,114196,100186
-2011,cement,Alabama,3286300,5217049,266336,513965
-2011,cement,"Kentucky, Mississippi, Tennessee",2192853,,267892,
-2011,cement,Arkansas and Oklahoma,2012326,1933034,164973,147654
-2011,cement,"Texas, northern",3866520,3982837,176399,220418
-2011,cement,"Texas, southern",5000465,5219542,213819,256566
-2011,cement,Arizona and New Mexico,1244292,1243289,98230,125873
-2011,cement,Colorado and Wyoming,2333131,2437341,113747,165608
-2011,cement,"Idaho, Montana, Nevada, Utah",2055254,2184186,145807,136139
-2011,cement,Alaska and Hawaii,0,0,65858,96889
-2011,cement,California,6945000,7729718,422000,431170
-2011,cement,Oregon and Washington,1199516,1011784,268684,234792
-2011,cement,Importers,0,0,268971,302374
-2011,cement,Total,64546000,66135938,5750000,5860000
-2011,clinker,Maine and New York,,1896997,,160206
-2011,clinker,Pennsylvania,,3144572,,279390
-2011,clinker,Illinois,,1336961,,144632
-2011,clinker,Indiana,,2253709,,116592
-2011,clinker,Michigan,,2621942,,166682
-2011,clinker,Ohio,,559827,,31156
-2011,clinker,"Iowa, Nebraska, South Dakota",,2693433,,157862
-2011,clinker,Kansas,,1631349,,72497
-2011,clinker,Missouri,,6445223,,215262
-2011,clinker,Florida,,3029012,,341208
-2011,clinker,"Georgia, Maryland, Virginia, West Virginia",,4556501,,292044
-2011,clinker,South Carolina,,2362502,,265323
-2011,clinker,"Alabama, Kentucky, Mississippi, Tennessee",,4988852,,240400
-2011,clinker,Arkansas and Oklahoma,,1643421,,98548
-2011,clinker,"Texas, northern",,3579991,,234502
-2011,clinker,"Texas, southern",,4900316,,271869
-2011,clinker,Arizona and New Mexico,,1204183,,219852
-2011,clinker,Colorado and Wyoming,,2277297,,264010
-2011,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,2922375,,314741
-2011,clinker,California,,7192932,,621429
-2011,clinker,Total,,61241394,,4620000
-2012,cement,Maine and New York,1980743,2004036,202846,224180
-2012,cement,Pennsylvania,3269697,3360253,310911,327735
-2012,cement,Illinois,1398051,1148517,224785,282630
-2012,cement,Indiana,2292259,2392783,190266,208094
-2012,cement,Michigan,3474519,3890525,301624,526652
-2012,cement,Ohio,636077,797273,26408,46516
-2012,cement,"Iowa, Nebraska, South Dakota",2930081,3139885,312856,406755
-2012,cement,Kansas,1568283,1731670,237216,235563
-2012,cement,Missouri,7053885,7951312,747891,509952
-2012,cement,Florida,3305613,3785899,264023,264293
-2012,cement,"Georgia, Maryland, Virginia, West Virginia",4785874,5280092,322084,412875
-2012,cement,South Carolina,2482075,2766161,100186,133144
-2012,cement,"Alabama, Kentucky, Mississippi, Tennessee",5217049,5668575,513965,612945
-2012,cement,Arkansas and Oklahoma,1933034,2057020,147654,179292
-2012,cement,"Texas, northern",3982837,4527062,220418,250319
-2012,cement,"Texas, southern",5219542,5471880,256566,260867
-2012,cement,Arizona and New Mexico,1243289,1539782,125873,111869
-2012,cement,Colorado and Wyoming,2437341,2874893,165608,191191
-2012,cement,"Idaho, Montana, Nevada, Utah",2184186,2439479,136139,228407
-2012,cement,Alaska and Hawaii,0,0,96889,71734
-2012,cement,California,7729718,8401785,431170,477221
-2012,cement,Oregon and Washington,1011784,993160,234792,237773
-2012,cement,Importers,0,0,302374,284535
-2012,cement,Total,66135938,72222043,5860000,6400000
-2012,clinker,Maine and New York,,1850816,,175634
-2012,clinker,Pennsylvania,,3190781,,279381
-2012,clinker,Illinois,,1043171,,166126
-2012,clinker,Indiana,,2414456,,116592
-2012,clinker,Michigan,,2891498,,166682
-2012,clinker,Ohio,,839055,,31159
-2012,clinker,"Iowa, Nebraska, South Dakota",,2925170,,157862
-2012,clinker,Kansas,,1731756,,76095
-2012,clinker,Missouri,,7385844,,239150
-2012,clinker,Florida,,3684562,,364752
-2012,clinker,"Georgia, Maryland, Virginia, West Virginia",,4955079,,292044
-2012,clinker,South Carolina,,2599825,,273016
-2012,clinker,"Alabama, Kentucky, Mississippi, Tennessee",,5353863,,354000
-2012,clinker,Arkansas and Oklahoma,,1866769,,103759
-2012,clinker,"Texas, northern",,4234309,,234502
-2012,clinker,"Texas, southern",,5090803,,271869
-2012,clinker,Arizona and New Mexico,,1439992,,193216
-2012,clinker,Colorado and Wyoming,,2509150,,264010
-2012,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3048552,,314741
-2012,clinker,California,,8118000,,633000
-2012,clinker,Total,,67173000,,4708000
-2013,cement,Maine and New York,2004036,1719126,224180,200277
-2013,cement,Pennsylvania,3360253,3619322,327735,271476
-2013,cement,Illinois,1148517,1103519,282630,193701
-2013,cement,Indiana,2392783,2283875,208094,209670
-2013,cement,Michigan,3890525,3854709,526652,581040
-2013,cement,Ohio,797273,829139,46516,48604
-2013,cement,"Iowa, Nebraska, South Dakota",3139885,3176477,406755,416356
-2013,cement,Kansas,1731670,1776063,235563,213231
-2013,cement,Missouri,7951312,8222627,509952,537132
-2013,cement,Florida,3785899,4679868,264293,278755
-2013,cement,"Georgia, Maryland, Virginia, West Virginia",5280092,5417033,412875,362465
-2013,cement,South Carolina,2766161,2775978,133144,141550
-2013,cement,"Alabama, Kentucky, Tennessee",5668575,5760450,612945,582144
-2013,cement,Arkansas and Oklahoma,2057020,2043897,179292,181375
-2013,cement,"Texas, northern",4527062,4453181,250319,266101
-2013,cement,"Texas, southern",5471880,5662281,260867,277338
-2013,cement,Arizona and New Mexico,1539782,1784476,111869,120500
-2013,cement,Colorado and Wyoming,2874893,2897455,191191,228173
-2013,cement,"Idaho, Montana, Nevada, Utah",2439479,2098919,228407,207698
-2013,cement,Alaska and Hawaii,0,0,71734,68150
-2013,cement,California,8401785,9264401,477221,401679
-2013,cement,Oregon and Washington,993160,1265724,237773,201104
-2013,cement,Importers,0,0,284535,185437
-2013,cement,Total,72222043,74688519,6400000,6170000
-2013,clinker,Maine and New York,,1633063,,217446
-2013,clinker,Pennsylvania,,3449756,,345111
-2013,clinker,Illinois,,1071647,,173466
-2013,clinker,Indiana,,2261817,,176374
-2013,clinker,Michigan,,2893909,,308535
-2013,clinker,Ohio,,817692,,113652
-2013,clinker,"Iowa, Nebraska, South Dakota",,2778096,,153398
-2013,clinker,Kansas,,1639646,,71727
-2013,clinker,Missouri,,7793568,,414616
-2013,clinker,Florida,,4436724,,320823
-2013,clinker,"Georgia, Maryland, Virginia, West Virginia",,5110324,,251437
-2013,clinker,South Carolina,,2579610,,153719
-2013,clinker,"Alabama, Kentucky, Tennessee",,5636796,,450188
-2013,clinker,Arkansas and Oklahoma,,2076508,,174833
-2013,clinker,"Texas, northern",,4270844,,256882
-2013,clinker,"Texas, southern",,5172915,,239439
-2013,clinker,Arizona and New Mexico,,1572847,,115783
-2013,clinker,Colorado and Wyoming,,2591186,,96818
-2013,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3070022,,337845
-2013,clinker,California,,8562622,,713188
-2013,clinker,Total,,69419592,,5060000
-2014,cement,Maine and New York,1719126,1736411,200277,216840
-2014,cement,Pennsylvania,3619322,3827594,271476,247561
-2014,cement,Illinois,1103519,1223345,193701,142043
-2014,cement,Indiana,2283875,2396797,209670,114954
-2014,cement,Michigan,3854709,3950656,581040,318998
-2014,cement,Ohio,829139,863776,48604,29977
-2014,cement,"Iowa, Nebraska, South Dakota",3176477,3169908,416356,372481
-2014,cement,Kansas,1776063,2011930,213231,161932
-2014,cement,Missouri,8222627,8782351,537132,518639
-2014,cement,Florida,4679868,4987121,278755,360075
-2014,cement,"Georgia, Maryland, Virginia, West Virginia",5417033,5586507,362465,391146
-2014,cement,South Carolina,2775978,2888292,141550,100552
-2014,cement,"Alabama, Kentucky, Tennessee",5760450,6595949,582144,509858
-2014,cement,Arkansas and Oklahoma,2043897,2459047,181375,211728
-2014,cement,"Texas, northern",4453181,4675058,266101,291024
-2014,cement,"Texas, southern",5662281,6308460,277338,324777
-2014,cement,Arizona and New Mexico,1784476,2029995,120500,103982
-2014,cement,Colorado and Wyoming,2897455,3186966,228173,196797
-2014,cement,"Idaho, Montana, Nevada, Utah",2098919,2351429,207698,212261
-2014,cement,Alaska and Hawaii,0,0,68150,53792
-2014,cement,California,9264401,9811959,401679,542294
-2014,cement,Oregon and Washington,1265724,1471883,201104,216329
-2014,cement,Importers,0,0,185437,128571
-2014,cement,Total,74688519,80315434,6170000,5770000
-2014,clinker,Maine and New York,,1484967,,103596
-2014,clinker,Pennsylvania,,3440296,,186023
-2014,clinker,Illinois,,1091567,,85992
-2014,clinker,Indiana,,2294153,,113451
-2014,clinker,Michigan,,2823531,,51044
-2014,clinker,Ohio,,764013,,44587
-2014,clinker,"Iowa, Nebraska, South Dakota",,2875651,,187105
-2014,clinker,Kansas,,1941863,,128968
-2014,clinker,Missouri,,8055736,,341658
-2014,clinker,Florida,,4848451,,348291
-2014,clinker,"Georgia, Maryland, Virginia, West Virginia",,5276881,,268842
-2014,clinker,South Carolina,,2782558,,80153
-2014,clinker,"Alabama, Kentucky, Tennessee",,6134629,,312490
-2014,clinker,Arkansas and Oklahoma,,2474899,,227594
-2014,clinker,"Texas, northern",,4334974,,233829
-2014,clinker,"Texas, southern",,5972980,,294719
-2014,clinker,Arizona and New Mexico,,2097733,,192078
-2014,clinker,Colorado and Wyoming,,2996370,,173434
-2014,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3500602,,395945
-2014,clinker,California,,9180573,,764253
-2014,clinker,Total,,74371518,,4530000
-2015,cement,Maine and New York,1736000,1764000,217000,174000
-2015,cement,Pennsylvania,3828000,3919000,248000,255000
-2015,cement,Illinois,1223000,1411000,142000,170000
-2015,cement,Indiana,2397000,2562000,115000,254000
-2015,cement,Michigan,3951000,4191000,319000,405000
-2015,cement,Ohio,864000,916000,30000,42000
-2015,cement,"Iowa, Nebraska, South Dakota",3170000,3286000,372000,389000
-2015,cement,Kansas,2012000,2141000,162000,166000
-2015,cement,Missouri,8782000,8535000,519000,962000
-2015,cement,Florida,4987000,5499000,360000,338000
-2015,cement,"Georgia, Maryland, Virginia, West Virginia",5587000,5680000,391000,364000
-2015,cement,South Carolina,2888000,3069000,101000,219000
-2015,cement,"Alabama, Kentucky, Mississippi, Tennessee",6596000,7008000,510000,582000
-2015,cement,Arkansas and Oklahoma,2459000,2429000,212000,203000
-2015,cement,"Texas, northern",4675000,4490000,291000,395000
-2015,cement,"Texas, southern",6308000,5886000,325000,359000
-2015,cement,Arizona and New Mexico,2030000,2333000,104000,127000
-2015,cement,Colorado and Wyoming,3187000,3197000,197000,243000
-2015,cement,"Idaho, Montana, Nevada, Utah",2351000,2482000,212000,283000
-2015,cement,Alaska and Hawaii,0,0,54000,73000
-2015,cement,California,9812000,9772000,542000,366000
-2015,cement,Oregon and Washington,1472000,1524000,216000,223000
-2015,cement,Importers,0,0,129000,234000
-2015,cement,Total,80315000,82093000,5770000,6830000
-2015,clinker,Maine and New York,,1513000,,109000
-2015,clinker,Pennsylvania,,3573000,,140000
-2015,clinker,Illinois,,1451000,,138000
-2015,clinker,Indiana,,2503000,,137000
-2015,clinker,Michigan,,3292000,,127000
-2015,clinker,Ohio,,905000,,63000
-2015,clinker,"Iowa, Nebraska, South Dakota",,2922000,,206000
-2015,clinker,Kansas,,1942000,,90000
-2015,clinker,Missouri,,7962000,,453000
-2015,clinker,Florida,,5243000,,270000
-2015,clinker,"Georgia, Maryland, Virginia, West Virginia",,5382000,,303000
-2015,clinker,South Carolina,,2839000,,61000
-2015,clinker,"Alabama, Kentucky, Tennessee",,6527000,,249000
-2015,clinker,Arkansas and Oklahoma,,2248000,,182000
-2015,clinker,"Texas, northern",,4276000,,317000
-2015,clinker,"Texas, southern",,5631000,,435000
-2015,clinker,Arizona and New Mexico,,2191000,,273000
-2015,clinker,Colorado and Wyoming,,2974000,,212000
-2015,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3673000,,504000
-2015,clinker,California,,8996000,,576000
-2015,clinker,Total,,76043000,,4840000
-2016,cement,Maine and New York,1764000,1770000,174000,181000
-2016,cement,Pennsylvania,3919000,3819000,255000,318000
-2016,cement,Illinois,1411000,1551000,170000,170000
-2016,cement,Indiana and Ohio,3478000,3453000,296000,290000
-2016,cement,Michigan,4191000,4095000,405000,448000
-2016,cement,"Iowa, Nebraska, South Dakota",3286000,3406000,389000,368000
-2016,cement,Kansas,2141000,2226000,166000,163000
-2016,cement,Missouri,8535000,8342000,962000,1349000
-2016,cement,Florida,5499000,5857000,338000,322000
-2016,cement,"Georgia, Maryland, Virginia, West Virginia",5680000,5748000,364000,342000
-2016,cement,South Carolina,3069000,2858000,219000,210000
-2016,cement,"Alabama, Kentucky, Tennessee",7008000,6843000,582000,495000
-2016,cement,Arkansas and Oklahoma,2429000,2597000,203000,211000
-2016,cement,"Texas, northern",4490000,4935000,395000,344000
-2016,cement,"Texas, southern",5886000,5931000,359000,313000
-2016,cement,Arizona and New Mexico,2333000,2149000,127000,96000
-2016,cement,Colorado and Wyoming,3197000,3032000,243000,211000
-2016,cement,"Montana, Nevada, Utah",2482000,2448000,283000,257000
-2016,cement,Alaska and Hawaii,0,0,73000,96000
-2016,cement,California,9772000,9597000,366000,449000
-2016,cement,Oregon and Washington,1524000,1524000,223000,225000
-2016,cement,Importers,0,0,234000,144000
-2016,cement,Total,82093000,82181000,6830000,7000000
-2016,clinker,Maine and New York,,1009000,,137000
-2016,clinker,Pennsylvania,,3568000,,225000
-2016,clinker,Illinois,,1573000,,186000
-2016,clinker,Indiana and Ohio,,3373000,,215000
-2016,clinker,Michigan,,3211000,,200000
-2016,clinker,"Iowa, Nebraska, South Dakota",,3011000,,205000
-2016,clinker,Kansas,,2053000,,85000
-2016,clinker,Missouri,,7703000,,502000
-2016,clinker,Florida,,5532000,,184000
-2016,clinker,"Georgia, Maryland, Virginia, West Virginia",,5298000,,283000
-2016,clinker,South Carolina,,2782000,,169000
-2016,clinker,"Alabama, Kentucky, Tennessee",,6618000,,305000
-2016,clinker,Arkansas and Oklahoma,,2416000,,178000
-2016,clinker,"Texas, northern",,4753000,,614000
-2016,clinker,"Texas, southern",,5539000,,494000
-2016,clinker,Arizona and New Mexico,,1927000,,155000
-2016,clinker,Colorado and Wyoming,,2726000,,187000
-2016,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3550000,,501000
-2016,clinker,California,,8990000,,604000
-2016,clinker,Total,,75633000,,5430000
-2017,cement,Maine and New York,1770000,1846000,181000,213000
-2017,cement,Pennsylvania,3819000,3629000,318000,264000
-2017,cement,Illinois,1551000,1337000,170000,242000
-2017,cement,Indiana and Ohio,3453000,3458000,290000,302000
-2017,cement,Michigan,4095000,3773000,448000,408000
-2017,cement,"Iowa, Nebraska, South Dakota",3406000,3552000,368000,469000
-2017,cement,Kansas,2226000,2302000,163000,175000
-2017,cement,Missouri,8342000,9385000,1349000,1490000
-2017,cement,Florida,5857000,5942000,322000,307000
-2017,cement,"Georgia, Maryland, Virginia, West Virginia",5748000,5904000,342000,386000
-2017,cement,South Carolina,2858000,2972000,210000,177000
-2017,cement,"Alabama, Kentucky, Tennessee",6843000,6561000,495000,602000
-2017,cement,Arkansas and Oklahoma,2597000,2368000,211000,226000
-2017,cement,"Texas, northern",4935000,5137000,344000,332000
-2017,cement,"Texas, southern",5931000,6187000,313000,417000
-2017,cement,Arizona and New Mexico,2149000,2479000,96000,126000
-2017,cement,Colorado and Wyoming,3032000,3130000,211000,303000
-2017,cement,"Montana, Nevada, Utah",2448000,2522000,257000,230000
-2017,cement,Alaska and Hawaii,0,0,96000,70000
-2017,cement,California,9597000,9957000,449000,477000
-2017,cement,Oregon and Washington,1524000,1523000,225000,167000
-2017,cement,Importers,0,0,144000,153000
-2017,cement,Total,82181000,83963000,7000000,7530000
-2017,clinker,Maine and New York,,1419000,,165000
-2017,clinker,Pennsylvania,,3363000,,250000
-2017,clinker,Illinois,,1311000,,246000
-2017,clinker,Indiana and Ohio,,3361000,,238000
-2017,clinker,Michigan,,2815000,,140000
-2017,clinker,"Iowa, Nebraska, South Dakota",,3123000,,198000
-2017,clinker,Kansas,,2150000,,63000
-2017,clinker,Missouri,,8574000,,428000
-2017,clinker,Florida,,5770000,,213000
-2017,clinker,"Georgia, Maryland, Virginia, West Virginia",,5439000,,281000
-2017,clinker,South Carolina,,2789000,,94000
-2017,clinker,"Alabama, Kentucky, Tennessee",,6189000,,437000
-2017,clinker,Arkansas and Oklahoma,,2171000,,160000
-2017,clinker,"Texas, northern",,4620000,,378000
-2017,clinker,"Texas, southern",,5616000,,594000
-2017,clinker,Arizona and New Mexico,,2284000,,203000
-2017,clinker,Colorado and Wyoming,,2824000,,204000
-2017,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3498000,,388000
-2017,clinker,California,,9363000,,654000
-2017,clinker,Total,,76678000,,5330000
-2018,cement,Maine and New York,1846000,1977000,213000,226000
-2018,cement,Pennsylvania,3629000,3373000,264000,276000
-2018,cement,Illinois,1337000,1057000,242000,122000
-2018,cement,Indiana and Ohio,3458000,3366000,302000,371000
-2018,cement,Michigan,3773000,3620000,408000,320000
-2018,cement,"Iowa, Nebraska, South Dakota",3552000,3073000,469000,485000
-2018,cement,Kansas,2302000,2297000,175000,228000
-2018,cement,Missouri,9385000,9233000,1490000,1820000
-2018,cement,Florida,5942000,6384000,307000,493000
-2018,cement,"Georgia, Maryland, Virginia, West Virginia",5904000,5653000,386000,307000
-2018,cement,South Carolina,2972000,2774000,177000,192000
-2018,cement,"Alabama, Kentucky, Tennessee",6561000,6782000,602000,688000
-2018,cement,Arkansas and Oklahoma,2368000,2462000,226000,223000
-2018,cement,"Texas, northern",5137000,5393000,332000,389000
-2018,cement,"Texas, southern",6187000,6070000,417000,343000
-2018,cement,Arizona and New Mexico,2479000,2894000,126000,153000
-2018,cement,Colorado and Wyoming,3130000,3059000,303000,285000
-2018,cement,"Montana, Nevada, Utah",2522000,2581000,230000,238000
-2018,cement,Alaska and Hawaii,0,0,70000,74000
-2018,cement,California,9957000,10381000,477000,600000
-2018,cement,Oregon and Washington,1523000,1545000,167000,203000
-2018,cement,Importers,0,0,153000,204000
-2018,cement,Total,83963000,84000000,7530000,8240000
-2018,clinker,Maine and New York,,1761000,,166000
-2018,clinker,Pennsylvania,,3122000,,282000
-2018,clinker,Illinois,,1006000,,192000
-2018,clinker,Indiana and Ohio,,3199000,,256000
-2018,clinker,Michigan,,2698000,,128000
-2018,clinker,"Iowa, Nebraska, South Dakota",,2763000,,261000
-2018,clinker,Kansas,,2211000,,99000
-2018,clinker,Missouri,,8514000,,493000
-2018,clinker,Florida,,6166000,,239000
-2018,clinker,"Georgia, Maryland, Virginia, West Virginia",,5205000,,273000
-2018,clinker,South Carolina,,2686000,,40000
-2018,clinker,"Alabama, Kentucky, Tennessee",,6137000,,255000
-2018,clinker,Arkansas and Oklahoma,,2344000,,181000
-2018,clinker,"Texas, northern",,5104000,,510000
-2018,clinker,"Texas, southern",,5540000,,555000
-2018,clinker,Arizona and New Mexico,,2608000,,159000
-2018,clinker,Colorado and Wyoming,,2732000,,119000
-2018,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3780000,,492000
-2018,clinker,California,,9535000,,635000
-2018,clinker,Total,,77112000,,5340000
-2019,cement,Maine and New York,1977000,1906000,226000,241000
-2019,cement,Pennsylvania,3373000,3770000,276000,256000
-2019,cement,Illinois,1057000,1218000,122000,180000
-2019,cement,Indiana and Ohio,3366000,3484000,371000,282000
-2019,cement,Michigan,3620000,3739000,320000,367000
-2019,cement,"Iowa, Nebraska, South Dakota",3073000,3182000,485000,451000
-2019,cement,Kansas,2297000,2173000,228000,212000
-2019,cement,Missouri,9233000,8876000,1820000,1626000
-2019,cement,Florida,6384000,6390000,493000,363000
-2019,cement,"Georgia, Maryland, Virginia, West Virginia",5653000,5640000,307000,360000
-2019,cement,South Carolina,2774000,2950000,192000,218000
-2019,cement,"Alabama, Kentucky, Tennessee",6782000,6950000,688000,527000
-2019,cement,Arkansas and Oklahoma,2462000,2573000,223000,204000
-2019,cement,"Texas, northern",5393000,5620000,389000,325000
-2019,cement,"Texas, southern",6070000,6422000,343000,323000
-2019,cement,Arizona and New Mexico,2894000,2711000,153000,123000
-2019,cement,Colorado and Wyoming,3059000,3097000,285000,224000
-2019,cement,"Montana, Nevada, Utah",2581000,2532000,238000,200000
-2019,cement,Alaska and Hawaii,0,0,74000,65000
-2019,cement,California,10381000,10168000,600000,486000
-2019,cement,Oregon and Washington,1545000,1539000,203000,296000
-2019,cement,Importers,0,0,204000,230000
-2019,cement,Total,84000000,84900000,8240000,7560000
-2019,clinker,Maine and New York,,1738000,,179000
-2019,clinker,Pennsylvania,,3476000,,275000
-2019,clinker,Illinois,,1089000,,142000
-2019,clinker,Indiana and Ohio,,3226000,,186000
-2019,clinker,Michigan,,3094000,,135000
-2019,clinker,"Iowa, Nebraska, South Dakota",,2856000,,291000
-2019,clinker,Kansas,,1954000,,83000
-2019,clinker,Missouri,,8362000,,448000
-2019,clinker,Florida,,6178000,,224000
-2019,clinker,"Georgia, Maryland, Virginia, West Virginia",,5456000,,234000
-2019,clinker,South Carolina,,2852000,,73000
-2019,clinker,"Alabama, Kentucky, Tennessee",,6602000,,328000
-2019,clinker,Arkansas and Oklahoma,,2412000,,179000
-2019,clinker,"Texas, northern",,5411000,,544000
-2019,clinker,"Texas, southern",,5826000,,484000
-2019,clinker,Arizona and New Mexico,,2472000,,138000
-2019,clinker,Colorado and Wyoming,,2809000,,179000
-2019,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3595000,,428000
-2019,clinker,California,,9448000,,530000
-2019,clinker,Total,,78858000,,5080000
-2020,cement,Maine and New York,1906000,1719000,241000,200000
-2020,cement,Pennsylvania,3770000,3660000,256000,285947
-2020,cement,Illinois,1218000,1240000,180000,132229
-2020,cement,Indiana and Ohio,3484000,3566000,282000,310538
-2020,cement,Michigan,3739000,4087000,367000,460277
-2020,cement,"Iowa, Nebraska, South Dakota",3182000,3316000,451000,400755
-2020,cement,Kansas,2173000,2378000,212000,233188
-2020,cement,Missouri,8876000,9933000,1626000,1218000
-2020,cement,Florida,6400000,6308000,390000,274903
-2020,cement,"Georgia, Maryland, Virginia, West Virginia",5866000,5968000,454000,398531
-2020,cement,South Carolina,2969000,2933000,230000,157344
-2020,cement,"Alabama, Kentucky, Tennessee",7034000,6850000,493000,344000
-2020,cement,Arkansas and Oklahoma,2573000,2440000,204000,223348
-2020,cement,"Texas, northern",5620000,5570000,325000,424387
-2020,cement,"Texas, southern",6422000,6375000,323000,354208
-2020,cement,Arizona and New Mexico,2711000,3147000,123000,138365
-2020,cement,Colorado and Wyoming,3097000,3186000,224000,142417
-2020,cement,"Montana, Nevada, Utah",2532000,2645000,200000,128722
-2020,cement,Alaska and Hawaii,0,0,65000,87505
-2020,cement,California,10168000,10057000,486000,516400
-2020,cement,Oregon and Washington,1539000,1576000,296000,182943
-2020,cement,Importers,0,0,230000,248000
-2020,cement,Total,85300000,86900000,7660000,6860000
-2020,clinker,Maine and New York,,1551839,,196249
-2020,clinker,Pennsylvania,,3290830,,235150
-2020,clinker,Illinois,,1122808,,104000
-2020,clinker,Indiana and Ohio,,3350858,,220151
-2020,clinker,Michigan,,3163076,,138906
-2020,clinker,"Iowa, Nebraska, South Dakota",,2902489,,222754
-2020,clinker,Kansas,,2193224,,92582
-2020,clinker,Missouri,,9221144,,207316
-2020,clinker,Florida,,5967781,,166242
-2020,clinker,"Georgia, Maryland, Virginia, West Virginia",,5474759,,249604
-2020,clinker,South Carolina,,2714476,,70776
-2020,clinker,"Alabama, Kentucky, Tennessee",,6394000,,240682
-2020,clinker,Arkansas and Oklahoma,,2418887,,205512
-2020,clinker,"Texas, northern",,4941527,,497329
-2020,clinker,"Texas, southern",,5839811,,507066
-2020,clinker,Arizona and New Mexico,,2837154,,89999
-2020,clinker,Colorado and Wyoming,,2989420,,223163
-2020,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3479136,,171100
-2020,clinker,California,,9098256,,281284
-2020,clinker,Total,,78951000,,4120000
-2021,cement,Maine and New York,1719000,2013000,200000,140000
-2021,cement,Pennsylvania,3660000,4210000,286000,288000
-2021,cement,Illinois,1240000,1314000,132000,183000
-2021,cement,"Indiana, Ohio",3566000,3540000,311000,146000
-2021,cement,Michigan,4087000,4256000,460000,497000
-2021,cement,"Iowa, Nebraska, South Dakota",3316000,3517000,401000,333000
-2021,cement,Kansas,2378000,2447000,233000,204000
-2021,cement,Missouri,9933000,10042000,1218000,872000
-2021,cement,Florida,6308000,6640000,275000,333000
-2021,cement,"Georgia, Maryland, Virginia, West Virginia",5968000,5990000,399000,331000
-2021,cement,South Carolina,2933000,3050000,157000,190000
-2021,cement,"Alabama, Kentucky, Tennessee",6850000,7470000,344000,417000
-2021,cement,Arkansas and Oklahoma,2440000,2516000,223000,160000
-2021,cement,"Texas, northern",5570000,5590000,424000,411000
-2021,cement,"Texas, southern",6375000,6029000,354000,298000
-2021,cement,Arizona and New Mexico,3147000,3075000,138000,149000
-2021,cement,Colorado and Wyoming,3186000,3159000,142000,131000
-2021,cement,"Montana, Nevada, Utah",2645000,2696000,129000,127000
-2021,cement,Alaska and Hawaii,0,0,88000,80000
-2021,cement,California,10057000,9379000,516000,326000
-2021,cement,Oregon and Washington,1576000,1712000,183000,163000
-2021,cement,Importers,0,0,248000,235000
-2021,cement,Total,86900000,88600000,6860000,6020000
-2021,clinker,Maine and New York,,1873000,,230000
-2021,clinker,Pennsylvania,,3364000,,154000
-2021,clinker,Illinois,,1118000,,25000
-2021,clinker,"Indiana, Ohio",,3147000,,131000
-2021,clinker,Michigan,,3344000,,269000
-2021,clinker,"Iowa, Nebraska, South Dakota",,3047000,,138000
-2021,clinker,Kansas,,2218000,,69000
-2021,clinker,Missouri,,9047000,,159000
-2021,clinker,Florida,,6275000,,320000
-2021,clinker,"Georgia, Maryland, Virginia, West Virginia",,5555000,,235000
-2021,clinker,South Carolina,,2800000,,85000
-2021,clinker,"Alabama, Kentucky, Tennessee",,6907000,,217000
-2021,clinker,Arkansas and Oklahoma,,2373000,,156000
-2021,clinker,"Texas, northern",,4977000,,404000
-2021,clinker,"Texas, southern",,5588000,,507000
-2021,clinker,Arizona and New Mexico,,2818000,,98000
-2021,clinker,Colorado and Wyoming,,2682000,,125000
-2021,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3658000,,130000
-2021,clinker,California,,8825000,,445000
-2021,clinker,Total,,79616000,,3900000
-2022,cement,Maine and New York,2013000,2019000,140000,92000
-2022,cement,Pennsylvania,4210000,3670000,288000,248000
-2022,cement,Illinois,1314000,1310000,183000,169000
-2022,cement,"Indiana, Ohio",3540000,3643000,146000,551000
-2022,cement,Michigan,4256000,4423000,497000,1720000
-2022,cement,"Iowa, Nebraska, South Dakota",3517000,3595000,333000,341000
-2022,cement,Kansas,2447000,2673000,204000,179000
-2022,cement,Missouri,10042000,9342000,872000,882000
-2022,cement,Florida,6640000,6687000,333000,292000
-2022,cement,"Georgia, Maryland, Virginia, West Virginia",5990000,6164000,331000,235000
-2022,cement,South Carolina,3050000,3164000,190000,194000
-2022,cement,"Alabama, Kentucky, Tennessee",7470000,7329000,417000,352000
-2022,cement,Arkansas and Oklahoma,2516000,2264000,160000,205000
-2022,cement,"Texas, northern",5590000,6220000,411000,383000
-2022,cement,"Texas, southern",6029000,6070000,298000,262000
-2022,cement,Arizona and New Mexico,3075000,3091000,149000,135000
-2022,cement,Colorado and Wyoming,3159000,2903000,131000,208000
-2022,cement,"Montana, Nevada, Utah",2696000,2680000,127000,229000
-2022,cement,Alaska and Hawaii,0,0,80000,54000
-2022,cement,California,9379000,9720000,326000,433000
-2022,cement,Oregon and Washington,1712000,1770000,163000,195000
-2022,cement,Importers,0,0,235000,349000
-2022,cement,Total,88600000,88700000,6020000,7710000
-2022,clinker,Maine and New York,,1868000,,176000
-2022,clinker,Pennsylvania,,3614000,,182000
-2022,clinker,Illinois,,1202000,,51000
-2022,clinker,"Indiana, Ohio",,3224000,,150000
-2022,clinker,Michigan,,3319000,,230000
-2022,clinker,"Iowa, Nebraska, South Dakota",,3125000,,206000
-2022,clinker,Kansas,,2422000,,42000
-2022,clinker,Missouri,,8693000,,254000
-2022,clinker,Florida,,6111000,,325000
-2022,clinker,"Georgia, Maryland, Virginia, West Virginia",,5413000,,233000
-2022,clinker,South Carolina,,2925000,,126000
-2022,clinker,"Alabama, Kentucky, Tennessee",,6555000,,268000
-2022,clinker,Arkansas and Oklahoma,,2227000,,142000
-2022,clinker,"Texas, northern",,5529000,,434000
-2022,clinker,"Texas, southern",,5270000,,560000
-2022,clinker,Arizona and New Mexico,,2895000,,178000
-2022,clinker,Colorado and Wyoming,,2648000,,192000
-2022,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3515000,,236000
-2022,clinker,California,,8936000,,371000
-2022,clinker,Total,,79489000,,4360000
-2023,cement,Maine and New York,2019000,1944000,92000,112000
-2023,cement,Pennsylvania,3670000,3450000,248000,247000
-2023,cement,Illinois,1310000,1329000,157000,218000
-2023,cement,"Indiana, Ohio",3643000,3842000,551000,425000
-2023,cement,Michigan,4423000,4778000,1720000,1525000
-2023,cement,"Iowa, Nebraska, South Dakota",3595000,3588000,341000,506000
-2023,cement,Kansas,2673000,2778000,179000,310000
-2023,cement,Missouri,9342000,9860000,882000,1263000
-2023,cement,Florida,6687000,6371000,292000,343000
-2023,cement,"Georgia, Maryland, Virginia, West Virginia",6164000,6000000,235000,305000
-2023,cement,South Carolina,3164000,2931000,194000,318000
-2023,cement,"Alabama, Kentucky, Tennessee",7329000,7893000,352000,483000
-2023,cement,Arkansas and Oklahoma,2264000,2234000,205000,185000
-2023,cement,"Texas, northern",6220000,6150000,383000,431000
-2023,cement,"Texas, southern",6070000,5590000,262000,311000
-2023,cement,Arizona and New Mexico,3091000,3037000,135000,114000
-2023,cement,Colorado and Wyoming,2903000,2811000,208000,136000
-2023,cement,"Montana, Nevada, Utah",2680000,2450000,229000,200000
-2023,cement,Alaska and Hawaii,0,0,54000,54000
-2023,cement,California,9720000,8940000,433000,365000
-2023,cement,Oregon and Washington,1770000,1458000,195000,196000
-2023,cement,Importers,0,0,349000,380000
-2023,cement,Total,88700000,87400000,7700000,8430000
-2023,clinker,"Maine, New York, Pennsylvania",,4966000,,407000
-2023,clinker,Illinois,,1212000,,120000
-2023,clinker,"Indiana, Ohio",,3402000,,178000
-2023,clinker,Michigan,,3269000,,366000
-2023,clinker,"Iowa, Nebraska, South Dakota",,3050000,,240000
-2023,clinker,Kansas,,2420000,,109000
-2023,clinker,Missouri,,8506000,,246000
-2023,clinker,Florida,,5663000,,325000
-2023,clinker,"Georgia, Maryland, Virginia, West Virginia",,5177000,,260000
-2023,clinker,South Carolina,,2558000,,63000
-2023,clinker,"Alabama, Kentucky, Tennessee",,6958000,,364000
-2023,clinker,Arkansas and Oklahoma,,2275000,,196000
-2023,clinker,"Texas, northern",,5469000,,458000
-2023,clinker,"Texas, southern",,4938000,,730000
-2023,clinker,Arizona and New Mexico,,2776000,,184000
-2023,clinker,Colorado and Wyoming,,2538000,,351000
-2023,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3352000,,330000
-2023,clinker,California,,8259000,,390000
-2023,clinker,Total,,76789000,,5320000
+yearbook,table,row,made_before,made,stock_before,stock,kilns
+2004,cement,Maine and New York,3117000,3266303,277000,167377,
+2004,cement,"Pennsylvania, eastern",4327000,4705796,321000,209470,
+2004,cement,"Pennsylvania, western",1393000,1522071,128000,105082,
+2004,cement,Illinois,2925000,3009022,243000,263381,
+2004,cement,Indiana,2928000,3076609,177000,253192,
+2004,cement,Michigan and Wisconsin,5541000,5688015,370000,282732,
+2004,cement,Ohio,1032000,1020370,36000,48852,
+2004,cement,"Iowa, Nebraska, South Dakota",4390000,4257149,384000,346445,
+2004,cement,Kansas,2270000,2686754,193000,196464,
+2004,cement,Missouri,5182000,5263144,384000,470707,
+2004,cement,Florida,4190000,5232252,452000,419734,
+2004,cement,"Georgia, Virginia, West Virginia",2803000,2831637,200000,167926,
+2004,cement,Maryland,2203000,2518855,126000,164329,
+2004,cement,South Carolina,3148000,3113596,136000,271636,
+2004,cement,Alabama,4332000,4796046,218000,299302,
+2004,cement,"Kentucky, Mississippi, Tennessee",3151000,3232210,196000,334755,
+2004,cement,Arkansas and Oklahoma,2742000,2753462,142000,253268,
+2004,cement,"Texas, northern",6400000,6392719,302000,321678,
+2004,cement,"Texas, southern",4652000,4790659,241000,214410,
+2004,cement,Arizona and New Mexico,2618000,2750041,102000,98380,
+2004,cement,Colorado and Wyoming,2470000,2706276,115000,145707,
+2004,cement,"Idaho, Montana, Nevada, Utah",2992000,2972540,304000,180484,
+2004,cement,Alaska and Hawaii,0,0,35000,64655,
+2004,cement,"California, northern",2489000,2655712,185000,153428,
+2004,cement,"California, southern",9103000,9271874,315000,331445,
+2004,cement,Oregon and Washington,1707000,1920900,213000,188638,
+2004,cement,"Independent importers, n.e.c.",0,0,382000,315344,
+2004,cement,Total or average,88106000,92434012,6180000,6270000,
+2004,clinker,Maine and New York,,3055003,,107311,6
+2004,clinker,"Pennsylvania, eastern",,4485798,,185076,14
+2004,clinker,"Pennsylvania, western",,1442174,,44679,7
+2004,clinker,Illinois,,2654179,,205379,8
+2004,clinker,Indiana,,3162928,,86720,8
+2004,clinker,Michigan,,4076874,,375182,8
+2004,clinker,Ohio,,1014776,,31187,3
+2004,clinker,"Iowa, Nebraska, South Dakota",,3848835,,153204,9
+2004,clinker,Kansas,,2607940,,123357,9
+2004,clinker,Missouri,,5015077,,123603,6
+2004,clinker,Florida,,4757710,,182373,9
+2004,clinker,"Georgia, Virginia, West Virginia",,2420905,,197569,6
+2004,clinker,Maryland,,2494565,,85298,4
+2004,clinker,South Carolina,,3145475,,117659,6
+2004,clinker,Alabama,,5047995,,184118,5
+2004,clinker,"Kentucky, Mississippi, Tennessee",,3108462,,230394,4
+2004,clinker,Arkansas and Oklahoma,,2536422,,72505,10
+2004,clinker,"Texas, northern",,6312177,,203715,16
+2004,clinker,"Texas, southern",,4416584,,232015,6
+2004,clinker,Arizona and New Mexico,,2565781,,112122,7
+2004,clinker,Colorado and Wyoming,,2485793,,68070,4
+2004,clinker,"Idaho, Montana, Nevada, Utah",,2777043,,71646,8
+2004,clinker,"California, northern",,2622865,,113534,3
+2004,clinker,"California, southern",,8969992,,357222,17
+2004,clinker,Oregon and Washington,,1632163,,67613,3
+2004,clinker,Total or average,,86657515,,3730000,186
+2005,cement,Maine and New York,3266000,3241000,167000,220000,
+2005,cement,"Pennsylvania, eastern",4706000,4715000,209000,270000,
+2005,cement,"Pennsylvania, western",1522000,1573000,105000,126000,
+2005,cement,Illinois,3009000,3237000,263000,199000,
+2005,cement,Indiana,3077000,3058000,253000,223000,
+2005,cement,Michigan and Wisconsin,5688000,5599000,283000,323000,
+2005,cement,Ohio,1020000,986000,49000,57000,
+2005,cement,"Iowa, Nebraska, South Dakota",4257000,4502000,346000,392000,
+2005,cement,Kansas,2687000,2887000,196000,146000,
+2005,cement,Missouri,5263000,5332000,471000,444000,
+2005,cement,Florida,5232000,5726000,420000,537000,
+2005,cement,"Georgia, Virginia, West Virginia",2832000,2370000,168000,268000,
+2005,cement,Maryland,2519000,2552000,164000,146000,
+2005,cement,South Carolina,3114000,3267000,272000,185000,
+2005,cement,Alabama,4796000,5123000,299000,270000,
+2005,cement,"Kentucky, Mississippi, Tennessee",3232000,3311000,335000,304000,
+2005,cement,Arkansas and Oklahoma,2753000,2810000,253000,128000,
+2005,cement,"Texas, northern",6393000,6639000,322000,803000,
+2005,cement,"Texas, southern",4791000,4916000,214000,211000,
+2005,cement,Arizona and New Mexico,2750000,2788000,98000,106000,
+2005,cement,Colorado and Wyoming,2706000,2648000,146000,185000,
+2005,cement,"Idaho, Montana, Nevada, Utah",2973000,3085000,180000,203000,
+2005,cement,Alaska and Hawaii,0,0,65000,71000,
+2005,cement,"California, northern",2656000,2696000,153000,127000,
+2005,cement,"California, southern",9272000,8868000,331000,217000,
+2005,cement,Oregon and Washington,1921000,1974000,189000,163000,
+2005,cement,"Independent importers, n.e.c.",0,0,315000,528000,
+2005,cement,Total or average,92434000,93904000,6270000,6850000,
+2005,clinker,Maine and New York,,3072000,,85000,5
+2005,clinker,"Pennsylvania, eastern",,4501000,,177000,14
+2005,clinker,"Pennsylvania, western",,1553000,,48000,7
+2005,clinker,Illinois,,2721000,,148000,8
+2005,clinker,Indiana,,3161000,,115000,8
+2005,clinker,Michigan,,4111000,,443000,8
+2005,clinker,Ohio,,1010000,,71000,3
+2005,clinker,"Iowa, Nebraska, South Dakota",,4093000,,173000,9
+2005,clinker,Kansas,,2792000,,97000,9
+2005,clinker,Missouri,,4871000,,137000,6
+2005,clinker,Florida,,5285000,,199000,7
+2005,clinker,"Georgia, Virginia, West Virginia",,2245000,,131000,5
+2005,clinker,Maryland,,2458000,,79000,4
+2005,clinker,South Carolina,,3147000,,163000,7
+2005,clinker,Alabama,,4884000,,82000,5
+2005,clinker,"Kentucky, Mississippi, Tennessee",,3133000,,175000,4
+2005,clinker,Arkansas and Oklahoma,,2628000,,62000,10
+2005,clinker,"Texas, northern",,6363000,,262000,16
+2005,clinker,"Texas, southern",,4385000,,199000,6
+2005,clinker,Arizona and New Mexico,,2604000,,91000,7
+2005,clinker,Colorado and Wyoming,,2409000,,56000,4
+2005,clinker,"Idaho, Montana, Nevada, Utah",,2797000,,24000,8
+2005,clinker,"California, northern",,2593000,,114000,3
+2005,clinker,"California, southern",,8873000,,352000,17
+2005,clinker,Oregon and Washington,,1715000,,33000,3
+2005,clinker,Total or average,,87405000,,3520000,183
+2006,cement,Maine and New York,3241000,3355712,220000,234920,
+2006,cement,"Pennsylvania, eastern",4715000,4410696,270000,277487,
+2006,cement,"Pennsylvania, western",1573000,1605095,126000,117265,
+2006,cement,Illinois,3237000,3108363,199000,171112,
+2006,cement,Indiana,3058000,3025124,223000,233557,
+2006,cement,Michigan and Wisconsin,5599000,5437205,323000,421946,
+2006,cement,Ohio,986000,966450,57000,59594,
+2006,cement,"Iowa, Nebraska, South Dakota",4502000,4557675,392000,516015,
+2006,cement,Kansas,2887000,3002972,146000,249243,
+2006,cement,Missouri,5332000,5240269,444000,678401,
+2006,cement,Florida,5726000,5876135,537000,590533,
+2006,cement,"Georgia, Virginia, West Virginia",2370000,2445880,268000,279844,
+2006,cement,Maryland,2552000,2651001,146000,222173,
+2006,cement,South Carolina,3267000,3315386,185000,223072,
+2006,cement,Alabama,5123000,5201384,270000,402898,
+2006,cement,"Kentucky, Mississippi, Tennessee",3311000,3492017,304000,347624,
+2006,cement,Arkansas and Oklahoma,2810000,2702676,128000,232889,
+2006,cement,"Texas, northern",6639000,6467148,803000,903111,
+2006,cement,"Texas, southern",4916000,4881731,211000,411042,
+2006,cement,Arizona and New Mexico,2788000,2548547,106000,163487,
+2006,cement,Colorado and Wyoming,2648000,2578553,185000,237591,
+2006,cement,"Idaho, Montana, Nevada, Utah",3085000,3043343,203000,256287,
+2006,cement,Alaska and Hawaii,0,0,71000,97387,
+2006,cement,"California, northern",2696000,2453522,127000,318127,
+2006,cement,"California, southern",8868000,8494730,217000,435139,
+2006,cement,Oregon and Washington,1974000,1906037,163000,158270,
+2006,cement,Importers,0,0,639000,455805,
+2006,cement,Total or average,93904000,92767649,6910000,8700000,
+2006,clinker,Maine and New York,,3093995,,98000,5
+2006,clinker,"Pennsylvania, eastern",,4132468,,186283,10
+2006,clinker,"Pennsylvania, western",,1584352,,50205,7
+2006,clinker,Illinois,,2575204,,81789,8
+2006,clinker,Indiana,,3100596,,131375,8
+2006,clinker,Michigan,,4118532,,380326,8
+2006,clinker,Ohio,,1048763,,93199,3
+2006,clinker,"Iowa, Nebraska, South Dakota",,4221809,,234647,9
+2006,clinker,Kansas,,2951001,,152703,9
+2006,clinker,Missouri,,4757255,,193130,6
+2006,clinker,Florida,,5629613,,380498,7
+2006,clinker,"Georgia, Virginia, West Virginia",,2463812,,154087,5
+2006,clinker,Maryland,,2663160,,130000,4
+2006,clinker,South Carolina,,3524919,,378938,3
+2006,clinker,Alabama,,5185750,,218801,5
+2006,clinker,"Kentucky, Mississippi, Tennessee",,3280212,,167702,4
+2006,clinker,Arkansas and Oklahoma,,2574829,,136764,10
+2006,clinker,"Texas, northern",,6388738,,441563,16
+2006,clinker,"Texas, southern",,4411220,,331876,6
+2006,clinker,Arizona and New Mexico,,2627243,,309688,7
+2006,clinker,Colorado and Wyoming,,2493409,,252707,4
+2006,clinker,"Idaho, Montana, Nevada, Utah",,2800477,,80765,8
+2006,clinker,"California, northern",,2341073,,97862,3
+2006,clinker,"California, southern",,8828789,,655267,17
+2006,clinker,Oregon and Washington,,1757581,,34283,3
+2006,clinker,Total or average,,88555000,,5370000,175
+2007,cement,Maine and New York,3356000,3149190,235000,306797,
+2007,cement,"Pennsylvania, eastern",4411000,4069740,277000,303670,
+2007,cement,"Pennsylvania, western",1605000,1590685,117000,135455,
+2007,cement,Illinois,3108000,3115503,171000,284826,
+2007,cement,Indiana,3025000,2981008,234000,254406,
+2007,cement,Michigan,5437000,5486279,422000,292257,
+2007,cement,Ohio,966000,916327,60000,34896,
+2007,cement,"Iowa, Nebraska, South Dakota",4558000,4435777,516000,453260,
+2007,cement,Kansas,3003000,2757083,249000,241700,
+2007,cement,Missouri,5240000,5228540,678000,694523,
+2007,cement,Florida,5876000,5512179,591000,519897,
+2007,cement,"Georgia, Virginia, West Virginia",2446000,2293951,280000,285569,
+2007,cement,Maryland,2651000,2998391,222000,310389,
+2007,cement,South Carolina,3315000,3680824,223000,295498,
+2007,cement,Alabama,5201000,5060866,403000,348370,
+2007,cement,"Kentucky, Mississippi, Tennessee",3492000,3420313,348000,329749,
+2007,cement,Arkansas and Oklahoma,2703000,2612676,233000,215710,
+2007,cement,"Texas, northern",6467000,6294069,903000,682292,
+2007,cement,"Texas, southern",4882000,4627455,411000,315150,
+2007,cement,Arizona and New Mexico,2549000,2632769,163000,135877,
+2007,cement,Colorado and Wyoming,2579000,2537613,238000,173413,
+2007,cement,"Idaho, Montana, Nevada, Utah",3043000,3001552,256000,251066,
+2007,cement,Alaska and Hawaii,0,0,97000,59451,
+2007,cement,"California, northern",2454000,2209800,318000,232631,
+2007,cement,"California, southern",8495000,8623073,435000,310907,
+2007,cement,Oregon and Washington,1906000,1908246,158000,293694,
+2007,cement,Importers,0,0,456000,412761,
+2007,cement,Total or average,92768000,91143908,8700000,8170000,
+2007,clinker,Maine and New York,,3178979,,310775,5
+2007,clinker,"Pennsylvania, eastern",,3880105,,219737,10
+2007,clinker,"Pennsylvania, western",,1590548,,67463,7
+2007,clinker,Illinois,,2868980,,138186,7
+2007,clinker,Indiana,,3082464,,219873,8
+2007,clinker,Michigan,,4112331,,427505,8
+2007,clinker,Ohio,,877043,,98572,3
+2007,clinker,"Iowa, Nebraska, South Dakota",,4190678,,352284,9
+2007,clinker,Kansas,,2626479,,122554,9
+2007,clinker,Missouri,,4927051,,426473,6
+2007,clinker,Florida,,5229119,,441697,7
+2007,clinker,"Georgia, Virginia, West Virginia",,2335656,,180628,5
+2007,clinker,Maryland,,2828704,,125453,4
+2007,clinker,South Carolina,,3511873,,240817,3
+2007,clinker,Alabama,,4898054,,182639,5
+2007,clinker,"Kentucky, Mississippi, Tennessee",,3316609,,251221,4
+2007,clinker,Arkansas and Oklahoma,,2463499,,102917,10
+2007,clinker,"Texas, northern",,6031192,,612631,16
+2007,clinker,"Texas, southern",,4143108,,302084,5
+2007,clinker,Arizona and New Mexico,,2499666,,347201,7
+2007,clinker,Colorado and Wyoming,,2194253,,119980,4
+2007,clinker,"Idaho, Montana, Nevada, Utah",,2722011,,132105,8
+2007,clinker,"California, northern",,2217418,,139766,3
+2007,clinker,"California, southern",,8661339,,905411,17
+2007,clinker,Oregon and Washington,,1742549,,77801,3
+2007,clinker,Total or average,,86129707,,6550000,173
+2008,cement,Maine and New York,3149190,3061249,306797,233969,
+2008,cement,"Pennsylvania, eastern",4069740,3826022,303670,285347,
+2008,cement,"Pennsylvania, western",1590685,1326933,135455,140479,
+2008,cement,Illinois,3115503,2654745,284826,267786,
+2008,cement,Indiana,2981008,2587457,254406,236502,
+2008,cement,Michigan,5486279,4927905,292257,287331,
+2008,cement,Ohio,916327,762435,34896,64482,
+2008,cement,"Iowa, Nebraska, South Dakota",4435777,3987308,453260,458010,
+2008,cement,Kansas,2757083,2395597,241700,246616,
+2008,cement,Missouri,5228540,4651137,694523,531972,
+2008,cement,Florida,5512179,4978877,519897,389159,
+2008,cement,"Georgia, Maryland, Virginia, West Virginia",5292000,5057000,596000,595000,
+2008,cement,South Carolina,3680824,2925312,295498,136522,
+2008,cement,Alabama,5060866,4635044,348370,242414,
+2008,cement,"Kentucky, Mississippi, Tennessee",3420313,3045473,329749,281891,
+2008,cement,Arkansas and Oklahoma,2612676,2622913,215710,198212,
+2008,cement,"Texas, northern",6294069,6302553,682292,1324420,
+2008,cement,"Texas, southern",4627455,4778214,315150,259749,
+2008,cement,Arizona and New Mexico,2632769,2097336,135877,101545,
+2008,cement,Colorado and Wyoming,2537613,2610035,173413,173060,
+2008,cement,"Idaho, Montana, Nevada, Utah",3001552,2727028,251066,221070,
+2008,cement,Alaska and Hawaii,0,0,59451,82481,
+2008,cement,"California, northern",2209800,1678060,232631,188257,
+2008,cement,"California, southern",8623073,8201274,310907,309783,
+2008,cement,Oregon and Washington,1908246,1442961,293694,248409,
+2008,cement,Importers,0,0,412761,309562,
+2008,cement,Total,91143908,83282820,8170000,7810000,
+2008,clinker,Maine and New York,,2753256,,220330,5
+2008,clinker,"Pennsylvania, eastern",,3659873,,310123,10
+2008,clinker,"Pennsylvania, western",,1386696,,132554,7
+2008,clinker,Illinois,,2404181,,178997,7
+2008,clinker,Indiana,,2667206,,284631,8
+2008,clinker,Michigan,,3545845,,376253,8
+2008,clinker,Ohio,,746079,,94355,3
+2008,clinker,"Iowa, Nebraska, South Dakota",,3676056,,338551,9
+2008,clinker,Kansas,,2305622,,107226,9
+2008,clinker,Missouri,,4464112,,354764,7
+2008,clinker,Florida,,4749086,,351521,8
+2008,clinker,"Georgia, Maryland, Virginia, West Virginia",,4832520,,282497,9
+2008,clinker,South Carolina,,2898899,,318505,3
+2008,clinker,Alabama,,4520572,,276051,5
+2008,clinker,"Kentucky, Mississippi, Tennessee",,2955206,,127743,4
+2008,clinker,Arkansas and Oklahoma,,2447036,,83392,10
+2008,clinker,"Texas, northern",,6054975,,726517,16
+2008,clinker,"Texas, southern",,4385671,,405246,6
+2008,clinker,Arizona and New Mexico,,1980901,,387188,7
+2008,clinker,Colorado and Wyoming,,2548402,,268808,5
+2008,clinker,"Idaho, Montana, Nevada, Utah",,2587469,,243811,8
+2008,clinker,"California, northern",,1631293,,175139,3
+2008,clinker,"California, southern",,7942326,,970157,18
+2008,clinker,Oregon and Washington,,1238742,,56187,3
+2008,clinker,Total,,78382024,,7070000,178
+2009,cement,Maine and New York,3061249,2117520,233969,219287,
+2009,cement,"Pennsylvania, eastern",3826022,3063625,285347,246821,
+2009,cement,"Pennsylvania, western",1326933,678469,140479,102514,
+2009,cement,Illinois,2654745,1487155,267786,237078,
+2009,cement,Indiana,2587457,2685309,236502,187730,
+2009,cement,Michigan,4927905,3548058,287331,162559,
+2009,cement,Ohio,762435,550355,64482,24765,
+2009,cement,"Iowa, Nebraska, South Dakota",3987308,2991348,458010,265846,
+2009,cement,Kansas,2395597,1669212,246616,166142,
+2009,cement,Missouri,4651137,4418201,531972,621866,
+2009,cement,Florida,4978877,3144690,389159,260124,
+2009,cement,"Georgia, Maryland, Virginia, West Virginia",5057000,3859370,595000,333605,
+2009,cement,South Carolina,2925312,1868246,136522,77094,
+2009,cement,Alabama,4635044,3416390,242414,230697,
+2009,cement,"Kentucky, Mississippi, Tennessee",3045473,1957937,281891,146841,
+2009,cement,Arkansas and Oklahoma,2622913,2067013,198212,181844,
+2009,cement,"Texas, northern",6302553,3833200,1324420,609421,
+2009,cement,"Texas, southern",4778214,4519007,259749,225925,
+2009,cement,Arizona and New Mexico,2097336,1464384,101545,90603,
+2009,cement,Colorado and Wyoming,2610035,2164696,173060,148827,
+2009,cement,"Idaho, Montana, Nevada, Utah",2727028,2050029,221070,156450,
+2009,cement,Alaska and Hawaii,0,0,82481,54624,
+2009,cement,"California, northern",1678060,,188257,,
+2009,cement,"California, southern",8201274,7153000,309783,417000,
+2009,cement,Oregon and Washington,1442961,1253734,248409,275022,
+2009,cement,Importers,0,0,309562,181929,
+2009,cement,Total,83282820,61960799,7810000,5620000,
+2009,clinker,Maine and New York,,1856183,,100121,5
+2009,clinker,Pennsylvania,,3523095,,271144,18
+2009,clinker,Illinois,,1310985,,134190,6
+2009,clinker,Indiana,,2578377,,198297,8
+2009,clinker,Michigan,,2586918,,132373,8
+2009,clinker,Ohio,,467292,,22503,3
+2009,clinker,"Iowa, Nebraska, South Dakota",,2614140,,230182,9
+2009,clinker,Kansas,,1682103,,63124,5
+2009,clinker,Missouri,,4122908,,433820,8
+2009,clinker,Florida,,2983926,,338297,8
+2009,clinker,"Georgia, Maryland, Virginia, West Virginia",,3610505,,261094,8
+2009,clinker,South Carolina,,1770031,,325242,3
+2009,clinker,Alabama,,3240058,,195737,5
+2009,clinker,"Kentucky, Mississippi, Tennessee",,1773166,,47244,4
+2009,clinker,Arkansas and Oklahoma,,1774679,,66445,10
+2009,clinker,"Texas, northern",,3479526,,649253,12
+2009,clinker,"Texas, southern",,4128046,,366024,6
+2009,clinker,Arizona and New Mexico,,1125157,,136041,7
+2009,clinker,Colorado and Wyoming,,1992493,,228500,5
+2009,clinker,"Idaho, Montana, Nevada, Utah",,1671185,,154296,8
+2009,clinker,California,,6611752,,716632,11
+2009,clinker,Oregon and Washington,,1213456,,63560,3
+2009,clinker,Total,,56115980,,5130000,160
+2010,cement,Maine and New York,2117520,2122348,219287,198230,
+2010,cement,"Pennsylvania, eastern",3042000,3381894,246821,346230,
+2010,cement,"Pennsylvania, western",678469,,102514,,
+2010,cement,Illinois,1487155,1619897,237078,235043,
+2010,cement,Indiana,2685309,2472761,187730,218802,
+2010,cement,Michigan,3548058,3481787,162559,230096,
+2010,cement,Ohio,550355,627304,24765,55974,
+2010,cement,"Iowa, Nebraska, South Dakota",2991348,2677399,265846,256555,
+2010,cement,Kansas,1669212,1824041,166142,239561,
+2010,cement,Missouri,4418201,6469234,621866,661477,
+2010,cement,Florida,3144690,3353791,260124,305864,
+2010,cement,"Georgia, Maryland, Virginia, West Virginia",3859370,4305366,333605,418104,
+2010,cement,South Carolina,1868246,2048322,77094,114196,
+2010,cement,Alabama,3416390,3286300,230697,266336,
+2010,cement,"Kentucky, Mississippi, Tennessee",1957937,2192853,146841,267892,
+2010,cement,Arkansas and Oklahoma,2067013,2012326,181844,164973,
+2010,cement,"Texas, northern",3833200,3866520,609421,176399,
+2010,cement,"Texas, southern",4519007,5000465,225925,213819,
+2010,cement,Arizona and New Mexico,1464384,1244292,90603,98230,
+2010,cement,Colorado and Wyoming,2164696,2333131,148827,113747,
+2010,cement,"Idaho, Montana, Nevada, Utah",2050029,2055254,156450,145807,
+2010,cement,Alaska and Hawaii,0,0,54624,65858,
+2010,cement,California,7153000,6945000,417000,422000,
+2010,cement,Oregon and Washington,1253734,1199516,275022,268684,
+2010,cement,Importers,0,0,181929,268971,
+2010,cement,Total,61939000,64519679,5620000,5750000,
+2010,clinker,Maine and New York,,1970956,,114680,5
+2010,clinker,Pennsylvania,,3198377,,244255,14
+2010,clinker,Illinois,,1473525,,122007,6
+2010,clinker,Indiana,,2326002,,108430,8
+2010,clinker,Michigan,,2703443,,159167,6
+2010,clinker,Ohio,,680409,,89397,3
+2010,clinker,"Iowa, Nebraska, South Dakota",,2350639,,131223,9
+2010,clinker,Kansas,,1937294,,89593,5
+2010,clinker,Missouri,,5908519,,339643,5
+2010,clinker,Florida,,3303253,,394046,10
+2010,clinker,"Georgia, Maryland, Virginia, West Virginia",,4090019,,264468,5
+2010,clinker,South Carolina,,1905953,,264939,3
+2010,clinker,Alabama,,3185388,,223154,5
+2010,clinker,"Kentucky, Mississippi, Tennessee",,2192927,,133699,4
+2010,clinker,Arkansas and Oklahoma,,1802622,,105231,11
+2010,clinker,"Texas, northern",,3374457,,382769,12
+2010,clinker,"Texas, southern",,4535676,,222263,6
+2010,clinker,Arizona and New Mexico,,1205013,,174213,7
+2010,clinker,Colorado and Wyoming,,2162288,,251711,5
+2010,clinker,"Idaho, Montana, Nevada, Utah",,1770401,,174092,8
+2010,clinker,California,,6634394,,733936,11
+2010,clinker,Oregon and Washington,,1090720,,46590,3
+2010,clinker,Total,,59802277,,4760000,151
+2011,cement,Maine and New York,2122348,1980743,198230,202846,
+2011,cement,Pennsylvania,3381894,3269697,346230,310911,
+2011,cement,Illinois,1619897,1398051,235043,224785,
+2011,cement,Indiana,2472761,2292259,218802,190266,
+2011,cement,Michigan,3481787,3474519,230096,301624,
+2011,cement,Ohio,627304,636077,55974,26408,
+2011,cement,"Iowa, Nebraska, South Dakota",2677399,2930081,256555,312856,
+2011,cement,Kansas,1824041,1568283,239561,237216,
+2011,cement,Missouri,6469234,7053885,661477,747891,
+2011,cement,Florida,3380000,3305613,305864,264023,
+2011,cement,"Georgia, Maryland, Virginia, West Virginia",4305366,4785874,418104,322084,
+2011,cement,South Carolina,2048322,2482075,114196,100186,
+2011,cement,Alabama,3286300,5217049,266336,513965,
+2011,cement,"Kentucky, Mississippi, Tennessee",2192853,,267892,,
+2011,cement,Arkansas and Oklahoma,2012326,1933034,164973,147654,
+2011,cement,"Texas, northern",3866520,3982837,176399,220418,
+2011,cement,"Texas, southern",5000465,5219542,213819,256566,
+2011,cement,Arizona and New Mexico,1244292,1243289,98230,125873,
+2011,cement,Colorado and Wyoming,2333131,2437341,113747,165608,
+2011,cement,"Idaho, Montana, Nevada, Utah",2055254,2184186,145807,136139,
+2011,cement,Alaska and Hawaii,0,0,65858,96889,
+2011,cement,California,6945000,7729718,422000,431170,
+2011,cement,Oregon and Washington,1199516,1011784,268684,234792,
+2011,cement,Importers,0,0,268971,302374,
+2011,cement,Total,64546000,66135938,5750000,5860000,
+2011,clinker,Maine and New York,,1896997,,160206,4
+2011,clinker,Pennsylvania,,3144572,,279390,11
+2011,clinker,Illinois,,1336961,,144632,3
+2011,clinker,Indiana,,2253709,,116592,8
+2011,clinker,Michigan,,2621942,,166682,6
+2011,clinker,Ohio,,559827,,31156,3
+2011,clinker,"Iowa, Nebraska, South Dakota",,2693433,,157862,9
+2011,clinker,Kansas,,1631349,,72497,5
+2011,clinker,Missouri,,6445223,,215262,5
+2011,clinker,Florida,,3029012,,341208,10
+2011,clinker,"Georgia, Maryland, Virginia, West Virginia",,4556501,,292044,5
+2011,clinker,South Carolina,,2362502,,265323,3
+2011,clinker,"Alabama, Kentucky, Mississippi, Tennessee",,4988852,,240400,9
+2011,clinker,Arkansas and Oklahoma,,1643421,,98548,8
+2011,clinker,"Texas, northern",,3579991,,234502,12
+2011,clinker,"Texas, southern",,4900316,,271869,6
+2011,clinker,Arizona and New Mexico,,1204183,,219852,8
+2011,clinker,Colorado and Wyoming,,2277297,,264010,5
+2011,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,2922375,,314741,10
+2011,clinker,California,,7192932,,621429,9
+2011,clinker,Total,,61241394,,4620000,139
+2012,cement,Maine and New York,1980743,2004036,202846,224180,
+2012,cement,Pennsylvania,3269697,3360253,310911,327735,
+2012,cement,Illinois,1398051,1148517,224785,282630,
+2012,cement,Indiana,2292259,2392783,190266,208094,
+2012,cement,Michigan,3474519,3890525,301624,526652,
+2012,cement,Ohio,636077,797273,26408,46516,
+2012,cement,"Iowa, Nebraska, South Dakota",2930081,3139885,312856,406755,
+2012,cement,Kansas,1568283,1731670,237216,235563,
+2012,cement,Missouri,7053885,7951312,747891,509952,
+2012,cement,Florida,3305613,3785899,264023,264293,
+2012,cement,"Georgia, Maryland, Virginia, West Virginia",4785874,5280092,322084,412875,
+2012,cement,South Carolina,2482075,2766161,100186,133144,
+2012,cement,"Alabama, Kentucky, Mississippi, Tennessee",5217049,5668575,513965,612945,
+2012,cement,Arkansas and Oklahoma,1933034,2057020,147654,179292,
+2012,cement,"Texas, northern",3982837,4527062,220418,250319,
+2012,cement,"Texas, southern",5219542,5471880,256566,260867,
+2012,cement,Arizona and New Mexico,1243289,1539782,125873,111869,
+2012,cement,Colorado and Wyoming,2437341,2874893,165608,191191,
+2012,cement,"Idaho, Montana, Nevada, Utah",2184186,2439479,136139,228407,
+2012,cement,Alaska and Hawaii,0,0,96889,71734,
+2012,cement,California,7729718,8401785,431170,477221,
+2012,cement,Oregon and Washington,1011784,993160,234792,237773,
+2012,cement,Importers,0,0,302374,284535,
+2012,cement,Total,66135938,72222043,5860000,6400000,
+2012,clinker,Maine and New York,,1850816,,175634,4
+2012,clinker,Pennsylvania,,3190781,,279381,11
+2012,clinker,Illinois,,1043171,,166126,6
+2012,clinker,Indiana,,2414456,,116592,8
+2012,clinker,Michigan,,2891498,,166682,6
+2012,clinker,Ohio,,839055,,31159,3
+2012,clinker,"Iowa, Nebraska, South Dakota",,2925170,,157862,9
+2012,clinker,Kansas,,1731756,,76095,5
+2012,clinker,Missouri,,7385844,,239150,5
+2012,clinker,Florida,,3684562,,364752,10
+2012,clinker,"Georgia, Maryland, Virginia, West Virginia",,4955079,,292044,5
+2012,clinker,South Carolina,,2599825,,273016,3
+2012,clinker,"Alabama, Kentucky, Mississippi, Tennessee",,5353863,,354000,8
+2012,clinker,Arkansas and Oklahoma,,1866769,,103759,8
+2012,clinker,"Texas, northern",,4234309,,234502,12
+2012,clinker,"Texas, southern",,5090803,,271869,7
+2012,clinker,Arizona and New Mexico,,1439992,,193216,8
+2012,clinker,Colorado and Wyoming,,2509150,,264010,5
+2012,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3048552,,314741,8
+2012,clinker,California,,8118000,,633000,9
+2012,clinker,Total,,67173000,,4708000,140
+2013,cement,Maine and New York,2004036,1719126,224180,200277,
+2013,cement,Pennsylvania,3360253,3619322,327735,271476,
+2013,cement,Illinois,1148517,1103519,282630,193701,
+2013,cement,Indiana,2392783,2283875,208094,209670,
+2013,cement,Michigan,3890525,3854709,526652,581040,
+2013,cement,Ohio,797273,829139,46516,48604,
+2013,cement,"Iowa, Nebraska, South Dakota",3139885,3176477,406755,416356,
+2013,cement,Kansas,1731670,1776063,235563,213231,
+2013,cement,Missouri,7951312,8222627,509952,537132,
+2013,cement,Florida,3785899,4679868,264293,278755,
+2013,cement,"Georgia, Maryland, Virginia, West Virginia",5280092,5417033,412875,362465,
+2013,cement,South Carolina,2766161,2775978,133144,141550,
+2013,cement,"Alabama, Kentucky, Tennessee",5668575,5760450,612945,582144,
+2013,cement,Arkansas and Oklahoma,2057020,2043897,179292,181375,
+2013,cement,"Texas, northern",4527062,4453181,250319,266101,
+2013,cement,"Texas, southern",5471880,5662281,260867,277338,
+2013,cement,Arizona and New Mexico,1539782,1784476,111869,120500,
+2013,cement,Colorado and Wyoming,2874893,2897455,191191,228173,
+2013,cement,"Idaho, Montana, Nevada, Utah",2439479,2098919,228407,207698,
+2013,cement,Alaska and Hawaii,0,0,71734,68150,
+2013,cement,California,8401785,9264401,477221,401679,
+2013,cement,Oregon and Washington,993160,1265724,237773,201104,
+2013,cement,Importers,0,0,284535,185437,
+2013,cement,Total,72222043,74688519,6400000,6170000,
+2013,clinker,Maine and New York,,1633063,,217446,4
+2013,clinker,Pennsylvania,,3449756,,345111,11
+2013,clinker,Illinois,,1071647,,173466,6
+2013,clinker,Indiana,,2261817,,176374,8
+2013,clinker,Michigan,,2893909,,308535,6
+2013,clinker,Ohio,,817692,,113652,3
+2013,clinker,"Iowa, Nebraska, South Dakota",,2778096,,153398,9
+2013,clinker,Kansas,,1639646,,71727,3
+2013,clinker,Missouri,,7793568,,414616,5
+2013,clinker,Florida,,4436724,,320823,10
+2013,clinker,"Georgia, Maryland, Virginia, West Virginia",,5110324,,251437,5
+2013,clinker,South Carolina,,2579610,,153719,3
+2013,clinker,"Alabama, Kentucky, Tennessee",,5636796,,450188,8
+2013,clinker,Arkansas and Oklahoma,,2076508,,174833,8
+2013,clinker,"Texas, northern",,4270844,,256882,12
+2013,clinker,"Texas, southern",,5172915,,239439,7
+2013,clinker,Arizona and New Mexico,,1572847,,115783,8
+2013,clinker,Colorado and Wyoming,,2591186,,96818,5
+2013,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3070022,,337845,8
+2013,clinker,California,,8562622,,713188,9
+2013,clinker,Total,,69419592,,5060000,138
+2014,cement,Maine and New York,1719126,1736411,200277,216840,
+2014,cement,Pennsylvania,3619322,3827594,271476,247561,
+2014,cement,Illinois,1103519,1223345,193701,142043,
+2014,cement,Indiana,2283875,2396797,209670,114954,
+2014,cement,Michigan,3854709,3950656,581040,318998,
+2014,cement,Ohio,829139,863776,48604,29977,
+2014,cement,"Iowa, Nebraska, South Dakota",3176477,3169908,416356,372481,
+2014,cement,Kansas,1776063,2011930,213231,161932,
+2014,cement,Missouri,8222627,8782351,537132,518639,
+2014,cement,Florida,4679868,4987121,278755,360075,
+2014,cement,"Georgia, Maryland, Virginia, West Virginia",5417033,5586507,362465,391146,
+2014,cement,South Carolina,2775978,2888292,141550,100552,
+2014,cement,"Alabama, Kentucky, Tennessee",5760450,6595949,582144,509858,
+2014,cement,Arkansas and Oklahoma,2043897,2459047,181375,211728,
+2014,cement,"Texas, northern",4453181,4675058,266101,291024,
+2014,cement,"Texas, southern",5662281,6308460,277338,324777,
+2014,cement,Arizona and New Mexico,1784476,2029995,120500,103982,
+2014,cement,Colorado and Wyoming,2897455,3186966,228173,196797,
+2014,cement,"Idaho, Montana, Nevada, Utah",2098919,2351429,207698,212261,
+2014,cement,Alaska and Hawaii,0,0,68150,53792,
+2014,cement,California,9264401,9811959,401679,542294,
+2014,cement,Oregon and Washington,1265724,1471883,201104,216329,
+2014,cement,Importers,0,0,185437,128571,
+2014,cement,Total,74688519,80315434,6170000,5770000,
+2014,clinker,Maine and New York,,1484967,,103596,4
+2014,clinker,Pennsylvania,,3440296,,186023,11
+2014,clinker,Illinois,,1091567,,85992,6
+2014,clinker,Indiana,,2294153,,113451,8
+2014,clinker,Michigan,,2823531,,51044,6
+2014,clinker,Ohio,,764013,,44587,3
+2014,clinker,"Iowa, Nebraska, South Dakota",,2875651,,187105,5
+2014,clinker,Kansas,,1941863,,128968,3
+2014,clinker,Missouri,,8055736,,341658,5
+2014,clinker,Florida,,4848451,,348291,10
+2014,clinker,"Georgia, Maryland, Virginia, West Virginia",,5276881,,268842,5
+2014,clinker,South Carolina,,2782558,,80153,3
+2014,clinker,"Alabama, Kentucky, Tennessee",,6134629,,312490,8
+2014,clinker,Arkansas and Oklahoma,,2474899,,227594,8
+2014,clinker,"Texas, northern",,4334974,,233829,12
+2014,clinker,"Texas, southern",,5972980,,294719,7
+2014,clinker,Arizona and New Mexico,,2097733,,192078,8
+2014,clinker,Colorado and Wyoming,,2996370,,173434,5
+2014,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3500602,,395945,8
+2014,clinker,California,,9180573,,764253,9
+2014,clinker,Total,,74371518,,4530000,134
+2015,cement,Maine and New York,1736000,1764000,217000,174000,
+2015,cement,Pennsylvania,3828000,3919000,248000,255000,
+2015,cement,Illinois,1223000,1411000,142000,170000,
+2015,cement,Indiana,2397000,2562000,115000,254000,
+2015,cement,Michigan,3951000,4191000,319000,405000,
+2015,cement,Ohio,864000,916000,30000,42000,
+2015,cement,"Iowa, Nebraska, South Dakota",3170000,3286000,372000,389000,
+2015,cement,Kansas,2012000,2141000,162000,166000,
+2015,cement,Missouri,8782000,8535000,519000,962000,
+2015,cement,Florida,4987000,5499000,360000,338000,
+2015,cement,"Georgia, Maryland, Virginia, West Virginia",5587000,5680000,391000,364000,
+2015,cement,South Carolina,2888000,3069000,101000,219000,
+2015,cement,"Alabama, Kentucky, Mississippi, Tennessee",6596000,7008000,510000,582000,
+2015,cement,Arkansas and Oklahoma,2459000,2429000,212000,203000,
+2015,cement,"Texas, northern",4675000,4490000,291000,395000,
+2015,cement,"Texas, southern",6308000,5886000,325000,359000,
+2015,cement,Arizona and New Mexico,2030000,2333000,104000,127000,
+2015,cement,Colorado and Wyoming,3187000,3197000,197000,243000,
+2015,cement,"Idaho, Montana, Nevada, Utah",2351000,2482000,212000,283000,
+2015,cement,Alaska and Hawaii,0,0,54000,73000,
+2015,cement,California,9812000,9772000,542000,366000,
+2015,cement,Oregon and Washington,1472000,1524000,216000,223000,
+2015,cement,Importers,0,0,129000,234000,
+2015,cement,Total,80315000,82093000,5770000,6830000,
+2015,clinker,Maine and New York,,1513000,,109000,4
+2015,clinker,Pennsylvania,,3573000,,140000,11
+2015,clinker,Illinois,,1451000,,138000,6
+2015,clinker,Indiana,,2503000,,137000,8
+2015,clinker,Michigan,,3292000,,127000,6
+2015,clinker,Ohio,,905000,,63000,3
+2015,clinker,"Iowa, Nebraska, South Dakota",,2922000,,206000,5
+2015,clinker,Kansas,,1942000,,90000,3
+2015,clinker,Missouri,,7962000,,453000,5
+2015,clinker,Florida,,5243000,,270000,10
+2015,clinker,"Georgia, Maryland, Virginia, West Virginia",,5382000,,303000,5
+2015,clinker,South Carolina,,2839000,,61000,3
+2015,clinker,"Alabama, Kentucky, Tennessee",,6527000,,249000,8
+2015,clinker,Arkansas and Oklahoma,,2248000,,182000,8
+2015,clinker,"Texas, northern",,4276000,,317000,10
+2015,clinker,"Texas, southern",,5631000,,435000,7
+2015,clinker,Arizona and New Mexico,,2191000,,273000,8
+2015,clinker,Colorado and Wyoming,,2974000,,212000,5
+2015,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3673000,,504000,8
+2015,clinker,California,,8996000,,576000,9
+2015,clinker,Total,,76043000,,4840000,132
+2016,cement,Maine and New York,1764000,1770000,174000,181000,
+2016,cement,Pennsylvania,3919000,3819000,255000,318000,
+2016,cement,Illinois,1411000,1551000,170000,170000,
+2016,cement,Indiana and Ohio,3478000,3453000,296000,290000,
+2016,cement,Michigan,4191000,4095000,405000,448000,
+2016,cement,"Iowa, Nebraska, South Dakota",3286000,3406000,389000,368000,
+2016,cement,Kansas,2141000,2226000,166000,163000,
+2016,cement,Missouri,8535000,8342000,962000,1349000,
+2016,cement,Florida,5499000,5857000,338000,322000,
+2016,cement,"Georgia, Maryland, Virginia, West Virginia",5680000,5748000,364000,342000,
+2016,cement,South Carolina,3069000,2858000,219000,210000,
+2016,cement,"Alabama, Kentucky, Tennessee",7008000,6843000,582000,495000,
+2016,cement,Arkansas and Oklahoma,2429000,2597000,203000,211000,
+2016,cement,"Texas, northern",4490000,4935000,395000,344000,
+2016,cement,"Texas, southern",5886000,5931000,359000,313000,
+2016,cement,Arizona and New Mexico,2333000,2149000,127000,96000,
+2016,cement,Colorado and Wyoming,3197000,3032000,243000,211000,
+2016,cement,"Montana, Nevada, Utah",2482000,2448000,283000,257000,
+2016,cement,Alaska and Hawaii,0,0,73000,96000,
+2016,cement,California,9772000,9597000,366000,449000,
+2016,cement,Oregon and Washington,1524000,1524000,223000,225000,
+2016,cement,Importers,0,0,234000,144000,
+2016,cement,Total,82093000,82181000,6830000,7000000,
+2016,clinker,Maine and New York,,1009000,,137000,3
+2016,clinker,Pennsylvania,,3568000,,225000,11
+2016,clinker,Illinois,,1573000,,186000,6
+2016,clinker,Indiana and Ohio,,3373000,,215000,11
+2016,clinker,Michigan,,3211000,,200000,6
+2016,clinker,"Iowa, Nebraska, South Dakota",,3011000,,205000,5
+2016,clinker,Kansas,,2053000,,85000,3
+2016,clinker,Missouri,,7703000,,502000,5
+2016,clinker,Florida,,5532000,,184000,10
+2016,clinker,"Georgia, Maryland, Virginia, West Virginia",,5298000,,283000,5
+2016,clinker,South Carolina,,2782000,,169000,3
+2016,clinker,"Alabama, Kentucky, Tennessee",,6618000,,305000,8
+2016,clinker,Arkansas and Oklahoma,,2416000,,178000,8
+2016,clinker,"Texas, northern",,4753000,,614000,11
+2016,clinker,"Texas, southern",,5539000,,494000,7
+2016,clinker,Arizona and New Mexico,,1927000,,155000,8
+2016,clinker,Colorado and Wyoming,,2726000,,187000,5
+2016,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3550000,,501000,8
+2016,clinker,California,,8990000,,604000,9
+2016,clinker,Total,,75633000,,5430000,132
+2017,cement,Maine and New York,1770000,1846000,181000,213000,
+2017,cement,Pennsylvania,3819000,3629000,318000,264000,
+2017,cement,Illinois,1551000,1337000,170000,242000,
+2017,cement,Indiana and Ohio,3453000,3458000,290000,302000,
+2017,cement,Michigan,4095000,3773000,448000,408000,
+2017,cement,"Iowa, Nebraska, South Dakota",3406000,3552000,368000,469000,
+2017,cement,Kansas,2226000,2302000,163000,175000,
+2017,cement,Missouri,8342000,9385000,1349000,1490000,
+2017,cement,Florida,5857000,5942000,322000,307000,
+2017,cement,"Georgia, Maryland, Virginia, West Virginia",5748000,5904000,342000,386000,
+2017,cement,South Carolina,2858000,2972000,210000,177000,
+2017,cement,"Alabama, Kentucky, Tennessee",6843000,6561000,495000,602000,
+2017,cement,Arkansas and Oklahoma,2597000,2368000,211000,226000,
+2017,cement,"Texas, northern",4935000,5137000,344000,332000,
+2017,cement,"Texas, southern",5931000,6187000,313000,417000,
+2017,cement,Arizona and New Mexico,2149000,2479000,96000,126000,
+2017,cement,Colorado and Wyoming,3032000,3130000,211000,303000,
+2017,cement,"Montana, Nevada, Utah",2448000,2522000,257000,230000,
+2017,cement,Alaska and Hawaii,0,0,96000,70000,
+2017,cement,California,9597000,9957000,449000,477000,
+2017,cement,Oregon and Washington,1524000,1523000,225000,167000,
+2017,cement,Importers,0,0,144000,153000,
+2017,cement,Total,82181000,83963000,7000000,7530000,
+2017,clinker,Maine and New York,,1419000,,165000,3
+2017,clinker,Pennsylvania,,3363000,,250000,11
+2017,clinker,Illinois,,1311000,,246000,5
+2017,clinker,Indiana and Ohio,,3361000,,238000,11
+2017,clinker,Michigan,,2815000,,140000,6
+2017,clinker,"Iowa, Nebraska, South Dakota",,3123000,,198000,5
+2017,clinker,Kansas,,2150000,,63000,3
+2017,clinker,Missouri,,8574000,,428000,5
+2017,clinker,Florida,,5770000,,213000,10
+2017,clinker,"Georgia, Maryland, Virginia, West Virginia",,5439000,,281000,5
+2017,clinker,South Carolina,,2789000,,94000,3
+2017,clinker,"Alabama, Kentucky, Tennessee",,6189000,,437000,8
+2017,clinker,Arkansas and Oklahoma,,2171000,,160000,9
+2017,clinker,"Texas, northern",,4620000,,378000,8
+2017,clinker,"Texas, southern",,5616000,,594000,7
+2017,clinker,Arizona and New Mexico,,2284000,,203000,8
+2017,clinker,Colorado and Wyoming,,2824000,,204000,5
+2017,clinker,"Idaho, Montana, Nevada, Oregon, Utah, Washington",,3498000,,388000,8
+2017,clinker,California,,9363000,,654000,9
+2017,clinker,Total,,76678000,,5330000,129
+2018,cement,Maine and New York,1846000,1977000,213000,226000,
+2018,cement,Pennsylvania,3629000,3373000,264000,276000,
+2018,cement,Illinois,1337000,1057000,242000,122000,
+2018,cement,Indiana and Ohio,3458000,3366000,302000,371000,
+2018,cement,Michigan,3773000,3620000,408000,320000,
+2018,cement,"Iowa, Nebraska, South Dakota",3552000,3073000,469000,485000,
+2018,cement,Kansas,2302000,2297000,175000,228000,
+2018,cement,Missouri,9385000,9233000,1490000,1820000,
+2018,cement,Florida,5942000,6384000,307000,493000,
+2018,cement,"Georgia, Maryland, Virginia, West Virginia",5904000,5653000,386000,307000,
+2018,cement,South Carolina,2972000,2774000,177000,192000,
+2018,cement,"Alabama, Kentucky, Tennessee",6561000,6782000,602000,688000,
+2018,cement,Arkansas and Oklahoma,2368000,2462000,226000,223000,
+2018,cement,"Texas, northern",5137000,5393000,332000,389000,
+2018,cement,"Texas, southern",6187000,6070000,417000,343000,
+2018,cement,Arizona and New Mexico,2479000,2894000,126000,153000,
+2018,cement,Colorado and Wyoming,3130000,3059000,303000,285000,
+2018,cement,"Montana, Nevada, Utah",2522000,2581000,230000,238000,
+2018,cement,Alaska and Hawaii,0,0,70000,74000,
+2018,cement,California,9957000,10381000,477000,600000,
+2018,cement,Oregon and Washington,1523000,1545000,167000,203000,
+2018,cement,Importers,0,0,153000,204000,
+2018,cement,Total,83963000,84000000,7530000,8240000,
+2018,clinker,Maine and New York,,1761000,,166000,3
+2018,clinker,Pennsylvania,,3122000,,282000,11
+2018,clinker,Illinois,,1006000,,192000,5
+2018,clinker,Indiana and Ohio,,3199000,,256000,11
+2018,clinker,Michigan,,2698000,,128000,6
+2018,clinker,"Iowa, Nebraska, South Dakota",,2763000,,261000,5
+2018,clinker,Kansas,,2211000,,99000,3
+2018,clinker,Missouri,,8514000,,493000,5
+2018,clinker,Florida,,6166000,,239000,10
+2018,clinker,"Georgia, Maryland, Virginia, West Virginia",,5205000,,273000,5
+2018,clinker,South Carolina,,2686000,,40000,3
+2018,clinker,"Alabama, Kentucky, Tennessee",,6137000,,255000,8
+2018,clinker,Arkansas and Oklahoma,,2344000,,181000,7
+2018,clinker,"Texas, northern",,5104000,,510000,8
+2018,clinker,"Texas, southern",,5540000,,555000,7
+2018,clinker,Arizona and New Mexico,,2608000,,159000,5
+2018,clinker,Colorado and Wyoming,,2732000,,119000,5
+2018,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3780000,,492000,8
+2018,clinker,California,,9535000,,635000,9
+2018,clinker,Total,,77112000,,5340000,124
+2019,cement,Maine and New York,1977000,1906000,226000,241000,
+2019,cement,Pennsylvania,3373000,3770000,276000,256000,
+2019,cement,Illinois,1057000,1218000,122000,180000,
+2019,cement,Indiana and Ohio,3366000,3484000,371000,282000,
+2019,cement,Michigan,3620000,3739000,320000,367000,
+2019,cement,"Iowa, Nebraska, South Dakota",3073000,3182000,485000,451000,
+2019,cement,Kansas,2297000,2173000,228000,212000,
+2019,cement,Missouri,9233000,8876000,1820000,1626000,
+2019,cement,Florida,6384000,6390000,493000,363000,
+2019,cement,"Georgia, Maryland, Virginia, West Virginia",5653000,5640000,307000,360000,
+2019,cement,South Carolina,2774000,2950000,192000,218000,
+2019,cement,"Alabama, Kentucky, Tennessee",6782000,6950000,688000,527000,
+2019,cement,Arkansas and Oklahoma,2462000,2573000,223000,204000,
+2019,cement,"Texas, northern",5393000,5620000,389000,325000,
+2019,cement,"Texas, southern",6070000,6422000,343000,323000,
+2019,cement,Arizona and New Mexico,2894000,2711000,153000,123000,
+2019,cement,Colorado and Wyoming,3059000,3097000,285000,224000,
+2019,cement,"Montana, Nevada, Utah",2581000,2532000,238000,200000,
+2019,cement,Alaska and Hawaii,0,0,74000,65000,
+2019,cement,California,10381000,10168000,600000,486000,
+2019,cement,Oregon and Washington,1545000,1539000,203000,296000,
+2019,cement,Importers,0,0,204000,230000,
+2019,cement,Total,84000000,84900000,8240000,7560000,
+2019,clinker,Maine and New York,,1738000,,179000,3
+2019,clinker,Pennsylvania,,3476000,,275000,11
+2019,clinker,Illinois,,1089000,,142000,5
+2019,clinker,Indiana and Ohio,,3226000,,186000,11
+2019,clinker,Michigan,,3094000,,135000,6
+2019,clinker,"Iowa, Nebraska, South Dakota",,2856000,,291000,5
+2019,clinker,Kansas,,1954000,,83000,3
+2019,clinker,Missouri,,8362000,,448000,5
+2019,clinker,Florida,,6178000,,224000,10
+2019,clinker,"Georgia, Maryland, Virginia, West Virginia",,5456000,,234000,5
+2019,clinker,South Carolina,,2852000,,73000,3
+2019,clinker,"Alabama, Kentucky, Tennessee",,6602000,,328000,8
+2019,clinker,Arkansas and Oklahoma,,2412000,,179000,7
+2019,clinker,"Texas, northern",,5411000,,544000,8
+2019,clinker,"Texas, southern",,5826000,,484000,7
+2019,clinker,Arizona and New Mexico,,2472000,,138000,5
+2019,clinker,Colorado and Wyoming,,2809000,,179000,5
+2019,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3595000,,428000,8
+2019,clinker,California,,9448000,,530000,9
+2019,clinker,Total,,78858000,,5080000,124
+2020,cement,Maine and New York,1906000,1719000,241000,200000,
+2020,cement,Pennsylvania,3770000,3660000,256000,285947,
+2020,cement,Illinois,1218000,1240000,180000,132229,
+2020,cement,Indiana and Ohio,3484000,3566000,282000,310538,
+2020,cement,Michigan,3739000,4087000,367000,460277,
+2020,cement,"Iowa, Nebraska, South Dakota",3182000,3316000,451000,400755,
+2020,cement,Kansas,2173000,2378000,212000,233188,
+2020,cement,Missouri,8876000,9933000,1626000,1218000,
+2020,cement,Florida,6400000,6308000,390000,274903,
+2020,cement,"Georgia, Maryland, Virginia, West Virginia",5866000,5968000,454000,398531,
+2020,cement,South Carolina,2969000,2933000,230000,157344,
+2020,cement,"Alabama, Kentucky, Tennessee",7034000,6850000,493000,344000,
+2020,cement,Arkansas and Oklahoma,2573000,2440000,204000,223348,
+2020,cement,"Texas, northern",5620000,5570000,325000,424387,
+2020,cement,"Texas, southern",6422000,6375000,323000,354208,
+2020,cement,Arizona and New Mexico,2711000,3147000,123000,138365,
+2020,cement,Colorado and Wyoming,3097000,3186000,224000,142417,
+2020,cement,"Montana, Nevada, Utah",2532000,2645000,200000,128722,
+2020,cement,Alaska and Hawaii,0,0,65000,87505,
+2020,cement,California,10168000,10057000,486000,516400,
+2020,cement,Oregon and Washington,1539000,1576000,296000,182943,
+2020,cement,Importers,0,0,230000,248000,
+2020,cement,Total,85300000,86900000,7660000,6860000,
+2020,clinker,Maine and New York,,1551839,,196249,3
+2020,clinker,Pennsylvania,,3290830,,235150,11
+2020,clinker,Illinois,,1122808,,104000,5
+2020,clinker,Indiana and Ohio,,3350858,,220151,11
+2020,clinker,Michigan,,3163076,,138906,6
+2020,clinker,"Iowa, Nebraska, South Dakota",,2902489,,222754,5
+2020,clinker,Kansas,,2193224,,92582,3
+2020,clinker,Missouri,,9221144,,207316,5
+2020,clinker,Florida,,5967781,,166242,10
+2020,clinker,"Georgia, Maryland, Virginia, West Virginia",,5474759,,249604,5
+2020,clinker,South Carolina,,2714476,,70776,3
+2020,clinker,"Alabama, Kentucky, Tennessee",,6394000,,240682,8
+2020,clinker,Arkansas and Oklahoma,,2418887,,205512,7
+2020,clinker,"Texas, northern",,4941527,,497329,8
+2020,clinker,"Texas, southern",,5839811,,507066,7
+2020,clinker,Arizona and New Mexico,,2837154,,89999,5
+2020,clinker,Colorado and Wyoming,,2989420,,223163,5
+2020,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3479136,,171100,8
+2020,clinker,California,,9098256,,281284,9
+2020,clinker,Total,,78951000,,4120000,124
+2021,cement,Maine and New York,1719000,2013000,200000,140000,
+2021,cement,Pennsylvania,3660000,4210000,286000,288000,
+2021,cement,Illinois,1240000,1314000,132000,183000,
+2021,cement,"Indiana, Ohio",3566000,3540000,311000,146000,
+2021,cement,Michigan,4087000,4256000,460000,497000,
+2021,cement,"Iowa, Nebraska, South Dakota",3316000,3517000,401000,333000,
+2021,cement,Kansas,2378000,2447000,233000,204000,
+2021,cement,Missouri,9933000,10042000,1218000,872000,
+2021,cement,Florida,6308000,6640000,275000,333000,
+2021,cement,"Georgia, Maryland, Virginia, West Virginia",5968000,5990000,399000,331000,
+2021,cement,South Carolina,2933000,3050000,157000,190000,
+2021,cement,"Alabama, Kentucky, Tennessee",6850000,7470000,344000,417000,
+2021,cement,Arkansas and Oklahoma,2440000,2516000,223000,160000,
+2021,cement,"Texas, northern",5570000,5590000,424000,411000,
+2021,cement,"Texas, southern",6375000,6029000,354000,298000,
+2021,cement,Arizona and New Mexico,3147000,3075000,138000,149000,
+2021,cement,Colorado and Wyoming,3186000,3159000,142000,131000,
+2021,cement,"Montana, Nevada, Utah",2645000,2696000,129000,127000,
+2021,cement,Alaska and Hawaii,0,0,88000,80000,
+2021,cement,California,10057000,9379000,516000,326000,
+2021,cement,Oregon and Washington,1576000,1712000,183000,163000,
+2021,cement,Importers,0,0,248000,235000,
+2021,cement,Total,86900000,88600000,6860000,6020000,
+2021,clinker,Maine and New York,,1873000,,230000,3
+2021,clinker,Pennsylvania,,3364000,,154000,11
+2021,clinker,Illinois,,1118000,,25000,5
+2021,clinker,"Indiana, Ohio",,3147000,,131000,11
+2021,clinker,Michigan,,3344000,,269000,6
+2021,clinker,"Iowa, Nebraska, South Dakota",,3047000,,138000,5
+2021,clinker,Kansas,,2218000,,69000,3
+2021,clinker,Missouri,,9047000,,159000,5
+2021,clinker,Florida,,6275000,,320000,10
+2021,clinker,"Georgia, Maryland, Virginia, West Virginia",,5555000,,235000,5
+2021,clinker,South Carolina,,2800000,,85000,3
+2021,clinker,"Alabama, Kentucky, Tennessee",,6907000,,217000,8
+2021,clinker,Arkansas and Oklahoma,,2373000,,156000,7
+2021,clinker,"Texas, northern",,4977000,,404000,8
+2021,clinker,"Texas, southern",,5588000,,507000,7
+2021,clinker,Arizona and New Mexico,,2818000,,98000,5
+2021,clinker,Colorado and Wyoming,,2682000,,125000,5
+2021,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3658000,,130000,8
+2021,clinker,California,,8825000,,445000,9
+2021,clinker,Total,,79616000,,3900000,124
+2022,cement,Maine and New York,2013000,2019000,140000,92000,
+2022,cement,Pennsylvania,4210000,3670000,288000,248000,
+2022,cement,Illinois,1314000,1310000,183000,169000,
+2022,cement,"Indiana, Ohio",3540000,3643000,146000,551000,
+2022,cement,Michigan,4256000,4423000,497000,1720000,
+2022,cement,"Iowa, Nebraska, South Dakota",3517000,3595000,333000,341000,
+2022,cement,Kansas,2447000,2673000,204000,179000,
+2022,cement,Missouri,10042000,9342000,872000,882000,
+2022,cement,Florida,6640000,6687000,333000,292000,
+2022,cement,"Georgia, Maryland, Virginia, West Virginia",5990000,6164000,331000,235000,
+2022,cement,South Carolina,3050000,3164000,190000,194000,
+2022,cement,"Alabama, Kentucky, Tennessee",7470000,7329000,417000,352000,
+2022,cement,Arkansas and Oklahoma,2516000,2264000,160000,205000,
+2022,cement,"Texas, northern",5590000,6220000,411000,383000,
+2022,cement,"Texas, southern",6029000,6070000,298000,262000,
+2022,cement,Arizona and New Mexico,3075000,3091000,149000,135000,
+2022,cement,Colorado and Wyoming,3159000,2903000,131000,208000,
+2022,cement,"Montana, Nevada, Utah",2696000,2680000,127000,229000,
+2022,cement,Alaska and Hawaii,0,0,80000,54000,
+2022,cement,California,9379000,9720000,326000,433000,
+2022,cement,Oregon and Washington,1712000,1770000,163000,195000,
+2022,cement,Importers,0,0,235000,349000,
+2022,cement,Total,88600000,88700000,6020000,7710000,
+2022,clinker,Maine and New York,,1868000,,176000,3
+2022,clinker,Pennsylvania,,3614000,,182000,11
+2022,clinker,Illinois,,1202000,,51000,5
+2022,clinker,"Indiana, Ohio",,3224000,,150000,11
+2022,clinker,Michigan,,3319000,,230000,6
+2022,clinker,"Iowa, Nebraska, South Dakota",,3125000,,206000,5
+2022,clinker,Kansas,,2422000,,42000,3
+2022,clinker,Missouri,,8693000,,254000,5
+2022,clinker,Florida,,6111000,,325000,10
+2022,clinker,"Georgia, Maryland, Virginia, West Virginia",,5413000,,233000,5
+2022,clinker,South Carolina,,2925000,,126000,3
+2022,clinker,"Alabama, Kentucky, Tennessee",,6555000,,268000,9
+2022,clinker,Arkansas and Oklahoma,,2227000,,142000,7
+2022,clinker,"Texas, northern",,5529000,,434000,8
+2022,clinker,"Texas, southern",,5270000,,560000,7
+2022,clinker,Arizona and New Mexico,,2895000,,178000,5
+2022,clinker,Colorado and Wyoming,,2648000,,192000,5
+2022,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3515000,,236000,8
+2022,clinker,California,,8936000,,371000,9
+2022,clinker,Total,,79489000,,4360000,125
+2023,cement,Maine and New York,2019000,1944000,92000,112000,
+2023,cement,Pennsylvania,3670000,3450000,248000,247000,
+2023,cement,Illinois,1310000,1329000,157000,218000,
+2023,cement,"Indiana, Ohio",3643000,3842000,551000,425000,
+2023,cement,Michigan,4423000,4778000,1720000,1525000,
+2023,cement,"Iowa, Nebraska, South Dakota",3595000,3588000,341000,506000,
+2023,cement,Kansas,2673000,2778000,179000,310000,
+2023,cement,Missouri,9342000,9860000,882000,1263000,
+2023,cement,Florida,6687000,6371000,292000,343000,
+2023,cement,"Georgia, Maryland, Virginia, West Virginia",6164000,6000000,235000,305000,
+2023,cement,South Carolina,3164000,2931000,194000,318000,
+2023,cement,"Alabama, Kentucky, Tennessee",7329000,7893000,352000,483000,
+2023,cement,Arkansas and Oklahoma,2264000,2234000,205000,185000,
+2023,cement,"Texas, northern",6220000,6150000,383000,431000,
+2023,cement,"Texas, southern",6070000,5590000,262000,311000,
+2023,cement,Arizona and New Mexico,3091000,3037000,135000,114000,
+2023,cement,Colorado and Wyoming,2903000,2811000,208000,136000,
+2023,cement,"Montana, Nevada, Utah",2680000,2450000,229000,200000,
+2023,cement,Alaska and Hawaii,0,0,54000,54000,
+2023,cement,California,9720000,8940000,433000,365000,
+2023,cement,Oregon and Washington,1770000,1458000,195000,196000,
+2023,cement,Importers,0,0,349000,380000,
+2023,cement,Total,88700000,87400000,7700000,8430000,
+2023,clinker,"Maine, New York, Pennsylvania",,4966000,,407000,14
+2023,clinker,Illinois,,1212000,,120000,5
+2023,clinker,"Indiana, Ohio",,3402000,,178000,12
+2023,clinker,Michigan,,3269000,,366000,6
+2023,clinker,"Iowa, Nebraska, South Dakota",,3050000,,240000,5
+2023,clinker,Kansas,,2420000,,109000,3
+2023,clinker,Missouri,,8506000,,246000,5
+2023,clinker,Florida,,5663000,,325000,10
+2023,clinker,"Georgia, Maryland, Virginia, West Virginia",,5177000,,260000,5
+2023,clinker,South Carolina,,2558000,,63000,3
+2023,clinker,"Alabama, Kentucky, Tennessee",,6958000,,364000,9
+2023,clinker,Arkansas and Oklahoma,,2275000,,196000,7
+2023,clinker,"Texas, northern",,5469000,,458000,8
+2023,clinker,"Texas, southern",,4938000,,730000,7
+2023,clinker,Arizona and New Mexico,,2776000,,184000,5
+2023,clinker,Colorado and Wyoming,,2538000,,351000,5
+2023,clinker,"Montana, Nevada, Oregon, Utah, Washington",,3352000,,330000,8
+2023,clinker,California,,8259000,,390000,8
+2023,clinker,Total,,76789000,,5320000,125

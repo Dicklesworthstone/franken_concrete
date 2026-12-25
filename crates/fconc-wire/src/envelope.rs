@@ -75,10 +75,10 @@ impl Envelope {
             let mut anchored = input.to_vec();
             anchored.extend_from_slice(domain);
             anchored.extend_from_slice(data.encode().as_bytes());
-            let (class, origin, state) = if matches!(
-                output,
-                VerbOutput::TwinHaul(_) | VerbOutput::TwinShock(_) | VerbOutput::TwinRoute(_)
-            ) {
+            let kilns_stopped = matches!(output, VerbOutput::TwinStock(_)) && data.get("stopped") != Some(&Json::Null);
+            let (class, origin, state) = if kilns_stopped
+                || matches!(output, VerbOutput::TwinHaul(_) | VerbOutput::TwinShock(_) | VerbOutput::TwinRoute(_))
+            {
                 // Worked out from public records: a plan that nobody carried out, a change that never came, or what
                 // a way would cost at grain's rates for trucks and barges and at the mean of the waybills for trains.
                 (

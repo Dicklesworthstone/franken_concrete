@@ -1582,9 +1582,9 @@ measures the ways and `tools/twin/route_table.py` builds the table.
 
 ## How much cement lies in stock (BD-121)
 
-`twin stock [--district NAME] [--year YYYY]` answers from `archive/twin/stock.json`, compiled in, and emits
-`FMT-TWIN-STOCK-OUT-1`. It reads no file. `tools/twin/stock_table.py` builds the table from USGS's yearbooks and monthly
-reports.
+`twin stock [--district NAME [--kilns N --from YYYY-MM [--months N]]] [--year YYYY]` answers from
+`archive/twin/stock.json`, compiled in, and emits `FMT-TWIN-STOCK-OUT-1`. It reads no file. `tools/twin/stock_table.py`
+builds the table from USGS's yearbooks and monthly reports.
 
 - The envelope says `Derived`, `ObservedPublic` and `Estimated`: the counts at the ends of a year are USGS's, and the
   months between are worked out. `scope` is `StocksBetweenYearlyCounts`. The answer is dated by `last_evidence_us`, and
@@ -1593,6 +1593,12 @@ reports.
   holds one row.
 - `--district` takes a name exactly as `districts` has it. An unknown name is a usage error (exit 2). So is a year
   outside the table, or one that `left_out` lists for the district.
+- `--kilns` is from 1 to the kilns that the district had in that year, and the `--months` (1 if not given) end with
+  the year at the latest. It needs `--district` and `--from`, and does not go with `--year`. `stopped` holds the
+  answer and is null without it. With it the envelope says `ModelledUncalibrated` and `CounterfactualInference`, as
+  for `twin shock`.
+- The loss in cement is the clinker lost, times the year's `cement_per_clinker` or its median over all years, whichever
+  is less, rounded half up from the whole clinker lost so far. `days` is rounded half up to one decimal from `stock`.
 - `lowest` and `highest` are null where the season is not sure. The field explanations in `robot-docs schema` give the
   rule.
 - No row says what one plant held, and nothing is said about the months after the last count.

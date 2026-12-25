@@ -1635,12 +1635,19 @@ A stopped kiln hurts nobody as long as its district can ship from stock. The twi
 - **Low stocks and lost sales.** For each ton of clinker lost in six months a district shipped 0.622 t less if its stock
   had been low for the season, and 0.418 t less if not. The difference is 0.204, with a standard error of 0.055 if years
   are left out in turn and 0.132 if districts are. So `twin shock` keeps one rate for all.
+- **What a stopped kiln would have cost.** `--kilns 1 --from 2023-03 --months 3` with a district lets kilns stand
+  still in a real year, each with an equal share of the month's clinker, and takes the whole loss out of the stock.
+  Had one of Kansas's three kilns stood from March to May 2023, the stock would have covered 20.6 days at the end of
+  October and not 52.7. The least on record is 18.5. The loss counts only the cement that a kiln's own clinker usually
+  gives, since the clinker that a district buys would still have come. It is no forecast, and the envelope says so.
 - **What the numbers are not.** Stocks include imported cement and terminals outside the district, and shipments are of
   the district's own cement. So `days` is too high where much imported cement is sold. The cement per ton of clinker
   includes cement from imported clinker, which makes it 1.401 in Michigan in 2013.
 - **What a fresh reader found.** A first version counted Michigan's stocks of 2022 and 2023, which by USGS's footnote
   include stocks of no district. It also named a low and a high month in seven districts, which hung on the year where
-  the record was split. And it set six months of lost clinker against one month of sales. All three are repaired.
+  the record was split. And it set six months of lost clinker against one month of sales. All three are repaired. The
+  question about stopped kilns first counted bought clinker as lost and was labelled an observation, which the reader
+  found too.
 - **How it is held.** `tools/twin/test_stock_table.py` rebuilds the table, follows a made-up year by hand, and finds a
   hidden count, a season and a cost of low stock that were planted. The command is held to the program's answers
   (`crates/fconc-cli/tests/twin_stock.rs`).

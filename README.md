@@ -916,12 +916,16 @@ counts the program adds the clinker that the kilns made and takes away the cemen
 fconc twin stock
 fconc twin stock --district Michigan
 fconc twin stock --district Kansas --year 2023
+fconc twin stock --district Kansas --kilns 1 --from 2023-03 --months 3
 ```
 
 - **Cold districts fill up in winter.** In Iowa, Nebraska and South Dakota the stock covers 106.1 days of mean shipments
   at the end of March and 47.6 at the end of October, in the middle of 19 years. Illinois, Michigan, and Indiana with
   Ohio rise and fall alike. So there is less to ship from if a kiln stops there in autumn than in spring.
 - **In the other 14 districts no month is named.** The rise and fall does not come back well enough.
+- **`--kilns` lets kilns stand still in a real year.** Suppose one of Kansas's three had stood from March to May 2023.
+  At the end of October the stock would have covered 20.6 days and not 52.7. The least on record is 18.5. This takes
+  the whole loss out of the stock. In the past a district shipped about half a ton less for each ton of clinker lost.
 - **The months are worked out, not counted.** If one yearly count is hidden, the months on both sides miss it by 10.3
   days, and a straight line by 11.7. An error that comes back every year would look like a season too.
 - **`days` is too high where much imported cement is sold.** The stocks include it, and the shipments do not.

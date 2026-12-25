@@ -33,8 +33,8 @@ def cement(*rows):
 
 
 def clinker(*rows):
-    return [["TABLE 5"], ["CLINKER CAPACITY AND PRODUCTION"], ["District", "Capacity", "Production", "Stocks"],
-            ["Maine and New York", "30", "25", "3"], *rows]
+    return [["TABLE 5"], ["CLINKER CAPACITY AND PRODUCTION"], ["District", "Number of kilns", "Production", "Stocks"],
+            ["Maine and New York", "4", "25", "3"], *rows]
 
 
 def made_up(yearly, flows, year=2010):
@@ -52,13 +52,13 @@ class Workbooks(unittest.TestCase):
 
     def test_a_row_is_read_by_its_columns(self):
         found = self.rows(T3=cement(["Kansas2", "1.5", "", "3266.3004", "7"], ["Total or average", "1", "1", "1", "1"]))
-        self.assertEqual(found[0], (2011, "cement", "Maine and New York", 10_000, 20_000, 1_000, 2_000))
-        self.assertEqual(found[1], (2011, "cement", "Kansas", 1_500, 3_266_300, 0, 7_000))
-        self.assertEqual(found[-1], (2011, "clinker", "Maine and New York", "", 25_000, "", 3_000))
+        self.assertEqual(found[0], (2011, "cement", "Maine and New York", 10_000, 20_000, 1_000, 2_000, ""))
+        self.assertEqual(found[1], (2011, "cement", "Kansas", 1_500, 3_266_300, 0, 7_000, ""))
+        self.assertEqual(found[-1], (2011, "clinker", "Maine and New York", "", 25_000, "", 3_000, 4))
 
     def test_a_withheld_number_is_never_a_zero(self):
         row = ["Kentucky, Mississippi, Tennessee", "5", "6", "W", "W"]
-        self.assertIn((2011, "cement", row[0], 5_000, "", 6_000, ""), self.rows(T3=cement(row)))
+        self.assertIn((2011, "cement", row[0], 5_000, "", 6_000, "", ""), self.rows(T3=cement(row)))
         for year, bad in ((2012, row), (2011, ["Kansas", "5", "6", "W", "W"]), (2011, [row[0], "W", "W", "W", "W"]),
                           (2011, [row[0], "5", "6", "7", "W"])):
             with self.assertRaisesRegex(s.Refusal, "withheld"):
@@ -106,12 +106,12 @@ class Workbooks(unittest.TestCase):
 
 
     def test_a_later_yearbook_revises_the_count_of_the_year_before(self):
-        rows = [(2010, "cement", "Kansas", 1, 20, 3, 40), (2010, "cement", "Total", 1, 20, 3, 41),
-                (2011, "cement", "Kansas", 21, 50, 42, 60), (2011, "cement", "Total", 21, 50, 42, 60)]
+        rows = [(2010, "cement", "Kansas", 1, 20, 3, 40, ""), (2010, "cement", "Total", 1, 20, 3, 41, ""),
+                (2011, "cement", "Kansas", 21, 50, 42, 60, ""), (2011, "cement", "Total", 21, 50, 42, 60, "")]
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "yearbooks.csv"
-            path.write_text("\n".join(",".join(map(str, row)) for row in [
-                ("yearbook", "table", "row", "made_before", "made", "stock_before", "stock"), *rows]), encoding="utf-8")
+            heads = ("yearbook", "table", "row", "made_before", "made", "stock_before", "stock", "kilns")
+            path.write_text("\n".join(",".join(map(str, row)) for row in [heads, *rows]), encoding="utf-8")
             counted, totals = s.read_books(path)
         self.assertEqual([counted["Kansas", y]["cement"]["stock"] for y in (2009, 2010, 2011)], [3, 42, 60])
         self.assertEqual(totals, [(2010, "cement", 40, 41), (2011, "cement", 60, 60)])
@@ -160,6 +160,58 @@ class Account(unittest.TestCase):
     def test_half_is_rounded_away_from_zero(self):
         self.assertEqual([s.rounded(Fraction(n, 20), 1) for n in (1, -1, 3, 0)], ["0.1", "-0.1", "0.2", "0.0"])
         self.assertEqual([s.rounded(Fraction(n, 5)) for n in (-2, 2, 3, -3)], ["0", "0", "1", "-1"])
+
+
+class Stopped(unittest.TestCase):
+    def table(self, year="2010", **row):
+        row = {"district": "Kansas", "year": year, "kilns": "4", "cement_per_clinker": "1.250", "shipped": "3650",
+               "stock": ["1000"] * 13, "days": ["100.0"] * 13, "clinker_made": [str(100 * m) for m in range(1, 13)],
+               **row}
+        return {"years": [row], "districts": [{"name": "Kansas", "least": ["75.0", "2007", "May"]}],
+                "checks": {"cement_per_clinker": {"median": "1.300"}}}
+
+    def test_a_kiln_that_stands_costs_its_share_of_each_month_and_no_more_afterwards(self):
+        found = s.stopped(self.table(), "Kansas", 1, "2010-02", 2)
+        # A quarter of 200 and of 300 t of clinker, each ton worth 1.25 t of cement; 10 t are a day.
+        self.assertEqual((found["clinker_lost"], found["cement_lost"]), ("125", "156"))
+        self.assertEqual(found["stock"], ["1000", "1000", "937"] + ["844"] * 10)
+        self.assertEqual(found["days"], ["100.0", "100.0", "93.7"] + ["84.4"] * 10)
+        self.assertEqual((found["under_least"], found["empty"]), (None, None))
+
+    def test_it_says_when_the_stock_is_lower_than_ever_and_when_it_is_gone(self):
+        found = s.stopped(self.table(), "Kansas", 4, "2010-01", 12)
+        self.assertEqual(found["stock"][1:5], ["875", "625", "250", "-250"])
+        self.assertEqual((found["under_least"], found["empty"]), ("February", "April"))
+        # As low as ever is not lower.
+        self.assertIsNone(s.stopped(self.table(stock=["875"] * 13), "Kansas", 4, "2010-01")["under_least"])
+
+    def test_clinker_from_elsewhere_is_not_lost_with_the_kiln(self):
+        found = s.stopped(self.table(cement_per_clinker="1.500"), "Kansas", 4, "2010-01")
+        self.assertEqual((found["clinker_lost"], found["cement_lost"]), ("100", "130"))
+
+    def test_the_least_stock_is_not_that_of_the_december_before(self):
+        # That count belongs to the year before, whose shipments its days are measured by.
+        years = [{"year": "2010", "days": ["3.0"] + ["9.0"] * 12}, {"year": "2011", "days": ["9.0"] * 12 + ["8.5"]}]
+        self.assertEqual(s.least(years), ["8.5", "2011", "December"])
+
+    def test_a_leap_year_has_its_days(self):
+        self.assertEqual(s.stopped(self.table("2012"), "Kansas", 1, "2012-12")["days"][11], "100.3")
+
+    def test_what_cannot_have_stood_still_is_refused(self):
+        for kilns, first, months in ((0, "2010-02", 1), (5, "2010-02", 1), (1, "2010-12", 2), (1, "2010-02", 0),
+                                     (1, "2011-02", 1), (1, "2010-2", 1), (1, "2010-13", 1), (1, "2010", 1)):
+            with self.assertRaises(s.Refusal, msg=(kilns, first, months)):
+                s.stopped(self.table(), "Kansas", kilns, first, months)
+
+    def test_in_real_years_the_loss_is_the_kilns_share_of_the_months(self):
+        for row in TABLE["years"]:
+            made = sum(map(int, row["clinker_made"][5:8]))
+            found = s.stopped(TABLE, row["district"], 1, row["year"] + "-06", 3)
+            self.assertAlmostEqual(int(found["clinker_lost"]), made / int(row["kilns"]), delta=0.51)
+            self.assertEqual(found["stock"][:6], row["stock"][:6])
+            lost = [int(a) - int(b) for a, b in zip(row["stock"], found["stock"])]
+            self.assertEqual(lost[8:], [int(found["cement_lost"])] * 5)
+            self.assertEqual(lost, sorted(lost))
 
 
 class Checks(unittest.TestCase):
@@ -282,6 +334,8 @@ class Table(unittest.TestCase):
                 self.assertAlmostEqual(int(row["cement"][end]) + ratio * int(row["clinker"][end]), int(stock),
                                        delta=int(row["clinker"][end]) / 2_000 + 1)
             self.assertEqual(int(row["shipped"]), sum(s.of_year(SHIPPED[d], y)))
+            self.assertEqual([int(x) for x in row["cement_shipped"]], s.of_year(SHIPPED[d], y))
+            self.assertEqual([int(x) for x in row["clinker_made"]], s.of_year(CLINKER[d], y))
             grown = int(row["stock"][12]) - int(row["stock"][0])
             made = ratio * sum(s.of_year(CLINKER[d], y))
             self.assertAlmostEqual(made - int(row["shipped"]) + int(row["unexplained"]), grown, delta=made / 1_500)
@@ -307,6 +361,14 @@ class Table(unittest.TestCase):
         for row in last:
             o = shock[row["district"]]
             self.assertEqual((row["cement"][1], row["clinker"][1]), (o["cement_stock"], o["clinker_stock"]))
+            self.assertEqual(int(row["kilns"]), o["kilns"])
+
+    def test_the_least_stock_is_that_of_a_month_and_no_other_is_lower(self):
+        for row in TABLE["districts"]:
+            days, year, end = row["least"]
+            mine = {r["year"]: r["days"][1:] for r in TABLE["years"] if r["district"] == row["name"]}
+            self.assertEqual(mine[year][s.ENDS.index(end) - 1], days)
+            self.assertEqual(min(float(x) for of in mine.values() for x in of), float(days))
 
     def test_a_month_is_named_only_where_the_season_holds(self):
         for row in TABLE["districts"]:
@@ -343,7 +405,10 @@ class Table(unittest.TestCase):
         self.assertEqual(len(s.answer(TABLE, "Kansas")["years"]), s.LAST - s.FIRST + 1)
         self.assertIsNone(s.answer(TABLE)["years"])
         for asked in ({"district": "Ohio"}, {"year": "2004"}, {"year": "2024"},
-                      dict(zip(("district", "year"), TABLE["left_out"][0]))):
+                      dict(zip(("district", "year"), TABLE["left_out"][0])), {"district": "Kansas", "kilns": 1},
+                      {"district": "Kansas", "from": "2023-03", "months": 3}, {"kilns": 1, "from": "2023-03"},
+                      {"district": "Kansas", "months": 1}, {"district": "Kansas", "kilns": 0, "from": "2023-03"},
+                      {"district": "Kansas", "kilns": 1, "from": "2023-03", "year": "2023"}):
             with self.assertRaises(s.Refusal):
                 s.answer(TABLE, **asked)
 
