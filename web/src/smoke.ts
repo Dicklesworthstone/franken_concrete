@@ -708,17 +708,27 @@ async function hasty(browser: Browser, name: string) {
     await page.waitForFunction(([i, before]) => document.querySelector(`#fig-${i} [data-say]`)!.textContent !== before, [id, was[id]] as const, { timeout: 15_000 }).catch(() => faults.push(`${name}: ${id} forgot what was set before it was listening`));
   }
   // The list of refusals is far below its squares here, so the answer to a tap has to stand on the screen by itself.
-  const square = page.locator("[data-atlas] [data-ref='104']");
-  await square.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
-  await square.tap();
-  const answered = await page
-    .waitForFunction(() => {
-      const note = document.querySelector("[data-picked]")!;
-      const { top, bottom, height } = note.getBoundingClientRect();
-      return /FCONC-REF-104.*permit/.test(note.textContent!) && height > 40 && top > 0 && bottom <= innerHeight;
-    }, undefined, { timeout: 8000 })
-    .catch(() => null);
-  expect(answered, `${name}: a tapped square is answered off the screen`);
+  // Also for a square at the very foot of it, which the answer must not cover either.
+  const to = (ref: string, block: ScrollLogicalPosition) => page.locator(`[data-atlas] [data-ref='${ref}']`).evaluate((e, b) => {
+    (e as HTMLElement).style.scrollMargin = "0";
+    e.scrollIntoView({ block: b, behavior: "instant" });
+    (e as HTMLElement).style.scrollMargin = "";
+  }, block);
+  await to("104", "center");
+  await page.waitForFunction(() => document.querySelector("[data-atlas]")!.closest(".sec")!.matches(".laid"));
+  for (const [ref, rule, block] of [["104", "permit", "center"], ["103", "weight", "end"]] as const) {
+    await to(ref, block);
+    await page.locator(`[data-atlas] [data-ref='${ref}']`).tap();
+    const answered = await page
+      .waitForFunction(([r, word]) => {
+        const note = document.querySelector("[data-picked]")!;
+        const { top, bottom, height } = note.getBoundingClientRect();
+        const says = note.textContent!;
+        return says.includes(`FCONC-REF-${r}`) && says.includes(word) && height > 40 && bottom <= innerHeight && document.querySelector(`[data-atlas] [data-ref='${r}']`)!.getBoundingClientRect().bottom <= top;
+      }, [ref, rule] as const, { timeout: 8000 })
+      .catch(() => null);
+    expect(answered, `${name}: square ${ref}, tapped at the ${block} of the screen, is covered by its answer or answered off the screen`);
+  }
   await v.done();
 }
 

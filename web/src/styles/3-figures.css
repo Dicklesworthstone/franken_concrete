@@ -2025,6 +2025,9 @@ input[type="range"]::-moz-range-thumb {
     height: 3rem;
     margin-top: 5.2rem;
   }
+  .js [data-atlas] [data-ref] {
+    scroll-margin-bottom: 9.7rem;
+  }
 }
 .picked b {
   font-weight: 650;

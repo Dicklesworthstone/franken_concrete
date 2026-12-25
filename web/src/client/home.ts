@@ -149,11 +149,13 @@ if (box && list && count && atlas) {
   };
   atlas.addEventListener("pointerover", (e) => void point(e));
   atlas.addEventListener("click", (e) => {
-    const ref = (e.target as HTMLElement).dataset.ref;
+    const square = e.target as HTMLElement;
+    const ref = square.dataset.ref;
     if (!ref) return;
     // Pressing it again lets go of it.
     box.value = box.value === ref ? "" : ref;
-    void search();
+    // On a phone the note needs room below the square, which its scroll margin asks for.
+    void search().then(() => box.value === ref && square.scrollIntoView({ block: "nearest" }));
   });
   atlas.addEventListener("pointerleave", () => {
     shown = "";
