@@ -65,6 +65,7 @@ impl Envelope {
             VerbOutput::TwinEnergy(_) => Some(b"\0fconc-compiled-energy-v1\0"),
             VerbOutput::TwinSwing(_) => Some(b"\0fconc-compiled-swing-v1\0"),
             VerbOutput::TwinRun(_) => Some(b"\0fconc-compiled-run-v1\0"),
+            VerbOutput::TwinPour(_) => Some(b"\0fconc-compiled-pour-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
             VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) | VerbOutput::MirrorClocks(_) => {
                 Some(b"\0fconc-compiled-sources-v1\0")
@@ -83,6 +84,7 @@ impl Envelope {
                 VerbOutput::TwinStock(_) => data.get("stopped") != Some(&Json::Null),
                 VerbOutput::TwinEnergy(_) => data.get("swapped") != Some(&Json::Null),
                 VerbOutput::TwinSwing(_) => data.get("swung") != Some(&Json::Null),
+                VerbOutput::TwinPour(_) => data.get("told") != Some(&Json::Null),
                 _ => false,
             };
             let (class, origin, state) = if asked_what_if
@@ -94,8 +96,8 @@ impl Envelope {
                         | VerbOutput::TwinRun(_)
                 ) {
                 // Worked out from public records: a plan that nobody carried out, a change that never came, what a way
-                // would cost at grain's rates for trucks and barges and at the mean of the waybills for trains, or
-                // months that are run by a rule from what buyers want.
+                // would cost at grain's rates for trucks and barges and at the mean of the waybills for trains, months
+                // that are run by a rule from what buyers want, or the heat in a pour that is only asked about.
                 (
                     EvidenceClassKind::ModelledUncalibrated,
                     EvidenceOrigin::CounterfactualInference,
@@ -109,9 +111,11 @@ impl Envelope {
                     | VerbOutput::TwinPrice(_)
                     | VerbOutput::TwinEnergy(_)
                     | VerbOutput::TwinSwing(_)
+                    | VerbOutput::TwinPour(_)
             ) {
                 // From a sample, of the railroads' waybills or two kilns of a hundred, or between two yearly counts, or
-                // a survey that USGS completed with estimates, or tons of fuel times a usual heat.
+                // a survey that USGS completed with estimates, or tons of fuel times a usual heat, or measured peaks
+                // beside those that a rule gives.
                 (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Estimated)
             } else {
                 (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Known)

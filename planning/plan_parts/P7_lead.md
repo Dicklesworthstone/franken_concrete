@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-125 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-126 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -383,20 +383,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-123 | What US cement kilns burned from 2003 to 2023, the heat and CO2 of it and the power of the plants, and what another fuel would have changed | BD-121, BD-122 | the table is rebuilt byte for byte from the numbers of the yearbooks and of EPA's workbooks; the CO2 is set against what the plants reported, with the years outside named; what the unknown wastes leave open is printed as two ends; planted effects are found; the command gives the program's answers; no row names a plant (§44.36) |
 | BD-124 | Which districts of kilns and which ports would send less or more if demand changed for years | BD-117, BD-119, BD-122 | the table is rebuilt byte for byte from the numbers of the yearbooks; the rule is judged on years that it was not fitted on and set against rules that know no places; numbers that were planted are found; what the years do not bear out is refused or named; the command gives the program's answers; no row names a plant (§44.37) |
 | BD-125 | Two years of the country's cement run month by month from what each area wants | BD-117, BD-121, BD-124 | the table is rebuilt byte for byte from the monthly reports; the numbers are judged on years that they were not fitted on and set against rules that know no places; numbers that were planted are found; a replay of a judged year never uses its own half's numbers; what a run cannot say is named; the command gives the program's answers; no row names a plant (§44.38) |
+| BD-126 | How hot a thick pour gets inside, and how warm its concrete may be when placed | BD-112 | every measured pour names its report and page; the table is rebuilt byte for byte from the archived numbers; each group of pours is judged by numbers fitted on the other and set against the published equations and the trade's quick rule; the margin holds in each group by itself; what the rule cannot say is named; the command gives the program's answers (§44.39) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-125 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-125 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-126 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-126 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-125 in §43. Apart from BD-108…BD-125 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-126 in §43. Apart from BD-108…BD-126 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -1807,6 +1808,54 @@ step towards the scenario runs of M2, in which owners, prices and breakdowns act
 - **How it is held.** `tools/twin/test_run_table.py` compares the months with the reports, works a run out in another
   way, finds numbers that were planted in both halves, works out the errors by hand, and rebuilds the table. The command
   is held to the program's answers (`crates/fconc-cli/tests/twin_run.rs`).
+
+### 44.39 How hot a thick pour gets inside (BD-126)
+
+The twin could say what concrete costs, where it is mixed and what the weather was. It could not say what happens in the
+concrete after it is placed. In thick members that is a real decision: above about 158 °F the hardened paste can swell
+and crack years later, so owners set a limit, and the contractor has to choose the mix and cool the concrete before
+anybody knows how hot it gets. `fconc twin pour` answers that for a footing, a column, a cap or a wall.
+
+- **Sixty measured members.** 36 come from one report on two bridges over the Missouri in Iowa, all of one mix; 24
+  from five reports on bridges in Texas, Alabama, North Carolina and Iowa. The archive holds sizes, mixes, days, peaks
+  and the place in the report, and for 44 of them the measured curve by the hour, read from the drawings and not from
+  pixels. The air is NOAA's at the nearest airport for the four days after each pour. No text and no picture is kept.
+  Members of the same reports that cannot be used are named with the reason (`checks.left_out`).
+- **The rule.** Heat flows through a cross-section to the air, through forms and blankets, and into the soil under a
+  footing. Each cell hardens by the equations of Riding et al. (2012). These equations were made in a laboratory. Three
+  numbers are fitted to the measured peaks: 115% of their heat, 125% of their speed, and blankets that hold back R 1.
+- **Judged on the other group.** By Iowa's numbers the peaks elsewhere are off by 7.0 °F (as a root mean square), and by
+  the others' numbers Iowa's by 7.0 °F. The equations as published are off by 18.8 and 15.1 °F, in the mean 17.6 and
+  13.4 °F too cold. The trade's quick rule is off by 19.9 and 14.6 °F, in the mean 17.7 and 8.7 °F too hot. What is
+  known of a pour's own cement and ash, its soil and its wind does not help.
+- **What a limit of 160 °F would have meant.** Seven members went over it. The published equations would have let six of
+  them pass. The rule with its margin lets none pass and holds back three that stayed under; the quick rule holds back
+  nine. Seven is a small number.
+- **The margin.** Eight of ten pours lay between 11.7 °F cooler and 7.9 °F hotter than was said, in Iowa and elsewhere
+  by themselves and by both ways to judge. The worst was 22.9 °F hotter, a footing placed in winter for which the report
+  took the first reading as the placing temperature.
+- **Blankets.** They were sold as R 5, the report puts them at 2.5 in effect, and by the peaks they held back about 1.
+  A pour under blankets that do what they are sold for gets hotter: a wall of 3.25 ft in steel forms by up to 16 °F. So
+  an answer about a pour with blankets has that peak too.
+- **What it cannot say.** The largest difference between the middle and the side decides whether the surface cracks. It
+  was measured for 35 pours, and the rule is off by 11.6 °F where a guess at the mean is off by 11.2 °F. So the command
+  does not tell it. The hour of the peak is off by 5 hours in the median and by up to 23. Retarders, accelerators,
+  cooling pipes and type III cement are not in the rule.
+- **Choices made after a look at the pours.** The peaks alone could not tell more heat from faster hardening, so the
+  hour counts too, two hours as much as one degree. Without it the command's numbers would be 120%, 100% and the same
+  blankets, a tenth of a degree better at the peaks and nearly two hours worse; the numbers that judge each group
+  would not change. At first the hour was the first one at the top reading; a fresh reader showed that thermometers
+  stand there for hours, and now it is the middle of them.
+- **What else fresh reading found.** The reader rebuilt the solver and every number with programs of their own (all
+  peaks within 0.33 °F) and found no fault in the code. They found that the switch for blankets hid how weak those of
+  the fit were; that the margin held for all pours together and not for those outside Iowa; that the range of tested
+  sizes counted a pour that is not judged; that wind and silica fume went into the judging though the command does not
+  ask for them; and which facts the reports had only assumed. All of it is repaired. While checking that, another
+  measured footing turned up in the same dissertation, 10 ft deep, which had been overlooked; the rule had it 3.7 °F too
+  cold.
+- **How it is held.** `tools/twin/test_pour_table.py` compares cells with the reports, sets the solver against sums
+  with exact answers, halves its cells for every pour, works out every error again and rebuilds the table. The command
+  is held to the program's answers (`crates/fconc-cli/tests/twin_pour.rs`).
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

@@ -28,20 +28,42 @@ pub(super) struct Day {
     pub hours: [Hour; 24],
 }
 
-/// Reads the day `date` at the station of plant `id` from the hourly file at `path`.
-pub(super) fn day(id: &str, date: &str, path: &str) -> Result<Day, CliError> {
-    let table = Json::parse(TABLE).expect("the compiled weather table is JSON");
+/// A month at a plant's station: the mean temperature in tenths of °C and the mean wind in tenths of a metre a second.
+pub(super) struct Month {
+    pub station: String,
+    pub air: i64,
+    pub wind: i64,
+}
+
+/// The station of plant `id` in the table.
+fn station(table: &Json, id: &str) -> Result<Json, CliError> {
     let of = |list: &str, key: &str, value: &str| -> Option<Json> {
-        items(field(&table, list)).iter().find(|row| text(field(row, key)) == value).cloned()
+        items(field(table, list)).iter().find(|row| text(field(row, key)) == value).cloned()
     };
     let plant = of("plants", "msha_id", id).ok_or_else(|| {
-        CliError::usage(match field(&table, "without").get(id) {
+        CliError::usage(match field(table, "without").get(id) {
             Some(why) => format!("Plant {id} has no station. {}", text(why)),
             None => format!("No plant has MSHA id {id:?}; run fconc twin weather for the ids in this build"),
         })
     })?;
-    let name = text(field(&plant, "station"));
-    let station = of("stations", "station", name).expect("a plant's station is in the table");
+    Ok(of("stations", "station", text(field(&plant, "station"))).expect("a plant's station is in the table"))
+}
+
+/// Month 1 to 12 of the table's year at the station of plant `id`.
+pub(super) fn month(id: &str, month: i64) -> Result<Month, CliError> {
+    let table = Json::parse(TABLE).expect("the compiled weather table is JSON");
+    let station = station(&table, id)?;
+    let at = usize::try_from(month - 1).expect("a month from 1 to 12");
+    let row = &items(field(&station, "months"))[at];
+    let tenths = |key: &str| text(field(row, key)).replace('.', "").parse().expect("tenths in the weather table");
+    Ok(Month { station: text(field(&station, "station")).to_owned(), air: tenths("mean_c"), wind: tenths("wind_m_s") })
+}
+
+/// Reads the day `date` at the station of plant `id` from the hourly file at `path`.
+pub(super) fn day(id: &str, date: &str, path: &str) -> Result<Day, CliError> {
+    let table = Json::parse(TABLE).expect("the compiled weather table is JSON");
+    let station = station(&table, id)?;
+    let name = text(field(&station, "station"));
     let bytes = scenario::bytes("hours", path)?;
     let found: String = sha256(&bytes).iter().map(|byte| format!("{byte:02x}")).collect();
     let wanted = text(field(&station, "hourly_sha256"));

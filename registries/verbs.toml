@@ -2408,6 +2408,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinPour"
+name = "twin pour"
+cluster = "twin"
+summary = "Tell how hot a thick concrete pour gets inside and when, how far off that may be, and how warm the concrete may be when it is placed; with 60 measured US bridge pours."
+input_schema = "FMT-TWIN-POUR-IN-1"
+output_schema = "FMT-TWIN-POUR-OUT-1"
+arguments = ["--shape formed|ground|round (forms or air all round, such as a cap or a wall; standing on the ground, such as a footing; a round column)", "--thick-ft N (2 to 16; two decimals at most; the depth of a footing, the narrow side of a formed member, the diameter of a round one)", "--wide-ft N (optional; 2 to 200; the narrower side of a footing in plan, or the other side of a formed member's cross-section; without it a wall or a slab)", "--forms steel|wood", "--blanket (optional; one layer of insulating blankets all round, sold as R 5)", "--cement LB --water LB (in a cubic yard; 100 to 1200 and 100 to 500)", "--ash LB --ash-class F|C (optional; up to 800)", "--slag LB (optional; up to 1000)", "--placed-f F (32 to 110; how warm the concrete is when placed)", "--air-f F (-40 to 120; mean of the four days after placing), or --plant MSHA_ID --month M (that month of 2023 at the weather station of a cement plant)", "--limit-f F (optional; 100 to 250, else 160)", "none of them for the list of measured pours"]
+examples = ["fconc twin pour", "fconc twin pour --shape ground --thick-ft 6 --wide-ft 20 --forms wood --blanket --cement 448 --ash 207 --ash-class F --water 261 --placed-f 70 --air-f 70", "fconc twin pour --shape round --thick-ft 5.5 --forms steel --cement 600 --water 270 --placed-f 80 --air-f 85"]
+mistakes = ["Planning with `peak_f` alone; two of ten pours lay outside of `eight_of_ten_f`.", "Reading `place_at_most_f` as safe; up to one pour in ten got hotter than its margin allows, and the worst by much more.", "Planning a pour under tight blankets by `peak_f`; `tight_blanket_f` is what it gets if they hold back the heat as sold.", "Asking for a pour with cooling pipes, type III cement, retarders or accelerators; none of them is in the rule.", "Taking the middle for the only danger; the surface can crack when it is much colder, and this command does not tell that.", "Leaving `beyond` unread; it names the inputs that no tested pour had."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-POUR-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "plants listed by fconc twin weather"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinWeather"
 name = "twin weather"
 cluster = "twin"

@@ -1145,6 +1145,43 @@ concrete cools, so those temperatures are `unknown`.
 `python3 -I tools/twin/test_weather_table.py` tests it. `xtask check-twin-wx` runs both. NOAA gives the data away (CC0).
 It has not reviewed this table.
 
+## Tell how hot a thick pour gets
+
+Cement gives off heat while it hardens, and the middle of a thick footing or column cannot get rid of it. Concrete that
+gets too hot can crack years later, so owners set a limit, often 160 °F. `twin pour` works out the hottest place inside
+before the concrete is ordered. It was tested on 60 bridge members in Iowa, Texas, Alabama and North Carolina whose
+temperatures were measured.
+
+```sh
+fconc twin pour
+fconc twin pour --shape ground --thick-ft 6 --wide-ft 20 --forms wood --blanket \
+  --cement 448 --ash 207 --ash-class F --water 261 --placed-f 70 --air-f 70
+fconc twin pour --shape formed --thick-ft 5 --wide-ft 11 --forms wood --blanket \
+  --cement 315 --ash 105 --ash-class C --slag 207 --water 264 --placed-f 65 --plant 1300095 --month 3
+```
+
+The first command lists the measured pours. The second asks about a footing 6 ft deep. Its middle would reach 150.8 °F
+after 44 hours, and eight of ten such pours would end between 139.1 and 158.7 °F. To stay at or under 160 °F with that
+room, the concrete may be 71 °F at most when it is placed. The third puts a pier cap in the March air of Mason City,
+Iowa.
+
+- **It was judged on pours that it had not seen.** With numbers fitted on Iowa's pours it misses the peaks elsewhere by
+  7.0 °F, and the other way round it misses Iowa's by 7.0 °F. All these errors are root mean squares.
+- **The published equations run cold, and that is the dangerous side.** Without the fitted numbers they miss by 18.8 °F
+  in Iowa and 15.1 °F elsewhere, and every time too low. Seven pours went over 160 °F. The equations would have let six
+  of them pass, and the command none.
+- **The trade's quick rule runs hot.** It adds 16 °F for each 100 pounds of cement and misses by 19.9 and 14.6 °F. It
+  lets none of the seven pass, but holds back nine good pours. The command holds back three.
+- **It is no guarantee.** Up to one pour in ten got hotter than the upper end, and the worst was 22.9 °F hotter than
+  told.
+- **Good blankets make a pour hotter.** Those in Iowa were sold as R 5 and held back far less. If the footing's
+  blankets did what they are sold for, it would reach 154.3 °F (`tight_blanket_f`).
+- **It does not tell whether the surface cracks.** That depends on how much colder the surface is than the middle, and
+  on that the rule did no better than a guess at the mean.
+
+`python3 -I tools/twin/pour_table.py --check` rebuilds the table from the numbers in the repository, in about a minute.
+`tools/twin/pour_extract.py` reads the measured curves out of the drawings in two of the six reports.
+
 ## Compare a real kiln and real columns with physics
 
 [`workers/fsim/`](workers/fsim/) holds the twin's heat physics. Its results travel as files: nothing in the main
@@ -2539,18 +2576,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 502 beads: 501 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 503 beads: 502 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 130 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 131 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 780 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 782 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

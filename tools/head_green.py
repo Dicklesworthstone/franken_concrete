@@ -150,6 +150,8 @@ def job(argv, out, tree, dest, wait_s):
     cmd = ["rch", "exec", "--json", "--require-remote", "--job", "--result-dir", out, "--result-dest", str(dest), "--",
            *argv]
     env = {**os.environ, "RCH_BUILD_TIMEOUT_SEC": str(JOB_LIMIT_S), "RCH_TEST_TIMEOUT_SEC": str(JOB_LIMIT_S),
+           # rch counts a script as four slots; this one compiles with -j 1, and its tests may use a second.
+           "RCH_BUILD_SLOTS": os.environ.get("RCH_BUILD_SLOTS", "2"),
            # A queued job gives up after 6 hours unless told otherwise, and a busy fleet's queue can be longer.
            "RCH_DAEMON_WAIT_RESPONSE_TIMEOUT_SECS": str(min(int(wait_s), 24 * 3600))}
     log, give_up, tries = dest / "rch.log", time.monotonic() + wait_s, 0

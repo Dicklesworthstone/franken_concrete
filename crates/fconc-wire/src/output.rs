@@ -547,6 +547,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "starts", "areas", "districts", "run", "checks",
             "limitation",
         ],
+        "FMT-TWIN-POUR-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "reports", "rule", "spread", "tested", "told", "pours",
+            "checks", "limitation",
+        ],
         "FMT-TWIN-ENERGY-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "fuels", "stone_t_co2_per_t", "kilns", "power", "carbon",
             "swapped", "at_odds", "checks", "limitation",
@@ -1125,6 +1129,26 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "`fits`: the numbers fitted on the runs that start in some years and judged on those of others, for the first and the second year of the runs. `misplaced` is the sum of all errors, of each district and of the imports in each month, in percent of all tons, for `this` rule and for others: `same`, as in the year before the start; `in_step`, all move like the nation's demand; `follow`, kilns move by that part of it and imports take the rest; `freight_alone`, the pulls stay as they are. `clinker` is the same for the clinker of each district and month, where `usual` is the mean of five years, whatever is sold. `off`: the mean and the largest error of the sums of the first and of the second year, in percent, by each rule. `runs`: this rule's error in every run, with its sign. `part`: the errors of the clinker if the kilns followed their sales by that part and not in full, of all months and of the yearly sums, for the runs of each half. `demand`: how far the nation's demand lay under and over that before the start, at most, in percent. `near`: other numbers that misplace nearly as little over all runs, as `freight`, `use`, `memory`, that percent, and the change of the kilns' sales in the second year, in percent, if all demand fell by 20%. `stocks`: the median error in days of sales if the change of a district's counted stock over two years is told by what it makes and does not sell in a run, and if no change is expected.",
+        )));
+    }
+    if id == "FMT-TWIN-POUR-OUT-1" {
+        fields.push(("rule", Json::str(
+            "Heat flows through a cross-section to air of one temperature, through the forms and blankets, and into 5 ft of soil under a footing. Each cell hardens by the equations of Riding et al. (2012), faster and with more heat the warmer it is. `heat` and `speed` are the fitted parts of what these equations say, and `blanket` is how a layer of blankets sold as R 5 held back heat, against R 1 (1 h·ft²·°F/BTU); all three in percent. A round column is worked out as the square that cools as slowly.",
+        )));
+        fields.push(("spread", Json::str(
+            "Eight of ten measured pours were between `cooler_f` and `hotter_f` °F hotter than was said: at each end the widest that `told` and `command` in `checks.rules` give for Iowa and for the pours elsewhere. `worst_f` is by how much the worst of them got hotter.",
+        )));
+        fields.push(("tested", Json::str(
+            "The least and the most of each input among the 59 pours whose peak is known. `cementitious_lb` is cement, ash, slag and silica fume in a cubic yard, `water_ratio` the water for a pound of it, and `air_f` the mean of the four days after placing.",
+        )));
+        fields.push(("told", Json::str(
+            "Null without options. `pour` repeats the question; `aggregate_lb` fills the cubic yard with 5% air, `wind_m_s` is the mean of the tested pours or that of the month at `station`. `peak_f` is the hottest place inside and `peak_hour` the hours after placing. `eight_of_ten_f` adds the two ends of `spread`. `tight_blanket_f` is the peak if blankets hold back all of the R 5 that they are sold as, and null without --blanket. `quick_rule_f` is the trade's quick rule: the placing temperature and 0.16 °F for each pound of cement or what counts as cement. `place_at_most_f` is the warmest whole °F at which the concrete can be placed so that the upper end of `eight_of_ten_f` stays at or under `limit_f`; null if 32 °F is too warm for that, and 110 is the most that is tried. `beyond` lists the inputs outside of `tested`. `curve_f` is the hottest place every six hours, until a day after the peak.",
+        )));
+        fields.push(("pours", Json::str(
+            "The measured pours, null with options. `measured_f` is the highest temperature that the report gives, and `hour` its time after placing began, null if it is not told; a thermometer often shows its highest for hours, and then the middle of them counts; `at_least` marks one whose thermometers could read no higher. `told_f` and `told_hour` are by the rule with numbers that were fitted on the other group, Iowa's or the pours elsewhere, and only from what this command asks for, with the air as it was measured and silica fume counted as cement. `command_f` is what this command says. `published_f` is by the equations as published, and `quick_f` by the quick rule. `report` is a key of `reports`, and `read_from` says where in it.",
+        )));
+        fields.push(("checks", Json::str(
+            "Errors are told minus measured: `off` in the mean, `rms` their usual size, for the 36 pours in Iowa and the 23 others whose peak is known. `fits`: the numbers that fit each group and all pours best, with the errors of the peak in °F and of its hour; two hours count as much as one degree. `rules`: each way to tell the peak; `told_in_full` is `told` with the analyses of the pour's own cement and ash, its soil and its wind. `hour`: by how many hours the command misses the time of the peak, in the median and at most. `limit`: of the pours that went over 160 °F how many each way would have `let_pass`, and of the others how many it would have `held_back`. `difference`: the largest difference in °F between the middle and 3 inches behind the side in Iowa, measured and worked out; `rms_if_always_the_mean` is the error of whoever always says the mean. `left_out`: measured pours of the same reports that are not in the list, with the reason. `near`: other numbers (heat, speed, blanket) that fit nearly as well, and from where to where the peaks then go for the five questions in fixtures/twin/pour_answers.json.",
         )));
     }
     if id == "FMT-TWIN-ENERGY-OUT-1" {

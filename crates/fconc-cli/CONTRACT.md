@@ -1686,6 +1686,24 @@ table from the monthly reports of USGS and from the tables of `twin swing`, `twi
 - `tests/twin_run.rs` holds the command to the answers in `fixtures/twin/run_answers.json`, which
   `run_table.py --write` works out in another language from the same table.
 
+## How hot a thick pour gets inside (BD-126)
+
+`twin pour` answers from `archive/twin/pour.json`, compiled in, and emits `FMT-TWIN-POUR-OUT-1`. With `--plant` it
+also reads the compiled `weather.json`. It opens no file. `tools/twin/pour_table.py` builds the table from the pours,
+cements, curves and weather in `archive/twin/pour/`.
+
+- Without options it lists the measured pours, and the envelope says `Derived` from `ObservedPublic`. With options it
+  answers about one pour, and the envelope says `CounterfactualInference`: nobody has poured or measured it.
+- `--shape`, `--thick-ft`, `--forms`, `--cement`, `--water`, `--placed-f` and the air are required. The air is
+  `--air-f`, or `--plant` with `--month`. `--ash` and `--ash-class` go together, and `--wide-ft` does not go with a
+  round column. Sizes have at most two decimals, everything else is whole. Anything else is a usage error (exit 2).
+- The rule is worked out in whole numbers (`i64` for the cells, `i128` for what is worked out once), so every machine
+  finds the same tenth of a degree. A pour is followed for 720 hours at most.
+- `eight_of_ten_f`, `place_at_most_f`, `tight_blanket_f` and `beyond` are always there. `limitation` and `checks` are
+  always whole. The command never says that a pour is safe.
+- `tests/twin_pour.rs` holds the command to the answers in `fixtures/twin/pour_answers.json`, which
+  `pour_table.py --write` works out in another language from the same table.
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits
