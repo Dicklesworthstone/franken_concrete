@@ -14,7 +14,7 @@ import { belt, DISTANT, land, road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { makeForest, prepareTrees, type Placement, type Species } from "../../models/trees";
-import { makeCars, type Parked } from "./pour-cars";
+import { carsInSteps, type Parked } from "../../models/cars";
 import { ROAD, ROUTE, type Spot } from "./plant-trucks";
 import { breathe, clamp, smooth } from "./stage";
 
@@ -136,7 +136,7 @@ export async function makePlace(detail: "full" | "light"): Promise<Place> {
   for (let i = 0; i < TRAFFIC.count; i++) parked.push({ kind: (["wagon", "pickup", "sedan", "van", "pickup"] as const)[i]!, x: 0, z: ROAD.z + lane, yaw: Math.PI / 2 });
   // Fewer kinds are fewer draw calls.
   if (light) for (const c of parked) c.kind = c.kind === "van" ? "pickup" : c.kind === "wagon" ? "sedan" : c.kind;
-  const cars = makeCars(parked, !light);
+  const cars = await slowly(carsInSteps(parked, light ? "far" : "street"));
   group.add(cars.group);
   await breathe();
 

@@ -20,7 +20,7 @@ import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { makeScales, SCALE } from "../../models/wheel-scale";
 import { box, cyl, mats, paint } from "../../models/kit";
-import { makeCars } from "./pour-cars";
+import { carsInSteps } from "../../models/cars";
 import { makeDrive } from "./mixer-road";
 import { breathe, clamp, mix, room, smooth, V, type Lab, type Look, type Pin, type Stage } from "./stage";
 
@@ -98,7 +98,7 @@ function* layby(light: boolean): Generator<void, THREE.Group> {
     g.add(cone.group);
   }
   yield;
-  g.add(makeCars([{ kind: "pickup", x: 0.6, z: -36, yaw: 0.05, color: "#e9e9e4" }], !light).group);
+  g.add((yield* carsInSteps([{ kind: "pickup", x: 0.6, z: -36, yaw: 0.05, color: "#e9e9e4" }], light ? "street" : "near")).group);
   return g;
 }
 

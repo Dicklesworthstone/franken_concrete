@@ -19,7 +19,7 @@ import { YARD, makeBarrier, makeCement, makeCone, makeFence, makeRebar, makeToil
 import { slowly } from "../../models/slowly";
 import { makeStanding, walking, type Standing } from "../../models/standing";
 import { makeForest, prepareTrees, type Placement } from "../../models/trees";
-import { makeCars, type Parked } from "./pour-cars";
+import { carsInSteps, type Parked } from "../../models/cars";
 import { Faces, house, skins, town, type House } from "./pour-walls";
 import { breathe } from "./stage";
 import { paper } from "../../models/paper";
@@ -126,7 +126,7 @@ export async function makeCity({ detail }: { detail: "full" | "light" }): Promis
   const first = parked.length;
   const running = lanes.flatMap((l, i) => Array.from({ length: i ? 3 : 4 }, (_, k) => ({ lane: l, at: (l.long / (i ? 3 : 4)) * (k + r() * 0.5) })));
   for (const c of running) parked.push({ kind: kind(), x: c.lane.x, z: c.lane.z, yaw: c.lane.yaw });
-  const cars = makeCars(parked, fine);
+  const cars = await slowly(carsInSteps(parked, fine ? "street" : "far"));
   group.add(cars.group);
   const drive = (dt: number) =>
     running.forEach((c, i) => {

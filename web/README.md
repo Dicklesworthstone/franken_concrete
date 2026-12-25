@@ -171,6 +171,10 @@ The engine's street table joins roads that cross on the map, also where one pass
 
 `src/copy.test.ts` holds the limits to the federal table, where an exact half goes down, and the map to the engine a quarter yard either side of its edge. The truck's weights, its balance and how far its body is set back are ours, because we found no maker that publishes them with the booster down, and the caption says so.
 
+## How the cars are drawn
+
+`src/models/cars.ts` draws the sedans, crossovers, pickups and vans at kerbs, on car parks and in open lanes, in the outside sizes, wheelbases and tyres of common American models. No maker's shape is copied. A body is one skin round the car with its wheel arches cut out as true arcs. Wheels are parts of their own: they turn by the way the car has gone over their radius, and the front ones steer by the bend it drives, which `src/cars.test.ts` checks. There are three versions, for beside the camera, along a street and small in the distance. To see one alone: `bun src/studio.ts cars out.png "40 12 7 0 0.8 0 34" --option "near pickup"`.
+
 ## What the page may claim
 
 Everything on the page is something the engine does, said plainly and with its number. Sell what runs. Real places appear with what the record says about them: a bridge has a federal rating, and a plant has a range that follows from two tables and the gas figure on the slider. Leave out words like compliant, certified and guaranteed, and any saving the engine didn't work out. A motion is called FrankenSim's only where FrankenSim steps it. What comes next has its own section at the end.

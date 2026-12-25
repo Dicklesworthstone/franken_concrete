@@ -15,7 +15,7 @@ import { HIGH, onBridge, seasonAt, valley } from "../../models/missouri";
 import { haze } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
-import { makeCars } from "./pour-cars";
+import { carsInSteps } from "../../models/cars";
 import { breathe, clamp, mix, room, smooth, V, type Lab, type Look, type Pin, type Stage } from "./stage";
 
 const AFTERNOON: Weather = { elevation: 25, azimuth: 236, turbidity: 3.2, rayleigh: 1.5, mie: 0.004, mieG: 0.8, sun: 4.4, sunColor: "#ffdcae", sky: 0.68, exposure: 0.56, dome: 0.9 };
@@ -31,7 +31,7 @@ function* yard(): Generator<void, THREE.Group> {
   loader.set({ ...STANDING, x: 24, z: -27, heading: -0.7, steer: 0.18 });
   group.add(loader.group);
   yield;
-  group.add(makeCars([{ kind: "pickup", x: 29.5, z: -15, yaw: 2.5, color: "#e4e4e0" }, { kind: "pickup", x: 34.5, z: -17.6, yaw: 2.42, color: "#28415c" }], false).group);
+  group.add((yield* carsInSteps([{ kind: "pickup", x: 29.5, z: -15, yaw: 2.5, color: "#e4e4e0" }, { kind: "pickup", x: 34.5, z: -17.6, yaw: 2.42, color: "#28415c" }], "street")).group);
   yield;
   const toilet = makeToilet({ detail: "light" });
   toilet.set({ door: 0 });

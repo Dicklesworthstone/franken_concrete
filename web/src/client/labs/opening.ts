@@ -23,7 +23,7 @@ import { slowly } from "../../models/slowly";
 import { crewInSteps, type Crew } from "../../models/standing-crew";
 import { makeForest, prepareTrees, type Forest, type Placement, type Species } from "../../models/trees";
 import { FLOOR as SLAB, warehouseInSteps, type Warehouse } from "../../models/warehouse";
-import { makeCars, type Parked } from "./pour-cars";
+import { carsInSteps, type Parked } from "../../models/cars";
 import { makeSlide, makeStream } from "./pour-flow";
 import { breathe, clamp, mix, room, smooth, V, type Lab, type Look, type Pin, type Stage } from "./stage";
 import type { Layout } from "../link";
@@ -305,8 +305,7 @@ export default async function (stage: Stage): Promise<Lab> {
     g.scale.z = -1;
   });
   for (const s of [tower, footings, floors]) early(s.now.group);
-  const cars = makeCars(CARS, false);
-  const parked = "group" in cars ? (cars as { group: THREE.Group }).group : (cars as unknown as THREE.Group);
+  const parked = (await slowly(carsInSteps(CARS, "far"))).group;
   parked.position.y = GROUND;
   scene.add(parked);
   await breathe();
