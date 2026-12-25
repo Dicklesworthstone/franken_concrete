@@ -142,7 +142,9 @@ async function work(page: Page, name: string, id: string) {
       ["input[type=range]", "button:not([data-key=view], [data-key=look])", "select", "button:is([data-key=view], [data-key=look])"].flatMap((kind) =>
         [...el.querySelectorAll<HTMLElement>(kind)]
           .filter((c) => c.dataset.key)
-          .map((c) => ({ kind, key: c.dataset.key!, at: `${kind}[data-key="${c.dataset.key}"]${c.dataset.value === undefined ? "" : `[data-value="${c.dataset.value}"]`}`, shows: c.checkVisibility() })),
+          .map((c) => ({ kind, key: c.dataset.key!, at: `${kind}[data-key="${c.dataset.key}"]${c.dataset.value === undefined ? "" : `[data-value="${c.dataset.value}"]`}`, shows: c.checkVisibility() }))
+          // Two views may each have a button for the same thing.
+          .map((c, i, all) => ({ ...c, at: `${c.at} >> nth=${all.slice(0, i).filter((o) => o.at === c.at).length}` })),
       ),
     );
   for (;;) {
@@ -968,8 +970,11 @@ if (part) jobs.splice(0, jobs.length, ...jobs.filter(([n]) => n.startsWith(part)
 if (!jobs.length) faults.push(`no job's name begins with "${part}", so nothing was tried`);
 // A part that never ends would keep the whole test from saying anything.
 const LONGEST = 240;
-/** How many parts run side by side. Firefox draws all its pages in one process, and is done sooner with two than with eight. */
-const pools: [typeof jobs, number][] = [[jobs.filter(([n]) => n.startsWith("Firefox")), 2], [jobs.filter(([n]) => !n.startsWith("Firefox")), 6]];
+/**
+ * How many parts run side by side. Firefox draws all its pages in one process, and is done sooner with two than with eight.
+ * The others share one graphics card, and with six pages of moving scenes some had not started after 20 seconds.
+ */
+const pools: [typeof jobs, number][] = [[jobs.filter(([n]) => n.startsWith("Firefox")), 2], [jobs.filter(([n]) => !n.startsWith("Firefox")), moving.length ? 4 : 6]];
 const lanes = pools.flatMap(([jobs, side]) => Array.from({ length: side }, async () => {
   for (let j; (j = jobs.shift()); ) {
     const name = j[0];

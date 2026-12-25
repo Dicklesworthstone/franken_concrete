@@ -87,10 +87,10 @@ export default machine<State, Now>({
     const [x, y] = [[-SECONDS, 0], [high, 0]] as const;
     const curve = drops.map((v, i): [number, number] => [(i + 1 - drops.length) / RATE, v]);
     const stress = Math.abs(worst.stress) / KSI;
+    // The frame stands from the start, or the page below it would jump as soon as there is a curve to draw.
+    const marks = curve.length > 1 ? `<path class="sag" d="${trace(curve, [...x], [...y])}"/>` : "";
     return `${headline(inches(sag), "in of sag at midspan")}${
-      curve.length > 1
-        ? chart({ x: [...x], y: [...y], xs: [[-SECONDS, `${SECONDS} s ago`], [0, "now"]], ys: [[0, "0"], [high, `${+high.toFixed(2)} in`]], marks: `<path class="sag" d="${trace(curve, [...x], [...y])}"/>`, cls: "pen" })
-        : ""
+      chart({ x: [...x], y: [...y], xs: [[-SECONDS, `${SECONDS} s ago`], [0, "now"]], ys: [[0, "0"], [high, `${+high.toFixed(2)} in`]], marks, cls: "pen" })
     }${gauges([
       { name: nameOf(worst.member), value: `${fmt(stress, 1)} ksi`, at: stress / 20 },
     ])}${facts([
