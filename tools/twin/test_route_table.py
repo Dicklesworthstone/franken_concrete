@@ -138,6 +138,23 @@ class Archived(unittest.TestCase):
                 tried += 1
         self.assertGreater(tried, 700)
 
+    def test_the_map_adds_up_to_the_nation(self):
+        """The rows of `map` alone, with the counties' tons, give the nation's sums and each place's share."""
+        said = json.loads(rt.ANSWERS.read_text(encoding="utf-8"))[0]["data"]
+        tons = {code: int(t) for code, _, _, t in TABLE["counties"]}
+        ways, first, ends = dict.fromkeys(rt.WAYS, 0), dict.fromkeys(PLACES, 0), set()
+        for code, _, way, place, terminal in said["map"]:
+            ways[way] += tons[code]
+            first[place] += tons[code]
+            self.assertEqual(terminal is None, way == "truck")
+            ends.add(terminal)
+        self.assertEqual([row[0] for row in said["map"]], list(tons))
+        self.assertEqual({w["way"]: int(w["tons"]) for w in said["nation"]["ways"]}, ways)
+        self.assertEqual({p["id"]: int(p["cheapest_for"]["tons"]) for p in said["places"]}, first)
+        self.assertLessEqual(ends - {None}, {t["id"] for t in TABLE["terminals"]})
+        mean = sum(float(row[1]) * tons[row[0]] for row in said["map"]) / sum(tons.values())
+        self.assertAlmostEqual(mean, float(said["nation"]["dollars_per_t"]), delta=0.01)
+
     def test_dearer_carriers_and_terminals_never_make_a_way_cheaper(self):
         plain = rt.Ways(TABLE).cheapest()
         for terminal, percent in ((5000, {}), (0, {"truck": 120}), (0, {"rail": 110, "barge": 200})):

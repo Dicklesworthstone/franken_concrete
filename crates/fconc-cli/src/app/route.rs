@@ -237,6 +237,23 @@ impl<'a> Ways<'a> {
         ]
     }
 
+    /// One short row for each county that is reached, in the table's order: its code, the dollars per ton, the carrier,
+    /// the place the ton starts from and the terminal between.
+    fn map(&self, found: impl Iterator<Item = Option<(Way, usize)>>) -> Json {
+        let id = |key: &str, at: usize| field(&items(field(self.table, key))[at], "id").clone();
+        let row = |(county, found): (&Json, Option<(Way, usize)>)| {
+            let (way, place) = found?;
+            Some(Json::Arr(vec![
+                items(county)[0].clone(),
+                dollars(way.cost),
+                Json::str(WAYS[way.by]),
+                id("origins", place),
+                way.stop.map_or(Json::Null, |stop| id("terminals", stop)),
+            ]))
+        };
+        Json::Arr(items(field(self.table, "counties")).iter().zip(found).filter_map(row).collect())
+    }
+
     fn road(&self, from: usize, county: usize) -> Option<&Road> {
         self.roads[from].iter().find(|road| road.county == county)
     }
@@ -346,6 +363,7 @@ impl<'a> Ways<'a> {
         };
         said.push(("terminals", self.stops(&best)));
         said.push(("markets", Json::Arr(first.iter().take(MOST).map(shown).collect())));
+        said.push(("map", self.map(best.iter().map(|way| way.map(|way| (way, place))))));
         said
     }
 
@@ -362,7 +380,8 @@ impl<'a> Ways<'a> {
             Json::obj(said)
         };
         let places = items(field(self.table, "origins")).iter().enumerate().map(shown).collect();
-        vec![("nation", self.nation(&cheapest)), ("places", Json::Arr(places))]
+        let map = self.map(cheapest.iter().copied().map(Some));
+        vec![("nation", self.nation(&cheapest)), ("places", Json::Arr(places)), ("map", map)]
     }
 }
 
@@ -445,6 +464,7 @@ pub(super) fn route(args: &[String]) -> Result<VerbOutput, CliError> {
         part("cheapest_for"),
         part("terminals"),
         part("markets"),
+        part("map"),
         given("checks"),
         ("limitation", Json::str(LIMITATION)),
     ]))))

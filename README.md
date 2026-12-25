@@ -848,7 +848,8 @@ fconc twin route
 The first line asks for the way from Ste. Genevieve, Missouri, to Memphis. A barge goes 568 km down the Mississippi
 and a truck does the rest, for $12.51 a metric ton. By truck all the way it is $36.21, and by train $36.74. So the
 terminal in Memphis could charge $23.70 before the truck is as cheap. If every county took the cheapest way there is,
-bringing a ton would cost $12.37 on average, and 58,032,963 of 68,312,212 tons at most $20.
+bringing a ton would cost $12.37 on average, and 58,032,963 of 68,312,212 tons at most $20. The last two answers
+also have `map`, one short row for each county with its cheapest way, from which a map can be drawn.
 
 - **It is a cost at public rates, and no price of cement.** Trucks and barges have the rates that USDA collects for
   grain. The line for trains goes through the waybills for cement, scaled to what the railroads themselves reported.

@@ -579,6 +579,15 @@ def stops_of(table, ways, i):
              "tons": str(-less)} for less, t, way, n in rows[:MOST]]
 
 
+def map_of(table, found):
+    """[code, dollars per ton, carrier, place, terminal or None] for each county that has a way.
+
+    `found` is {county: (cost, carrier, terminal, place)}.
+    """
+    return [[table["counties"][j][0], dollars(cost), way, table["origins"][i]["id"],
+             None if t is None else table["terminals"][t]["id"]] for j, (cost, way, t, i) in sorted(found.items())]
+
+
 def answer(table, start=None, end=None, terminal=0, percent=None):
     """What `fconc twin route` works out for a place, a county, both or none; `start` and `end` are their numbers."""
     ways = Ways(table, terminal, percent)
@@ -595,13 +604,15 @@ def answer(table, start=None, end=None, terminal=0, percent=None):
         rows = sorted(first, key=lambda j: (-int(table["counties"][j][3]), j))[:MOST]
         return {**reach(table, ways, start, first), "terminals": stops_of(table, ways, start),
                 "markets": [{**county(table["counties"][j]), **leg(table, ways, start, j, *cheapest[j][1:2],
-                                                                   cheapest[j][0], cheapest[j][2])} for j in rows]}
+                                                                   cheapest[j][0], cheapest[j][2])} for j in rows],
+                "map": map_of(table, {j: (*way, start) for j, way in ways.best(start).items()})}
     of = collections.defaultdict(list)
     for j, f in enumerate(cheapest):
         of[f[3]].append(j)
     return {"nation": nation(table, ways),
             "places": [{**{k: o[k] for k in ("id", "name", "state", "kind")}, **reach(table, ways, i, of[i])}
-                       for i, o in enumerate(table["origins"])]}
+                       for i, o in enumerate(table["origins"])],
+            "map": map_of(table, dict(enumerate(cheapest)))}
 
 
 def answers(table):

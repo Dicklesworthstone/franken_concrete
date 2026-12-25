@@ -32,7 +32,7 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     };
     let reason = match (runtime_ok, sealer.state) {
         (false, _) => "The runtime probe failed, and no sealer is known to run as a separate user.",
-        (true, "separated") => "The sealer runs as a separate user; the rest of the gym is not built.",
+        (true, "separated") => "The sealer runs as a separate user; entering a program and scoring its policy there are not built.",
         (true, "unmeasured") => "The sealer answers, but whether it is separate could not be measured.",
         (true, "absent") => "The sealer that answered does not run as a separate user.",
         (true, "unreachable") => "The sealer's socket gave no usable answer.",

@@ -1541,8 +1541,10 @@ measures the ways and `tools/twin/route_table.py` builds the table.
   to take, at grain's rates for trucks and barges and at the mean of the waybills for cement by rail. `scope` is
   `LeastCostNotObserved`. The answer is dated by `last_evidence_us`, and its input hash covers the emitted data.
 - With both ends `ways` has each carrier's cheapest way. With `--to` alone `places` ranks all plants and ports that
-  reach the county. With `--from` alone the answer is `within`, `cheapest_for`, `terminals` and `markets`. With
-  neither it is `nation` and all `places`. The parts that were not asked for are null.
+  reach the county. With `--from` alone the answer is `within`, `cheapest_for`, `terminals`, `markets` and `map`. With
+  neither it is `nation`, all `places` and `map`. The parts that were not asked for are null.
+- `map` has one row for each county that is reached: code, dollars per ton, way, place and terminal (null for a truck all
+  the way). From one place it is that place's cheapest way; without either end, the cheapest from any place.
 - `ID` is a plant's MSHA id or a port's, such as `port:Houston, TX`, and `FIPS` has five digits. One that the table
   does not hold is a usage error (exit 2), as is any other argument.
 - `--terminal` takes 0 to 1000 dollars a metric ton with at most two decimals. The percentages are whole, from 1 to

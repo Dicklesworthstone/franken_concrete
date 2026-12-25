@@ -533,7 +533,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ],
         "FMT-TWIN-ROUTE-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "rates", "assumed", "county_tons", "from", "to", "ways",
-            "nation", "places", "within", "cheapest_for", "terminals", "markets", "checks", "limitation",
+            "nation", "places", "within", "cheapest_for", "terminals", "markets", "map", "checks", "limitation",
         ],
         "FMT-TWIN-READYMIX-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "checks", "states", "columns", "places", "limitation",
@@ -1031,13 +1031,16 @@ pub fn schema_json(id: &str) -> Option<Json> {
     }
     if id == "FMT-TWIN-ROUTE-OUT-1" {
         fields.push(("question_fields", Json::str(
-            "With --from and --to the answer is `ways`; with --to alone `places`, the cheapest first; with --from alone `within`, `cheapest_for`, `terminals` and `markets`; without either `nation` and all `places`, each with its `within` and `cheapest_for`. What a question does not ask for is null. `from` and `to` repeat the place and the county, and `assumed` the terminal's charge and the percentages.",
+            "With --from and --to the answer is `ways`; with --to alone `places`, the cheapest first; with --from alone `within`, `cheapest_for`, `terminals`, `markets` and `map`; without either `nation`, all `places`, each with its `within` and `cheapest_for`, and `map`. What a question does not ask for is null. `from` and `to` repeat the place and the county, and `assumed` the terminal's charge and the percentages.",
         )));
         fields.push(("ways_fields", Json::str(
             "A way is by `truck` all the way, or by `rail` or `barge` for `km` to a `terminal` and on by truck for `truck_km`. `dollars_per_t` is per metric ton at rates of 2024, with what --terminal adds. `terminal_may_cost` is what a terminal could charge in all before the truck is as cheap; it is below 0 where the truck is cheaper even if the terminal is free. It is null where no road from the place to the county was measured. Roads were measured up to 600 km from a plant or port and 240 km from a terminal; a carrier that needs a longer one is left out, so `ways` can be empty. A `ship` crosses a lake or the sea, for which there is no public rate, so its cost is null.",
         )));
         fields.push(("reach_fields", Json::str(
             "`within`: the tons used in the counties that a place can bring cement to for so many dollars per ton. `cheapest_for`: the counties to which nobody else can bring it for less. `markets` lists the largest 25 of these. `terminals` lists up to 25 terminals on the place's own cheapest ways, with the counties and tons behind each.",
+        )));
+        fields.push(("map_fields", Json::str(
+            "One row for each county that is reached: its code, `dollars_per_t`, the way, the id of the place and the id of the terminal, null for a truck all the way. With --from it is that place's cheapest way to each county, and without either end the cheapest from any place.",
         )));
         fields.push(("nation_fields", Json::str(
             "What it would cost if every county took the cheapest way there is, and how much would come by which carrier. No plant's capacity is counted, so this is no picture of who supplies whom; `checks.ways` sets it beside USGS's tons by carrier.",

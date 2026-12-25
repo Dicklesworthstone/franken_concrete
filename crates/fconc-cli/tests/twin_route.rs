@@ -38,7 +38,7 @@ fn refused(response: &Json) -> &str {
     text(field(field(response, "data"), "error"))
 }
 
-const PARTS: [&str; 7] = ["ways", "nation", "places", "within", "cheapest_for", "terminals", "markets"];
+const PARTS: [&str; 8] = ["ways", "nation", "places", "within", "cheapest_for", "terminals", "markets", "map"];
 
 #[test]
 fn it_gives_the_answers_of_the_program_that_built_the_table() {
@@ -74,6 +74,32 @@ fn a_barge_down_the_river_beats_the_truck_until_the_terminal_costs_too_much() {
         let data = field(&response, "data");
         assert_eq!(text(field(&items(field(data, "ways"))[0], "way")), cheapest, "{charge}");
         assert_eq!(text(field(field(data, "assumed"), "terminal_dollars_per_t")), format!("{charge}.00"));
+    }
+}
+
+#[test]
+fn the_map_holds_the_same_ways_as_the_other_questions() {
+    let nation = run(&[], 0);
+    let rows = items(field(field(&nation, "data"), "map"));
+    assert_eq!(rows.len(), 3_108, "a way leads to every county");
+    let of = |rows: &[Json], code: &str| -> Vec<Json> {
+        items(rows.iter().find(|row| text(&items(row)[0]) == code).expect("a row for the county")).to_vec()
+    };
+    let shelby = of(rows, "47157");
+    let to = run(&["--to", "47157"], 0);
+    let first = &items(field(field(&to, "data"), "places"))[0];
+    let terminal = field(field(first, "terminal"), "id");
+    let same = [field(first, "dollars_per_t"), field(first, "way"), field(first, "id"), terminal];
+    assert_eq!(shelby[1..].iter().collect::<Vec<_>>(), same);
+
+    // One place alone: only the counties that it reaches, all from there, and nowhere for less than the nation's best.
+    let from = run(&["--from", "2300284"], 0);
+    let own = items(field(field(&from, "data"), "map"));
+    assert!(own.len() < rows.len());
+    for row in own {
+        let [code, cost, _, place, _] = items(row) else { panic!("five fields expected") };
+        assert_eq!(text(place), "2300284");
+        assert!(cents(cost) >= cents(&of(rows, text(code))[1]), "{}", row.encode());
     }
 }
 
