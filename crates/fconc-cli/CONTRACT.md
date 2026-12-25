@@ -1624,6 +1624,27 @@ answers of BLS.
 - `tests/twin_price.rs` holds the command to the answers in `fixtures/twin/price_answers.json`, which `price_table.py
   --write` works out in another language from the same table.
 
+## What the kilns burned (BD-123)
+
+`twin energy [--year YYYY] [--replace FUEL --with FUEL --percent N]` answers from `archive/twin/energy.json`, compiled
+in, and emits `FMT-TWIN-ENERGY-OUT-1`. It reads no file. `tools/twin/energy_table.py` builds the table from USGS's
+yearbooks, EPA's yearly workbooks and table C-1 of 40 CFR 98.
+
+- The envelope says `Derived`, `ObservedPublic` and `Estimated`: the tons are a survey's, and their heat is a usual one.
+  With a swap it says `ModelledUncalibrated` and `CounterfactualInference`. The answer is dated by `last_evidence_us`,
+  and its input hash covers the emitted data.
+- `kilns`, `power` and `carbon` hold every year, or the one that `--year` names. `--replace`, `--with` and `--percent`
+  go together; without `--year` they ask about 2023, and the three lists then hold that year. `swapped` is null without
+  them.
+- A swap keeps the heat, by the higher heating value. It is worked out in whole numbers: tons, thousandths of a GJ and
+  hundredths of a kg. The low and high ends are the least and the most of the four cases that two loose fuels make.
+- A year outside the table, an unknown fuel, one fuel for itself, a percentage outside 1 to 100 and a part of the three
+  options are usage errors (exit 2).
+- `at_odds`, `checks`, `fuels` and `limitation` are always whole. The field explanations in `robot-docs schema` say what
+  each number is. No row says what one plant burned.
+- `tests/twin_energy.rs` holds the command to the answers in `fixtures/twin/energy_answers.json`, which
+  `energy_table.py --write` works out in another language from the same table.
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits

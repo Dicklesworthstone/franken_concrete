@@ -2309,6 +2309,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinEnergy"
+name = "twin energy"
+cluster = "twin"
+summary = "Show what US cement kilns burned from 2003 to 2023, the heat and CO2 of it, the power of the plants, and what another fuel would have changed."
+input_schema = "FMT-TWIN-ENERGY-IN-1"
+output_schema = "FMT-TWIN-ENERGY-OUT-1"
+arguments = ["--year YYYY (optional, 2003 to 2023; that year only)", "--replace FUEL --with FUEL --percent N (optional, together; so many percent of the heat of the first fuel come from the second; two of coal, petcoke, oil, gas, tires, solid, liquid; N from 1 to 100; the year is 2023 if none is given)"]
+examples = ["fconc twin energy", "fconc twin energy --year 2009", "fconc twin energy --replace coal --with gas --percent 50"]
+mistakes = ["Taking the lower of two numbers for the better estimate; they are the ends that the unknown wastes and oils are taken to have.", "Comparing the heat per ton with a European number without asking which heating value it uses; these are higher heating values.", "Adding the CO2 of the electricity from this table; it is not in it.", "Reading `carbon` as measured; it is worked out from tons of fuel and clinker, and `epa` beside it is what the plants reported.", "Reading `swapped` as a plan; it does not ask whether a plant has a gas pipe, a burner or a permit.", "Taking the wet kilns' heat of late years for that of a usual wet kiln; seven plants are left."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-ENERGY-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "fuels listed by fconc twin energy"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinWeather"
 name = "twin weather"
 cluster = "twin"

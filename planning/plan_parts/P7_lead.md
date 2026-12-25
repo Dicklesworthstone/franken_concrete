@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-122 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-123 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -380,20 +380,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-120 | How real kilns stop and start again, by the hour, from two plants' filings to EPA, and the hours that every kiln stack ran in a year | BD-102 | the table is rebuilt byte for byte from the hours of the filings; these add up to the totals that the plants stated; Glens Falls stands among the country's kilns by its yearly reports; the command gives the program's answers; no row says why a kiln stopped (§44.33) |
 | BD-121 | How much cement and clinker each USGS district had in stock at the end of each month from 2005 to 2023, between the yearly counts | BD-117 | the table is rebuilt byte for byte from the yearbooks' numbers; the path meets every count; a hidden count, a year without a count and the season are tested against simpler guesses and printed; the command gives the program's answers; no row names a plant (§44.34) |
 | BD-122 | What a ton of cement sold for before delivery in each USGS district from 2003 to 2023, and how full its kilns were | BD-119, BD-121 | the table is rebuilt byte for byte from the yearbooks' numbers; the rows meet USGS's totals; rows that contradict themselves are listed with the number used; the links to the sea and to full kilns are tested on what was left out and printed; the command gives the program's answers; no row names a plant (§44.35) |
+| BD-123 | What US cement kilns burned from 2003 to 2023, the heat and CO2 of it and the power of the plants, and what another fuel would have changed | BD-121, BD-122 | the table is rebuilt byte for byte from the numbers of the yearbooks and of EPA's workbooks; the CO2 is set against what the plants reported, with the years outside named; what the unknown wastes leave open is printed as two ends; planted effects are found; the command gives the program's answers; no row names a plant (§44.36) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-122 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-122 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-123 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-123 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-122 in §43. Apart from BD-108…BD-122 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-123 in §43. Apart from BD-108…BD-123 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -1686,6 +1687,45 @@ tables 5 and 11, 20 editions), with tons, value, kilns, capacity and clinker.
 - **How it is held.** `tools/twin/test_price_table.py` reads the stored workbooks again and rebuilds the table. It finds
   effects that were planted, and does not find one in noise. The command is held to the program's answers
   (`crates/fconc-cli/tests/twin_price.rs`).
+
+### 44.36 What the kilns burned (BD-123)
+
+The twin knew where kilns stand, when they stop and what their cement brought, but not what they burn. `fconc twin
+energy` gives seven fuels, the heat, the CO2 and the power of US cement plants for each year from 2003 to 2023 and each
+kind of kiln (Minerals Yearbook, tables 7 and 8, 20 editions). The heat and CO2 of a unit of fuel are the defaults of
+EPA's reporting rule (40 CFR 98, table C-1). The stone's CO2 is reckoned as in EPA's national inventory.
+
+- **What nobody knows has two ends.** The tables do not say what was in `solid` and `liquid` waste, nor how much of
+  the oil was light. So each number that hangs on them is given for municipal waste, ethanol and No. 2 oil, and for
+  plastics, used oil and No. 6 oil. In 2023 the heat of a ton of clinker is 4.20 to 4.89 GJ, and wastes gave 15.3 to
+  27.2% of it.
+- **Gas took coal's place.** Coal fell from 9.46 to 4.18 million t. Gas gave 3.4 to 3.6% of the heat in 2003 and 26.1 to
+  30.3% in 2023. Twenty-six plants with wet kilns only became seven.
+- **Against another count.** What the plants reported to EPA lies between the ends in 12 of 14 years, and 2011 and 2020
+  lie below them. The middle is 1.2% off in the mean and 3.6% at most, and above EPA's sum in 11 years. The clinker's
+  lime could explain that: at 60% and not 65% the middle of 2023 would be 4.6% lower. The agreement of 2010 says less
+  than the others, since a fifth of that year's sum was fuel reported apart, perhaps with the same factors. In later
+  years that was 4% at most.
+- **Why the fuel's CO2 per ton fell.** From 2004 to 2023 it fell by 49 to 112 kg. Wet kilns that closed account for 32
+  to 48 kg and other fuels for 51 to 60 kg. What the kilns' own need of heat did lies between 24 kg less and 54 kg more,
+  so its sign is unknown.
+- **Emptier kilns.** Heat per ton of dry kilns rises by 0.4% (standard error 0.7) at the low end and by 0.7% (1.1) at
+  the high end if the country's kilns are ten points less full than the year before, and power per ton by 1.0% (0.6).
+  None of it is sure, so no model here may take a part-load penalty from this table.
+- **Rows that contradict themselves.** Four do by more than 2%. The parts of the oil of 2011 are 40% of the printed sum,
+  and nothing says which is wrong; it is 0.4% of the year's heat. For 2017 USGS prints 289 kWh a ton in two yearbooks,
+  and its own power over its own cement is 137.
+- **Another fuel.** `--replace coal --with gas --percent 100` moves 121,195 TJ in 2023 and takes off 4,619,950 t of
+  CO2, or 7.0%. By the lower heating value a kiln would need 4 to 6% more gas than that and save 6 to 7% less. A swap
+  to solid waste could raise the CO2 where the answer has it fall, if the waste were wood or by-products. The answer
+  is labelled a counterfactual. It asks for no pipe, burner or permit.
+- **What a fresh reader found.** The reader rebuilt all rows with a reader of their own and found no wrong number, and
+  the arithmetic of the command equal to the program's for 88,200 questions. They found words that claimed too much: the
+  independence of the two counts, the ends of solid waste, the part of heat in the fall, and which plants are counted.
+  All are repaired, and the split of EPA's sum and the lime are now in the answer.
+- **How it is held.** `tools/twin/test_energy_table.py` reads the stored workbooks again and rebuilds the table, finds
+  effects that were planted, and tries mixtures of the unknown wastes for every pair of fuels. The command is held to
+  the program's answers (`crates/fconc-cli/tests/twin_energy.rs`).
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

@@ -62,6 +62,7 @@ impl Envelope {
             VerbOutput::TwinStops(_) => Some(b"\0fconc-compiled-stops-v1\0"),
             VerbOutput::TwinStock(_) => Some(b"\0fconc-compiled-stock-v1\0"),
             VerbOutput::TwinPrice(_) => Some(b"\0fconc-compiled-price-v1\0"),
+            VerbOutput::TwinEnergy(_) => Some(b"\0fconc-compiled-energy-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
             VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) | VerbOutput::MirrorClocks(_) => {
                 Some(b"\0fconc-compiled-sources-v1\0")
@@ -76,8 +77,12 @@ impl Envelope {
             let mut anchored = input.to_vec();
             anchored.extend_from_slice(domain);
             anchored.extend_from_slice(data.encode().as_bytes());
-            let kilns_stopped = matches!(output, VerbOutput::TwinStock(_)) && data.get("stopped") != Some(&Json::Null);
-            let (class, origin, state) = if kilns_stopped
+            let asked_what_if = match output {
+                VerbOutput::TwinStock(_) => data.get("stopped") != Some(&Json::Null),
+                VerbOutput::TwinEnergy(_) => data.get("swapped") != Some(&Json::Null),
+                _ => false,
+            };
+            let (class, origin, state) = if asked_what_if
                 || matches!(output, VerbOutput::TwinHaul(_) | VerbOutput::TwinShock(_) | VerbOutput::TwinRoute(_))
             {
                 // Worked out from public records: a plan that nobody carried out, a change that never came, or what
@@ -93,9 +98,10 @@ impl Envelope {
                     | VerbOutput::TwinStops(_)
                     | VerbOutput::TwinStock(_)
                     | VerbOutput::TwinPrice(_)
+                    | VerbOutput::TwinEnergy(_)
             ) {
                 // From a sample, of the railroads' waybills or two kilns of a hundred, or between two yearly counts, or
-                // a survey that USGS completed with estimates.
+                // a survey that USGS completed with estimates, or tons of fuel times a usual heat.
                 (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Estimated)
             } else {
                 (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Known)

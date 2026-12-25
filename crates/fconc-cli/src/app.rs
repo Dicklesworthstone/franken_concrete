@@ -21,6 +21,7 @@ mod market_reserve;
 mod reservations;
 mod scenario;
 mod scorecard;
+mod energy;
 mod shock;
 mod source_availability;
 mod sources;
@@ -1005,6 +1006,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::TwinStops => stops::stops(args)?,
         Verb::TwinStock => stock::stock(args)?,
         Verb::TwinPrice => price::price(args)?,
+        Verb::TwinEnergy => energy::energy(args)?,
         Verb::TwinReadymix => readymix::readymix(args)?,
         Verb::TwinWeather => weather::weather(args)?,
         Verb::GymPlay => gym::play(args)?,

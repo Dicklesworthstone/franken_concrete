@@ -539,6 +539,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "ends", "districts", "years", "stopped", "left_out",
             "checks", "limitation",
         ],
+        "FMT-TWIN-ENERGY-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "fuels", "stone_t_co2_per_t", "kilns", "power", "carbon",
+            "swapped", "at_odds", "checks", "limitation",
+        ],
         "FMT-TWIN-PRICE-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "districts", "nation", "rows", "at_odds", "checks",
             "limitation",
@@ -1076,6 +1080,29 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "`clinker_twice`: the year's clinker in the yearbook against the sum of the monthly reports, the median difference and the worst years in percent. `cement_per_clinker`: the middle, the lowest and the highest. `unexplained`: its size in percent of the year's shipments, in the median and in the years where it is largest. `totals`: the districts' stocks against USGS's own total. Errors in days of shipments, as `median` and root mean square (`rms`): `hidden`, if a count is left out and the flows, or a straight line, between its neighbors must find it; `ahead`, if the flows run on for a year without a count at the end, or the last count is just repeated; `season`, for all months by the `usual` ones of the other years and by a straight line. `lost_sales`: tons shipped less in six months per ton of clinker lost in them, with `low` stock before, under the usual one of that month, and with `high`, the number of such times, and the difference with its standard error if years or districts are left out in turn.",
+        )));
+    }
+    if id == "FMT-TWIN-ENERGY-OUT-1" {
+        fields.push(("fuel_fields", Json::str(
+            "`gj` is the higher heating value of one `unit` and `kg_co2_per_gj` the CO2 of that heat, each at the low and at the high end, from EPA's table C-1 (40 CFR 98). `between` names the substances of that table, one or two. A mixture of the two by weight lies between the ends. The pairs of numbers in `kilns` and `carbon` are these two ends; those in `swapped` and `checks.fall` are the least and the most that the ends allow.",
+        )));
+        fields.push(("kiln_fields", Json::str(
+            "`kilns` is wet, dry, both (plants that can run either kind or went from wet to dry in that year, which USGS counts as dry from 2011 on) or all. Until 2012 `plants` has some in it that made nothing all year. `clinker`, coal, petcoke, tires and solid waste are metric tons, oil and liquid waste thousand litres, and gas thousand cubic metres. `gj_per_t` and `fuel_co2_per_t` are per metric ton of clinker. `from_gas` and `from_waste` are parts of the heat in percent; tires count as waste. 2003 has Puerto Rico in it, and no other year has.",
+        )));
+        fields.push(("power_fields", Json::str(
+            "`kwh_per_t` is all power that the plants used, their own included, over the cement that they made. `all` are the plants with kilns, and in 2008 to 2016 one or two grinding plants that report with them; `grinding` are the others without a kiln, but for those that only make masonry cement or grind much slag.",
+        )));
+        fields.push(("carbon_fields", Json::str(
+            "Metric tons of CO2: of the `fuel`, of the `stone` (`stone_t_co2_per_t` times the clinker) and both `together`; `per_t` is per ton of clinker. `epa` is what the plants outside Puerto Rico reported, from all their fuel and stone, with the CO2 of biomass by itself; `plants` are those that gave 25,000 tons or more. `fuel_apart` is the part of it that was reported as fuel outside the kiln's total, in percent. It is null before 2010. `middle_off` is how far the middle of `together` is from EPA's sum, in percent.",
+        )));
+        fields.push(("swapped", Json::str(
+            "Null unless --replace, --with and --percent are given. `less` of the one fuel and `more` of the other in their units, the heat that moves in TJ, the change of the year's CO2 in metric tons, and that in percent of the middle of `together`.",
+        )));
+        fields.push(("at_odds", Json::str(
+            "Rows of the last yearbook in which USGS's own numbers contradict each other by more than 2%: what it `printed`, what follows `by_the_rest`, and what is `used` here.",
+        )));
+        fields.push(("checks", Json::str(
+            "`epa`: in how many of the `years` EPA's sum is `inside` the range, how far the middle is from it in percent, in the mean without signs and with them (`middle_above`), and in the worst year; `lime` is where the middle of the last year would be, in percent, with 60 or 67% of lime in the clinker instead of 65%. `part_load`: by how many percent the heat per ton of dry kilns, at both ends, and the power per ton rise if the country's kilns are ten points less full than the year before, each with its standard error. `fall`: why the CO2 of the fuel per ton of clinker changed between two years, in kg, the least and the most if oil and the wastes were at either end in either year: other `kinds` of kilns, other `heat` per ton within a kind, other `fuels`, and the `whole`.",
         )));
     }
     if id == "FMT-TWIN-PRICE-OUT-1" {

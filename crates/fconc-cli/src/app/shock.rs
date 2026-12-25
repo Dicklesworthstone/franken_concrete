@@ -40,9 +40,13 @@ pub(super) fn percent(n: i64, d: i64) -> Json {
     if d == 0 {
         return Json::Null;
     }
-    let tenths = half_up(n * 1000, d);
-    let sign = if tenths < 0 { "-" } else { "" };
-    Json::Str(format!("{sign}{}.{}", tenths.abs() / 10, tenths.abs() % 10))
+    tenths(half_up(n * 1000, d))
+}
+
+/// So many tenths as a number with one decimal.
+pub(super) fn tenths(n: i64) -> Json {
+    let sign = if n < 0 { "-" } else { "" };
+    Json::Str(format!("{sign}{}.{}", n.abs() / 10, n.abs() % 10))
 }
 
 /// The month after `month`, both as `YYYY-MM`.

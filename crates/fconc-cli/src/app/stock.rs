@@ -5,7 +5,7 @@
 //! same questions, and `tests/twin_stock.rs` holds both to the same words.
 
 use super::plants::{field, items, text};
-use super::shock::{half_up, whole};
+use super::shock::{half_up, tenths, whole};
 use super::{CliError, integer, options};
 use fconc_core::gaterec::json::Json;
 use fconc_wire::output::JsonDocument;
@@ -63,16 +63,15 @@ fn stopped(table: &Json, district: &str, kilns: &str, from: &str, months: &str) 
         }
         cement = half_up(clinker * ratio, of * 1000);
         let left = number(held) - cement;
-        let tenths = half_up(left * days_of_the_year * 10, shipped);
-        if tenths < least && under == Json::Null {
+        let covered = half_up(left * days_of_the_year * 10, shipped);
+        if covered < least && under == Json::Null {
             under = end.clone();
         }
         if left <= 0 && empty == Json::Null {
             empty = end.clone();
         }
         stock.push(whole(left));
-        let sign = if tenths < 0 { "-" } else { "" };
-        days.push(Json::Str(format!("{sign}{}.{}", tenths.abs() / 10, tenths.abs() % 10)));
+        days.push(tenths(covered));
     }
     Ok(Json::obj(vec![
         ("kilns", whole(kilns)),

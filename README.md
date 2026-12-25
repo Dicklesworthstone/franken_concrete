@@ -967,6 +967,32 @@ fconc twin price --year 2009
 
 `python3 -I tools/twin/price_table.py --check` rebuilds the table from the numbers in the repository.
 
+## See what the kilns burned
+
+`twin energy` shows what US cement kilns burned in each year from 2003 to 2023, the heat and CO₂ of it, and the power
+that the plants used. The tons are from 20 of USGS's yearbooks, and the heat and CO₂ of a ton from EPA's reporting rule.
+
+```sh
+fconc twin energy
+fconc twin energy --year 2009
+fconc twin energy --replace coal --with gas --percent 100
+```
+
+- **Gas took coal's place.** Kilns burned 9,460,000 t of coal in 2003 and 4,180,000 t in 2023. Gas gave 3.4 to 3.6% of
+  the heat then and 26.1 to 30.3% now. Tires and other wastes went from 9.4 to 14.6% to 15.3 to 27.2%.
+- **Two numbers are the ends of a range.** The tables do not say what the wastes were. Liquid waste could be anything
+  between ethanol and used oil, and solid waste anything between household waste and plastics.
+- **A ton of clinker gives less CO₂.** Fuel and stone together gave 0.936 to 0.957 t in 2003 and 0.842 to 0.889 t in
+  2023. Since 2004 the fuel's part fell by 49 to 112 kg. Closing wet kilns took off 32 to 48 kg and other fuels 51 to
+  60 kg. Whether a ton came to need less heat cannot be told, because the wastes may have changed.
+- **Two counts mostly agree.** What the plants reported to EPA lies inside the range in 12 of 14 years. The middle of
+  the range is 1.2% off on average and 3.6% at most, and it is above EPA's number in most years. If the clinker had
+  60% of lime and not the usual 65%, the middle would be 4.6% lower.
+- **Ask what another fuel would have changed.** With gas in place of all coal, the CO₂ of 2023 would have been 7.0%
+  lower. It is arithmetic at equal heat and no plan: a kiln needs a little more gas than that, and a pipe.
+
+`python3 -I tools/twin/energy_table.py --check` rebuilds the table from the numbers in the repository.
+
 ## See what concrete costs in place
 
 `twin bids` prints what California's highway agency, Caltrans, agreed to pay for concrete on its own jobs: 23,805
@@ -2445,18 +2471,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 499 beads: 498 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 500 beads: 499 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 127 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 128 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 769 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 772 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 
