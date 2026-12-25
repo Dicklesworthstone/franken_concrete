@@ -1645,6 +1645,26 @@ yearbooks, EPA's yearly workbooks and table C-1 of 40 CFR 98.
 - `tests/twin_energy.rs` holds the command to the answers in `fixtures/twin/energy_answers.json`, which
   `energy_table.py --write` works out in another language from the same table.
 
+## Who gives way when demand changes (BD-124)
+
+`twin swing [--percent N [--area NAME]]` answers from `archive/twin/swing.json`, compiled in, and emits
+`FMT-TWIN-SWING-OUT-1`. It reads no file. `tools/twin/swing_table.py` builds the table from tables 9 and 18 of USGS's
+yearbooks and from `price.json` and `route.json`.
+
+- Without a question the envelope says `ObservedPublic` and the answer lists the areas, the sources and the checks;
+  `swung` is null. With `--percent` it says `CounterfactualInference`. The answer is dated by `last_evidence_us`, and
+  its input hash covers the emitted data.
+- `--percent` is a whole number from -50 to 50, without 0. `--area` takes one of the listed areas and changes that one
+  only. Anything else is a usage error (exit 2).
+- The rule is worked out in whole numbers (`i128`), with a power of e of its own, so every machine finds the same tons.
+  The loop that brings pull and use together settles for every question that can be asked; the tests try them all in the
+  program that built the table.
+- `after` is what USGS reported plus the change by the rule, so an error of the rule in 2023 itself does not count as an
+  effect. Districts that would need more than their capacity are named in `too_full` and not held back.
+- `limitation` and `checks` are always whole. No row says what one plant made or shipped.
+- `tests/twin_swing.rs` holds the command to the answers in `fixtures/twin/swing_answers.json`, which
+  `swing_table.py --write` works out in another language from the same table.
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits

@@ -31,6 +31,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | How much cement lies in stock, by district and month? | `archive/twin/stock.json`, built by `tools/twin/stock_table.py`; `fconc twin stock` |
 | What did cement sell for, by district and year, and how full were the kilns? | `archive/twin/price.json`, built by `tools/twin/price_table.py`; `fconc twin price` |
 | What did the kilns burn, how much heat, CO₂ and power is that, and what would another fuel have changed? | `archive/twin/energy.json`, built by `tools/twin/energy_table.py`; `fconc twin energy` |
+| Which kilns and ports would send less or more if demand changed for years? | `archive/twin/swing.json`, built by `tools/twin/swing_table.py`; `fconc twin swing` |
 | How do prices, construction and Canada's sales move? | `archive/twin/trends.json`, built by `tools/twin/trends_table.py` |
 | What did air inspectors find at each plant? | `archive/twin/air.json`, built by `tools/twin/air_table.py` |
 | What does concrete cost in place? | `archive/twin/bids.json`, built by `tools/twin/bids_table.py` |

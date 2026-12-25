@@ -40,6 +40,7 @@ mod readymix;
 mod route;
 mod stock;
 mod stops;
+mod swing;
 mod terminals;
 mod tickets;
 mod trends;
@@ -1007,6 +1008,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::TwinStock => stock::stock(args)?,
         Verb::TwinPrice => price::price(args)?,
         Verb::TwinEnergy => energy::energy(args)?,
+        Verb::TwinSwing => swing::swing(args)?,
         Verb::TwinReadymix => readymix::readymix(args)?,
         Verb::TwinWeather => weather::weather(args)?,
         Verb::GymPlay => gym::play(args)?,

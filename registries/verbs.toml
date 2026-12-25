@@ -2342,6 +2342,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinSwing"
+name = "twin swing"
+cluster = "twin"
+summary = "Show which cement kilns and which ports would send less or more if the United States, or one area, wanted less or more cement for years."
+input_schema = "FMT-TWIN-SWING-IN-1"
+output_schema = "FMT-TWIN-SWING-OUT-1"
+arguments = ["--percent N (optional; a whole number from -50 to 50, not 0; by how much demand changes)", "--area NAME (optional, with --percent; only this one of the areas that fconc twin swing lists)"]
+examples = ["fconc twin swing", "fconc twin swing --percent -20", "fconc twin swing --percent 10 --area Florida"]
+mistakes = ["Taking the change of one port for a number to plan with; `miss` says how far off single ports are, and only their sum is good.", "Asking it what the next months bring; it is a rule for years, and fconc twin shock answers for months.", "Reading the rule as proof that idle kilns cut their price; importers who stay away would look the same.", "Reading it as a forecast of demand; you give the change of demand, and it says who gives way.", "Using it for a duty or a new kiln; `checks.not_asked` shows that the years do not bear that out."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-SWING-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "areas listed by fconc twin swing"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinWeather"
 name = "twin weather"
 cluster = "twin"

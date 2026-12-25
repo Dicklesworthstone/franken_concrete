@@ -787,6 +787,7 @@ range of 24,977 to 43,837. The rest would have come from stocks or bought clinke
 - **Who sells what the district then does not is unknown.** The past months do not settle it, so no one is named.
 - **It is no forecast.** The months are ones that happened. A stopped kiln is taken to have made an equal share of what
   its district made that month, and no other kiln runs harder for it. No row says what one plant made.
+- **It is for months.** When demand changes for years, kilns and ports do not share alike: see `fconc twin swing`.
 - **The kilns are real.** USGS counts each district's kilns and their tons a day once a year. In none of 792 monthly
   figures since 2023 did a district make more clinker than that.
 
@@ -992,6 +993,35 @@ fconc twin energy --replace coal --with gas --percent 100
   lower. It is arithmetic at equal heat and no plan: a kiln needs a little more gas than that, and a pipe.
 
 `python3 -I tools/twin/energy_table.py --check` rebuilds the table from the numbers in the repository.
+
+## See who gives way when demand changes
+
+When people build less, some kilns and ports lose more than others. `twin swing` says which, for a change that lasts
+for years. For the first months ask `twin shock`.
+
+```sh
+fconc twin swing
+fconc twin swing --percent -20
+fconc twin swing --percent 10 --area "Texas, southern"
+```
+
+- **Ports give way first.** Had the country taken 20% less cement in 2023, its kilns would have made 13.7% less clinker,
+  and 40.9% less would have come through the ports. From 2006 to 2009 demand really fell by 44%. Kilns then made 37%
+  less, and imports fell by 81%.
+- **Kilns far from the sea lose most.** No ship's cement gives way for them. With the same 20%, Colorado and Wyoming
+  lose 19.3% of their sales, Florida 9.5% and southern Texas 8.9%.
+- **Growth on the coast comes by ship.** If southern Texas alone wanted 10% more, Houston and Galveston would land 13.9%
+  more. All the country's kilns together would cover 19.1% of the growth.
+- **The rule has two numbers for the whole country.** One says how much freight counts. The other says how much harder a
+  district pulls when its kilns stand idle. Nobody knows why it does: cheaper cement would look the same as importers
+  who stay away.
+- **It was judged on years that it had not seen.** Fitted on the years to 2012, it put 11.2% of the tons since then in
+  the wrong place. Guessing that nothing changes gave 11.7%, and in 2017, 2022 and 2023 it was the better guess. Fitted
+  on the later years, the rule put 14.6% of the earlier tons in the wrong place, against 36.2%.
+- **Do not plan with one port.** Its mean error is 15 to 114% of its tons. A district's is 6 to 14%.
+- **It cannot answer for a duty, a new kiln or a closed one.** Both were tried, and the past did not bear them out.
+
+`python3 -I tools/twin/swing_table.py --check` rebuilds the table from the numbers in the repository, in a few minutes.
 
 ## See what concrete costs in place
 
@@ -2471,18 +2501,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 500 beads: 499 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 501 beads: 500 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 128 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 129 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 772 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 776 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

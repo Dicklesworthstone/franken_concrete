@@ -63,6 +63,7 @@ impl Envelope {
             VerbOutput::TwinStock(_) => Some(b"\0fconc-compiled-stock-v1\0"),
             VerbOutput::TwinPrice(_) => Some(b"\0fconc-compiled-price-v1\0"),
             VerbOutput::TwinEnergy(_) => Some(b"\0fconc-compiled-energy-v1\0"),
+            VerbOutput::TwinSwing(_) => Some(b"\0fconc-compiled-swing-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
             VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) | VerbOutput::MirrorClocks(_) => {
                 Some(b"\0fconc-compiled-sources-v1\0")
@@ -80,6 +81,7 @@ impl Envelope {
             let asked_what_if = match output {
                 VerbOutput::TwinStock(_) => data.get("stopped") != Some(&Json::Null),
                 VerbOutput::TwinEnergy(_) => data.get("swapped") != Some(&Json::Null),
+                VerbOutput::TwinSwing(_) => data.get("swung") != Some(&Json::Null),
                 _ => false,
             };
             let (class, origin, state) = if asked_what_if
@@ -99,6 +101,7 @@ impl Envelope {
                     | VerbOutput::TwinStock(_)
                     | VerbOutput::TwinPrice(_)
                     | VerbOutput::TwinEnergy(_)
+                    | VerbOutput::TwinSwing(_)
             ) {
                 // From a sample, of the railroads' waybills or two kilns of a hundred, or between two yearly counts, or
                 // a survey that USGS completed with estimates, or tons of fuel times a usual heat.

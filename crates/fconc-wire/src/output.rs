@@ -539,6 +539,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "ends", "districts", "years", "stopped", "left_out",
             "checks", "limitation",
         ],
+        "FMT-TWIN-SWING-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "year", "freight", "use", "areas", "origins", "left_out",
+            "left_out_percent", "at_odds", "swung", "checks", "limitation",
+        ],
         "FMT-TWIN-ENERGY-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "fuels", "stone_t_co2_per_t", "kilns", "power", "carbon",
             "swapped", "at_odds", "checks", "limitation",
@@ -1080,6 +1084,26 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "`clinker_twice`: the year's clinker in the yearbook against the sum of the monthly reports, the median difference and the worst years in percent. `cement_per_clinker`: the middle, the lowest and the highest. `unexplained`: its size in percent of the year's shipments, in the median and in the years where it is largest. `totals`: the districts' stocks against USGS's own total. Errors in days of shipments, as `median` and root mean square (`rms`): `hidden`, if a count is left out and the flows, or a straight line, between its neighbors must find it; `ahead`, if the flows run on for a year without a count at the end, or the last count is just repeated; `season`, for all months by the `usual` ones of the other years and by a straight line. `lost_sales`: tons shipped less in six months per ton of clinker lost in them, with `low` stock before, under the usual one of that month, and with `high`, the number of such times, and the difference with its standard error if years or districts are left out in turn.",
+        )));
+    }
+    if id == "FMT-TWIN-SWING-OUT-1" {
+        fields.push(("rule", Json::str(
+            "Each area's demand is split among the sources by a pull of each source and by freight. Of two sources that are alike, the one that is `freight` dollars a ton nearer sells e (2.718) times as much. For each point of its capacity that a district of kilns uses less than in `year`, it pulls as if its cement were a hundredth of `use` dollars a ton cheaper. The pulls are those with which every source sends in `year` what it really sent.",
+        )));
+        fields.push(("areas", Json::str(
+            "Pairs of USGS's area of destination and the metric tons of cement that went there in `year`: portland, blended and masonry. Alaska, Hawaii and Puerto Rico are not in the rule.",
+        )));
+        fields.push(("origin_fields", Json::str(
+            "`kind` is kilns (a district of USGS) or port (a customs district). `tons` are of clinker made, or of cement and clinker imported, in `year`; `capacity` is what the district's kilns can make in a year, and null for a port. `miss` is the source's mean error in percent of its mean tons, in years that the rule was not fitted on. The customs districts in `left_out` have no terminal in fconc twin route; they brought `left_out_percent` of the imports since 2004.",
+        )));
+        fields.push(("swung", Json::str(
+            "Null unless --percent is given. `demand` is all areas' tons before and after. `clinker` and `imports` are the sums of all districts and of all ports. `kilns_part` is how many percent of the change of demand the kilns take. Of each source: tons `before` and `after`, and `use` of a district's capacity before and after in percent. `too_full` names districts that would have to make more than their capacity.",
+        )));
+        fields.push(("at_odds", Json::str(
+            "Tons of the last yearbook that contradict its own sum: what it `printed`, and what is `used` here, from the yearbook before.",
+        )));
+        fields.push(("checks", Json::str(
+            "`fits`: the rule fitted on some years and judged on the others. A question is a pair of years up to five apart: given the first year and only each area's demand and each district's capacity in the later one, what did each source send? `misplaced` is the sum of all errors in percent of all tons, for `this` rule and for others: `no_change`; `in_step`, all move like the nation's demand; `follow`, kilns move by that part of it and ports take the rest; `freight_alone`, idle kilns pull no harder. `all_clinker` and `all_imports` are the errors of the two sums in percent of them, for each rule. `years_worse` names those of the `later_years` in which another rule misplaced fewer tons than this one. `near`: pairs of `freight` and `use` that misplace nearly as little over all years, with that percent, and by how many percent the kilns would make less by them if all demand fell by 20%. `other_places`: the least and the most that is misplaced in each half if the sources trade their places. `swings`: change in percent between two years, by this rule and in truth. `not_asked`: what is misplaced in the early and the late half by `this` rule, if the ports' own prices count in full, and if districts keep the capacity of the first year; all three with `freight` and `use` as fitted on all years.",
         )));
     }
     if id == "FMT-TWIN-ENERGY-OUT-1" {

@@ -15599,7 +15599,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-123 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-124 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15680,20 +15680,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-121 | How much cement and clinker each USGS district had in stock at the end of each month from 2005 to 2023, between the yearly counts | BD-117 | the table is rebuilt byte for byte from the yearbooks' numbers; the path meets every count; a hidden count, a year without a count and the season are tested against simpler guesses and printed; the command gives the program's answers; no row names a plant (§44.34) |
 | BD-122 | What a ton of cement sold for before delivery in each USGS district from 2003 to 2023, and how full its kilns were | BD-119, BD-121 | the table is rebuilt byte for byte from the yearbooks' numbers; the rows meet USGS's totals; rows that contradict themselves are listed with the number used; the links to the sea and to full kilns are tested on what was left out and printed; the command gives the program's answers; no row names a plant (§44.35) |
 | BD-123 | What US cement kilns burned from 2003 to 2023, the heat and CO2 of it and the power of the plants, and what another fuel would have changed | BD-121, BD-122 | the table is rebuilt byte for byte from the numbers of the yearbooks and of EPA's workbooks; the CO2 is set against what the plants reported, with the years outside named; what the unknown wastes leave open is printed as two ends; planted effects are found; the command gives the program's answers; no row names a plant (§44.36) |
+| BD-124 | Which districts of kilns and which ports would send less or more if demand changed for years | BD-117, BD-119, BD-122 | the table is rebuilt byte for byte from the numbers of the yearbooks; the rule is judged on years that it was not fitted on and set against rules that know no places; numbers that were planted are found; what the years do not bear out is refused or named; the command gives the program's answers; no row names a plant (§44.37) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-123 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-123 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-124 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-124 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-123 in §43. Apart from BD-108…BD-123 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-124 in §43. Apart from BD-108…BD-124 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -17100,6 +17101,60 @@ EPA's reporting rule (40 CFR 98, table C-1). The stone's CO2 is reckoned as in E
 - **How it is held.** `tools/twin/test_energy_table.py` reads the stored workbooks again and rebuilds the table, finds
   effects that were planted, and tries mixtures of the unknown wastes for every pair of fuels. The command is held to
   the program's answers (`crates/fconc-cli/tests/twin_energy.rs`).
+
+### 44.37 Who gives way when demand changes (BD-124)
+
+`fconc twin shock` shares a change of demand among everybody who sells in an area. That holds for months. Over years
+it
+does not: from 2006 to 2009 demand fell by 44%, clinker by 37% and imports by 81%. `fconc twin swing` says which of 18
+districts of kilns and 31 ports would send less or more. Each area's demand is split by a source's pull and by
+freight,
+and a district pulls harder when its kilns stand idle.
+
+- **Two numbers for the whole country.** One source that is $5 a ton nearer than another like it sells e times as
+  much.
+  A district that uses ten points less of its capacity pulls as if its cement were $3 a ton cheaper. How strongly each
+  source pulls otherwise is worked out from one year, so that every source sends what it sent.
+- **Judged on other years.** Fitted on the years to 2012 and asked about 2013 to 2023, given each area's demand and
+  each
+  district's capacity, the rule misplaces 11.2% of the tons. No change gives 11.7%, everybody in step 13.7%, kilns
+  that
+  follow the nation in part 12.7%, and the rule without its second number 12.8%. The other way round it is 14.6%
+  against
+  36.2, 21.9, 18.1 and 20.3%. If the sources trade their places on the map, the errors grow to 12.8 to 13.5% and 17.5
+  to
+  18.9%.
+- **Where it is no better.** No change at all was nearer in 2005, 2006, 2017, 2022 and 2023. For the sums of all kilns
+  and of all ports since 2013, kilns that follow the nation in part were nearer (3.1 and 13.4% against 3.4 and 15.3%).
+  In both great swings the rule has the kilns make too much: 28% less and not 37% to 2009, and 28% more and not 15%
+  from
+  2013 to 2022.
+- **What the second number means is open.** Idle kilns that sell for less would look so, and so would importers who
+  ask
+  more or stay away. The prices that were paid (§44.35) do not decide it. Ten pairs of numbers fit nearly alike. By
+  them
+  the kilns would make 12.0 to 15.1% less if demand fell by a fifth.
+- **What it says.** With 20% less demand kilns make 13.7% less clinker, and imports fall by 40.9%. Colorado and
+  Wyoming
+  lose 19.3%, and southern Texas 8.9%, because there ships give way. With 50% more, five districts would need more
+  than
+  their capacity. They are named and not held back.
+- **What it cannot say.** If a port's own landed price counted in full, the errors would be 25.8 and 63.6% and not
+  14.3
+  and 11.1%, so nobody can ask about a duty. The capacity of the later year helps in one half and hurts in the other,
+  so
+  nobody can ask about a new or a closed kiln. Single ports are off by 15 to 114% of their tons.
+- **What a fresh reader found.** They worked out all errors again with a program of their own and found them right.
+  They
+  compared the command's code with the program for 210 questions, and the kilns' part was a tenth too low whenever
+  demand fell. They also found that the text took one reading of the second number for a fact, and that a rule beside
+  it
+  was as good for the two sums. All of it is repaired, and both sums are now printed for every rule.
+- **How it is held.** `tools/twin/test_swing_table.py` reads the stored yearbooks again and compares the ports and
+  areas
+  with the printed sums, finds numbers that were planted in both halves, and rebuilds the table. The command is held
+  to
+  the program's answers (`crates/fconc-cli/tests/twin_swing.rs`).
 
 # APPENDICES
 
