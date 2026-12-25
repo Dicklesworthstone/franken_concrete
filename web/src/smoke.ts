@@ -513,17 +513,27 @@ async function low(browser: Browser, name: string) {
   expect(tried > 3, name + ": only " + tried + " views were tried in a low window");
   await v.done();
 }
+/**
+ * Has the drawing worker run a line of ours before its own. The live site sends the script packed, and what is passed on here
+ * is unpacked, so the label has to go: Firefox believes it, and would never run the script. Even so its scenes never start on
+ * the live site once a script is held up here, and start in five seconds when none is, so there these parts can't be tried.
+ */
+const drawFirst = (page: Page, line: string) =>
+  page.route("**/a/drawer-*.js", async (route) => {
+    const response = await route.fetch();
+    const { "content-encoding": _, "content-length": __, ...headers } = response.headers();
+    await route.fulfill({ status: response.status(), headers, body: line + (await response.text()) });
+  });
+
 /** Takes the graphics card away from the scenes, as a phone does to a page in the background, and gives it back. */
 async function lost(browser: Browser, name: string) {
+  if (given && name === "Firefox") return void notes.push(`${name}: a lost graphics card can only be tried on a built folder`);
   const context = await browser.newContext({ ...DESK, reducedMotion: "reduce" });
   const page = await context.newPage();
   page.on("pageerror", (e) => faults.push(`${name} lost: ${e.message}`));
   // The worker's first line keeps hold of what it draws with.
   const keep = `if (!self.held) { self.held = []; const ask = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (kind, ...more) { const c = ask.call(this, kind, ...more); if (c && kind.startsWith("webgl")) held.push(c.getExtension("WEBGL_lose_context")); return c; }; }\n`;
-  await page.route("**/a/drawer-*.js", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: keep + (await response.text()) });
-  });
+  await drawFirst(page, keep);
   await page.goto(base, { waitUntil: "load" });
   const all = async (what: "loseContext" | "restoreContext") => {
     let n = 0;
@@ -585,15 +595,13 @@ async function lost(browser: Browser, name: string) {
 
 /** A graphics card that can't keep up gets a smaller picture to draw. The canvas keeps its size, or Firefox shows it smeared. */
 async function tired(browser: Browser, name: string) {
+  if (given && name === "Firefox") return void notes.push(`${name}: a slow graphics card can only be tried on a built folder`);
   const context = await browser.newContext(DESK);
   const page = await context.newPage();
   page.on("pageerror", (e) => faults.push(`${name} tired: ${e.message}`));
   // Every picture comes 60 ms late, which makes some twelve a second. The worker is in several files, and one is enough.
   const late = `if (!self.late) { self.late = true; const ask = self.requestAnimationFrame.bind(self); self.requestAnimationFrame = (draw) => setTimeout(() => ask(draw), 60); const put = OffscreenCanvasRenderingContext2D.prototype.drawImage; OffscreenCanvasRenderingContext2D.prototype.drawImage = function (...a) { if (a.length === 9) self.drawn = a[3]; return put.apply(this, a); }; }\n`;
-  await page.route("**/a/drawer-*.js", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: late + (await response.text()) });
-  });
+  await drawFirst(page, late);
   await page.goto(base, { waitUntil: "load" });
   if (await page.waitForSelector(".stage.live", { timeout: 30_000 }).catch(() => undefined)) {
     // Long enough for two steps down.
