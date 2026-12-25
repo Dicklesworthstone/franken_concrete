@@ -2276,6 +2276,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinPrice"
+name = "twin price"
+cluster = "twin"
+summary = "Show what a ton of cement sold for before delivery in each USGS district from 2003 to 2023, and how full its kilns were."
+input_schema = "FMT-TWIN-PRICE-IN-1"
+output_schema = "FMT-TWIN-PRICE-OUT-1"
+arguments = ["--district NAME (optional; one of the districts that fconc twin price lists; all its years)", "--year YYYY (optional, 2003 to 2023; that year of every district, or of the one named; 2023 if neither is given)"]
+examples = ["fconc twin price", "fconc twin price --district Kansas", "fconc twin price --year 2009"]
+mistakes = ["Taking the price for what a buyer pays on a site; it is a mean at the mill or terminal, and delivery comes on top.", "Taking a district's price for that of one plant.", "Comparing prices of different years as if a dollar were worth the same; they are in dollars of the year.", "Reading the price of a district as what cement costs there; it is where the seller stands, and much is shipped on to other states.", "Expecting a district's price to rise more than the others' next year because its kilns are fuller; `checks.full_kilns` shows next to nothing of that within a year.", "Reading `freight_from_sea` as a rate that somebody quotes; it is worked out from grain's rates."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-PRICE-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "districts listed by fconc twin price"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinWeather"
 name = "twin weather"
 cluster = "twin"

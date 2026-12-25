@@ -25,7 +25,7 @@ The website, <https://franken-concrete.com>, runs the real `fconc` command line 
 
 > **Status: usable for simulation and study, and before its first milestone (M0).** What runs today:
 >
-> - **The twin.** Real plants, terminals, markets, weather, prices and permits, each figure with its public source,
+> - **The twin.** Real plants, terminals, markets, stocks, weather, prices and permits, each with its public source,
 >   what a change in demand or a stopped kiln would have done, and what it costs to bring cement to any county.
 > - **The gym's first loop.** Ready-mix days with real loads, traffic and weather, played by three dispatchers of our own
 >   or by your program, against a ceiling on what anyone could earn. It is a toy: a good score proves no skill in a real
@@ -938,6 +938,34 @@ fconc twin stock --district Kansas --kilns 1 --from 2023-03 --months 3
 
 `python3 -I tools/twin/stock_table.py --check` rebuilds the table from the numbers in the repository. The yearbooks
 themselves are not in it, except for the last. `--fetch` gets them from USGS again.
+
+## See what cement sold for
+
+`twin price` shows what a metric ton of cement brought before delivery, by USGS district, for each year from 2003 to
+2023, and how full the district's kilns were. The numbers are from 20 of USGS's yearbooks.
+
+```sh
+fconc twin price
+fconc twin price --district Kansas
+fconc twin price --year 2009
+```
+
+- **The price has doubled.** The nation's average went from $73.50 in 2003 to $151.00 in 2023, in dollars of the year.
+  That is 105% more. The producer price index for cement, which asks other questions, rose by 119%. From year to year
+  the two are 1.3 points apart on average.
+- **It fell slowly in the slump and rose fast later.** Kilns were 87.5% full in 2006 and 49.3% in 2009. The price fell
+  from $102.50 in 2007 to $88.00 in 2011. In 2022 and again in 2023 it rose by more than 9%.
+- **Districts differ widely, but not for good.** In 2023 a ton brought $187.47 in Colorado and Wyoming and $110.86 in
+  Kansas, which had been above the average from 2008 to 2014. In five years a district loses about 0.41 of its distance
+  from the others.
+- **Far from the sea cement was dearer.** Where it costs $10 more to bring cement from a seaport, the price was 2.4%
+  higher, in the mean of all years. In 2005 to 2007, when the kilns were fullest, the link was weak. It was seen in this
+  table before it was tested, so take it as a hint that imports hold prices down and not as proof.
+- **It is not a price list.** The average covers all customers and kinds of cement and leaves out delivery. A district
+  is where the seller's plant or terminal stands, and imported cement is in it. USGS estimates part of the values.
+- **USGS's numbers contradict each other in seven rows.** `at_odds` lists them, and which number is used.
+
+`python3 -I tools/twin/price_table.py --check` rebuilds the table from the numbers in the repository.
 
 ## See what concrete costs in place
 
@@ -2417,18 +2445,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 498 beads: 497 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 499 beads: 498 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 126 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 127 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 766 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 769 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

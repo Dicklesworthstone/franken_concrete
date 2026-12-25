@@ -15599,7 +15599,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-121 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-122 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15678,20 +15678,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-119 | What it costs to bring cement from each plant and port to each county by truck, train and barge, on measured ways and at public rates | BD-118 | the table is rebuilt byte for byte from the measured ways, and those from the archived maps; its lines of cost and cheapest ways are worked out a second time; miles stand beside the waybills' and the rivers' mile marks; the command gives the program's answers to the cent; no row says who supplied whom (§44.32) |
 | BD-120 | How real kilns stop and start again, by the hour, from two plants' filings to EPA, and the hours that every kiln stack ran in a year | BD-102 | the table is rebuilt byte for byte from the hours of the filings; these add up to the totals that the plants stated; Glens Falls stands among the country's kilns by its yearly reports; the command gives the program's answers; no row says why a kiln stopped (§44.33) |
 | BD-121 | How much cement and clinker each USGS district had in stock at the end of each month from 2005 to 2023, between the yearly counts | BD-117 | the table is rebuilt byte for byte from the yearbooks' numbers; the path meets every count; a hidden count, a year without a count and the season are tested against simpler guesses and printed; the command gives the program's answers; no row names a plant (§44.34) |
+| BD-122 | What a ton of cement sold for before delivery in each USGS district from 2003 to 2023, and how full its kilns were | BD-119, BD-121 | the table is rebuilt byte for byte from the yearbooks' numbers; the rows meet USGS's totals; rows that contradict themselves are listed with the number used; the links to the sea and to full kilns are tested on what was left out and printed; the command gives the program's answers; no row names a plant (§44.35) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-121 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-121 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-122 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-122 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-121 in §43. Apart from BD-108…BD-121 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-122 in §43. Apart from BD-108…BD-122 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -17012,6 +17013,47 @@ of
 - **How it is held.** `tools/twin/test_stock_table.py` rebuilds the table, follows a made-up year by hand, and finds a
   hidden count, a season and a cost of low stock that were planted. The command is held to the program's answers
   (`crates/fconc-cli/tests/twin_stock.rs`).
+
+### 44.35 What cement sold for (BD-122)
+
+The twin knew what cement costs to move and what concrete costs in place, but not what the cement itself brought.
+`fconc twin price` gives USGS's average before delivery for each district and year from 2003 to 2023 (Minerals
+Yearbook,
+tables 5 and 11, 20 editions), with tons, value, kilns, capacity and clinker.
+
+- **Against another count.** The nation's average rose from $73.50 to $151.00, by 105%, and BLS's producer price index
+  for cement (WPU1322) by 119%. The yearly changes are 1.3 points apart in the mean and 3.0 at most. The rows miss
+  USGS's totals by 0.4% at most. When USGS printed a price again a year later, 12 of 376 had moved by more than 1%.
+- **Rows that contradict themselves.** Seven do. In 2012 USGS printed a capacity of 3,830,000 t for Iowa, Nebraska and
+  South Dakota, and corrected it to 4,880,000 t in a footnote of the next yearbook. The other three capacities are
+  judged by the kilns' daily capacity, and one of them stays undecided: southern Texas in 2023 used 72% or 74% of it.
+  For the three prices the averages are used, since with them the rows give the nation's average and with the values
+  they do not.
+- **The sea.** Where bringing cement from the best seaport costs $10 more (the freight of §44.32), the price was 2.4%
+  higher in the mean of all years (standard error 0.5, 18 districts). For districts left out in turn the error falls
+  from 5.8% to 3.8%. By single years the link runs from 0.7% in 2006 to 3.7% in 2012, and it was weakest in 2005 to
+  2007
+  when kilns were fullest. It was seen before it was tested, plants stand farther apart inland, and prices near the
+  sea
+  are partly those of imported cement. So it is no proof that imports hold prices down.
+- **No district stays dear or cheap for good.** In five years it loses 0.41 of its distance from the mean of the
+  others
+  (standard error 0.10 by district).
+- **Full kilns and prices.** Between districts, ten points more of use go with a rise that is 0.45% larger a year
+  later
+  (0.33) and 1.86% larger three years later (0.50). Years left out in turn are hardly predicted better. For the nation
+  ten points more go with a rise 2.8 points larger in the next year (1.0), in 19 years with one crash. So a model of
+  price setting that rests on use alone would have little support here.
+- **What the numbers are not.** A mean over all customers and kinds of cement, at the seller's plant or terminal, with
+  imported cement in it where USGS could tell the district. No plant's price can be read from it.
+- **What a fresh reader found.** The reader rebuilt all rows with a reader of their own and found no wrong number.
+  They
+  found USGS's footnote on 2012, a sentence on full kilns that claimed more than was tested, that imported cement was
+  not mentioned, and that the link to the sea is uneven from year to year. All are repaired.
+- **How it is held.** `tools/twin/test_price_table.py` reads the stored workbooks again and rebuilds the table. It
+  finds
+  effects that were planted, and does not find one in noise. The command is held to the program's answers
+  (`crates/fconc-cli/tests/twin_price.rs`).
 
 # APPENDICES
 

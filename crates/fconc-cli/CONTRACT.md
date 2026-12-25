@@ -1605,6 +1605,25 @@ builds the table from USGS's yearbooks and monthly reports.
 - `tests/twin_stock.rs` holds the command to the answers in `fixtures/twin/stock_answers.json`, which `stock_table.py
   --write` works out in another language from the same table.
 
+## What cement sold for (BD-122)
+
+`twin price [--district NAME] [--year YYYY]` answers from `archive/twin/price.json`, compiled in, and emits
+`FMT-TWIN-PRICE-OUT-1`. It reads no file. `tools/twin/price_table.py` builds the table from USGS's yearbooks and three
+answers of BLS.
+
+- The envelope says `Derived`, `ObservedPublic` and `Estimated`: USGS completed its survey with estimates, and
+  `freight_from_sea` is worked out. `scope` is `MeanValueBeforeDelivery`. The answer is dated by `last_evidence_us`, and
+  its input hash covers the emitted data.
+- `districts` holds all 20 rows of USGS's table, or the one that `--district` names. Two of them are no district of the
+  48 states: Alaska with Hawaii, and `Importers`. Their `off_mean`, `freight_from_sea` and `seaport` are null.
+- `rows` holds all years of the district, or all districts in the year, or one row with both options. Without an option
+  it holds the last year. `nation` always holds every year.
+- An unknown name and a year outside the table are usage errors (exit 2). `United States` is not a district.
+- `at_odds` and `checks` are always whole. The field explanations in `robot-docs schema` say what each number is.
+- No row says what one plant charged, and none is a price on a site.
+- `tests/twin_price.rs` holds the command to the answers in `fixtures/twin/price_answers.json`, which `price_table.py
+  --write` works out in another language from the same table.
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits

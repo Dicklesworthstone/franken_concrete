@@ -539,6 +539,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "ends", "districts", "years", "stopped", "left_out",
             "checks", "limitation",
         ],
+        "FMT-TWIN-PRICE-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "districts", "nation", "rows", "at_odds", "checks",
+            "limitation",
+        ],
         "FMT-TWIN-STOPS-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "kilns", "lengths", "again", "back", "plant", "stop",
             "year", "checks", "limitation",
@@ -1072,6 +1076,20 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "`clinker_twice`: the year's clinker in the yearbook against the sum of the monthly reports, the median difference and the worst years in percent. `cement_per_clinker`: the middle, the lowest and the highest. `unexplained`: its size in percent of the year's shipments, in the median and in the years where it is largest. `totals`: the districts' stocks against USGS's own total. Errors in days of shipments, as `median` and root mean square (`rms`): `hidden`, if a count is left out and the flows, or a straight line, between its neighbors must find it; `ahead`, if the flows run on for a year without a count at the end, or the last count is just repeated; `season`, for all months by the `usual` ones of the other years and by a straight line. `lost_sales`: tons shipped less in six months per ton of clinker lost in them, with `low` stock before, under the usual one of that month, and with `high`, the number of such times, and the difference with its standard error if years or districts are left out in turn.",
+        )));
+    }
+    if id == "FMT-TWIN-PRICE-OUT-1" {
+        fields.push(("district_fields", Json::str(
+            "`off_mean` is how far, in percent, the district's price was from the mean of the 18 districts of the 48 states: as a mean over all years, over those to 2012, and since. `freight_from_sea` is what it costs, in dollars of 2024 per metric ton, to bring cement to the district's plants from the seaport that can do it for least, as a mean over the plants, and `seaport` the port that is best for most of them. They are null for Alaska and Hawaii, and for the importers that USGS put in no district.",
+        )));
+        fields.push(("row_fields", Json::str(
+            "`price` is USGS's average in dollars of the year per metric ton at the mill or terminal, imported cement included, `against_nation` its distance from the nation's in percent, `shipped` metric tons to final customers and `value` dollars. `rounded` is true where the value has three digits or fewer, which USGS mostly prints where a part is estimated. `kilns`, `capacity` (metric tons of clinker that they could make in the year without the days of routine maintenance), `made` (clinker) and `use` (made over capacity, in percent) are null in 2003 and where there are no such districts. A kiln that ran for one day counts for the year. `nation` has the same for every year, with the `use` that USGS prints.",
+        )));
+        fields.push(("at_odds", Json::str(
+            "Rows of a yearbook in which USGS's own numbers contradict each other, with today's `district`: what it `printed`, what follows `by_the_rest`, and what is `used` here. A price is more than a dollar from value over tons, and then `value` is doubtful. Or a capacity asks for a use more than a point from the printed one.",
+        )));
+        fields.push(("checks", Json::str(
+            "`without` and `with` are errors in percent for what was left out in turn, if a rule is not used and if it is. `error` is a standard error; `error_by_year` lets all districts of a year go together, `error_by_district` all years of a district. `index`: the nation's price and BLS's producer price index for cement (WPU1322), as changes from the year before in percent, how far they are apart, and both over the `whole_time`. `total`: how far the rows are from USGS's total, in percent, and the worst year. `revised`: how many prices moved by more than 1% when the next yearbook printed them again, and the most. `sea`: by how many percent districts are dearer for ten dollars more of `freight_from_sea`, over all years and in each of the `years`, with the error; districts were left out. `pull`: the part of its distance from the mean that a district loses in so many `years`, if so many more are `skipped` before the change is measured; districts were left out. `full_kilns`: by how many percent more a price rises for ten points more of `use`, for `districts` against the mean of the year and for the `nation` from one year to the next; years were left out.",
         )));
     }
     if id == "FMT-TWIN-STOPS-OUT-1" {
