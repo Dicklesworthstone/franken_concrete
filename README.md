@@ -52,6 +52,14 @@ cargo build --locked -p fconc-cli
 ./target/debug/fconc robot-docs guide
 ```
 
+Without Rust you can run the website's engine with Node 20 or newer. The script fetches 3 MB once and keeps it beside
+itself. That engine is older than this repository: it has the calculators, but not the twin.
+
+```bash
+curl -O https://franken-concrete.com/fconc.mjs
+node fconc.mjs quality fcr --fc-psi 4000 --sd-psi 600 --tests 30
+```
+
 Calculate the required average strength from a documented standard deviation and test count:
 
 ```bash
