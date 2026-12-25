@@ -1170,6 +1170,10 @@ Iowa.
 - **The published equations run cold, and that is the dangerous side.** Without the fitted numbers they miss by 18.8 °F
   in Iowa and 15.1 °F elsewhere, and every time too low. Seven pours went over 160 °F. The equations would have let six
   of them pass, and the command none.
+- **It beats the engineers' program when only the mix is known.** Iowa's researchers ran ConcreteWorks for the same 36
+  members. It missed by 15.3 °F, 35 times too cold. In Texas and Alabama the concrete's own heat had been measured in a
+  calorimeter first, and there the program missed by 6.2 °F and this command by 7.5 °F. So where a limit is close, have
+  the heat measured.
 - **The trade's quick rule runs hot.** It adds 16 °F for each 100 pounds of cement and misses by 19.9 and 14.6 °F. It
   lets none of the seven pass, but holds back nine good pours. The command holds back three.
 - **It is no guarantee.** Up to one pour in ten got hotter than the upper end, and the worst was 22.9 °F hotter than

@@ -303,6 +303,28 @@ class Table(unittest.TestCase):
         # What is known of the cement, the ash, the soil and the wind of a pour does not help.
         self.assertTrue(all(few <= full for few, full in zip(rms["told"], rms["told_in_full"])))
 
+    def test_the_program_that_engineers_use(self):
+        listed = {row["id"]: row for row in TABLE["pours"]}
+        for name, told in (("i80-pier5-footing", "101.5"), ("i80-pier4-stem", "112.0"),
+                           ("us34-pier3-column-2", "117.7"), ("tx-round-rock-column-2004", "169.9"),
+                           ("al-brewton-cap", "157.0"), ("ia-ames-footing", None)):
+            self.assertEqual(listed[name]["concreteworks_f"], told, name)
+        groups = (["iowa-2014"], 36), (["texas-2007", "alabama-2017"], 15)
+        for row, (reports, many) in zip(CHECKS["concreteworks"], groups):
+            some = [r for r in listed.values()
+                    if r["report"] in reports and r["concreteworks_f"] and not r["at_least"]]
+            self.assertEqual((row["pours"], len(some)), (str(many), many))
+            self.assertEqual(row["heat_measured"], reports != ["iowa-2014"])
+            for name in ("concreteworks", "told", "command"):
+                off = [float(r[f"{name}_f"]) - float(r["measured_f"]) for r in some]
+                self.assertAlmostEqual(float(row[name]["rms"]), math.sqrt(sum(e * e for e in off) / many), delta=0.051)
+                self.assertAlmostEqual(float(row[name]["off"]), sum(off) / many, delta=0.051)
+        # The means of the report's own tables 5.16 and 5.25: -12.6 for six footings of I-80, -8.9 for those of US 34.
+        for start, mean in (("i80", -12.6), ("us34", -8.9)):
+            off = [float(r["concreteworks_f"]) - float(r["measured_f"]) for r in listed.values()
+                   if r["id"].startswith(start) and "footing" in r["id"]]
+            self.assertAlmostEqual(sum(off) / len(off), mean, delta=0.06)
+
     def test_a_pour_is_judged_as_a_user_would_ask(self):
         for name in ("nc-oak-island-bent-2", "tx-round-rock-pedestal", "al-birmingham-column"):
             q, row = BY_ID[name], next(r for r in p.rows("pours.csv") if r["id"] == name)

@@ -17229,6 +17229,12 @@ anybody knows how hot it gets. `fconc twin pour` answers that for a footing, a c
   the others' numbers Iowa's by 7.0 °F. The equations as published are off by 18.8 and 15.1 °F, in the mean 17.6 and
   13.4 °F too cold. The trade's quick rule is off by 19.9 and 14.6 °F, in the mean 17.7 and 8.7 °F too hot. What is
   known of a pour's own cement and ash, its soil and its wind does not help.
+- **Beside the program that engineers use.** Three reports tell what ConcreteWorks said about the same members. For
+  Iowa's 36 it had only the mix and its own default values, and was off by 15.3 °F, 35 times too cold; the rule by the
+  others' numbers is off by 7.0 °F. For 15 in Texas and Alabama it had been given the concrete's heat as a calorimeter
+  measured it, and was off by 6.2 °F, the rule by 7.5 °F without that. A measurement of the heat is worth more than
+  any
+  rule for it. Texas's table does not say which of two twin footings it means; the one with the same peak was taken.
 - **What a limit of 160 °F would have meant.** Seven members went over it. The published equations would have let six
   of
   them pass. The rule with its margin lets none pass and holds back three that stayed under; the quick rule holds back
@@ -17242,11 +17248,10 @@ anybody knows how hot it gets. `fconc twin pour` answers that for a footing, a c
   So
   an answer about a pour with blankets has that peak too.
 - **What it cannot say.** The largest difference between the middle and the side decides whether the surface cracks.
-  It
-  was measured for 35 pours, and the rule is off by 11.6 °F where a guess at the mean is off by 11.2 °F. So the
-  command
-  does not tell it. The hour of the peak is off by 5 hours in the median and by up to 23. Retarders, accelerators,
-  cooling pipes and type III cement are not in the rule.
+  It was measured for 35 pours, and the rule is off by 11.6 °F where a guess at the mean is off by 11.2 °F. Nobody
+  measured how deep the thermometers at the sides sat, and by the report's own table an inch is worth 3.7 °F. So the
+  command does not tell it. The hour of the peak is off by 5 hours in the median and by up to 23. Retarders,
+  accelerators, cooling pipes and type III cement are not in the rule.
 - **Choices made after a look at the pours.** The peaks alone could not tell more heat from faster hardening, so the
   hour counts too, two hours as much as one degree. Without it the command's numbers would be 120%, 100% and the same
   blankets, a tenth of a degree better at the peaks and nearly two hours worse; the numbers that judge each group

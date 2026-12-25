@@ -156,6 +156,7 @@ LEFT_OUT = [{"report": report, "pour": what, "why": why} for report, what, why i
     ("north-carolina-2014", "Sunset Beach and Wilmington", "the report gives no measured temperatures"),
 )]
 CLASS_LIME = {"class F": "9", "class C": "22"}  # percent, where the ash was not analysed
+HEAT_MEASURED = {"iowa-2014": False, "texas-2007": True, "alabama-2017": True}  # with a calorimeter, for the program
 MISSING = {"na2o": "0.13", "free_lime": "0.9"}  # percent, where the cement's analysis leaves it out
 QUICK = 16  # hundredths of a °F for each lb/yd3
 PLACES = {"thick_ft": 2, "cementitious_lb": 0, "ash_percent": 0, "slag_percent": 0, "water_ratio": 2, "placed_f": 1,
@@ -506,6 +507,18 @@ def check_difference(found, fit):
             "rms_if_always_the_mean": error([a - half_up(sum(seen), len(seen)) for a in seen])["rms"]}
 
 
+def check_concreteworks(found, ways):
+    """The program that engineers use, as the reports ran it for the same pours, beside this rule."""
+    out = []
+    for measured in (False, True):
+        some = [(n, p) for n, p in enumerate(found)
+                if p.sure and p.row["concreteworks_f"] and HEAT_MEASURED[p.row["report"]] == measured]
+        out.append({"heat_measured": measured, "pours": str(len(some)),
+                    "concreteworks": error([scaled(p.row["concreteworks_f"], 10) - p.measured for _, p in some]),
+                    **{name: error([ways[name][n] - p.measured for n, p in some]) for name in ("told", "command")}})
+    return out
+
+
 def check_limit(found, ways, hotter):
     """What each way would have said about the limit of 160 °F."""
     over = [p.measured > LIMIT for p in found]
@@ -581,6 +594,7 @@ def build():
     listed = [{"id": p.id, "state": p.row["state"], "what": p.row["what"], "placed_on": p.row["placed_on"],
                "measured_f": p.row["peak_f"], "at_least": not p.sure, "hour": p.row["peak_h"] or None,
                **{f"{name}_f": ten(ways[name][n]) for name in ("told", "command", "published", "quick")},
+               "concreteworks_f": p.row["concreteworks_f"] and ten(scaled(p.row["concreteworks_f"], 10)) or None,
                "told_hour": str(few[n][1]), "report": p.row["report"], "read_from": p.row["read_from"]}
               for n, p in enumerate(found)]
     weather = {"files": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in FILES}}
@@ -596,6 +610,7 @@ def build():
                       "hour": groups(found, late[fit])} for name, fit in best.items()],
             "hour": {"pours": str(len(hours)), "median": ten(hours[len(hours) // 2]), "most": ten(hours[-1])},
             "rules": [{"rule": name, **groups(found, of)} for name, of in rules.items()],
+            "concreteworks": check_concreteworks(found, ways),
             "limit": check_limit(found, ways, hotter),
             "difference": check_difference(found, best["all"]), "left_out": LEFT_OUT,
         },
