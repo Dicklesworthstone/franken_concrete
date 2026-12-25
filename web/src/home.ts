@@ -444,7 +444,7 @@ ${chapter({
       body:
         panel({
           todo: `Our range was closer in ${closer(answers)} of the first ${answers.rows.length}`,
-          chip: `Ready-mix sales, ${answers.month}`,
+          chip: answers.month,
           body: results(answers),
           foot: `<p class="fine">Filed ${answers.filed}, published by Statistics Canada ${answers.published}. The score adds up how far each forecast missed, so lower is better. The engine scored them again when this page was built, and got the archive’s numbers exactly.</p>`,
         }) +
@@ -511,7 +511,7 @@ ${chapter({
       title: "Made for *an agent to drive*.",
       text: "Every command prints one JSON object with the same 14 fields. The exit code separates a refusal from a mistake, and exact numbers travel as strings.",
       to: tryIt("capabilities"),
-      body: panel({ todo: "Four turns, recorded from the engine", chip: "Answers shortened", body: session(worked.session) }),
+      body: panel({ todo: "Four turns, recorded from the engine", chip: "Answers shortened", body: session(worked.session), foot: `<p class="fine">Point your agent at <a href="/llms.txt">llms.txt</a>. It lists every command with its inputs.</p>` }),
     }),
   ],
 })}
