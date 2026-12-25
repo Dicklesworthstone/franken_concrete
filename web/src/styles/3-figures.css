@@ -14,7 +14,8 @@
   letter-spacing: -0.012em;
   line-height: 1.35;
 }
-.panel.gap {
+.panel.gap,
+.panel + .fig {
   margin-top: clamp(1.8rem, 3vw, 2.6rem);
 }
 :is(.fig, .panel) > footer {

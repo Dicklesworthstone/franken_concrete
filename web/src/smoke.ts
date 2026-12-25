@@ -728,7 +728,13 @@ async function ways(browser: Browser, name: string) {
       await turned.page.evaluate(() => document.querySelector("#refuse")!.scrollIntoView({ block: "start", behavior: "instant" }));
       await turned.page.waitForTimeout(500);
       const was = await top();
-      for (const [width, height] of steps) {
+      // On the way there too: a phone on its side shows the section that it showed upright.
+      const [width, height] = steps[0];
+      await turned.page.setViewportSize({ width, height });
+      await turned.page.waitForTimeout(700);
+      const there = (await top()) - was;
+      expect(Math.abs(there) < height, `${name}: from ${wide} to ${width} the reader is ${there}px from their place`);
+      for (const [width, height] of steps.slice(1)) {
         await turned.page.setViewportSize({ width, height });
         await turned.page.waitForTimeout(120);
       }
@@ -772,6 +778,15 @@ async function ways(browser: Browser, name: string) {
   const took = (await take.page.evaluate(() => document.body.dataset.took)) ?? "";
   expect(/^curl -O https:\S+\/fconc\.mjs\nnode fconc\.mjs quality fcr( --[a-z-]+ \d+){3}$/.test(took), `${name}: the copy button takes “${took}”`);
   await take.done();
+  // A forecast whose answer is in can be scored again in the terminal, with the score that the card shows.
+  const score = await visit(browser, `${name} score`, "/#tape", DESK);
+  const shown = (await score.page.locator(".landed section .ours em").first().textContent())!;
+  await score.page.locator(".landed .again").first().click();
+  await score.page.waitForURL(/terminal\/#run=forecast/);
+  await score.page.waitForFunction(() => /^exit 0/.test(document.querySelector("[data-status]")!.textContent!));
+  const again = await score.page.evaluate(() => document.querySelector("#main, main")!.textContent!);
+  expect(again.includes("0.0736") || again.includes("735674322941"), `${name}: the terminal doesn’t give the score behind the card’s ${shown}`);
+  await score.done();
   const phone = await visit(browser, `${name} menu`, "/", PHONE);
   await phone.page.locator(".menu summary").click();
   expect(await phone.page.locator(".menu nav").isVisible(), `${name}: the menu doesn’t open`);

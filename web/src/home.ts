@@ -26,6 +26,7 @@ import pourPanel from "./panels/pour";
 import shockPanel from "./panels/shock";
 import stopsPanel from "./panels/stops";
 import { refusalRow } from "./refusal";
+import { closer, results, type Landed } from "./results";
 import { clock, type Played } from "./scenarios/day";
 import type { Worked } from "./tables";
 
@@ -92,7 +93,7 @@ const refusalList = () => {
   return `<div class="lookup">${atlas()}<div class="refusals" id="refusals"><label class="search"><span class="sr">Search all ${refusals.length} refusals</span>${icon("search")}${later(`<input type="search" data-refusal-search placeholder="Try water, permit or 105" autocomplete="off" spellcheck="false">`)}</label><p class="count" data-refusal-count aria-live="polite">Six of the ones a dispatcher would meet first</p><ul data-refusal-list tabindex="0" aria-label="Refusals">${first.map((r) => refusalRow([r.code, r.name, r.meaning, r.fix, r.planned ? 1 : 0])).join("")}</ul></div></div>`;
 };
 
-export function home(calm: Played, broken: Played, worked: Worked) {
+export function home(calm: Played, broken: Played, worked: Worked, answers: Landed) {
   // A second registration forecasts the months of another series again, by another method.
   const series = lanes.filter((l) => l.registrations && l.role !== "second_registration").length;
   return `${hero(calm)}${facts()}
@@ -438,9 +439,15 @@ ${chapter({
       id: "tape",
       verb: "forecast lanes",
       title: `${registrations} forecasts, filed *before the answers came out*.`,
-      text: `Real forecasts of real government numbers, on the record. ${witnessed === registrations ? "An outside witness timestamped each one" : `An outside witness timestamped ${witnessed} of them`} before its cutoff, across ${series} series.`,
+      text: `Real forecasts of real government numbers, on the record. ${witnessed === registrations ? "An outside witness timestamped each one" : `An outside witness timestamped ${witnessed} of them`} before its cutoff, across ${series} series. The first answers are in.`,
       to: tryIt("forecast lanes"),
       body:
+        panel({
+          todo: `Our range was closer in ${closer(answers)} of the first ${answers.rows.length}`,
+          chip: `Ready-mix sales, ${answers.month}`,
+          body: results(answers),
+          foot: `<p class="fine">Filed ${answers.filed}, published by Statistics Canada ${answers.published}. The score adds up how far each forecast missed, so lower is better. The engine scored them again when this page was built, and got the archive’s numbers exactly.</p>`,
+        }) +
         figure({
           name: "tape",
           todo: "Drag the outcome up or down, and the engine scores both",

@@ -8,6 +8,7 @@ import { startMachine } from "./machine";
 import { morning } from "./morning";
 import { field, fields, LATE, layOut } from "./later";
 import { comeBack } from "./place";
+import { keepSeat } from "./seat";
 import { sure } from "./sure";
 
 declare const REFUSALS: string;
@@ -174,4 +175,5 @@ for (const button of document.querySelectorAll<HTMLElement>("[data-take]"))
   button.addEventListener("click", () => void copy(button, [...button.parentElement!.querySelectorAll("code")].map((c) => c.textContent).join("\n")));
 
 chrome();
+keepSeat();
 morning(document.querySelector<HTMLElement>(".hero")!);

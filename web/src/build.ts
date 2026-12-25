@@ -19,6 +19,7 @@ import type { Machine } from "./machines/lib";
 import { launcher, llms } from "./own";
 import { machines, moves, stills } from "./parts";
 import { records, ROUNDS, skies } from "./records";
+import { landed } from "./results";
 import { calm, play } from "./scenarios/day";
 import { losses, worked, type Worked } from "./tables";
 import { FIRST, needsDisk, REAL, terminal } from "./terminal";
@@ -101,7 +102,7 @@ const body = only?.includes("opening")
   ? hero(await play(ask, calm))
   : only
     ? `<section class="wrap">${(await Promise.all(only.map(async (name) => (await import(join(root, "src/panels", `${name}.ts`))).default() as string))).join("")}</section>`
-    : home(await play(ask, calm), await play(ask, { ...calm, outage: 60 }), known);
+    : home(await play(ask, calm), await play(ask, { ...calm, outage: 60 }), known, await landed(ask));
 
 /* ---------- Data the page asks for later ---------- */
 const later = (name: string, data: unknown) => {

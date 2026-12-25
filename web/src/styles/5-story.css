@@ -534,6 +534,126 @@
   }
 }
 
+/* ---------- Forecasts whose answer has come out ---------- */
+.landed {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+}
+.landed section {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.3rem var(--inset) 1.4rem;
+  background: #0d1014;
+}
+.landed header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.2rem 1rem;
+}
+.landed h4 {
+  font-size: 1.15rem;
+}
+.landed header p {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.landed header b {
+  font: 700 1.5rem/1 var(--mono);
+  color: #ffd42e;
+}
+.landed .said {
+  font-size: 0.92rem;
+  color: var(--soft);
+}
+.landed .said b {
+  color: #fff;
+}
+.landed .duel {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 0.2rem;
+}
+.landed .again {
+  justify-self: start;
+  padding-block: 0.35rem;
+  font-size: 0.86rem;
+  color: var(--soft);
+}
+.landed .again:hover {
+  color: var(--c);
+}
+.landed + .key {
+  margin: 0;
+  padding: 0.9rem var(--inset);
+  border-top: 1px solid var(--line);
+}
+.fell {
+  position: relative;
+  height: 4.2rem;
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.035);
+  overflow: hidden;
+}
+.fell > * {
+  position: absolute;
+  top: 0.8rem;
+  bottom: 0.8rem;
+  width: 2px;
+  margin-left: -1px;
+}
+.fell u {
+  top: 0;
+  bottom: 0;
+  background: rgb(206 218 234 / 0.2);
+}
+.fell .ours {
+  margin-left: 0;
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--c) 30%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.fell .middle {
+  background: var(--c);
+}
+.fell .last {
+  background: #ff9f6b;
+}
+.fell .came {
+  width: 1rem;
+  height: 1rem;
+  inset-block: 0;
+  margin: auto 0 auto -0.5rem;
+  border-radius: 50%;
+  background: #ffd42e;
+  box-shadow: 0 0 0 4px #0d1014, 0 0 1.4rem 2px rgb(255 212 46 / 0.5);
+}
+.key i.ours {
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent 45%, var(--c) 45% 55%, transparent 55%), color-mix(in srgb, var(--c) 34%, transparent);
+}
+.key i:is(.trend, .before) {
+  width: 3px;
+  height: 0.9rem;
+  background: #ff9f6b;
+}
+.key i.before {
+  background: rgb(206 218 234 / 0.35);
+}
+.key i.came {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: #ffd42e;
+}
+@media (min-width: 960px) {
+  .landed {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* ---------- The terminal's readable answer ---------- */
 .real {
   display: flex;
@@ -715,7 +835,7 @@
   }
 }
 @media (forced-colors: active) {
-  :is(.mini i, .pinned i, .duel i, .tiles button, .tiles i, .spans i, .fan .span) {
+  :is(.mini i, .pinned i, .duel i, .fell > *, .tiles button, .tiles i, .spans i, .fan .span) {
     forced-color-adjust: none;
   }
 }

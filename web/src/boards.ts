@@ -75,12 +75,14 @@ const NAMES: Record<string, string> = {
   "RL-CON-01-WX": "By origin again, from weather and workdays",
   "RL-CON-02-WX": "By destination again, from weather and workdays",
 };
+const month = (period: string) =>
+  period.includes("Q") ? period.replace(/^(\d+)-(Q\d)$/, "$2 $1") : new Date(`${period}-01T00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 export function forecasts(names = NAMES) {
   const live = lanes.filter((l) => l.registrations);
   return `<div class="tape">${live
     .map(
       (l) =>
-        `<section><header><b>${escape(names[l.id] ?? l.subject)}</b><span>${l.registrations}</span></header><div class="dots" aria-hidden="true">${'<i class="m"></i>'.repeat(l.method)}${"<i></i>".repeat(l.baseline)}</div><p>For ${escape(l.period)}, cutoff ${day(l.cutoff)}</p></section>`,
+        `<section><header><b>${escape(names[l.id] ?? l.subject)}</b><span>${l.registrations}</span></header><div class="dots" aria-hidden="true">${'<i class="m"></i>'.repeat(l.method)}${"<i></i>".repeat(l.baseline)}</div><p>Next up: ${escape(month(l.period))}, cutoff ${day(l.cutoff)}</p></section>`,
     )
     .join("")}</div><ul class="key" aria-hidden="true"><li><i class="m"></i>Our method</li><li><i class="base"></i>The simple baseline it has to beat</li></ul>`;
 }

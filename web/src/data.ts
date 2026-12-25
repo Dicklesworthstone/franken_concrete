@@ -120,14 +120,17 @@ export interface Lane {
 export const lanes: Lane[] = JSON.parse(read("archive/forecasts/lanes.json")).lanes.map((l: any) => {
   const targets = l.versions.flatMap((v: any) => v.targets.map((t: any) => ({ ...t, plain: v.protocol.includes("null0") })));
   const sum = (key: string, of: any[] = targets) => of.reduce((n: number, t: any) => n + Number(t[key]), 0);
+  // The month to look out for is the first one whose answer is still to come.
+  const closed = new Set(l.settlements.filter((s: any) => s.open_pairs === "0").map((s: any) => s.target_period));
+  const next = targets.filter((t: any) => !closed.has(t.target_period)).sort((a: any, b: any) => a.information_cutoff.localeCompare(b.information_cutoff))[0] ?? targets.at(-1);
   return {
     id: l.lane,
     role: l.role,
     subject: l.subject,
     registrations: sum("registrations"),
     witnessed: sum("witnessed_before_cutoff"),
-    period: targets[0]?.target_period ?? "",
-    cutoff: targets[0]?.information_cutoff ?? "",
+    period: next?.target_period ?? "",
+    cutoff: next?.information_cutoff ?? "",
     baseline: sum("registrations", targets.filter((t: any) => t.plain)),
     method: sum("registrations", targets.filter((t: any) => !t.plain)),
   };

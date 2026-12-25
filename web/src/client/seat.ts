@@ -1,0 +1,81 @@
+/**
+ * Keeps the reader's place when the window gets another width. Every height on the page changes then: turned on its side, a
+ * phone's page is ten screens shorter, and a browser that leaves it where it was shows something else altogether. What
+ * stands a third of the way down the screen is brought back when it has gone off by more than a tenth of a window, or a
+ * quarter of a phone's screen. Where the browser keeps the place itself, it is never that far off, and this does nothing.
+ */
+import { LATE } from "./later";
+
+interface Seat {
+  el: Element;
+  /** How far down in it the reader's line runs. */
+  part: number;
+}
+
+export function keepSeat() {
+  const main = document.querySelector("main")!;
+  const line = () => innerHeight / 3;
+  /** The piece of the page that the line crosses, and the section it is in for when that piece is drawn anew. */
+  let seats: Seat[] = [];
+  const most = matchMedia("(hover: hover)").matches ? 0.1 : 0.25;
+  let width = innerWidth;
+  let [still, rest] = [0, 0];
+  /** Whether the browser had lost the place this time. Then the last step is exact too. */
+  let lost = false;
+
+  const sit = () => {
+    seats = [];
+    // Between two pieces there is only the section, which is too tall to go by. The next piece is a little further down.
+    for (let y = line(); y < innerHeight * 0.75; y += 30) {
+      const el = document.elementFromPoint(innerWidth / 2, y);
+      if (!el || !main.contains(el) || el.getBoundingClientRect().height > innerHeight) continue;
+      seats = [el, el.closest(LATE)].flatMap((el) => {
+        if (!el) return [];
+        const box = el.getBoundingClientRect();
+        return [{ el, part: (line() - box.top) / (box.height || 1) }];
+      });
+      return;
+    }
+  };
+  const back = () => {
+    const seat = seats.find((s) => s.el.getClientRects().length);
+    if (!seat) return;
+    const box = seat.el.getBoundingClientRect();
+    const off = box.top + box.height * seat.part - line();
+    if (Math.abs(off) <= (lost ? 2 : innerHeight * most)) return;
+    lost = true;
+    scrollBy({ top: off, behavior: "instant" });
+  };
+  const settled = () => {
+    if (main.querySelector(`:is(${LATE}):not(.laid)`)) return void (rest = window.setTimeout(settled, 100));
+    back();
+    lost = false;
+    rest = 0;
+    sit();
+  };
+
+  addEventListener("resize", () => {
+    // A phone's address bar changes only the height.
+    if (innerWidth === width) return;
+    width = innerWidth;
+    clearTimeout(still);
+    back();
+    clearTimeout(rest);
+    rest = window.setTimeout(settled, 300);
+  });
+  addEventListener(
+    "scroll",
+    () => {
+      // While the window is changing, it is the browser that scrolls, not the reader. Safari does so before it says that
+      // the width is another.
+      if (rest || innerWidth !== width) return;
+      seats = [];
+      clearTimeout(still);
+      still = window.setTimeout(sit, 150);
+    },
+    { passive: true },
+  );
+  // Whoever moves on in the meantime isn't called back.
+  for (const kind of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(kind, () => rest && (seats = []), { passive: true });
+  still = window.setTimeout(sit, 150);
+}
