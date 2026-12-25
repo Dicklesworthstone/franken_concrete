@@ -146,7 +146,7 @@ function ground() {
     cut: [
       [slab.x0 + own, slab.z0 + own, slab.x1 - own, 12 - own],
       [-4.6 + own, 11, 4.6 - own, slab.z1 - own],
-      [FOOTING_AT.x - EARTH.halfX + own, FOOTING_AT.z - EARTH.halfZ + own, FOOTING_AT.x + EARTH.halfX - own, FOOTING_AT.z + EARTH.halfZ - own],
+      [FOOTING_AT.x - EARTH.halfX + EARTH.rim, FOOTING_AT.z - EARTH.halfZ + EARTH.rim, FOOTING_AT.x + EARTH.halfX - EARTH.rim, FOOTING_AT.z + EARTH.halfZ - EARTH.rim],
     ],
   });
   mesh.position.y = GROUND;
@@ -459,7 +459,9 @@ export default async function (stage: Stage): Promise<Lab> {
   const near = (a: number, b: number) => a - b - 360 * Math.round((a - b) / 360);
   const lookAt = (s: Shot): (() => Look) => {
     const n = r.narrow();
-    const far = n ? 1.55 : 1;
+    // A phone's stage is nearly square, and its foot fades into the console. So the camera stands further off there, and
+    // looks over its subject, which would else stand above an empty yard.
+    const [far, up] = n ? [1.38, 1.3] : [1, 0];
     if (s.kind === "road") {
       // From the side that the sun shines on, if not straight along its rays.
       const sun = Math.atan2(air.sunward.x, air.sunward.z) / deg;
@@ -470,18 +472,18 @@ export default async function (stage: Stage): Promise<Lab> {
       return () => {
         const p = fleetNow[s.truck!]!.at;
         round += near(want(), round) * 0.02;
-        return { at: V(p.x - Math.sin(p.heading) * 0.8, 1.75, p.z - Math.cos(p.heading) * 0.8), distance: 21 * far, turn: round, rise: 6 };
+        return { at: V(p.x - Math.sin(p.heading) * 0.8, 1.75 + up, p.z - Math.cos(p.heading) * 0.8), distance: 21 * far, turn: round, rise: 6 };
       };
     }
     if (s.kind === "held") {
       const p = () => fleetNow[s.truck!]!.at;
       const home = p().doing === "held" && p().yards === 0;
-      return () => ({ at: V(p().x, 1.9, p().z), distance: 19 * far, turn: home ? 152 : 28, rise: 8 });
+      return () => ({ at: V(p().x, 1.9 + up, p().z), distance: 19 * far, turn: home ? 152 : 28, rise: 8 });
     }
-    if (s.kind === "site" && s.site === "tower") return () => ({ at: V(TOWER_AT.x + 9, n ? 7.4 : 5.3, TOWER_AT.z + 8), distance: 58 * far, turn: 38, rise: 7 });
-    if (s.kind === "site" && s.site === "footing") return () => ({ at: V(FOOTING_AT.x + 5.5, 0.9, FOOTING_AT.z + 1), distance: 29 * far, turn: 24, rise: 17 });
-    if (s.kind === "site") return () => ({ at: V(FLOOR.strip + 2.4, 1, FLOOR.from + 0.5 - placed().slab * PER_YARD), distance: 25 * far, turn: 14, rise: 12 });
-    if (s.kind === "plant") return () => ({ at: V(n ? 0 : -1.2, n ? 4.6 : 3.1, 2.4), distance: 32 * far, turn: 21, rise: 4.8 });
+    if (s.kind === "site" && s.site === "tower") return () => ({ at: V(TOWER_AT.x + 9, n ? 10 : 5.3, TOWER_AT.z + 8), distance: n ? 72 : 58, turn: 38, rise: 7 });
+    if (s.kind === "site" && s.site === "footing") return () => ({ at: V(FOOTING_AT.x + (n ? 4 : 5.5), 0.9, FOOTING_AT.z + 1), distance: n ? 31 : 29, turn: 24, rise: 17 }); // The woods begin right behind.
+    if (s.kind === "site") return () => ({ at: V(FLOOR.strip + 2.4, 1 + up, FLOOR.from + 0.5 - placed().slab * PER_YARD), distance: 25 * far, turn: 14, rise: 12 });
+    if (s.kind === "plant") return () => ({ at: V(n ? -1.4 : -1.2, n ? 5 : 3.1, 2.4), distance: n ? 41 : 32, turn: 21, rise: 4.8 });
     return () => ({ at: V(0, 4, 6), distance: 225 * (n ? 1.3 : 1), turn: 34, rise: 21 });
   };
   /** Where shadows are drawn: round which place, how far, and up to what height. */

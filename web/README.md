@@ -180,6 +180,7 @@ The engine's street table joins roads that cross on the map, also where one pass
 ## How the ground is drawn
 
 - `land()` in `src/models/scenery.ts` is the open ground in every outdoor scene. Its grass takes the picture of blades twice, turned and at another size, and fades to the average color once a blade is smaller than a pixel, so no pattern shows on a far slope. Where `worn` or the tracks let another kind of ground through, `STONES` draws crushed stone rolled into its own dust. Its wide patches follow bent coordinates, which hides the rows of the noise picture. Its grain must not: bent grain curls like fur.
+- `soil()` in `src/models/building-earth.ts` is dug earth. Its relief is noise, since the pebble picture has pebbles of one size and makes earth look like leather. Over its last 1.8 m it thins out into crumbs, so the ground round it has to reach that far under it.
 - `rolledMaterial()` in `src/models/plant-stone.ts` is the yard round the batch plant and the stockpiles. `slabMaterial()` in `src/models/plant-site.ts` is the plant's own slab, with broom streaks, wheel tracks, and rinse water that stands in the low places inside a damp, ragged edge.
 - `concrete("slab")` in `src/models/cubic.ts` is a yard slab: broomed in passes as wide as the broom's head, with tooled edges and dirt in the joints. The face `trowelled` is for the 4 inch top of a test cylinder and looks like cloth on anything larger.
 - `bun src/look.ts <lab> <out.png> --soft --after 45` photographs a scene without the graphics card. The first picture takes most of a minute.

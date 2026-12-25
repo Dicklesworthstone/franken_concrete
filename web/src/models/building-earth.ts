@@ -11,6 +11,8 @@ export const EARTH = {
   /** Half sizes of the patch of ground that this model draws. */
   halfX: 17,
   halfZ: 15,
+  /** Over how much of its border it thins out into crumbs. There it lies on the ground round it, which has to reach that far in. */
+  rim: 1.8,
   /** The excavation: depth, half sizes of its floor, and the run of its sides for each metre of rise. */
   pit: 1.95,
   floorX: 4.95,
@@ -79,6 +81,11 @@ const PASSES: Pass[] = [
 ];
 /** How light a wide stretch of bare ground is at a place: darker where it's damp, pale where wheels have ground it to dust. */
 export const patchy = (noise: string, at: string) => `(0.68 + 0.62 * smoothstep(0.3, 0.7, texture2D(${noise}, mat2(0.6, 0.8, -0.8, 0.6) * ${at} * 0.043).r))`;
+/** Bare where the noise is higher than the soil is thick, so that it ends in crumbs and no line. Takes `eA` to `eC`. */
+const CRUMBS = /* glsl */ `
+float eThin = min(${EARTH.halfX.toFixed(1)} - abs(vE.x), ${EARTH.halfZ.toFixed(1)} - abs(vE.z)) / ${EARTH.rim.toFixed(1)};
+if (eThin < 0.85 * smoothstep(0.28, 0.72, 0.34 * eA.r + 0.36 * eB.g + 0.3 * eC.a)) discard;
+`;
 const tracked = (passes: Pass[], wide: boolean) => /* glsl */ `
 #include <color_fragment>
 vec4 eA = texture2D(eNoise, vE.xz * 0.11);
@@ -87,7 +94,12 @@ vec4 eC = ${
   // From far enough one tile of grain after the other shows as a weave. Two that are turned against each other don't.
   wide ? "0.5 * (texture2D(eNoise, mat2(0.83, 0.56, -0.56, 0.83) * vE.xz * 2.1) + texture2D(eNoise, mat2(0.31, -0.95, 0.95, 0.31) * vE.xz * 1.13))" : "texture2D(eNoise, vE.zx * 2.9 + 0.1)"
 };
-eH = 0.022 * eC.r + 0.012 * eC.b;
+${wide ? "" : CRUMBS}// Its relief is this noise: lumps of a few centimeters, more of them in some places, and grit. Lumps smaller than a pixel
+// would only flicker.
+vec4 eD = texture2D(eNoise, mat2(0.28, 0.96, -0.96, 0.28) * vE.xz * 1.27);
+vec2 eStep = max(abs(dFdx(vE.xz)), abs(dFdy(vE.xz)));
+float eSeen = smoothstep(0.07, 0.012, max(eStep.x, eStep.y));
+eH = 0.022 * eC.r + eSeen * (0.005 * eC.b + (0.006 + 0.016 * smoothstep(0.42, 0.68, eB.g)) * eD.a) + 0.014 * smoothstep(0.5, 0.8, eD.g);
 float ePress = 0.0;
 ${passes
   .map(
@@ -104,13 +116,13 @@ ${passes
   )
   .join("\n")}
 float eWet = clamp(vDamp + 0.35 * (eA.g - 0.45) + 0.3 * ePress, 0.0, 1.0);
-diffuseColor.rgb *= 0.74 + 0.36 * eB.g + 0.22 * (eC.b - 0.5);
+diffuseColor.rgb *= 0.74 + 0.36 * eB.g + 0.3 * (eC.b - 0.5) + 0.3 * (eD.a - 0.5);
 diffuseColor.rgb *= mix(1.0, 0.5, eWet);${wide ? `\ndiffuseColor.rgb *= mix(1.0, ${patchy("eNoise", "vE.xz")}, smoothstep(-0.7, -0.1, vE.y));` : ""}
 `;
 const made = new Map<string, THREE.MeshStandardMaterial>();
 /** Dug and driven-over soil. A mesh gives it colors and how damp it is. `wide` is for ground that is seen from tens of metres away. */
 export function soil(passes = PASSES, wide = false): THREE.MeshStandardMaterial {
-  const key = `building-earth:${wide}:${passes.map((p) => p.off + p.where).join()}`;
+  const key = `building-earth-4:${wide}:${passes.map((p) => p.off + p.where).join()}`;
   const had = made.get(key);
   if (had) return had;
   const normalMap = gravelNormal().clone();
@@ -127,7 +139,12 @@ export function soil(passes = PASSES, wide = false): THREE.MeshStandardMaterial 
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.42, eWet * eWet);")
       .replace(
         "#include <normal_fragment_maps>",
-        `#include <normal_fragment_maps>
+        // Little of the pebbles, for they are all of a size, and ground full of them looks like leather.
+        `${THREE.ShaderChunk.normal_fragment_maps.replace(
+          "vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;",
+          `vec3 mapN = texture2D(normalMap, vNormalMapUv * 1.9).xyz * 2.0 - 1.0;
+mapN.xy *= 0.1 + 0.8 * smoothstep(0.55, 0.75, eD.r);`,
+        )}
 {
   vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
   vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
@@ -155,8 +172,10 @@ export function* earth(parent: THREE.Object3D, detail: boolean): Generator<void>
     for (let i = 0; i <= nx; i++) {
       const x = spread((i / nx) * 2 - 1, EARTH.halfX);
       const z = spread((j / nz) * 2 - 1, EARTH.halfZ);
-      const rim = Math.max(Math.abs(x) / EARTH.halfX, Math.abs(z) / EARTH.halfZ);
-      const y = groundAt(x, z) * smoothstep(1, 0.93, rim);
+      // Over its border it lies on the ground round it, everywhere by as much as keeps the two apart.
+      const edge = Math.min(EARTH.halfX - Math.abs(x), EARTH.halfZ - Math.abs(z));
+      const own = groundAt(x, z);
+      const y = lerp(own, 0.03 + 0.5 * Math.max(0, own) * smoothstep(0, 1, edge), smoothstep(EARTH.rim + 0.9, EARTH.rim + 0.1, edge));
       pos!.push(x, y, z);
       // Turned a little, so that the repeats of the grain do not line up with the pit.
       uv!.push((0.86 * x - 0.51 * z) / 1.9, (0.51 * x + 0.86 * z) / 1.9);
