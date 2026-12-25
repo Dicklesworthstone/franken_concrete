@@ -107,7 +107,7 @@ ELSEWHERE = {
         "1.2": "tools/week1/test_bids_preledger.py: what the forecast gains on 1,077 past months",
     },
     "Forecast cement from its weather": {
-        **dict.fromkeys(("5.5", "0.1", "10.9"), "archive/forecasts/rl-con-02-wx.jsonl: the total for 2026-11, as a "
+        **dict.fromkeys(("5.5", "10.9"), "archive/forecasts/rl-con-02-wx.jsonl: the total for 2026-11, as a "
                         "change in percent; tools/data_rho/test_wx_replay.py compares it"),
         **dict.fromkeys(("202", "210", "187", "176"), "archive/forecasts/data_rho/wx_replay.json; the same test"),
         "360": "the sealed records in archive/forecasts/day1-wx.jsonl: `alpha` is 1/360",

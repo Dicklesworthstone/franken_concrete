@@ -43,9 +43,10 @@ fn every_core_source_has_both_dates_and_every_planted_failure_is_named() {
     let named: Vec<&str> = run.violations.iter().map(|v| v.name).collect();
     assert_eq!(named, ["TableNotRebuilt", "SourceWithoutBothDates"]);
 
-    let vague = altered(&manifest, "\"fetch_outcome\": \"QueryOrApiFailure\"", "\"fetch_outcome\": \"Empty\"");
+    let failed = "\"fetch_outcome\": \"QueryOrApiFailure\"";
+    let vague = altered(&manifest, failed, "\"fetch_outcome\": \"Empty\"");
     let run = check(&vague, "");
-    assert_eq!(run.violations.len(), 2);
+    assert_eq!(run.violations.len(), String::from_utf8_lossy(&manifest).matches(failed).count());
     assert!(run.violations.iter().all(|v| v.name == "AnswerNotClassified"));
 
     let forbidden = "https://waterservices.usgs.gov/NWIS/iv/";

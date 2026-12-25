@@ -53,7 +53,13 @@ fn the_hours_of_every_year_are_run_or_stood_and_add_up_to_the_record() {
     for year in 2002..=2018 {
         let response = run(&["--year", &year.to_string()], 0);
         let parts = items(field(field(&response, "data"), "year"));
-        assert!((1..=2).contains(&parts.len()), "{year}");
+        // Catskill's 2005 is on record in two pieces: January to March, and May to September.
+        let pieces = match year {
+            2005 => 3,
+            2003..=2010 => 2,
+            _ => 1,
+        };
+        assert_eq!(parts.len(), pieces, "{year}");
         for part in parts {
             let (mut stood, mut from) = (0, 0);
             for stop in items(field(part, "stops")) {
