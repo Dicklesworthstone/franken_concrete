@@ -23,6 +23,7 @@ export const ABOUT: Record<string, string> = {
   "quality season": "Replay a season of tests in the order the reports arrived, late ones included.",
   "mix solve": "Find the cheapest batch that meets your specification, and get the proof that nothing beats it.",
   "mix check": "Hand over a recipe or somebody else’s answer, and have the proof checked from scratch.",
+  "mix change": "Start from a mix you have tested, change its cement, slag, ash or water, and see how strong it will be after 28 days.",
   "mix compare": "Put a dollar figure on steadier test results.",
   "mix match-risk": "Find the average each plant needs to pass equally often, drift and all.",
   "maturity applicability": "Turn hours and temperatures into maturity, and see whether your calibration covers them.",
