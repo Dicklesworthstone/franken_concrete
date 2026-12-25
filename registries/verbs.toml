@@ -2672,6 +2672,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "MixWait"
+name = "mix wait"
+cluster = "mix"
+summary = "Tell when concrete that is colder or warmer than in the laboratory has the strength that is needed, starting from the strengths of the same mix at 73 °F; when it has it with room to spare, and what other usual rules say."
+input_schema = "FMT-MIX-WAIT-IN-1"
+output_schema = "FMT-MIX-WAIT-OUT-1"
+arguments = ["--lab DAYS:PSI,DAYS:PSI,... (the mix's strengths at 73 °F, two or more; 28 days lie between them or are one of them)", "--need-psi N (whole psi; no more than the last of them, and no more than 90% of the strength at 28 days if the concrete ever has 80 °F or more)", "--concrete-f F (41 to 106; the concrete's own temperature, not the air's)", "--daily-f F,F,... (instead of it: one for each day from the placing on; the last holds on)", "none of them for the mixes that were tested"]
+examples = ["fconc mix wait", "fconc mix wait --lab 1:1550,3:2900,7:4030,28:5500 --need-psi 3000 --concrete-f 50", "fconc mix wait --lab 1:1550,3:2900,7:4030,28:5500 --need-psi 4125 --daily-f 70,62,55,50,46"]
+mistakes = ["Giving the air's temperature; the concrete's own counts, and that is warmer in thick members and under blankets.", "Giving the temperature of the middle; the coldest place that matters, an edge or a corner, comes last.", "Planning with `expected` alone; `low_end` leaves room for 18% less strength than told.", "Taking strengths of another mix, or cylinders that were cured outside, for --lab.", "Reading the answer as leave to take down forms or open a road; cylinders cured beside the concrete, sensors or tests in place give that.", "Reading an `at_most` age as the moment when the strength is reached; below 40% of the strength at 28 days nothing is told."]
+refusals = ["190", "320"]
+exits = ["0", "2", "3"]
+release_contract = "None: a calculation from read-only published measurements"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-MIX-WAIT-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "none; the mix is given by its strengths"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled published measurements"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "MixCompare"
 name = "mix compare"
 cluster = "mix"

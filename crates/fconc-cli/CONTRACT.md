@@ -1723,6 +1723,25 @@ cements, curves and weather in `archive/twin/pour/`.
 - `tests/mix_change.rs` holds the command to the answers in `fixtures/twin/mix_answers.json`, which
   `mix_table.py --write` works out in another language from the same table.
 
+## How long cold concrete needs for a strength (BD-129)
+
+`mix wait` answers from `archive/twin/ripe.json`, compiled in, and emits `FMT-MIX-WAIT-OUT-1`. It opens no file.
+`tools/twin/ripe_table.py` builds the table from the strengths in `archive/twin/ripe/tests.csv`.
+
+- Without options it lists the mixes behind the rule, and the envelope says `Derived` from `ObservedPublic`. With
+  options it answers about one pour, and the envelope says `CounterfactualInference`: nobody has tested that concrete.
+- `--lab` and `--need-psi` are required, and one of `--concrete-f` and `--daily-f`. Ages have at most two decimals, and
+  temperatures and strengths are whole. Anything else is a usage error (exit 2).
+- `FCONC-REF-190` (exit 3) refuses temperatures, laboratory ages, gaps between them and strengths outside of `tested`,
+  one strength alone, tests that do not enclose 28 days, a strength that the laboratory never reached, and more than
+  90% of the strength at 28 days for concrete that ever has 80 °F or more. `fconc-core` owns the code.
+- `expected` is always an age. `low_end` is null where that age lies beyond the laboratory's last test or above the
+  limit for warm concrete. `at_most` marks an age by which the strength is there, though it may have been there sooner.
+- The answer is worked out in whole numbers (`i128`), hour by hour. The logarithm is a series of eleven terms.
+- It is no release of forms and no `MaturityCalibration`. `limitation` says so and is always there.
+- `tests/mix_wait.rs` holds the command to the answers in `fixtures/twin/ripe_answers.json`, which
+  `ripe_table.py --write` works out in another language from the same table.
+
 ## Which coal plants stop, and what ash is left (BD-128)
 
 `twin closings [--near FIPS [--within-km N]] [--late N]` answers from `archive/twin/closings.json`, compiled in, and

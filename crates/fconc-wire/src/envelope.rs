@@ -67,6 +67,7 @@ impl Envelope {
             VerbOutput::TwinRun(_) => Some(b"\0fconc-compiled-run-v1\0"),
             VerbOutput::TwinPour(_) => Some(b"\0fconc-compiled-pour-v1\0"),
             VerbOutput::MixChange(_) => Some(b"\0fconc-compiled-mix-v1\0"),
+            VerbOutput::MixWait(_) => Some(b"\0fconc-compiled-ripe-v1\0"),
             VerbOutput::TwinClosings(_) => Some(b"\0fconc-compiled-closings-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
             VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) | VerbOutput::MirrorClocks(_) => {
@@ -86,7 +87,9 @@ impl Envelope {
                 VerbOutput::TwinStock(_) => data.get("stopped") != Some(&Json::Null),
                 VerbOutput::TwinEnergy(_) => data.get("swapped") != Some(&Json::Null),
                 VerbOutput::TwinSwing(_) => data.get("swung") != Some(&Json::Null),
-                VerbOutput::TwinPour(_) | VerbOutput::MixChange(_) => data.get("told") != Some(&Json::Null),
+                VerbOutput::TwinPour(_) | VerbOutput::MixChange(_) | VerbOutput::MixWait(_) => {
+                    data.get("told") != Some(&Json::Null)
+                }
                 _ => false,
             };
             let (class, origin, state) = if asked_what_if
@@ -117,6 +120,7 @@ impl Envelope {
                     | VerbOutput::TwinSwing(_)
                     | VerbOutput::TwinPour(_)
                     | VerbOutput::MixChange(_)
+                    | VerbOutput::MixWait(_)
             ) {
                 // From a sample, of the railroads' waybills or two kilns of a hundred, or between two yearly counts, or
                 // a survey that USGS completed with estimates, or tons of fuel times a usual heat, or measured peaks

@@ -48,6 +48,7 @@ mod terminals;
 mod tickets;
 mod trends;
 mod twin;
+mod wait;
 mod weather;
 mod yield_audit;
 mod dispatch_plan;
@@ -1026,6 +1027,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::MixSolve => return mix::solve(args),
         Verb::MixCheck => mix::check(args)?,
         Verb::MixChange => mix_change::change(args)?,
+        Verb::MixWait => wait::wait(args)?,
         Verb::MixCompare => mix_compare::compare(args)?,
         Verb::MixMatchRisk => mix_risk::match_risk(args)?,
         Verb::MaturityApplicability => maturity::replay(args)?,

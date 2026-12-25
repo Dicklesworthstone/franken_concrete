@@ -1259,6 +1259,43 @@ adds 25 pounds of water to a mix without ash or slag, and 5,630 psi become 5,070
 `python3 -I tools/twin/mix_table.py --check` rebuilds the table in seconds from the four files in `archive/twin/mix/`.
 `NOTICE.md` there names their authors and licences.
 
+## Tell how long cold concrete needs
+
+A laboratory tests concrete at 73 °F. On a cold site the same concrete gains strength more slowly, and on a hot one
+faster. `mix wait` takes a mix's strengths in the laboratory and the temperature of the concrete itself. It tells after
+how many days a needed strength is there.
+
+```sh
+fconc mix wait
+fconc mix wait --lab 1:1550,3:2900,7:4030,28:5500 --need-psi 3000 --concrete-f 50
+fconc mix wait --lab 1:1550,3:2900,7:4030,28:5500 --need-psi 4125 --daily-f 70,62,55,50,46
+```
+
+The first command lists the mixes behind the rule. The second asks for 3,000 psi at 50 °F. In the laboratory this mix
+had them after 3.3 days. At 50 °F it takes 7.4 days, or 12.2 with room for 18% less strength than told. The third gives
+a temperature for each day, and the last one holds on. 4,125 psi take 18.7 days there instead of 7.7, and 49.3 with
+that room.
+
+- **The rule is an old one, and nothing in it is fitted.** A day counts by the degrees above 32 °F (Nurse and Saul's
+  rule). At 50 °F everything takes 2.28 times as long as at 73 °F.
+- **It was taken because it rarely tells far too much.** On 113 cold tests it is off by 14.8% (root mean square). The
+  same rule with the older datum of 14 °F is off by 16.1%, Arrhenius's rule by 14.0% and counting plain days by 25.3%.
+  But in only 2 of these tests was the strength more than 18% below what it told. For the others it was 23, 7 and 42.
+- **Later tests do not speak for it.** On 58 tests that it was not chosen on it is off by 10.0%, and counting plain
+  days by 8.0%: most of them were near 73 °F. In the nine cold ones, nearly all from one bridge deck, it told 13% too
+  little.
+- **It depends on the mix.** In the cold it told 28% too little for one mix and 16% too much for another, which had 35%
+  fly ash.
+- **It says so where it cannot tell.** No rule could tell the first hours, so nothing is told below 40% of the strength
+  at 28 days. Concrete at 80 °F or more can end weaker than the laboratory's, so for it nothing is told above 90%. It
+  refuses concrete colder than 41 °F or hotter than 106 °F, and strengths that the laboratory never reached.
+- **It is not leave to take down forms.** It helps to plan when to test. Take the temperature of the coldest place that
+  matters. Cylinders cured beside the concrete, sensors or tests in place, and the engineer in charge decide.
+
+`python3 -I tools/twin/ripe_table.py --check` rebuilds the table in a second from the strengths in
+`archive/twin/ripe/tests.csv`. They were typed from five public reports and theses, which the table names with their
+pages.
+
 ## Compare a real kiln and real columns with physics
 
 [`workers/fsim/`](workers/fsim/) holds the twin's heat physics. Its results travel as files: nothing in the main
@@ -2653,18 +2690,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 505 beads: 504 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 506 beads: 505 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 133 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 134 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 786 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 788 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

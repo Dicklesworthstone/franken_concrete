@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-128 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-129 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -386,20 +386,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-126 | How hot a thick pour gets inside, and how warm its concrete may be when placed | BD-112 | every measured pour names its report and page; the table is rebuilt byte for byte from the archived numbers; each group of pours is judged by numbers fitted on the other and set against the published equations and the trade's quick rule; the margin holds in each group by itself; what the rule cannot say is named; the command gives the program's answers (§44.39) |
 | BD-127 | How strong a concrete gets after its mix is changed, and how much cement a strength needs | BD-112 | every measurement names its author, licence and digest; the table is rebuilt byte for byte from the archived files; the rule is judged on studies left out of the fit, on 43 US concretes and on the swaps of four US reports, and set against ACI's table and "no change"; swaps that it cannot tell are refused; the range holds for each kind of change; the command gives the program's answers (§44.40) |
 | BD-128 | Which coal units stop, and how much of the fly ash near a county is left | BD-106 | every file names its address, digest and date; the table is rebuilt byte for byte from the extracts; earlier lists are judged by the coal burned afterwards, against rules fitted on lists before them, and the record goes with every answer; closings filed and closings only announced are told apart; units past their date, units without coal and plants without a sale are told as such; the command gives the program's answers (§44.41) |
+| BD-129 | How long concrete needs for a strength when it is colder or warmer than in the laboratory | BD-112 | every strength names its document, digest and pages; the rule is compared with the plain age and with two rules in use on the same tests, cold and warm apart; the tests that it was chosen on and those that judge it are told apart; nothing is told where the rule fails on the tests; the command gives the program's answers and says that it releases no forms (§44.42) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-128 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-128 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-129 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-129 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-128 in §43. Apart from BD-108…BD-128 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-129 in §43. Apart from BD-108…BD-129 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -1969,6 +1970,55 @@ happened, and for no national constant. `fconc twin closings` answers for any co
 - **How it is held.** `tools/twin/test_closings_table.py` checks which year counts, which name goes with which, what
   counts as stopped, and the judging on a made-up world of four units. It rebuilds the table and answers questions by
   hand. The command is held to the program's answers (`crates/fconc-cli/tests/twin_closings.rs`).
+
+### 44.42 How long cold concrete needs for a strength (BD-129)
+
+`twin pour` tells how hot a thick pour gets, and `mix change` how strong a mix is at 28 days. Between them lies the
+question of every cold morning: when is the strength there? `fconc mix wait` answers it for planning, from the
+strengths of the same mix at 73 °F and the concrete's own temperature.
+
+- **What it is not.** §18.5 lets a clock give a strength only through a mix's own calibration. This command makes no
+  such claim and issues no `MaturityCalibration`. It tells a planner when to test, with the record of the rule on other
+  people's mixes beside the answer. Leave to take down forms stays with `fconc maturity`, which is not built yet.
+- **Five documents.** Wade's thesis (13 concretes), NISTIR 4819 and NBSIR 81-2244 (mortars), NRMCA's report of 2008 on
+  fly ash (mortars), and Nixon's thesis (a girder and four bridge decks). `archive/twin/ripe/tests.csv` holds 806 mean
+  strengths typed from them, with the mean temperature up to each test. Wade does not print his temperatures. For his
+  first four ages they were worked back from the strengths that he told; after that the middle of his tanks' daily
+  cycle is assumed, for a third of his tests.
+- **The rule.** Nurse and Saul's with a datum of 32 °F: a day at F °F counts as (F - 32)/41 days at 73 °F. The strength
+  is read from the laboratory's own tests, straight against the logarithm of age. Nothing is fitted. Six rules were
+  compared on the four laboratory sets, and a fitted one was no better than the published ones between a quarter and
+  three quarters of the strength at 28 days.
+- **Why this one.** Not because it is nearer. On 113 cold tests it is off by 14.8% (root mean square), the same rule
+  with a datum of 14 °F by 16.1, Arrhenius's with 41.5 kJ/mol by 14.0, and the plain age by 25.3. It was taken because
+  the strength was more than 18% below what it told in 2 of these tests, against 23, 7 and 42.
+- **How it was judged.** A test had to come within 20% (root mean square), and no more than one in ten might lie below
+  the low end. That was written down before the later tests were compared with any rule. Its 58 tests are off by 10.0%,
+  and one lies below. They held the range and say little about the choice: the plain age is off by only 8.0% there,
+  because most of these tests were near 73 °F. Nine were cold, nearly all from one bridge deck. There the rule told 13%
+  too little and was the farthest off of the four. So it makes people wait too long rather than too short, and the
+  command tells `other_rules` as well.
+- **Where it is silent.** Below 40% of the strength at 28 days it is off by 19.5%, and below a quarter by 42.3%. Such
+  an age is told as `at_most`. Concrete at 80 °F or more can end weaker than the laboratory's: of 46 warm tests for
+  which more than 90% of the strength at 28 days would have been told, 19 had less than that. So the command stops at
+  90% there. It never reads beyond the laboratory's last test, and refuses concrete colder than 41 or hotter than
+  106 °F.
+- **The mix matters.** In the cold it told 28% too little for a plain concrete with much water, and 16% too much for a
+  mortar with 35% of one fly ash. In the warm bridge deck two cores had a quarter less strength than told. Only seven
+  tests set one truck's concrete against another truck's strengths in the laboratory, so the range knows little of a
+  load with too much water.
+- **Choices made after a look.** The strengths of the moved mortars had been printed by a program before the rule was
+  fixed, though compared with nothing. After the first judging three of them that the scan had broken up, one
+  forgotten laboratory test and, after a fresh reading, three repeated batches and the pullouts of the bridge decks were
+  added. The limit of 90% for warm concrete was set on all tests, after the reader had found the fault.
+- **What fresh reading found.** One reader with programs of their own. A first laboratory test after 28 days made the
+  program stop with an error. The strength of the last test itself was told as never reached at most temperatures. Hot
+  concrete was told late strengths that it never had. Wade's temperatures were described as better known than they are,
+  one cube was misprinted and one page called unreadable was not. The texts did not say that the plain age does better
+  on the later tests, that the rule depends on the mix, and that the coldest place counts. All of it is repaired.
+- **How it is held.** `tools/twin/test_ripe_table.py` looks strengths up by hand, works the rules out by hand, holds
+  the numbers above to the table and rebuilds it. The command is held to the program's answers
+  (`crates/fconc-cli/tests/mix_wait.rs`).
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

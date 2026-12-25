@@ -560,6 +560,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "reports", "rule", "width", "aci", "tested", "early",
             "told", "swaps", "mixes", "checks", "limitation",
         ],
+        "FMT-MIX-WAIT-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "rule", "tested", "times_as_long", "told", "mixes",
+            "checks", "limitation",
+        ],
         "FMT-TWIN-ENERGY-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "fuels", "stone_t_co2_per_t", "kilns", "power", "carbon",
             "swapped", "at_odds", "checks", "limitation",
@@ -1210,6 +1214,26 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "Errors are ln(told/measured) times 100, about percent: the root of their mean square, where every study counts the same. `rule` is the rule; `aci` ACI's table for the same change; `water_ratio` the rule without weights for slag and ash, which has `water_ratio_alone` for its `water`; `none` that nothing changes. `pairs` is how many pairs of mixes were compared, `of` in how many studies or groups. `in_range` is how many percent of the changes ended inside of `eight_of_ten_psi`; in `studies`, `cement_to_ash` and `cement_alone` the range was fitted on these same changes. `direction` is how often the rule had the sign right where it told a tenth or more, `mean` the mean error, above 0 where the answer is too strong. `weaker` has the changes that were told as 5% weaker or more: their mean error, and how many percent ended `below` the low end and `above` the high end. `fitted_on`: how many mixes the numbers were fitted on, what was left out and why, the numbers that Yeh's tests alone and the studies alone give, and the range that the studies and that the 43 `mixes` ask for. `studies`: changes inside studies, told by numbers that were fitted without that study. `boxcrete`: between the 43 `mixes`. `by_change`: where mainly one thing changes, and in `large` where the rule tells more than a third less or half more. `cement_to_ash`, `cement_to_slag`, `cement_to_both`: the `swaps`, of which the first leaves out the one with half ash; `least_percent` and `most_percent` are measured, in the so many swaps that are `alike`. `cement_alone`: between mixes without slag and ash in Wisconsin, and `cement_alone_yeh` in Yeh's tests; here `in_range` and `weaker` are ACI's table's. `recipe_alone`: a strength told from a recipe with nothing tested, by a rule fitted on Yeh's tests and by ACI's table; `between` is how far studies lie apart, and `within` how far off the rule is inside one.",
+        )));
+    }
+    if id == "FMT-MIX-WAIT-OUT-1" {
+        fields.push(("rule", Json::str(
+            "A day at F °F counts as (F - `datum_f`) / (`lab_f` - `datum_f`) days in the laboratory. The days are added up, and the strength at that age is read from the laboratory's tests, on a straight line against the logarithm of age between two of them. This is Nurse and Saul's rule with a datum of 32 °F; nothing in it is fitted. Nothing is told below `floor_percent` of the strength at 28 days, or above `warm_ceiling_percent` of it if the concrete ever has `warm_f` or more. `half_width` is half the width of the range in ln(strength).",
+        )));
+        fields.push(("tested", Json::str(
+            "The least and the most of each input behind the rule; what lies outside is refused with FCONC-REF-190. `lab_age_over_age_before` is how many times older the laboratory's concrete may be in one test than in the test before.",
+        )));
+        fields.push(("times_as_long", Json::str(
+            "How many times as long as at 73 °F concrete needs for the same strength, by its own temperature: by this rule, and by two others that are much used, Nurse and Saul's with the older datum of 14 °F and Arrhenius's with 41.5 kJ/mol.",
+        )));
+        fields.push(("told", Json::str(
+            "Null without options. `in_lab`, `expected` and `low_end` are the hours, and the days rounded up to a tenth, after which the strength is reached: at 73 °F, at the temperatures given, and there with room for 18% less strength than told. `at_most` is true where the first strength that can be told is already enough, so it may have been enough sooner. `low_end` is null where, with that room, the strength lies beyond the laboratory's last test, or above the limit for warm concrete. `other_rules` are `expected` by two other rules. `by_day` lists some days with the temperature of the day, the age in the laboratory that they stand for, the strength told, and 18% less; it leaves out what cannot be told. `concrete_f` repeats the temperatures; the last holds on.",
+        )));
+        fields.push(("mixes", Json::str(
+            "Null with options. The mixes behind the rule: how many tests at 73 °F and how many colder or warmer, their strength at 28 days, and how far off the rule was, in all and in the cold (below 68 °F). NISTIR 4819, NBSIR 81-2244 and NRMCA 2008 tested mortar, Wade and Nixon concrete.",
+        )));
+        fields.push(("checks", Json::str(
+            "Errors are ln(told/measured) times 100, about percent: `off` is the root of their mean square, `mean` is above 0 where too much was told. `within` is the percent of the tests inside the range, `less_than_low_end` how many had less strength than its low end. `by_rule`: this rule, the plain age (`no_correction`) and the two others on the same tests, cold (below 68 °F) and warm. The rule, the floor and the range were chosen on `chosen_on`, four laboratory sets, and then judged on `judged_on`: mortar that was moved from the cold or the heat to 73 °F, whose strengths had been seen before, and cylinders of a girder and of four bridge decks. Afterwards some tests that had been overlooked were added, and the limit for warm concrete was set on all of them; `warm_end` are the warm tests that it leaves out, with the strength that the rule would have told, and `less_than_the_limit` counts those that had less than the limit. `by_share`: why there is a floor; warm tests above their limit are in it too. `fewer_lab_tests`: if the laboratory had tested only at about these ages. `in_place` are tests of the bridge decks themselves, told apart: cores are drilled out, and the force of a pullout is turned into a strength.",
         )));
     }
     if id == "FMT-TWIN-ENERGY-OUT-1" {
