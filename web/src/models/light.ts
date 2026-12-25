@@ -213,6 +213,32 @@ export function outdoors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, weat
     sun.target.updateMatrixWorld();
   };
   const pmrem = new THREE.PMREMGenerator(renderer);
+  /** The reflections come from the sky above and earth below, at the light's own brightness. */
+  const shine = () => {
+    const was = u.dome!.value;
+    u.dome!.value = 1;
+    const studio = new THREE.Scene();
+    const dome = sky.clone();
+    // A scene drawn as a block on the page hides its sky, and is lit by it all the same.
+    dome.visible = true;
+    dome.scale.setScalar(900);
+    const earth = new THREE.Mesh(new THREE.CircleGeometry(880, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#6b5a45" }));
+    earth.position.y = -2;
+    earth.material.color.multiplyScalar(0.35 + 0.65 * sunward.y);
+    studio.add(dome, earth);
+    const old = env;
+    env = pmrem.fromScene(studio, 0, 0.5, 2000);
+    old?.dispose();
+    earth.geometry.dispose();
+    earth.material.dispose();
+    scene.environment = env.texture;
+    u.dome!.value = was;
+  };
+  /** They are gone when the browser has taken the graphics card away, and a scene may have put its own in their place. */
+  const regained = () => {
+    if (scene.environment === env?.texture) shine();
+  };
+  renderer.domElement.addEventListener("webglcontextrestored", regained);
   const set = (w: Weather, glow = true) => {
     const el = THREE.MathUtils.degToRad(w.elevation);
     const az = THREE.MathUtils.degToRad(w.azimuth);
@@ -228,25 +254,7 @@ export function outdoors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, weat
     scene.environmentIntensity = w.sky;
     u.dome!.value = w.dome;
     place();
-    if (!glow) return;
-    // The reflections come from the sky above and earth below, at the light's own brightness.
-    u.dome!.value = 1;
-    const studio = new THREE.Scene();
-    const dome = sky.clone();
-    // A scene drawn as a block on the page hides its sky, and is lit by it all the same.
-    dome.visible = true;
-    dome.scale.setScalar(900);
-    const earth = new THREE.Mesh(new THREE.CircleGeometry(880, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#6b5a45" }));
-    earth.position.y = -2;
-    earth.material.color.multiplyScalar(0.35 + 0.65 * Math.sin(el));
-    studio.add(dome, earth);
-    const old = env;
-    env = pmrem.fromScene(studio, 0, 0.5, 2000);
-    old?.dispose();
-    earth.geometry.dispose();
-    earth.material.dispose();
-    scene.environment = env.texture;
-    u.dome!.value = w.dome;
+    if (glow) shine();
   };
   set(weather);
 
@@ -265,6 +273,7 @@ export function outdoors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, weat
     },
     set,
     dispose() {
+      renderer.domElement.removeEventListener("webglcontextrestored", regained);
       env?.dispose();
       pmrem.dispose();
       sky.geometry.dispose();

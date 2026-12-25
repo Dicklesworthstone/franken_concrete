@@ -668,6 +668,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   /* ---------- Round a plant ---------- */
   let book: Promise<Book> | undefined;
   const pictured = () => (book ??= pictureBook(r.renderer, KINDS, light ? 64 : 128, r.draft));
+  r.regained(async () => (await book)?.draw());
   /** What stands round each plant that somebody has been to. It is fetched when they go there, and grows out of the map. */
   const rounds = new Map<number, Promise<{ picture: THREE.Texture; round: Around; forest?: Forest }>>();
   const survey = async (i: number) => {

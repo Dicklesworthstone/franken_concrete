@@ -82,10 +82,14 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   const bay = await slowly(bayInSteps(light));
   r.scene.add(bay.group);
   // Indoors the light from all around is the room's, and not the sky's.
-  const pmrem = new THREE.PMREMGenerator(r.renderer);
-  r.scene.environment = pmrem.fromScene(bay.glow, 0.02, 0.05, 30, { position: v3(0.4, 1.4, -0.4) }).texture;
+  const shine = () => {
+    const pmrem = new THREE.PMREMGenerator(r.renderer);
+    r.scene.environment = pmrem.fromScene(bay.glow, 0.02, 0.05, 30, { position: v3(0.4, 1.4, -0.4) }).texture;
+    pmrem.dispose();
+  };
+  shine();
+  r.regained(shine);
   r.scene.environmentIntensity = 0.8;
-  pmrem.dispose();
   await breathe();
 
   const [px, pz] = PLACES.press;

@@ -122,6 +122,8 @@ export interface Room {
   /** Runs on every frame while the lab is on screen, for things that never stop. */
   always(step: (seconds: number) => void): void;
   poke(): void;
+  /** Draws again what was drawn once and kept, after the browser has taken the graphics card away and given it back. */
+  regained(again: () => void | Promise<void>): void;
   /** The pinned or picked thing nearest a pointer, by index into `places`. */
   pick(places: () => THREE.Vector3[], reach: number, choose: (i: number) => void, hover?: (i: number) => void): void;
   /** Sends a model that joins a running scene to the graphics card in pieces. Add it, unseen, before; show it after. */
@@ -318,7 +320,10 @@ async function rehearse(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
       renderer.setScissor(0, 0, 8, 8);
       renderer.setScissorTest(true);
       const from = performance.now();
+      // Shadows that are drawn only when asked for would be used up here, with nothing but these few things to throw them.
+      const owed = lights.flatMap((l) => (l as THREE.DirectionalLight).shadow ?? []).filter((shadow) => shadow.needsUpdate);
       renderer.render(scene, camera);
+      for (const shadow of owed) shadow.needsUpdate = true;
       renderer.setRenderTarget(null);
       camera.layers.mask = seen;
       for (const l of lit) l.layers.disable(STAGED);
@@ -477,6 +482,8 @@ export function room(stage: Stage, o: RoomOptions): Room {
     else last = 0;
   };
   const picture = (now: number) => {
+    // Until the browser gives the graphics card back, the last picture stays.
+    if (renderer.getContext().isContextLost()) return;
     fit();
     frame(now);
     render();
@@ -506,6 +513,20 @@ export function room(stage: Stage, o: RoomOptions): Room {
     sheet.drawImage(whole, 0, whole.height - h, w, h, 0, 0, w, h);
   };
   const poke = () => void (raf ||= nextFrame(draw));
+  // three.js sends everything again by itself, and only what was drawn on the card is lost. It heard of this first.
+  const kept: (() => void | Promise<void>)[] = [];
+  const shade = () => {
+    scene.traverse((o) => {
+      const { shadow } = o as THREE.DirectionalLight;
+      if (shadow) shadow.needsUpdate = true;
+    });
+    poke();
+  };
+  renderer.domElement.addEventListener("webglcontextrestored", () => {
+    const late = kept.map((again) => again());
+    shade();
+    void Promise.all(late).then(shade, (error) => console.warn(error));
+  });
   const move: Room["move"] = (name, ms, step) => {
     if (still || !ready || !seen) {
       moves.delete(name);
@@ -673,6 +694,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     move,
     always: (f) => void loops.push(f),
     poke,
+    regained: (again) => void kept.push(again),
     pick(places, reach, choose, hover) {
       const nearest = (x: number, y: number) => {
         let [best, at] = [reach, -1];

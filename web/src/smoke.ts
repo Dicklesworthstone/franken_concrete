@@ -507,6 +507,72 @@ async function low(browser: Browser, name: string) {
   expect(tried > 3, name + ": only " + tried + " views were tried in a low window");
   await v.done();
 }
+/** Takes the graphics card away from the scenes, as a phone does to a page in the background, and gives it back. */
+async function lost(browser: Browser, name: string) {
+  const context = await browser.newContext({ ...DESK, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => faults.push(`${name} lost: ${e.message}`));
+  // The worker's first line keeps hold of what it draws with.
+  const keep = `if (!self.held) { self.held = []; const ask = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (kind, ...more) { const c = ask.call(this, kind, ...more); if (c && kind.startsWith("webgl")) held.push(c.getExtension("WEBGL_lose_context")); return c; }; }\n`;
+  await page.route("**/a/drawer-*.js", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: keep + (await response.text()) });
+  });
+  await page.goto(base, { waitUntil: "load" });
+  const all = async (what: "loseContext" | "restoreContext") => {
+    let n = 0;
+    for (const w of page.workers()) n += await w.evaluate((call) => ((self as any).held ?? []).map((x: any) => x[call]()).length, what).catch(() => 0);
+    return n;
+  };
+  const go = async (id: string) => {
+    const canvas = page.locator(`#${id} [data-stage3] canvas`);
+    await canvas.evaluate((c) => c.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForSelector(`#${id} [data-stage3].live`, { timeout: 60_000 });
+    await page.waitForTimeout(1200);
+    return canvas;
+  };
+  const look = (canvas: Locator) =>
+    canvas.evaluate((c) => {
+      const small = Object.assign(document.createElement("canvas"), { width: 32, height: 20 }).getContext("2d", { willReadFrequently: true })!;
+      small.drawImage(c as HTMLCanvasElement, 0, 0, 32, 20);
+      return [...small.getImageData(0, 0, 32, 20).data].filter((_, i) => i % 4 < 3);
+    });
+  const apart = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]!), 0) / a.length;
+  // Nothing moves of itself here, so that every picture from the same place should be the same. A double press goes back there.
+  const home = (canvas: Locator) => canvas.evaluate((c) => c.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
+  const closer = (canvas: Locator) => canvas.evaluate((c) => c.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, deltaY: -25, bubbles: true, cancelable: true })));
+  // All of them first: the ones that are off the screen lose it too.
+  const scenes = await page.locator(".fig.lab:has([data-stage3])").evaluateAll((list) => list.map((e) => e.id));
+  const before = new Map<string, number[]>();
+  for (const id of scenes) before.set(id, await look(await go(id)));
+  for (const [id, seen] of before) expect(seen.some((v) => v > 40), `${name} ${id}: the stage is dark once the scene shows`);
+  const last = await go(scenes.at(-1)!);
+  expect(await all("loseContext"), `${name}: there was no graphics card to take away`);
+  await home(last);
+  await page.waitForTimeout(600);
+  const without = apart(before.get(scenes.at(-1)!)!, await look(last));
+  expect(without < 1.5, `${name} ${scenes.at(-1)}: the picture did not stay while the graphics card was gone (${without.toFixed(1)} of 255 apart)`);
+  await all("restoreContext");
+  for (const id of scenes.toReversed()) {
+    const canvas = await go(id);
+    const until = async (right: (off: number) => boolean) => {
+      let off = NaN;
+      for (let i = 0; i < 25 && !right(off); i++) {
+        await page.waitForTimeout(300);
+        off = apart(before.get(id)!, await look(canvas));
+      }
+      return off;
+    };
+    // A step closer shows that it draws again, or the old picture would pass for the new one.
+    await closer(canvas);
+    expect((await until((off) => off > 1.5)) > 1.5, `${name} ${id}: the scene draws no more once the graphics card is back`);
+    await home(canvas);
+    const off = await until((off) => off < 1.5);
+    expect(off < 1.5, `${name} ${id}: the scene did not come back as it was (${off.toFixed(1)} of 255 apart)`);
+  }
+  expect(scenes.length > 3, `${name}: only ${scenes.length} scenes lost their graphics card`);
+  await context.close();
+}
 
 /** What a reader sets before a figure is listening counts as soon as it is. */
 async function hasty(browser: Browser, name: string) {
@@ -662,7 +728,7 @@ const began = performance.now();
 const jobs: [string, () => Promise<void>][] = [];
 for (const [name, b] of browsers) {
   for (const k of [0, 1, 2]) for (const [on, size] of [["desk", DESK], ["phone", PHONE]] as const) jobs.push([`${name} figures ${k} ${on}`, () => figures(k, size)(b, `${name} ${on}`)]);
-  jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} hasty`, () => hasty(b, name)], [`${name} low`, () => low(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
+  jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} hasty`, () => hasty(b, name)], [`${name} low`, () => low(b, name)], [`${name} lost`, () => lost(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
   for (const path of ["/", "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, () => shape(b, name, path, width, width < 800)]);
 }
 let over = false;

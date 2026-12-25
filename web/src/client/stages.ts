@@ -34,6 +34,19 @@ const thread = () =>
 /** Starts it early, so that its scripts are there when the first stage opens. */
 export const warmStages = () => void thread();
 
+/**
+ * Waits for a scene's first picture. In Safari it reaches the page some time after the word that it was drawn, and perhaps
+ * only when somebody looks. Until then the canvas is clear, and without the still picture behind it the stage would be black.
+ */
+async function arrived(canvas: HTMLCanvasElement) {
+  const dot = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  for (let i = 0; dot && canvas.width && canvas.height && i < 120; i++) {
+    dot.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
+    if (dot.getImageData(0, 0, 1, 1).data[3]) return;
+    await new Promise((go) => setTimeout(go, 16));
+  }
+}
+
 export interface Opened {
   update(scene: unknown): void;
 }
@@ -92,6 +105,7 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
       if ("spots" in data) put(data.spots);
       else if ("tell" in data) tell(data.tell);
       else if ("labels" in data) relabel(data);
+      else if ("cls" in data && data.cls === "live") void arrived(canvas).then(() => stage.classList.add("live"));
       else if ("cls" in data) stage.classList.toggle(data.cls, data.on);
       else if ("choose" in data) choose(data.choose);
       else if ("cost" in data) stage.dataset.cost = data.cost.join(" ");

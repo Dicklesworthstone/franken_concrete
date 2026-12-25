@@ -31,6 +31,8 @@ export interface Book {
   plant(trees: Card[], rise?: THREE.IUniform<number>): THREE.Mesh;
   /** Leaves a tree of such a mesh out, or puts it back. */
   hide(wood: THREE.Mesh, i: number, hidden: boolean): void;
+  /** Draws the pictures again, which are gone when the browser has taken the graphics card away. */
+  draw(): Promise<void>;
   dispose(): void;
 }
 
@@ -83,7 +85,7 @@ export async function pictureBook(
   const light = new THREE.AmbientLight("#fff", BRIGHT * Math.PI);
   /** Of each kind: half the side of its pictures, the height of their middle, and the tree's own height and crown. */
   const about: { half: number; middle: number; height: number; crown: number }[] = [];
-  for (const [k, { species, seed }] of kinds.entries()) {
+  const paint = async (k: number, { species, seed }: (typeof kinds)[number]) => {
     await breathe();
     const tree = makeTree(species, { seed, lod: "mid" });
     const box = new THREE.Box3();
@@ -97,7 +99,7 @@ export async function pictureBook(
     const crown = Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z);
     // A margin round each, so that the smaller copies of the picture don't mix neighbours.
     const half = Math.hypot(height / 2, crown) * 1.07;
-    about.push({ half, middle: height / 2, height, crown });
+    about[k] = { half, middle: height / 2, height, crown };
 
     // The light comes evenly from everywhere, so turning the tree is as good as walking round it.
     const scene = new THREE.Scene().add(light);
@@ -134,9 +136,13 @@ export async function pictureBook(
       });
     }
     tree.dispose();
-  }
-
-  for (const m of greys.values()) m.dispose();
+  };
+  const draw = async () => {
+    for (const [k, kind] of kinds.entries()) await paint(k, kind);
+    for (const m of greys.values()) m.dispose();
+    greys.clear();
+  };
+  await draw();
 
   const uniforms = {
     uBook: { value: target.texture },
@@ -258,6 +264,7 @@ reflectedLight.directDiffuse += leafThrough(directLight.color, directLight.direc
   return {
     picture: target.texture,
     sizes: about,
+    draw,
     hide(wood, i, hidden) {
       const a = wood.geometry.getAttribute("aSize") as THREE.InstancedBufferAttribute;
       a.setW(i, hidden ? 1 : 0);
