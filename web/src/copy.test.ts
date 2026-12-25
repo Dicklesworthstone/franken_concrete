@@ -13,6 +13,7 @@ import { asCompiled, knows } from "./data";
 import bridges from "./figures/bridges";
 import calcine from "./figures/calcine";
 import country from "./figures/country";
+import bids, { ITEMS, quarters } from "./figures/bids";
 import cubic from "./figures/cubic";
 import dependence from "./figures/dependence";
 import fleet from "./figures/fleet";
@@ -367,6 +368,24 @@ test.skipIf(!knows.has("twin shock"))("a change in a state is shared out to the 
       expect(Number(loss.low) < Number(loss.shipped_less) && Number(loss.shipped_less) < Number(loss.high), name).toBe(true);
       expect(`${shock.say(s, d)}${shock.view(s, d)}`).not.toMatch(/NaN|undefined|null/);
     }
+}, 60_000);
+
+test.skipIf(!knows.has("twin bids"))("the bids near a size are the engine's own, their middle follows its rule, and every item can be read", async () => {
+  const { data } = await ask(["twin", "bids"]);
+  says(`${Number(data.bids).toLocaleString("en-US")} winning bids`);
+  const known = new Map(data.items.map((i: any) => [i.code, Number(i.bids)]));
+  for (const [code] of ITEMS) {
+    expect(known.has(code), code).toBe(true);
+    const s = { ...bids.state, item: code };
+    const d: any = await bids.run(ask, s);
+    expect(d.years.reduce((sum: number, y: any) => sum + y.bids, 0), code).toBe(known.get(code)!);
+    // The same rule on the single bids gives the engine's own prices of each year.
+    for (const y of d.years.filter((y: any) => y.year >= Number(d.since))) {
+      const own = d.recent.filter((b: any) => b.date.startsWith(`${y.year}-`)).map((b: any) => b.price);
+      expect([own.length, ...quarters(own)], `${code} in ${y.year}`).toEqual([y.bids, y.low, y.median, y.high]);
+    }
+    for (let size = 0; size <= 45; size++) expect(`${bids.say({ ...s, size }, d)}${bids.view({ ...s, size }, d)}`, `${code} at ${size}`).not.toMatch(/NaN|undefined|Infinity|null/);
+  }
 }, 60_000);
 
 test.skipIf(!knows.has("twin stops"))("the ribbons hold every hour on record of both kilns, and count the stops that the engine counts", async () => {

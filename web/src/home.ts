@@ -9,6 +9,7 @@ import { CLASSES, VIA } from "./figures/evidence";
 import { placeName } from "./figures/tape";
 import { planUrl, repo } from "./layout";
 import { chapter, choose, figure, icon, lab, later, moves, panel, pickOne, section, select, slide, title, toggle } from "./parts";
+import bidsPanel from "./panels/bids";
 import breaksPanel from "./panels/breaks";
 import bridgesPanel from "./panels/bridges";
 import countryPanel from "./panels/country";
@@ -45,6 +46,8 @@ const hauls = knows.has("twin haul");
 const shocks = knows.has("twin shock");
 /** Whether it holds the hours of two kilns yet. */
 const stands = knows.has("twin stops");
+/** Whether it holds California's winning bids yet. */
+const sold = knows.has("twin bids");
 /** Whether it can play a day of dispatch yet. */
 const plays = knows.has("gym play");
 export const nav = chapters.map((c) => `<a href="/#${c.id}" data-spy="${c.id}" data-chapter="${c.id}"><i class="joint"></i>${c.label}</a>`).join("") + '<a href="/terminal/"><i class="joint"></i>Terminal</a>';
@@ -368,7 +371,7 @@ ${chapter({
   label: market.label,
   title: market.headline,
   lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
-  jumps: [["country", "90 real plants"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+  jumps: [["country", "90 real plants"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], sold && ["bids", "Price a job"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
   sections: [
     section({
       id: "country",
@@ -396,6 +399,15 @@ ${chapter({
         text: "Every month USGS prints what each district shipped and what each state took. The engine changes one of those numbers and follows it back to the kilns: how much each district ships less or more, what the ports land, and how hard the kilns were running. Or stop a kiln, and see how much less cement leaves the district in the months after.",
         to: tryIt("twin shock"),
         body: shockPanel(),
+      }),
+    sold &&
+      section({
+        id: "bids",
+        verb: "twin bids",
+        title: "Price a job against *23,805 winning bids*.",
+        text: "California’s highway agency publishes every bid it accepts. Pick what you’re building and how much of it, and see what jobs of that size went for, with the date, the district and the contract number. A small pour costs several times as much a yard as a big one, and this shows how much for each item.",
+        to: tryIt("twin bids"),
+        body: bidsPanel(),
       }),
     section({
       id: "reserve",
