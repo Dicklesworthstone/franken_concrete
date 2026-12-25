@@ -873,6 +873,38 @@ also have `map`, one short row for each county with its cheapest way, from which
 `python3 -I tools/twin/test_route_table.py` works its costs out a second time and holds the ways against the rivers'
 own mile marks.
 
+## See how a kiln really stops and starts
+
+`twin stops` shows how often two cement kilns stopped, for how long, and how they came back. They stood in New York,
+and their owners had to report every hour to EPA: Catskill's from 2003 to 2010, and Glens Falls' each May to September
+until 2018. We found no other public record of a cement kiln by the hour.
+
+```sh
+fconc twin stops
+fconc twin stops --hours 48
+fconc twin stops --year 2005
+fconc twin stops --plant 3000585
+```
+
+The two kilns stopped 427 times in 58,221 and 60,960 hours of record. Most stops were short: 128 lasted an hour or two,
+and 73 lasted two days or more. After about one start in four the kiln stood again within a day.
+
+- **The longer a kiln stood, the longer it took to come back.** After a stop of an hour or two, Catskill's gas flow was
+  at nine tenths of its level 9 hours after the start, in the middle of 43 cases. After two days or more it took 18
+  hours. For Glens Falls it was 4 and 20 hours. So a stop costs more than the hours that the kiln stands.
+- **The longest stops came with the slump.** All six that lasted a month or more began in 2009 or 2010, when little
+  cement was sold. `slump` says how many of the stops did.
+- **Two kilns are not the country.** Glens Falls ran 73.7% of the hours of 2010 to 2018, and US stacks with one kiln
+  71.9% on average, by their greenhouse gas reports. But its hourly record is of its good months. It ran 87.5% of May
+  to September and only 63.7% of the rest of the year, which no hourly record shows.
+- **The filings do not say why a kiln stopped.** A breakdown, an overhaul and a full silo look alike.
+- **Gas is not clinker.** A kiln that is being heated burns fuel and makes none, and counts as running.
+- **`--plant` has the yearly hours of a plant's kiln stacks from 2010 to 2023,** where they have a CO₂ monitor.
+
+`python3 -I tools/twin/stops_table.py --check` rebuilds the table from the hours in the repository. For both kilns they
+add up to the totals that the plants stated in the same filings. The filings themselves are not in the repository,
+because they name people. `--fetch` gets them from EPA again.
+
 ## See what concrete costs in place
 
 `twin bids` prints what California's highway agency, Caltrans, agreed to pay for concrete on its own jobs: 23,805
@@ -2351,18 +2383,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 496 beads: 495 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 497 beads: 496 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 124 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 125 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 762 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 764 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

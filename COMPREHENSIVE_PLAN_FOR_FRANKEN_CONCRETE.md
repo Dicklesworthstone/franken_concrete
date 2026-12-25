@@ -15599,7 +15599,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-119 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-120 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15676,20 +15676,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-117 | What a change in a state's demand or a stopped kiln does to the shipments of USGS's districts, measured on its months since 2004 | BD-112, BD-113 | the table is rebuilt byte for byte from the archived reports; its last year equals another program's reading of the newest workbook; planted effects are found again; the command and the table's builder give the same tons; the errors on years held back are printed (§44.30) |
 | BD-118 | Cement that went by rail between regions, from the railroads' public waybill sample, and the map of who supplies whom tested on it | BD-117 | the table is rebuilt byte for byte from the archived waybills; its tons are added up again another way; made-up samples spread as the printed errors say; tons and revenue stand beside USGS's and the railroads' own; no row gives tons to a plant (§44.31) |
 | BD-119 | What it costs to bring cement from each plant and port to each county by truck, train and barge, on measured ways and at public rates | BD-118 | the table is rebuilt byte for byte from the measured ways, and those from the archived maps; its lines of cost and cheapest ways are worked out a second time; miles stand beside the waybills' and the rivers' mile marks; the command gives the program's answers to the cent; no row says who supplied whom (§44.32) |
+| BD-120 | How real kilns stop and start again, by the hour, from two plants' filings to EPA, and the hours that every kiln stack ran in a year | BD-102 | the table is rebuilt byte for byte from the hours of the filings; these add up to the totals that the plants stated; Glens Falls stands among the country's kilns by its yearly reports; the command gives the program's answers; no row says why a kiln stopped (§44.33) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-119 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-119 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-120 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-120 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-119 in §43. Apart from BD-108…BD-119 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-120 in §43. Apart from BD-108…BD-120 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -16931,6 +16932,36 @@ all the way, or by train or barge to one of 268 terminals and on by truck.
   answers of the Python program (`crates/fconc-cli/tests/twin_route.rs`).
 - **What §34.7 asks for beyond this.** The command there runs a network-flow solver and a mode option, and comes at
   M2. This one compares ways and moves no tons, so that part stays with BD-042 (M2).
+
+### 44.33 How a kiln stops and starts (BD-120)
+
+The twin knew the hours that each kiln ran in 2023, and nothing of how a kiln runs through a year. Two public records
+show some of it. `fconc twin stops` answers from both.
+
+- **Two kilns by the hour.** Three cement plants in New York were in a cap-and-trade programme for nitrogen oxides. So
+  they filed every hour of their kilns with EPA: whether it burned fuel, and how much gas left the stack. Catskill had
+  one kiln, on record from April 2003 to October 2010 with a gap of eleven months. Glens Falls had one, on record from
+  May to September until 2018. Ravena's stack served two kilns, so its hours serve only as a check.
+- **How often they stop.** 427 stops, of which 128 lasted at most two hours and 73 two days or more. After 26% of the
+  starts the kiln stood again within a day, and after 40% within three. All six stops of a month or more began in 2009
+  or 2010, when little cement was sold.
+- **How they come back.** After a stop of an hour or two the gas flow was back at nine tenths of its level 9 hours
+  after
+  the start at Catskill and 4 at Glens Falls, in the median. After two days or more it was 18 and 20 hours.
+- **The hours are right.** Each filing states the hours of its quarter. They equal those read from it in 185 of 189
+  cases, and the other four are Ravena's. Ravena's hours of five years agree with its greenhouse gas reports within
+  1.3%. For 2012 the report has 5,706 hours and the filings 8,516.
+- **Hours that are no record.** Glens Falls' filings of 2016 to 2018 list April as 720 hours without fuel. Its yearly
+  report leaves room for only 364 idle hours outside the summer of 2016. So April is left out.
+- **Two kilns are not the country.** In 2010 to 2018 Glens Falls ran 73.7% of its hours, and the stacks with one kiln
+  in
+  the greenhouse gas reports 71.9%. Its hourly record flatters it: it ran 87.5% of May to September and 63.7% of the
+  other months. A first version put years together from the seasons of both kilns. It hid this, and it is gone.
+- **What it cannot show.** Both kilns are closed. The filings do not say why a kiln stopped. Gas is not clinker, and a
+  kiln that is being heated counts as running. How a yearly overhaul runs is on record at Catskill only.
+- **How it is held.** `tools/twin/test_stops_table.py` rebuilds the table, finds stops and returns that were planted,
+  and holds the extract to digits alone, as the filings name people. The command is held to the program's answers
+  (`crates/fconc-cli/tests/twin_stops.rs`).
 
 # APPENDICES
 

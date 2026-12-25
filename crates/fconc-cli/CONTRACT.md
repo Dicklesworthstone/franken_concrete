@@ -1560,6 +1560,26 @@ measures the ways and `tools/twin/route_table.py` builds the table.
 - `tests/twin_route.rs` holds the command to the answers in `fixtures/twin/route_answers.json`, which `route_table.py
   --write` works out in another language from the same table.
 
+## How a kiln stops and starts (BD-120)
+
+`twin stops [--plant ID] [--hours N] [--year YYYY]` answers from `archive/twin/stops.json`, compiled in, and emits
+`FMT-TWIN-STOPS-OUT-1`. It reads no file. `tools/twin/stops_table.py` builds the table from EPA's files.
+
+- The envelope says `Derived`, `ObservedPublic` and `Estimated`: the hours are the plants' own, and what they say of a
+  kiln in general is an estimate from two. `scope` is `TwoKilnsByTheHour`. The answer is dated by `last_evidence_us`,
+  and its input hash covers the emitted data.
+- `plant`, `stop` and `year` are null unless their option is given. The options can be combined.
+- `--plant` takes the MSHA id of an open or closed cement plant. One without a kiln stack in the greenhouse gas reports
+  is a usage error (exit 2), as is any other argument.
+- `--hours` is a whole number from 1 to the longest stop in the record. `a_year` is the number of stops that long or
+  longer in 8,760 hours of record, to one decimal, rounded half up.
+- `--year` takes one of the years on record, in four digits. Its answer has one row for each kiln, and two where the
+  record has a hole. The hours of a stop count from the start of the row. A stop that the row cuts off has the hours
+  that the row shows, and it is not in `lengths`.
+- No row says why a kiln stopped or what it made. `limitation` says what the two kilns cannot show.
+- `tests/twin_stops.rs` holds the command to the answers in `fixtures/twin/stops_answers.json`, which `stops_table.py
+  --write` works out in another language from the same table.
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits

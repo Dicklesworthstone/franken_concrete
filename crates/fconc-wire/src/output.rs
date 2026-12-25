@@ -535,6 +535,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "rates", "assumed", "county_tons", "from", "to", "ways",
             "nation", "places", "within", "cheapest_for", "terminals", "markets", "map", "checks", "limitation",
         ],
+        "FMT-TWIN-STOPS-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "kilns", "lengths", "again", "back", "plant", "stop",
+            "year", "checks", "limitation",
+        ],
         "FMT-TWIN-READYMIX-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "checks", "states", "columns", "places", "limitation",
         ],
@@ -1050,6 +1054,23 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "The table beside numbers that it was not made from. `rail_miles`: the miles that waybills give between two regions over those of the map. `rail_chosen`: the tons that did go by rail between two regions, the percentage for which the train costs at most so many dollars more than the truck, and the percentage for which it is the cheaper way if trucks cost so many percent. `barge_line`: how far USDA's rates lie from the line, in dollars. `road`: kilometres by road over the straight line. `ways`: the share of each carrier if all took the cheapest way, for several charges at the terminal, and what USGS counted.",
+        )));
+    }
+    if id == "FMT-TWIN-STOPS-OUT-1" {
+        fields.push(("kilns_fields", Json::str(
+            "The two kilns with an hourly record: `hours` of record, those in which the kiln `ran` (burned fuel), and its `stops`. Stops that begin or end outside the record are not counted. `lengths` counts the stops of both by the hours that they lasted, `[from, to]`, says how many of them began in the `slump` of 2009 and 2010, and adds up the hours that they `stood`; a null has no upper end.",
+        )));
+        fields.push(("again", Json::str(
+            "The chance in percent that a kiln stops again `within` so many hours of a start.",
+        )));
+        fields.push(("back_fields", Json::str(
+            "One row per kiln and length of the stop before (`stood`, in hours from and to). Of the `starts`, the kiln stopped `again` before its gas flow was back at nine tenths of the level before the stop, or it was `seen` to come back within 72 hours, and of a few the end is not known. `half` and `nine_tenths` are hours after the start until the flow was at that part of the level: the quarter of the starts that were soonest, the middle, and the slowest quarter. In `gaps` of them the meter had missed hours, so they may have been back sooner. `lost` is the median of the full-flow hours that the start itself cost.",
+        )));
+        fields.push(("question_fields", Json::str(
+            "What a question does not ask for is null. `plant` (--plant) lists the plant's kiln stacks with a CO2 monitor: `hours` holds the year, the hours that the stack ran, and their part of the year in percent, which is null where the report covers a part of the year. `stop` (--hours): the stops `as_long` as that or longer, `of` all, how many of them began in the `slump`, how many come in 8,760 hours of record (`a_year`), and the rows of `back` for such a stop. `year` (--year): each part of that year on record, `from` a day and for so many `hours`, of which the kiln `ran` some, and its `stops` as `[hours after the start of the part, hours stood]`. A stop that the start or end of a part cuts off may have been longer.",
+        )));
+        fields.push(("checks", Json::str(
+            "The record beside numbers that it was not made from. `totals`: the hours that each filing states for its quarter, and the quarters that `differ`. `ravena`: a third plant's hours of a year here and in its greenhouse gas report. `country`: the part of each year that US stacks with one kiln ran, in percent, and `glens_falls` among them; `idle` stacks did not run at all and are left out, and `percentiles` are the 5th, 25th, 50th, 75th and 95th. `shared`: the means of the `years` in which Glens Falls is in both, and the part of the `warm` months (May to September, by the filings) and of the `cold` ones (the rest of its yearly report) that it ran.",
         )));
     }
     if id == "FMT-TWIN-RAIL-OUT-1" {

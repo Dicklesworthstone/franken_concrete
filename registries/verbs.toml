@@ -2210,6 +2210,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinStops"
+name = "twin stops"
+cluster = "twin"
+summary = "Show how often real cement kilns stop, for how long and how they come back, from two plants' hourly filings to EPA."
+input_schema = "FMT-TWIN-STOPS-IN-1"
+output_schema = "FMT-TWIN-STOPS-OUT-1"
+arguments = ["--plant ID (optional; a cement plant's MSHA id; the hours that its kiln stacks ran in each year)", "--hours N (optional; how rare a stop of N hours or more was, and how long the kilns took to come back from one like it)", "--year YYYY (optional, 2002 to 2018; that year of the kilns, with every stop)"]
+examples = ["fconc twin stops", "fconc twin stops --plant 3000006", "fconc twin stops --hours 48", "fconc twin stops --year 2005"]
+mistakes = ["Taking a stop for a breakdown; the filings say when a kiln burned no fuel and not why.", "Reading the return of the gas flow as the return of clinker; a kiln that is being heated burns fuel and makes none.", "Taking two old kilns for the country's; no other US kiln is on public record by the hour, as far as we know.", "Taking Glens Falls' summers for its years; it ran far less in the months that its filings leave out.", "Reading the hours of a stack that serves two kilns as those of one; `one_kiln` says which."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-STOPS-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "plants listed by fconc twin plants"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinWeather"
 name = "twin weather"
 cluster = "twin"
