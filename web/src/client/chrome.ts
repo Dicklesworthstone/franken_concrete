@@ -34,14 +34,37 @@ export function chrome() {
   addEventListener("scroll", () => (queued ||= requestAnimationFrame(spy)), { passive: true });
   // The top of the page is painted before the rest is laid out (see `.laid` in the styles). Then one section after the
   // other gets its real height, each between two frames: all of them at once hold a phone up for most of a second.
-  const waiting = [...document.querySelectorAll<HTMLElement>(LATE)].filter((s) => !s.classList.contains("laid"));
-  const lay = () => {
+  const late = [...document.querySelectorAll<HTMLElement>(LATE)];
+  const waiting = late.filter((s) => !s.classList.contains("laid"));
+  let round = 0;
+  const lay = (mine: number) => {
+    if (mine !== round) return;
     const next = waiting.shift();
     if (!next) return spy();
     layOut(next);
-    requestAnimationFrame(() => setTimeout(lay));
+    requestAnimationFrame(() => setTimeout(lay, 0, mine));
   };
-  requestAnimationFrame(() => setTimeout(lay));
+  requestAnimationFrame(() => setTimeout(lay, 0, round));
+  // While a window's edge is dragged, every frame would lay out the whole page. What is far from the screen keeps its old
+  // height until the window has come to rest, and then gets its new one in the same way. That is for browsers that keep the
+  // reader's place when something above it grows; Safari says it does, and loses it. A phone that is turned changes only
+  // once, and gains nothing.
+  if (matchMedia("(hover: hover)").matches && CSS.supports("overflow-anchor", "auto") && !navigator.vendor.startsWith("Apple")) {
+    const near = new Set<Element>();
+    const watch = new IntersectionObserver((entries) => entries.forEach((e) => near[e.isIntersecting ? "add" : "delete"](e.target)), { rootMargin: "100% 0px" });
+    for (const s of late) watch.observe(s);
+    let width = innerWidth;
+    let rest = 0;
+    addEventListener("resize", () => {
+      if (innerWidth === width) return;
+      width = innerWidth;
+      for (const s of late) if (!near.has(s)) s.classList.remove("laid");
+      waiting.splice(0, Infinity, ...late.filter((s) => !s.classList.contains("laid")));
+      round++;
+      clearTimeout(rest);
+      rest = window.setTimeout(lay, 200, round);
+    });
+  }
   // A reader can scroll faster than that. The browser says when a section comes near.
   addEventListener("contentvisibilityautostatechange", (e) => (e as ContentVisibilityAutoStateChangeEvent).skipped || fields(e.target as HTMLElement));
   // Whoever follows a link before that is done lands where it points: the rest gets its height at once.

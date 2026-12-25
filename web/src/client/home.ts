@@ -13,32 +13,33 @@ import { sure } from "./sure";
 declare const REFUSALS: string;
 
 /* A chapter's own page is the whole site opened at that chapter, and a link can name any section. Late images, fonts and
-   heights can move either one, so it is held in place until the reader does something, or for a few seconds. */
+   heights can move either one, so it is held in place until the reader does something, or until it has all settled. */
 const named = location.hash.slice(1);
 const opening = named || document.body.dataset.start;
 if (!comeBack() && opening) {
   const target = document.getElementById(opening);
   if (target) {
-    // What the reader is about to see is whole from its first moment.
-    for (const s of [...document.querySelectorAll(LATE)].filter((s) => s.contains(target) || target.contains(s) || target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 2)) fields(s);
+    // What the reader is about to see is whole from its first moment, and so is what comes just before it.
+    const late = [...document.querySelectorAll(LATE)];
+    const at = late.findIndex((s) => s.contains(target) || target.contains(s) || target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (at >= 0) for (const s of late.slice(Math.max(0, at - 1), at + 2)) layOut(s);
     // Older Safaris don't keep a reader's place when something above it grows, so there all of that is done beforehand.
     if (!CSS.supports("overflow-anchor", "auto"))
-      for (const s of document.querySelectorAll(LATE)) if (target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING) layOut(s);
+      for (const s of late) if (target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING) layOut(s);
     if (!named) history.scrollRestoration = "manual";
     const pin = () => target.scrollIntoView({ block: "start", behavior: "instant" });
     const grown = new ResizeObserver(pin);
     let held = true;
+    // Whoever touches the page at once starts from the right place all the same.
     const release = () => {
+      if (held) pin();
       held = false;
       grown.disconnect();
     };
-    // Whoever touches the page at once starts from the right place all the same.
-    const taken = () => {
-      if (held) pin();
-      release();
-    };
-    for (const kind of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(kind, taken, { once: true, passive: true });
-    setTimeout(release, 4000);
+    for (const kind of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(kind, release, { once: true, passive: true });
+    // Four seconds are for late pictures and fonts. A slow phone takes longer to give every section its height.
+    const settled = () => (late.every((s) => s.classList.contains("laid")) ? release() : setTimeout(settled, 250));
+    setTimeout(settled, 4000);
     grown.observe(document.querySelector("main")!);
   }
 }

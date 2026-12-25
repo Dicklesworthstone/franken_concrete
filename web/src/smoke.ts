@@ -664,13 +664,12 @@ async function quiet(browser: Browser, name: string) {
 
 async function ways(browser: Browser, name: string) {
   // A chapter's page and a link to a section both open where they say, once every height has settled. So they do for a
-  // reader who touches the page at once, and in an older Safari, which doesn't keep a place when something above it
-  // grows, on a phone that takes longer over the heights than the seconds kept for late pictures.
+  // reader who touches the page at once, on a phone that takes longer over the heights than the seconds kept for late
+  // pictures, and there also in an older Safari, which doesn't keep a place when something above it grows.
   const touched = () => addEventListener("DOMContentLoaded", () => setTimeout(() => dispatchEvent(new Event("touchstart")), 60));
-  const older = () => {
-    CSS.supports = () => false;
-    addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: "* { overflow-anchor: none !important }" })));
-  };
+  // Without the browser's own help, which saves three of four.
+  const alone = () => addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: "* { overflow-anchor: none !important }" })));
+  const older = () => void (CSS.supports = () => false);
   const sluggish = () => {
     const wait = setTimeout;
     window.setTimeout = ((f: () => void, ms?: number, ...more: unknown[]) => wait(f, ms === 4000 ? 200 : ms, ...more)) as typeof setTimeout;
@@ -680,7 +679,8 @@ async function ways(browser: Browser, name: string) {
     ["/strength/", "strength", PHONE],
     ["/#refuse", "refuse", PHONE],
     ["/proof/", "proof", PHONE, "touched at once", touched],
-    ["/#refuse", "refuse", PHONE, "slowly in an older Safari", older, sluggish],
+    ["/#refuse", "refuse", PHONE, "slowly", alone, sluggish],
+    ["/#refuse", "refuse", PHONE, "slowly in an older Safari", older, alone, sluggish],
   ];
   await Promise.all(
     asks.map(async ([path, id, size, said = "", ...first]) => {
@@ -694,6 +694,30 @@ async function ways(browser: Browser, name: string) {
       }, id);
       expect(Math.abs(off) < 12, `${name}: ${path} at ${size.viewport!.width} opens ${off}px from its place${said && `, ${said}`}`);
       await deep.done();
+    }),
+  );
+  // A window made narrower and wide again leaves the reader where they were, and everything gets its new height. A phone
+  // turned and turned back still shows the same lines: Safari by itself is some 120 px off then.
+  await Promise.all(
+    ([[DESK, 40, [[1300, 900], [1200, 900], [1100, 900], [1440, 900]]], [PHONE, 200, [[844, 390], [390, 844]]]] as const).map(async ([size, most, steps]) => {
+      const wide = size.viewport!.width;
+      const turned = await visit(browser, `${name} new width ${wide}`, "/", size);
+      const laid = () => turned.page.waitForFunction(() => !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)"));
+      await laid();
+      const top = () => turned.page.evaluate(() => Math.round(document.querySelector("#refuse")!.getBoundingClientRect().top));
+      await turned.page.evaluate(() => document.querySelector("#refuse")!.scrollIntoView({ block: "start", behavior: "instant" }));
+      await turned.page.waitForTimeout(500);
+      const was = await top();
+      for (const [width, height] of steps) {
+        await turned.page.setViewportSize({ width, height });
+        await turned.page.waitForTimeout(120);
+      }
+      await turned.page.waitForTimeout(300);
+      await laid();
+      await turned.page.waitForTimeout(300);
+      const off = (await top()) - was;
+      expect(Math.abs(off) < most, `${name}: after new widths and back to ${wide} the reader is ${off}px from their place`);
+      await turned.done();
     }),
   );
   // Clearing the refusal search while its list is still on the way leaves it cleared.
