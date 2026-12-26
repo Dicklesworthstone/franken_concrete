@@ -9,7 +9,7 @@
  */
 import * as THREE from "three";
 import { box, cyl, mats, node, paint, tube, v3, type V3 } from "./kit";
-import { FULL, LIGHT, enamel, pipe, weld, type Detail } from "./pump-parts";
+import { FULL, LIGHT, coating, enamel, pipe, weld, type Detail } from "./pump-parts";
 
 const BODY = { height: 1.78, mass: 82, thigh: 0.43, shin: 0.42, ankle: 0.095, upperArm: 0.3, forearm: 0.265, shoulder: 0.187, hip: 0.095 } as const;
 /** Whoever screeds stands in the fresh concrete: height of its surface, and of the straightedge's underside, over their soles. */
@@ -141,13 +141,58 @@ interface Skin extends Part {
   steps: number;
   /** Each point of every section, as shares of its two half-axes. */
   shape: Float32Array;
+  creases?: Creases;
 }
 type Look = { color: string; rough: number; coat?: number; metal?: number; mud?: (y: number) => number };
+/** How deep cloth creases at a share of a skin's length, in millimetres. */
+type Creases = (share: number) => number;
+/** Creases that gather round a joint at `at` and reach `far` to either side. */
+const bunch = (at: number, far: number, deep: number) => (x: number) => deep * Math.exp(-(((x - at) / far) ** 2));
+
+let cloth: THREE.MeshPhysicalMaterial | undefined;
+/** The enamel, creased where a skin says so. Creases run round a limb, slant, and fork like those of heavy cotton. */
+function clothing(): THREE.MeshPhysicalMaterial {
+  if (cloth) return cloth;
+  cloth = coating("concrete");
+  const before = cloth.onBeforeCompile;
+  cloth.onBeforeCompile = (s, r) => {
+    before.call(cloth!, s, r);
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec4 drape;\nvarying vec4 vDrape;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvDrape = drape;");
+    s.fragmentShader = s.fragmentShader
+      .replace("void main() {", `varying vec4 vDrape;
+// Metres along the limb, and the way round it as a cosine and a sine, so that no seam shows.
+float crease(vec3 d) {
+  float bend = texture2D(gNoise, vec2(d.x * 0.9 + d.y * 0.09, d.z * 0.11 + 0.4)).r - 0.5;
+  float slant = d.x * 118.0 + d.y * 1.5 + d.z * 1.1 + bend * 15.0;
+  float wave = 0.5 + 0.5 * sin(slant);
+  float minor = 0.5 + 0.5 * sin(d.x * 205.0 - d.y * 2.1 + d.z * 1.7 - bend * 21.0);
+  float here = texture2D(gNoise, vec2(d.x * 1.7 + d.z * 0.16, d.y * 0.17)).g;
+  return (wave * wave * 0.72 + minor * 0.28) * smoothstep(0.28, 0.66, here);
+}
+void main() {`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+if (vDrape.w > 0.02) {
+  // A crease is 3 to 5 cm wide. Where a pixel covers more than that, it fades instead of flickering.
+  float cSeen = 1.0 - smoothstep(0.006, 0.022, fwidth(vDrape.x));
+  float cH = crease(vDrape.xyz) * vDrape.w * 0.001 * cSeen;
+  vec3 cX = dFdx(-vViewPosition), cY = dFdy(-vViewPosition);
+  vec3 cA = cross(cY, normal), cB = cross(normal, cX);
+  float cD = dot(cX, cA);
+  normal = normalize(abs(cD) * normal - sign(cD) * (dFdx(cH) * cA + dFdy(cH) * cB));
+}`);
+  };
+  cloth.customProgramCacheKey = () => "standing-cloth";
+  cloth.name = "cloth";
+  return cloth;
+}
 
 /** One mesh that holds every part of a figure. Skins are redrawn from their sections and solid parts are carried by a matrix. */
 class Figure {
   private readonly index: number[] = [];
   private readonly look: { color: THREE.Color; finish: Three; mud: Look["mud"]; part: Part }[] = [];
+  private readonly creased: Skin[] = [];
   private total = 0;
   private pos = new Float32Array();
   private nrm = new Float32Array();
@@ -159,7 +204,7 @@ class Figure {
     this.look.push({ color: new THREE.Color(l.color), finish: [l.metal ?? 0, l.rough, l.coat ?? 0], mud: l.mud, part });
     return part;
   }
-  skin(l: Look, sections: number, round: number, steps: number, o: { folds?: number; square?: number } = {}): Skin {
+  skin(l: Look, sections: number, round: number, steps: number, o: { folds?: number; square?: number; creases?: Creases } = {}): Skin {
     const rows = (sections - 1) * steps + 1;
     const part = this.take(rows * round + 2, l);
     const at = (r: number, k: number) => part.start + r * round + (k % round);
@@ -175,7 +220,9 @@ class Figure {
       const fold = 1 + folds * (Math.sin(r * 1.9 + 2.2 * Math.sin(t + r * 0.35)) * 0.6 + Math.sin(r * 0.8 - t * 2) * 0.4);
       shape.set([Math.sign(cos) * Math.abs(cos) ** e * fold, Math.sign(sin) * Math.abs(sin) ** e * fold], (r * round + k) * 2);
     }
-    return { ...part, rows, round, steps, shape };
+    const skin: Skin = { ...part, rows, round, steps, shape, ...(o.creases ? { creases: o.creases } : {}) };
+    if (o.creases) this.creased.push(skin);
+    return skin;
   }
   solid(l: Look, g: THREE.BufferGeometry): Part & { pos: ArrayLike<number>; nrm: ArrayLike<number> } {
     const p = g.getAttribute("position");
@@ -198,10 +245,34 @@ class Figure {
     g.setAttribute("color", new THREE.BufferAttribute(color, 3));
     g.setAttribute("finish", new THREE.BufferAttribute(finish, 3));
     g.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(this.total * 3), 3));
+    g.setAttribute("drape", new THREE.BufferAttribute(new Float32Array(this.total * 4), 4));
     g.setIndex(this.index);
     this.mesh = new THREE.Mesh(g, material);
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     return this.mesh;
+  }
+  /** Works out where creases lie, once: they stay with the cloth when a limb moves. */
+  crease() {
+    const drape = this.mesh.geometry.getAttribute("drape") as THREE.BufferAttribute;
+    this.creased.forEach((s, n) => {
+      const middle = (r: number) => {
+        const sum = v3();
+        for (let k = 0; k < s.round; k++) sum.add(v3().fromArray(this.pos, (s.start + r * s.round + k) * 3));
+        return sum.divideScalar(s.round);
+      };
+      let [along, last] = [0, middle(0)];
+      for (let r = 0; r < s.rows; r++) {
+        const here = middle(r);
+        along += here.distanceTo(last);
+        last = here;
+        // No two garments crease alike.
+        for (let k = 0; k < s.round; k++) {
+          const a = (k / s.round) * Math.PI * 2;
+          drape.setXYZW(s.start + r * s.round + k, along + n * 0.73, Math.cos(a), Math.sin(a), s.creases!(r / (s.rows - 1)));
+        }
+      }
+    });
+    drape.needsUpdate = true;
   }
   /** Works out where splashes lie, once, from the pose the figure stands in. */
   dirty() {
@@ -413,16 +484,16 @@ export function makeStanding(o: StandingOptions = {}): Standing {
   const trim: Look = { color: "#1e1c1b", rough: 0.6 };
 
   /* Trunk. */
-  const pelvis = fig.skin(denim, 5, round + 4, steps, { square: 2.3, folds: 0.008 });
+  const pelvis = fig.skin(denim, 5, round + 4, steps, { square: 2.3, folds: 0.008, creases: bunch(0.35, 0.35, 5) });
   const trunk = fig.skin(shirt, 7, round + 6, steps, { square: 2.3, folds: 0.006 });
-  const jacket = fig.skin(vest, 7, round + 6, steps, { square: 2.35, folds: 0.012 });
+  const jacket = fig.skin(vest, 7, round + 6, steps, { square: 2.35, folds: 0.012, creases: (x) => 1.6 + bunch(0.42, 0.22, 3)(x) });
   const belt = fig.skin(trim, 2, round + 4, 1, { square: 2.3 });
   const waistBands = [0, 1].map(() => fig.skin(band, 3, round + 6, 1));
   const braces = [1, -1].map(() => fig.skin(band, 11, 6, d.fine ? 3 : 1));
   const zip = d.fine ? fig.skin(trim, 4, 6, 3) : undefined;
   /* Limbs. */
-  const sleeves = [0, 1].map(() => fig.skin(shirt, 8, round, steps, { folds: 0.028 }));
-  const legs = [0, 1].map(() => fig.skin(denim, 9, round + 2, steps, { folds: 0.022 }));
+  const sleeves = [0, 1].map(() => fig.skin(shirt, 8, round, steps, { folds: 0.028, creases: (x) => 1.5 + bunch(0.57, 0.15, 6)(x) + bunch(0.16, 0.12, 3)(x) + bunch(0.95, 0.1, 3)(x) }));
+  const legs = [0, 1].map(() => fig.skin(denim, 9, round + 2, steps, { folds: 0.022, creases: (x) => 1.2 + bunch(0.08, 0.12, 5)(x) + bunch(0.56, 0.12, 6)(x) + bunch(0.97, 0.13, 8)(x) }));
   const palms = [0, 1].map(() => fig.skin(glove, 5, d.fine ? 12 : 6, d.fine ? 3 : 1, { square: 2.6 }));
   const digits = d.fine ? [0, 1].map(() => Array.from({ length: 5 }, () => fig.skin(glove, 5, 8, 2))) : [];
   const shafts = [0, 1].map(() => fig.skin(boot, 4, d.fine ? 16 : 7, d.fine ? 3 : 1, { folds: 0.012 }));
@@ -431,7 +502,7 @@ export function makeStanding(o: StandingOptions = {}): Standing {
   const neck = fig.skin(flesh, 3, d.fine ? 16 : 7, d.fine ? 3 : 1);
   const collar = fig.skin(shirt, 3, d.fine ? 18 : 7, d.fine ? 2 : 1);
   const skull = head(fig, d, flesh, { color: o.helmet ?? "#f3f1ea", rough: 0.34, coat: 0.6 });
-  group.add(fig.done(enamel("concrete")));
+  group.add(fig.done(clothing()));
 
   /* Tools. */
   const carried = new THREE.Group();
@@ -585,6 +656,7 @@ export function makeStanding(o: StandingOptions = {}): Standing {
     fig.finish();
   };
   set({});
+  fig.crease();
   fig.dirty();
   return { group, set };
 }
