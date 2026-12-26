@@ -227,10 +227,11 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
 
   /* ---------- Road ---------- */
   const straight: [number, number][] = [[MIDDLE, -REACH], [MIDDLE, REACH + GRAIN]];
-  const asphalt = road(straight, { lanes: 2, width: 9, lift: 0 });
+  // The middle of a lane lies at 0, where the wheels are.
+  const asphalt = road(straight, { lanes: 2, width: 9, lift: -0.054 });
   lane.add(asphalt);
   await breathe();
-  const dirt = road(straight, { lanes: 2, width: 9, lift: 0, marks: false });
+  const dirt = road(straight, { lanes: 2, width: 9, lift: -0.054, marks: false });
   const loose = land({ kind: "gravel", radius: 1 });
   (loose.material as THREE.MeshStandardMaterial).normalScale.setScalar(1.1);
   dirt.traverse((o) => {

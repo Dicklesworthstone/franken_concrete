@@ -89,7 +89,7 @@ function* layby(light: boolean): Generator<void, THREE.Group> {
   const { from, to, x0, x1 } = BAY;
   const mid = (x0 + x1) / 2;
   // The road's own crown taken out again: a scale has to lie level.
-  g.add(road([[mid, from], [mid, to]], { lanes: 1, width: x1 - x0, concrete: true, marks: false, lift: 0, height: (x) => Math.abs(x - mid) * 0.02 }));
+  g.add(road([[mid, from], [mid, to]], { lanes: 1, width: x1 - x0, concrete: true, marks: false, lift: 0, fall: 0 }));
   yield;
   const wall = paint("#a8a49a", { rough: 0.95, coat: 0 });
   box(g, wall, x1 - x0, 0.7, to - from, mid, -0.36, (from + to) / 2, { r: 0 });

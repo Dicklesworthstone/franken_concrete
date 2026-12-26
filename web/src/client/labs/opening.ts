@@ -250,7 +250,7 @@ export default async function (stage: Stage): Promise<Lab> {
 
   const lawn = ground();
   scene.add(lawn.mesh);
-  scene.add(road([-1500, -1100, -800, -600, -440, -340, -260, 0, 260, 340, 440, 600, 800, 1100, 1500].map((x) => [x, ROAD.z + roadBend(x)] as const), { width: ROAD.wide, lift: 0.055, height: (x, z) => GROUND + hill(x, z) }));
+  scene.add(road([-1500, -1100, -800, -600, -440, -340, -260, 0, 260, 340, 440, 600, 800, 1100, 1500].map((x) => [x, ROAD.z + roadBend(x)] as const), { width: ROAD.wide, lift: 0.007, height: (x, z) => GROUND + hill(x, z) }));
   const grass = light ? undefined : meadow({ y: GROUND, bare: lawn.picture, wind: wind.toward });
   if (grass) scene.add(grass.mesh);
   // The yard's two lamp posts really light it.

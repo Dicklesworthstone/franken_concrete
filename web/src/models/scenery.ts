@@ -113,9 +113,18 @@ const STAND = /* glsl */ `
   vec3 sTwo = texture2D(map, mat2(0.6, 0.8, -0.8, 0.6) * vMapUv * 0.79 + 0.37).rgb;
   vec3 sBlade = mix(mix(sOne, sTwo, smoothstep(0.42, 0.58, sS.r)), sMean, 1.0 - sKeep);
   sBlade *= 1.0 + (sS.g - 0.5) * 0.3 + (sT.r - 0.5) * 0.28 + (sU.g - 0.5) * 0.3;
-  // From where blades run together, clumps the size of a foot still stand apart, light on top and dark between.
-  vec4 sC = texture2D(gNoise, mat2(0.5, 0.87, -0.87, 0.5) * sW * 1.7);
-  sBlade *= 1.0 + (0.6 * sC.r + 0.4 * sC.b - 0.5) * 1.1 * smoothstep(0.008, 0.04, sFoot);
+  // From where blades run together, clumps a foot or two across still stand apart: bright toward the sun, dark behind.
+#if NUM_DIR_LIGHTS > 0
+  vec2 sSun = normalize((vec4(directionalLights[0].direction, 0.0) * viewMatrix).xz + 1e-5);
+#else
+  vec2 sSun = vec2(0.8, 0.6);
+#endif
+  mat2 sAside = mat2(0.5, 0.87, -0.87, 0.5);
+  vec4 sC = texture2D(gNoise, sAside * sW * 0.83), sD = texture2D(gNoise, sAside * (sW + sSun * 0.1) * 0.83);
+  float sHigh = 0.62 * sC.g + 0.38 * sC.r;
+  float sSide = sHigh - 0.62 * sD.g - 0.38 * sD.r;
+  float sTuft = mix(0.35, 1.0, smoothstep(0.42, 0.6, 0.6 * sT.g + 0.4 * sS.b));
+  sBlade *= 1.0 + sTuft * (clamp(sSide * 1.5, -0.17, 0.17) + (sHigh - 0.5) * 0.75) * smoothstep(0.011, 0.032, sFoot);
   float sDry = smoothstep(0.46, 0.74, 0.55 * sT.g + 0.45 * sU.r + 0.25 * (sS.b - 0.5));
   diffuseColor.rgb *= sBlade * mix(vec3(1.0), vec3(1.3, 1.08, 0.74), 0.55 * sDry);
   float sBreak = 0.6 * sS.g + 0.4 * sT.r;
@@ -399,8 +408,10 @@ export interface RoadOptions {
   /** Lanes side by side. Two lanes have a double yellow line between them. */
   lanes?: number;
   marks?: boolean;
-  /** Height of the crown over y = 0, m. */
+  /** Height of the paved edges over y = 0, m. The middle lies higher by the crown. They have to clear the land, or it swallows them. */
   lift?: number;
+  /** Fall from the middle to the edges, metres for each metre. */
+  fall?: number;
   height?(x: number, z: number): number;
   /** Worn concrete in place of asphalt. */
   concrete?: boolean;
@@ -416,7 +427,7 @@ let paint: THREE.MeshStandardMaterial | undefined;
 export function road(points: XZ[], o: RoadOptions = {}): THREE.Group {
   const lanes = o.lanes ?? 2;
   const width = o.width ?? lanes * 3.6 + 1.2;
-  const lift = o.lift ?? 0.06;
+  const [lift, fall] = [o.lift ?? 0.01, o.fall ?? 0.02];
   const line = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), o.closed, "centripetal");
   const long = line.getLength();
   const steps = Math.max(2, Math.ceil(long / 1.5));
@@ -425,7 +436,7 @@ export function road(points: XZ[], o: RoadOptions = {}): THREE.Group {
     const t = line.getTangentAt(i / steps);
     return new THREE.Vector3(-t.z, 0, t.x);
   });
-  const height = (x: number, z: number, across: number) => (o.height?.(x, z) ?? 0) + lift - Math.abs(across) * 0.02;
+  const height = (x: number, z: number, across: number) => (o.height?.(x, z) ?? 0) + lift + (width / 2 - Math.abs(across)) * fall;
   /** A strip between two distances from the middle, from one share of the length to another. */
   const strip = (from: number, to: number, cols: number, up: number, tone: (across: number, along: number) => number, a = 0, b = steps) => {
     const [pos, uv, col, index]: number[][] = [[], [], [], []];
@@ -464,9 +475,9 @@ export function road(points: XZ[], o: RoadOptions = {}): THREE.Group {
     g.computeVertexNormals();
     return still(g);
   };
-  asphalt ??= grime(new THREE.MeshStandardMaterial({ color: "#4a4a4b", vertexColors: true, roughness: 0.9, normalMap: stones(3), normalScale: new THREE.Vector2(0.22, 0.22) }), { mud: "#5f564a", dust: "#8c8577", scale: 0.09, variation: 1 });
-  slab ??= grime(new THREE.MeshStandardMaterial({ color: "#9b978d", vertexColors: true, roughness: 0.9, normalMap: stones(3), normalScale: new THREE.Vector2(0.15, 0.15) }), { mud: "#6b6356", dust: "#b3ab9c", scale: 0.08, variation: 1 });
-  paint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  asphalt ??= grime(new THREE.MeshStandardMaterial({ color: "#4a4a4b", vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, normalMap: stones(3), normalScale: new THREE.Vector2(0.22, 0.22) }), { mud: "#5f564a", dust: "#8c8577", scale: 0.09, variation: 1 });
+  slab ??= grime(new THREE.MeshStandardMaterial({ color: "#9b978d", vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, normalMap: stones(3), normalScale: new THREE.Vector2(0.15, 0.15) }), { mud: "#6b6356", dust: "#b3ab9c", scale: 0.08, variation: 1 });
+  paint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const group = new THREE.Group();
   group.name = "road";
   const wheels = Array.from({ length: lanes }, (_, i) => (i - (lanes - 1) / 2) * 3.6).flatMap((m) => [m - 0.95, m + 0.95]);

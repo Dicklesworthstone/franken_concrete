@@ -143,9 +143,9 @@ export async function makeWorks(light: boolean, breathe: () => Promise<void>): P
   await breathe();
   group.add(await slowly(quarryInSteps(hill, light)));
   await breathe();
-  group.add(sunless(road(MAIN, { lanes: 2, height, lift: 0.1 })));
-  group.add(sunless(road(LOOP, { lanes: 1, width: 7, marks: false, concrete: true, height, lift: 0.08 })));
-  group.add(sunless(road(LANES, { lanes: 1, width: 12, marks: false, concrete: true, height, lift: 0.1 })));
+  group.add(sunless(road(MAIN, { lanes: 2, height, lift: 0.016 })));
+  group.add(sunless(road(LOOP, { lanes: 1, width: 7, marks: false, concrete: true, height, lift: 0.01 })));
+  group.add(sunless(road(LANES, { lanes: 1, width: 12, marks: false, concrete: true, height, lift: 0.04, fall: 0.01 })));
   await breathe();
 
   /* ---------- Trucks and cars ---------- */

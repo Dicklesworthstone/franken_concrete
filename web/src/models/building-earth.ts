@@ -39,7 +39,8 @@ const path2 = (x: number) => 10.3 - 0.06 * x + 0.5 * Math.sin(x * 0.11);
 /** Distance outside the floor of the pit, with the corners rounded. */
 const outside = (x: number, z: number) => Math.hypot(Math.max(0, Math.abs(x) - EARTH.floorX), Math.max(0, Math.abs(z) - EARTH.floorZ));
 
-export function groundAt(x: number, z: number): number {
+/** `pressed`: with the ruts of the excavator, which only a grid finer than its shoes can show. */
+export function groundAt(x: number, z: number, pressed = true): number {
   const rough = 0.05 * coarse.fbm(x * 0.35, 0, z * 0.35, 3) + 0.022 * fine.fbm(x * 2.1, 0, z * 2.1, 3);
   // Sides slump unevenly, with bucket marks down them.
   const d = outside(x, z);
@@ -60,7 +61,7 @@ export function groundAt(x: number, z: number): number {
   const heap = ridge - Math.hypot(along, z - hz) * EARTH.repose + 0.34 * coarse.fbm(x * 0.7, 2, z * 0.7, 4) + 0.07 * fine.fbm(x * 2.6, 3, z * 2.6, 2);
   y = Math.max(y, heap);
   // Tracks press the wet ground down and push it up beside them.
-  if (heap < 0)
+  if (pressed && heap < 0)
     for (const path of [path1, path2]) {
       const off = z - path(x);
       const across = Math.abs(Math.abs(off) - EARTH.gauge / 2) - EARTH.shoe / 2;
@@ -89,15 +90,18 @@ if (eThin < 0.85 * smoothstep(0.28, 0.72, 0.34 * eA.r + 0.36 * eB.g + 0.3 * eC.a
 const tracked = (passes: Pass[], wide: boolean) => /* glsl */ `
 #include <color_fragment>
 vec4 eA = texture2D(eNoise, vE.xz * 0.11);
-vec4 eB = texture2D(eNoise, vE.xz * 0.71 + 0.3);
+vec2 eStep = max(abs(dFdx(vE.xz)), abs(dFdy(vE.xz)));
+// Tiles of a meter show as rows where a pixel is wider than their grain. There a wider one, turned, takes over.
+float eFine = smoothstep(0.13, 0.045, max(eStep.x, eStep.y));
+vec4 eB = mix(texture2D(eNoise, mat2(0.57, 0.82, -0.82, 0.57) * vE.xz * 0.19 + 0.6), texture2D(eNoise, vE.xz * 0.71 + 0.3), eFine);
 vec4 eC = ${
   // From far enough one tile of grain after the other shows as a weave. Two that are turned against each other don't.
   wide ? "0.5 * (texture2D(eNoise, mat2(0.83, 0.56, -0.56, 0.83) * vE.xz * 2.1) + texture2D(eNoise, mat2(0.31, -0.95, 0.95, 0.31) * vE.xz * 1.13))" : "texture2D(eNoise, vE.zx * 2.9 + 0.1)"
 };
-${wide ? "" : CRUMBS}// Its relief is this noise: lumps of a few centimeters, more of them in some places, and grit. Lumps smaller than a pixel
+${wide ? "" : `eC = mix(vec4(0.5), eC, eFine);
+${CRUMBS}`}// Its relief is this noise: lumps of a few centimeters, more of them in some places, and grit. Lumps smaller than a pixel
 // would only flicker.
 vec4 eD = texture2D(eNoise, mat2(0.28, 0.96, -0.96, 0.28) * vE.xz * 1.27);
-vec2 eStep = max(abs(dFdx(vE.xz)), abs(dFdy(vE.xz)));
 float eSeen = smoothstep(0.07, 0.012, max(eStep.x, eStep.y));
 eH = 0.022 * eC.r + eSeen * (0.005 * eC.b + (0.006 + 0.016 * smoothstep(0.42, 0.68, eB.g)) * eD.a) + 0.014 * smoothstep(0.5, 0.8, eD.g);
 float ePress = 0.0;
@@ -110,7 +114,8 @@ ${passes
   float f = fract((${pass.along}) / ${EARTH.pitch.toFixed(3)});
   float bar = smoothstep(0.0, 0.10, f) - smoothstep(0.20, 0.30, f);
   float worn = smoothstep(0.30, 0.5, eB.r) * on;
-  eH = mix(eH, 0.006 * eC.b - 0.045 * bar, worn);
+  // Bars closer together than two pixels have no relief left to show.
+  eH = mix(eH, 0.006 * eC.b - 0.045 * bar, worn * smoothstep(0.1, 0.04, max(eStep.x, eStep.y)));
   ePress = max(ePress, worn);
 }`,
   )
@@ -122,7 +127,7 @@ diffuseColor.rgb *= mix(1.0, 0.5, eWet);${wide ? `\ndiffuseColor.rgb *= mix(1.0,
 const made = new Map<string, THREE.MeshStandardMaterial>();
 /** Dug and driven-over soil. A mesh gives it colors and how damp it is. `wide` is for ground that is seen from tens of metres away. */
 export function soil(passes = PASSES, wide = false): THREE.MeshStandardMaterial {
-  const key = `building-earth-4:${wide}:${passes.map((p) => p.off + p.where).join()}`;
+  const key = `building-earth-6:${wide}:${passes.map((p) => p.off + p.where).join()}`;
   const had = made.get(key);
   if (had) return had;
   const normalMap = gravelNormal().clone();
@@ -174,7 +179,7 @@ export function* earth(parent: THREE.Object3D, detail: boolean): Generator<void>
       const z = spread((j / nz) * 2 - 1, EARTH.halfZ);
       // Over its border it lies on the ground round it, everywhere by as much as keeps the two apart.
       const edge = Math.min(EARTH.halfX - Math.abs(x), EARTH.halfZ - Math.abs(z));
-      const own = groundAt(x, z);
+      const own = groundAt(x, z, detail);
       const y = lerp(own, 0.03 + 0.5 * Math.max(0, own) * smoothstep(0, 1, edge), smoothstep(EARTH.rim + 0.9, EARTH.rim + 0.1, edge));
       pos!.push(x, y, z);
       // Turned a little, so that the repeats of the grain do not line up with the pit.

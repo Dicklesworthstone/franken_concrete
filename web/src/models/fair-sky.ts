@@ -62,13 +62,15 @@ void main() {
     if (y < 1020. || y > 2300. || left < .02) continue;
     vec3 p = vec3(way.x * R + uTime * 6., y, way.y * R);
     vec3 q = vec3(p.x, 0., p.z) / 2300. + uSeed + float(k) * 7.1;
+    // Its outline bulges and draws in with height. One outline all the way up would end in walls.
+    q.xz += (soft(vec3(p.x, y * 1.5, p.z) / 560. + uSeed) - .5) * vec2(.46, .38);
     float grown = soft(q) * .7 + soft(q * 2.3 + 4.) * .3 - (1. - .62 * uCover) * .72;
-    if (grown < -.16) continue;
+    if (grown < -.25) continue;
     vec3 s = p / 640. + uSeed;
     float tall = (y - 1100.) / 1000.;
     float puff = heaps(s);
     // The higher, the narrower: a heap ends in a dome.
-    float body = grown * 3.1 - tall * .95 - 1.5 * pow(max(tall - .25, 0.), 2.) + (puff - .33) * .85;
+    float body = grown * 2.6 - tall * .95 - 1.5 * pow(max(tall - .25, 0.), 2.) + (puff - .33) * mix(1.15, .7, clamp(tall, 0., 1.));
     float there = smoothstep(0., .13, body) * smoothstep(1055., 1125., y + 70. * (puff - .33));
     if (there <= 0.) continue;
     // Bright where the heap falls away toward the sun, and grey beneath.

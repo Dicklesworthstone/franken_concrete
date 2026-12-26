@@ -124,7 +124,8 @@ export async function makePlace(detail: "full" | "light"): Promise<Place> {
   );
   await breathe();
   const { lane } = ROAD;
-  group.add(road(COUNTY, { lanes: 2, lift: -0.02 }));
+  // The middle of a lane lies at 0, where the wheels are.
+  group.add(road(COUNTY, { lanes: 2, lift: -0.048 }));
   await breathe();
 
   /* ---------- Cars ---------- */
