@@ -58,6 +58,24 @@ async function arrived(canvas: HTMLCanvasElement, before: number) {
   for (let i = 0; i < 120 && !there(); i++) await new Promise((go) => setTimeout(go, 16));
 }
 
+/**
+ * How many stages with a graphics context of their own keep it. A driver sets aside a few hundred megabytes for each to
+ * draw with, and Firefox takes the oldest away by itself once a page has sixteen.
+ */
+const AWAKE = 4;
+/** Those that have theirs, the longest unseen first. */
+const awake: { near: boolean; sleep(): void }[] = [];
+function heed(stage: (typeof awake)[number], near: boolean) {
+  stage.near = near;
+  const at = awake.indexOf(stage);
+  if (at >= 0) awake.splice(at, 1);
+  awake.push(stage);
+  for (const s of awake.filter((s) => !s.near).slice(0, Math.max(0, awake.length - AWAKE))) {
+    awake.splice(awake.indexOf(s), 1);
+    s.sleep();
+  }
+}
+
 export interface Opened {
   update(scene: unknown): void;
 }
@@ -112,13 +130,19 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   };
 
   /* ---------- What the room says ---------- */
+  /** Whether the room last said that its canvas shows the scene. */
+  let live = false;
   const opened = new Promise<void>((done, fail) => {
     port.onmessage = ({ data }: MessageEvent<ToPage>) => {
       if ("spots" in data) put(data.spots);
       else if ("tell" in data) tell(data.tell);
       else if ("labels" in data) relabel(data);
-      else if ("cls" in data && data.cls === "live" && data.on) void arrived(canvas, unused).then(() => stage.classList.add("live"));
-      else if ("cls" in data) stage.classList.toggle(data.cls, data.on);
+      else if ("cls" in data && data.cls === "live") {
+        live = data.on;
+        // The picture may take a while to arrive, and the scene may be gone again by then.
+        if (live) void arrived(canvas, unused).then(() => stage.classList.toggle("live", live));
+        else stage.classList.remove("live");
+      } else if ("cls" in data) stage.classList.toggle(data.cls, data.on);
       else if ("choose" in data) choose(data.choose);
       else if ("cost" in data) stage.dataset.cost = data.cost.join(" ");
       else if ("open" in data) done();
@@ -148,7 +172,11 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   new MutationObserver(lay).observe(stage, { attributeFilter: ["data-frame"] });
   // It starts to draw a little before it comes into view, so that nobody meets an old picture.
   onScreen(stage, "12% 0px", (seen) => send({ seen }));
-  onScreen(stage, "300% 0px", (near) => send({ near }));
+  const place = { near: true, sleep: () => send({ sleep: true }) };
+  onScreen(stage, "300% 0px", (near) => {
+    send({ near });
+    if (page.alone) heed(place, near);
+  });
 
   /* ---------- Turning it by hand, and coming closer ---------- */
   const tellPress = (press: "down" | "move" | "up" | "leave") => (e: PointerEvent) => {

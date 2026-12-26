@@ -234,8 +234,18 @@ function* picturesOf(m: THREE.Material): Generator<THREE.Texture> {
   const own = Object.values((m as THREE.ShaderMaterial).uniforms ?? {}).map((u) => u?.value);
   for (const v of [...Object.values(m), ...own].flat()) if (v instanceof THREE.Texture && v.image && !v.isRenderTargetTexture) yield v;
 }
+/** Which scenes near the screen show a picture. Scenes that share the graphics card's memory share their pictures too. */
+const shownBy = new Map<THREE.Texture, Set<THREE.Object3D>>();
+/** Hands back the pictures that no other scene near the screen shows. Their files stay, so that they can be sent again. */
+function takeDown(scene: THREE.Object3D) {
+  for (const [picture, scenes] of shownBy) {
+    if (!scenes.delete(scene) || scenes.size) continue;
+    shownBy.delete(picture);
+    picture.dispose();
+  }
+}
 /** Uploads textures and geometry for some milliseconds at a time. What is there already costs nothing. */
-async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D) {
+async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D, scene = model) {
   const pictures = new Set<THREE.Texture>();
   const shapes = new Set<THREE.BufferGeometry>();
   model.traverse((o) => {
@@ -246,7 +256,12 @@ async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D) {
   });
   tray ??= new THREE.WebGLRenderTarget(1, 1);
   const rest = turns();
-  for (const t of pictures) await send(renderer, t, rest);
+  for (const t of pictures) {
+    let scenes = shownBy.get(t);
+    if (!scenes) shownBy.set(t, (scenes = new Set()));
+    scenes.add(scene);
+    await send(renderer, t, rest);
+  }
   let [batch, bytes]: [THREE.BufferGeometry[], number] = [[], 0];
   const flush = async () => {
     if (!batch.length) return;
@@ -528,7 +543,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
   };
   const draw = (now: number) => {
     raf = 0;
-    if (!ready || !seen || !width) return void (last = 0);
+    if (!ready || !seen || !width || asleep) return void (last = 0);
     if (behind()) return void ((stuck = true), poke());
     const from = performance.now();
     const s = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
@@ -624,14 +639,50 @@ export function room(stage: Stage, o: RoomOptions): Room {
     stage.classList.remove("live");
   };
   renderer.domElement.addEventListener("webglcontextlost", () => {
+    gone = true;
     marks.length = 0;
     if (alone) veil();
+    if (asleep && close) setTimeout(() => renderer.forceContextRestore());
   });
   renderer.domElement.addEventListener("webglcontextrestored", () => {
+    gone = false;
     const late = kept.map((again) => again());
     shade();
-    void Promise.all(late).then(shade, (error) => console.warn(error)).then(reveal);
+    void Promise.all(late).then(shade, (error) => console.warn(error)).then(asleep ? wake : reveal);
   });
+  /** Whether the reader is within a few screens, whether the scene gave up its graphics context, and whether that is gone. */
+  let [close, asleep, gone] = [true, false, false];
+  /** Everything goes to the new context in pieces, as it did at the start, with the still picture in front of it. */
+  const wake = async () => {
+    fit();
+    await renderer.compileAsync(scene, camera);
+    await upload(renderer, scene);
+    await rehearse(renderer, scene, camera, scene, null);
+    [asleep, sent] = [false, true];
+    if (!close) return leave();
+    poke();
+    await reveal();
+  };
+  /**
+   * A scene far away hands its shapes and pictures back to the graphics card, and its shadows, which are up to 128 MB. They
+   * are sent again before the reader is back.
+   */
+  const leave = () => {
+    sent = false;
+    scene.traverse((c) => {
+      (c as THREE.Mesh).geometry?.dispose();
+      const { shadow } = c as THREE.DirectionalLight;
+      if (!shadow?.map) return;
+      shadow.map.dispose();
+      shadow.map = null;
+      shadow.needsUpdate = true;
+    });
+    takeDown(scene);
+    if (!alone) return;
+    // Nor does its canvas keep the room of a large picture, which is a hundred megabytes.
+    veil();
+    renderer.setSize(1, 1, false);
+  };
   const move: Room["move"] = (name, ms, step) => {
     if (still || !ready || !seen) {
       moves.delete(name);
@@ -704,30 +755,23 @@ export function room(stage: Stage, o: RoomOptions): Room {
       if (!width || !height) return;
       laid();
       // In one go with the new size, so that no frame of the page finds the canvas wiped.
-      if (ready && seen && sent) picture(performance.now());
+      if (ready && seen && sent && !asleep) picture(performance.now());
       poke();
     } else if ("seen" in m) {
       seen = m.seen;
       if (seen) poke();
     } else if ("near" in m) {
+      close = m.near;
       if (!ready) return;
-      // A scene far away hands its geometry back to the graphics card, and its shadows, which are up to 128 MB. It is sent
-      // again before the reader is back.
-      if (!m.near) {
-        sent = false;
-        scene.traverse((c) => {
-          (c as THREE.Mesh).geometry?.dispose();
-          const { shadow } = c as THREE.DirectionalLight;
-          if (!shadow?.map) return;
-          shadow.map.dispose();
-          shadow.map = null;
-          shadow.needsUpdate = true;
-        });
-        if (!alone) return;
-        // Nor does its canvas keep the room of a large picture, which is a hundred megabytes.
-        veil();
-        renderer.setSize(1, 1, false);
-      } else if (!sent) void upload(renderer, scene).then(() => ((sent = true), poke())).then(reveal);
+      if (asleep) {
+        // Once it is waking it looks at the end whether the reader is still near.
+        if (close && gone) renderer.forceContextRestore();
+      } else if (!close) leave();
+      else if (!sent) void upload(renderer, scene).then(() => ((sent = true), poke())).then(reveal);
+    } else if ("sleep" in m) {
+      if (!ready || close || asleep || gone) return;
+      asleep = true;
+      renderer.forceContextLoss();
     } else if ("sizes" in m) {
       for (const [i, words, w, h] of m.sizes) if (list[i]?.words === words) Object.assign(list[i]!, { w, h, sized: true });
       poke();
@@ -841,7 +885,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       const built = renderer.compileAsync(model, camera, scene);
       const mine = turn.then(async () => {
         await built;
-        await upload(renderer, model);
+        await upload(renderer, model, scene);
         await rehearse(renderer, scene, camera, model, ready ? aside() : null);
       });
       turn = mine.catch(() => {});
@@ -877,7 +921,8 @@ export function room(stage: Stage, o: RoomOptions): Room {
       if (alone) await done(renderer);
       // The first picture is on its canvas when the page hears of it, so the still one can fade into it.
       await breathe();
-      stage.classList.add("live");
+      // It may have been sent away in the meantime, and then its canvas is empty until it is back.
+      if (!blank) stage.classList.add("live");
       poke();
     },
   };
