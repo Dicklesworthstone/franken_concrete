@@ -37,6 +37,8 @@ export interface LandOptions {
   worn?: { kind: Earth; at(x: number, z: number): number };
   /** Bare ground where machines have been, drawn from above. Finer than `worn`. */
   tracks?: Tracks;
+  /** A field that was mown, drawn from above: red where the grass is short, green in every other swath, blue where it lies in shade. */
+  hay?: Tracks;
   /** What the trees on it keep from the sun and drop on it, where the sun's own shadows don't reach. */
   shade?: Shade;
 }
@@ -92,6 +94,17 @@ const TRODDEN = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb, tLaid, tStone);
   diffuseColor.rgb *= 1.0 - 0.42 * tP.b * (0.6 + 0.8 * gB.r);
   tBump = max(tBump, max(tDirt, tStone));
+}`;
+/** Stubble is paler and yellower than standing grass, and shows a swath by the way its stalks lean. */
+const MOWN = /* glsl */ `
+{
+  vec2 hU = (vGPos.xz - hAt.xy) / hAt.z + 0.5;
+  vec4 hP = all(greaterThan(hU, vec2(0.0))) && all(lessThan(hU, vec2(1.0))) ? texture2D(hPlan, hU) : vec4(0.0);
+  float hShort = smoothstep(0.25, 0.75, hP.r + (gB.r - 0.5) * 0.35 * step(0.02, hP.r));
+  // What stands uncut beside it is taller, and darker between its stalks.
+  vec3 hStubble = diffuseColor.rgb * vec3(1.62, 1.3, 1.12) + vec3(0.022, 0.016, 0.004);
+  hStubble *= (0.94 + 0.2 * gB.g) * (1.07 - 0.17 * hP.g);
+  diffuseColor.rgb = mix(diffuseColor.rgb, hStubble, hShort) * (1.0 - 0.75 * hP.b);
 }`;
 /**
  * Grass without a pattern. The picture of blades comes twice, turned and in another size, in patches; once a blade is too
@@ -263,7 +276,7 @@ export function land(o: LandOptions = {}): THREE.Mesh {
     m.map = picture;
     m.color.setRGB(1 / mean.r, 1 / mean.g, 1 / mean.b);
   }
-  const [t, cuts, shade] = [o.tracks, o.cut ?? [], o.shade];
+  const [t, cuts, shade, hay] = [o.tracks, o.cut ?? [], o.shade, o.hay];
   {
     const grimy = m.onBeforeCompile;
     m.onBeforeCompile = (s, r) => {
@@ -302,6 +315,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, sLitter * (0.6 + 0.8 * gB.g), smoothste
           // A crown lets a tenth of the sun through, and its edge is ragged. The sky still lights the ground under it.
           .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directDiffuse *= 1.0 - 0.9 * smoothstep(0.2, 0.62, sSeen.r + ((gB.b - 0.5) * 0.5 + (gB.r - 0.5) * 0.5) * step(0.02, sSeen.r));");
       }
+      if (hay) {
+        Object.assign(s.uniforms, { hPlan: { value: hay.picture }, hAt: { value: new THREE.Vector3(hay.at[0], hay.at[1], hay.side) } });
+        s.fragmentShader = s.fragmentShader
+          .replace("#include <common>", "#include <common>\nuniform sampler2D hPlan;\nuniform vec3 hAt;")
+          .replace("float gDirt = max(gMud, gDust);", `float gDirt = max(gMud, gDust);\n${MOWN}`);
+      }
       if (!t) return;
       Object.assign(s.uniforms, { tPlan: { value: t.picture }, tAt: { value: new THREE.Vector3(t.at[0], t.at[1], t.side) }, tEarth: { value: new THREE.Color(EARTH.dirt.color) }, tGravel: { value: new THREE.Color(EARTH.gravel.color) } });
       // After the grime, which works out the noise that frays the edges.
@@ -309,7 +328,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, sLitter * (0.6 + 0.8 * gB.g), smoothste
         .replace("#include <common>", "#include <common>\nuniform sampler2D tPlan;\nuniform vec3 tAt, tEarth, tGravel;")
         .replace("float gDirt = max(gMud, gDust);", `float gDirt = max(gMud, gDust);\n${TRODDEN}`);
     };
-    m.customProgramCacheKey = () => `land ${green} ${worn} ${!!t} ${!!shade} ${cuts.join()}`;
+    m.customProgramCacheKey = () => `land ${green} ${worn} ${!!t} ${!!shade} ${!!hay} ${cuts.join()}`;
   }
   const mesh = new THREE.Mesh(shape, m);
   mesh.name = "land";

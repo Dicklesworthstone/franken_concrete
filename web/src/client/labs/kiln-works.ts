@@ -17,6 +17,7 @@ import type { Species } from "../../models/trees";
 import { DEPARTMENTS, LOADING, MASTS, pole, WEAR } from "../../models/works";
 import type { Lit } from "../../models/works-parts";
 import { makeConvoy } from "../../models/works-tanker";
+import { hayfield } from "./hayfield";
 import { awayFrom, hinterland } from "./hinterland";
 import { HAUL, hauled, outside, quarried, quarryInSteps, under } from "./quarry";
 import { haulage } from "./quarry-trucks";
@@ -40,6 +41,8 @@ type Way = [x: number, z: number][];
 const MAIN: Way = [[-420, 96], [-200, 62], [-60, 46], [80, 44], [240, 66], [460, 150]];
 const LOOP: Way = [[-128, 53.5], [-152, 36], [-158, -4], [-152, -52], [-118, -78], [-40, -79], [60, -80], [134, -79], [173.5, -34], [158, 20], [84, 44.5]];
 const LANES: Way = [[-8, -79.5], [14, -97.3], [66, -97.3], [94, -80]];
+/** The fence round the hayfield across the road, which keeps 14 m from the middle of it. */
+const FIELD: Way = [[-262, 88], [-196, 76], [-58, 60], [80, 58], [236, 79.5], [318, 109], [372, 330], [-250, 330]];
 /** Tankers on the road past the works: their way along it, where they are to begin with, and their pace in m/s. */
 const DRIVING = [{ to: 1, from: 0.375, pace: 9.5 }, { to: -1, from: 0.6, pace: 10.5 }] as const;
 /** How far along the road its lamps stand, as shares of its length. */
@@ -115,6 +118,12 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
   /* ---------- Ground and roads ---------- */
   // Gravel where the plant stands and on the haul road, thinning out towards the grass.
   const gravel = tracks([-40, -170], 720, light ? 512 : 1536, (c) => {
+    // It ends at the road's far shoulder. Beyond that is a verge of grass, and then a fence.
+    c.beginPath();
+    c.lineTo(-420, -540);
+    for (const p of main.getSpacedPoints(60)) c.lineTo(p.x, p.z + 5.4);
+    c.lineTo(460, -540);
+    c.clip();
     c.strokeStyle = c.fillStyle = "rgb(0 255 0 / 0.2)";
     for (let i = 0; i < 8; i++) {
       const [a, b] = [190 + i * 4, 88 + i * 3];
@@ -141,7 +150,8 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
     afar: true,
   });
   // With the sun five degrees up, a wood of 20 m on the hill to the west shades all of it.
-  group.add(sunless(land({ kind: "grass", radius: 2600, height: under(hill), worn: { kind: "wood", at: country.litter }, tracks: gravel })));
+  const field = hayfield({ outline: FIELD, way: 0.12, height, fenced: [0, 5], seed: 4, light });
+  group.add(sunless(land({ kind: "grass", radius: 2600, height: under(hill), worn: { kind: "wood", at: country.litter }, tracks: gravel, hay: field.picture })), sunless(field.group));
   await breathe();
   // It stands behind the hills, so the slopes on this side lie in the shade, and only the tops along the ridges catch it.
   const sun = await slowly(lowSunInSteps(sunward, (x, z) => height(x, z) + (country.inWoods(x, z) > 2 ? 19 : 0), 1700, 20));
