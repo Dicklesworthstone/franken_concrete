@@ -11,10 +11,10 @@ import { BUCKET } from "../../models/crane-load";
 import { CRANE } from "../../models/crane-size";
 import { gathering, restless } from "../../models/gather";
 import { BOOM_MAKE, CHUTE_SLOPE, FEEDER, HANDS, PICK, PLACES, START, hookAt, jobsiteInSteps, liftAt, reachFor, type JobsitePose, type Lift } from "../../models/jobsite";
+import { fair } from "../../models/fair-sky";
 import { CLEAR, type Weather } from "../../models/light";
 import { mixerParts, type Mixer } from "../../models/mixer";
 import { BOOM, RATES, STROKE } from "../../models/pump";
-import { haze } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { away, mixerCut, type Hook } from "../physics";
 import { makeCity } from "./pour-city";
@@ -62,7 +62,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   r.scene.add(city.group);
   // Streets and roofs, some of them in shade, light what looks down on them.
   r.scene.add(new THREE.HemisphereLight("#000000", "#a39c90", 2.6));
-  haze(r.scene, air, 760, 320);
+  const sky = fair(r.scene, air, 760);
 
   /* ---------- Concrete on its way ---------- */
   const [fromHose, fromBucket, fromTruck, fromFeeder] = [makeStream(true), makeStream(false), makeStream(false), makeStream(false)];
@@ -327,6 +327,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     if (going) arrive();
     work(dt);
     city.step(dt);
+    sky.drift(dt);
     site.step(dt);
     draw(dt);
   });

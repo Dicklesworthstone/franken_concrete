@@ -8,12 +8,13 @@ import * as THREE from "three";
 import { num } from "../../figures/lib";
 import { FASTER, floor, RATE, WITHIN, type Now, type State, type Test, type View } from "../../machines/breaks";
 import { concrete, plain, SLUMP, slumpInSteps } from "../../models/cubic";
+import { fair } from "../../models/fair-sky";
 import { bakingFree, box, clamp01, gravelNormal, mats, Noise3, rng, v3 } from "../../models/kit";
 import { CLEAR, type Weather } from "../../models/light";
 import { mixerParts } from "../../models/mixer";
 import { makeBarrow } from "../../models/pallet";
 import { curingInSteps, ink, letters, PRESS, pressInSteps, type Pattern, type PressPose } from "../../models/press";
-import { belt, DISTANT, haze, land } from "../../models/scenery";
+import { belt, DISTANT, land } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { makeForest, prepareTrees, type Species } from "../../models/trees";
@@ -136,7 +137,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   const far = { ...DISTANT, variants: 1, seed: 6 };
   await prepareTrees(kinds, far);
   r.scene.add(makeForest(belt({ near: 85, far: 230, count: light ? 70 : 170, mix: kinds, seed: 8, where: (x, z) => x > 20 && z < 60 }), far).group);
-  haze(r.scene, air, 900, 90);
+  const sky = fair(r.scene, air, 900, { seed: 3 });
 
   /** One lamp over the press, whose shadows give the machine its depth. The strips' light is in the room's. */
   const key = new THREE.SpotLight("#fff3e2", 40, 9, 0.62, 0.9, 1.7);
@@ -404,6 +405,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   };
 
   r.always((s) => {
+    sky.drift(s);
     const near = shown === "press" || shown === "room";
     const falls = shown === "slump" && settle(s);
     if (near) advance(s);

@@ -51,7 +51,7 @@ const CHAPTERS: Record<string, Shot> = {
 /** The truck of the six rules, from the side the sun is on. `RULES` in boards.ts says where its parts are in the picture. */
 const TRUCK: Shot = { scene: "mixer", set: { view: "work" }, drag: [213, 0], frame: "-0.02 0 0.6" };
 const SHOWS: Partial<Record<keyof typeof CARDS, Shot>> = {
-  home: { scene: "opening", minute: 44, frame: "0.2 0 0.95" },
+  home: { scene: "pour", set: { view: "site" }, frame: "0.2 -0.085 0.95" },
   load: { scene: "bridges", frame: "0.2 0 0.72", pins: "Liberty|Fort|Smithfield|West End" },
   strength: { scene: "cubic", frame: "0.24 0.03 0.95" },
   kiln: { scene: "kiln", set: { view: "fire" }, frame: "0.2 0 1" },

@@ -5,13 +5,13 @@
  */
 import * as THREE from "three";
 import { CHARGING, type Now, type State, type View } from "../../machines/plant";
+import { fair } from "../../models/fair-sky";
 import { gathering, restless, type Restless } from "../../models/gather";
 import { CLEAR, type Weather } from "../../models/light";
 import type { MixerPose } from "../../models/mixer";
 import { atWork, PLANT, plantInSteps } from "../../models/plant";
 import { batchOf, carry, read, volumeOf, type Batch, type Load } from "../../models/plant-batch";
 import { feeding, yardInSteps } from "../../models/plant-yard";
-import { haze } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { tumbling } from "./mixer-live";
 import { WAITING, makePlace } from "./plant-place";
@@ -62,7 +62,7 @@ export default async function (stage: Stage, _choose: (values: Record<string, un
   await breathe();
   const place = await makePlace(r.detail);
   r.scene.add(place.group);
-  haze(r.scene, air, 1000, 320);
+  const sky = fair(r.scene, air, 1000, { seed: 2 });
   // Sunlit concrete and gravel light what looks down on them.
   r.scene.add(new THREE.HemisphereLight("#000000", "#b3ab9c", 3.3));
 
@@ -176,6 +176,7 @@ export default async function (stage: Stage, _choose: (values: Record<string, un
   };
 
   r.always((dt) => {
+    sky.drift(dt);
     if (going) shade();
     work(dt);
     place.step(dt);

@@ -10,12 +10,13 @@
 import * as THREE from "three";
 import type { Scene } from "../../figures/bridge";
 import { TOUCH, weigh, type Name } from "../../scenarios/axles";
+import { fair } from "../../models/fair-sky";
 import { BOOSTER, MASS, MIXER } from "../../models/mixer-size";
 import { mixerParts } from "../../models/mixer";
 import { makeCone } from "../../models/pallet";
 import { FULL as FINE, NEAR } from "../../models/pump-parts";
 import type { Weather } from "../../models/light";
-import { haze, road } from "../../models/scenery";
+import { road } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { makeScales, SCALE } from "../../models/wheel-scale";
@@ -166,7 +167,7 @@ export default async function (stage: Stage): Promise<Lab> {
   const line = bracket();
   r.scene.add(line.group);
   r.scene.add(new THREE.HemisphereLight("#000000", "#9c968a", 1.5));
-  haze(r.scene, air, 1500, 42);
+  const sky = fair(r.scene, air, 1500, { seed: 4 });
 
   /* ---------- What moves it ---------- */
   let scene: Scene | undefined;
@@ -247,6 +248,7 @@ export default async function (stage: Stage): Promise<Lab> {
 
   let [since, shaded] = [0, 0];
   r.always((s) => {
+    sky.drift(s);
     if (!scene) return;
     // Slow turning keeps the concrete from setting on the way: 2 to 6 rpm (ASTM C94).
     now.drum += (3 * Math.PI * s) / 30;

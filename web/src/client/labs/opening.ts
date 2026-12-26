@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import type { Site, Trip } from "../../scenarios/day";
 import { sites } from "../../scenarios/day";
+import { fair } from "../../models/fair-sky";
 import { fleetInSteps } from "../../models/fleet";
 import { FOOTING, footingInSteps, type Footing } from "../../models/footing";
 import { EARTH } from "../../models/building-earth";
@@ -17,7 +18,7 @@ import { Noise3 } from "../../models/maths";
 import type { MixerPose } from "../../models/mixer";
 import { batching, plantInSteps, PLANT, type Plant } from "../../models/plant";
 import { feeding, yardInSteps, YARD, type Yard } from "../../models/plant-yard";
-import { DISTANT, haze, land, meadow, road, tracks, wood } from "../../models/scenery";
+import { DISTANT, land, meadow, road, tracks, wood } from "../../models/scenery";
 import { gathering } from "../../models/gather";
 import { slowly } from "../../models/slowly";
 import { crewInSteps, type Crew } from "../../models/standing-crew";
@@ -264,7 +265,7 @@ export default async function (stage: Stage): Promise<Lab> {
   await breathe();
 
   // Shaders differ with and without fog.
-  haze(scene, air, 1500, 215);
+  const sky = fair(scene, air, 1500, { seed: 9 });
   early(scene);
 
   /* What the first picture shows: the plant, its yard, and the trucks. */
@@ -529,7 +530,7 @@ export default async function (stage: Stage): Promise<Lab> {
     const again = Math.abs(weather.elevation - baked) > 0.4;
     if (again) baked = weather.elevation;
     air.set(weather, again);
-    haze(scene, air, 1500, 215);
+    sky.dim(weather.dome * 1.3);
     const dusk = smooth(clamp((8 - weather.elevation) / 3));
     for (const l of posts) l.intensity = 130 * dusk;
     if (dusk > 0 === lamps) return;
@@ -594,6 +595,7 @@ export default async function (stage: Stage): Promise<Lab> {
   let rested = 0;
   const say = (m: Moment) => stage.say({ tell: m });
   r.always((dt) => {
+    sky.drift(dt);
     if (running && live && rate) {
       if (minute < END) minute = Math.min(END, minute + dt / paceAt(rate, minute));
       else if ((rested += dt) > REST) minute = rested = 0;

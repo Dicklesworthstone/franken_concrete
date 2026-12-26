@@ -7,12 +7,13 @@ import * as THREE from "three";
 import type { Scene, View } from "../../figures/cubic";
 import { timber } from "../../models/building-forms";
 import { concrete, cubeInSteps, heapInSteps, makeAir, makeWater, plain, VESSEL, YARD as SIDE, type Amount } from "../../models/cubic";
+import { fair } from "../../models/fair-sky";
 import { gathering } from "../../models/gather";
 import { box, gravelNormal } from "../../models/kit";
 import { GOLDEN, type Weather } from "../../models/light";
 import { plantInSteps } from "../../models/plant";
 import { YARD, yardInSteps } from "../../models/plant-yard";
-import { haze, land, tracks } from "../../models/scenery";
+import { land, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { hinterland } from "./hinterland";
@@ -124,7 +125,7 @@ export default async function (stage: Stage): Promise<Lab> {
   r.scene.add(person);
   await breathe();
   r.scene.add(await country.grow(light, { edge: ["whiteoak", "sycamore", "hackberry"], deep: ["whiteoak", "sycamore"], brush: ["hackberry"] }));
-  haze(r.scene, air, 900, 200);
+  const sky = fair(r.scene, air, 900, { seed: 6 });
 
   /* ---------- How much of each ---------- */
   let shown: Scene | undefined;
@@ -179,7 +180,8 @@ export default async function (stage: Stage): Promise<Lab> {
   let cast = false;
   /** How far the cube's loose stones stand out of it, now and where the camera is going. */
   let [out, outFrom] = [0, 0];
-  r.always(() => {
+  r.always((s) => {
+    sky.drift(s);
     if (cast) return;
     const [k, view] = [r.gliding(), shown?.view ?? "all"];
     for (let i = 0; i < 5; i++) square[i] = mix(from[i]!, boxes[view][i]!, k);

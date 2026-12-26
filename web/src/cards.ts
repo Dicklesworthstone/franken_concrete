@@ -20,7 +20,7 @@ export const CARDS: Record<"home" | "dispatch" | "load" | "strength" | "kiln" | 
     head: ["Run the pour", "before the", "*truck leaves.*"],
     facts: ["96 mornings in seconds", "204 real bridges in one call", "The cheapest mix, proven"],
     cast: "",
-    alt: "A concrete pump lifting its red boom to the top deck of a building in the early light, with a mixer truck backed up to it, and the words: Run the pour before the truck leaves.",
+    alt: "A concrete pump reaching over a new building with its red boom, a tower crane behind it and mixer trucks waiting in the street of a brick town, and the words: Run the pour before the truck leaves.",
   },
   dispatch: {
     chapter: "dispatch",

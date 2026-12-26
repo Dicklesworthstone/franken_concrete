@@ -6,13 +6,13 @@
 import * as THREE from "three";
 import type { Scene, State } from "../../figures/heat";
 import { LIMIT } from "../../scenarios/heat";
+import { fair } from "../../models/fair-sky";
 import { gravelNormal } from "../../models/kit";
 import { loaderInSteps, STANDING } from "../../models/plant-loader";
 import { makeCone, makeToilet } from "../../models/pallet";
 import type { Weather } from "../../models/light";
 import { BLOCK, BOTTOM, digging, FOOT, footingInSteps, groundAt, Warmth, type Footing } from "../../models/mass-footing";
 import { HIGH, onBridge, seasonAt, valley } from "../../models/missouri";
-import { haze } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { carsInSteps } from "../../models/cars";
@@ -59,7 +59,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Parti
   r.scene.add(await slowly(digging(!light)));
   const country = await valley(r.detail, AFTERNOON, slowly);
   r.scene.add(country.group);
-  haze(r.scene, air, 2600, 24);
+  const sky = fair(r.scene, air, 2600, { seed: 5 });
   await breathe();
 
   /* ---------- Who is there ---------- */
@@ -132,6 +132,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Parti
     pins();
   };
   r.always((s) => {
+    sky.drift(s);
     if (!scene) return;
     country.flow(s * 1.4);
     if (!playing) return;

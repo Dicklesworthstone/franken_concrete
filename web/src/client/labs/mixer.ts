@@ -5,10 +5,10 @@
  */
 import * as THREE from "three";
 import { AGITATING, INCH, MPH, ROUGH, SLOWER, SPEEDS, YARD3, pounds, standing, type Now, type State, type View } from "../../machines/mixer";
+import { fair } from "../../models/fair-sky";
 import { DRUM, MIXER, mixerParts, onAxis, radiusAt, type MixerPose } from "../../models/mixer";
 import { middleOf } from "../../models/mixer-load";
 import { GOLDEN, type Weather } from "../../models/light";
-import { haze } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { drive, ridden, riding, tumbling } from "./mixer-live";
 import { makeDrive, type Drive } from "./mixer-road";
@@ -54,7 +54,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   // What the ground gives back to the undersides: gravel in the yard, grass and asphalt on the road.
   const back = new THREE.HemisphereLight("#000000", GRAVEL, 1.9);
   r.scene.add(back);
-  haze(r.scene, air, 1500, 42);
+  const sky = fair(r.scene, air, 1500, { seed: 6 });
 
   // In the yard hardly a shadow moves, so a phone draws them twice a second.
   const { shadow } = air.sun;
@@ -107,6 +107,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     report(seconds);
   };
   r.always((s) => {
+    sky.drift(s);
     advance(s);
     if (!away) site.step(s);
     if (light && !away && (shaded += s) > 0.5) [shaded, shadow.needsUpdate] = [0, true];

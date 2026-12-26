@@ -112,7 +112,10 @@ const STAND = /* glsl */ `
   vec3 sOne = texture2D(map, vMapUv).rgb;
   vec3 sTwo = texture2D(map, mat2(0.6, 0.8, -0.8, 0.6) * vMapUv * 0.79 + 0.37).rgb;
   vec3 sBlade = mix(mix(sOne, sTwo, smoothstep(0.42, 0.58, sS.r)), sMean, 1.0 - sKeep);
-  sBlade *= 1.0 + (sS.g - 0.5) * 0.24 + (sT.r - 0.5) * 0.28 + (sU.g - 0.5) * 0.3;
+  sBlade *= 1.0 + (sS.g - 0.5) * 0.3 + (sT.r - 0.5) * 0.28 + (sU.g - 0.5) * 0.3;
+  // From where blades run together, clumps the size of a foot still stand apart, light on top and dark between.
+  vec4 sC = texture2D(gNoise, mat2(0.5, 0.87, -0.87, 0.5) * sW * 1.7);
+  sBlade *= 1.0 + (0.6 * sC.r + 0.4 * sC.b - 0.5) * 1.1 * smoothstep(0.008, 0.04, sFoot);
   float sDry = smoothstep(0.46, 0.74, 0.55 * sT.g + 0.45 * sU.r + 0.25 * (sS.b - 0.5));
   diffuseColor.rgb *= sBlade * mix(vec3(1.0), vec3(1.3, 1.08, 0.74), 0.55 * sDry);
   float sBreak = 0.6 * sS.g + 0.4 * sT.r;
