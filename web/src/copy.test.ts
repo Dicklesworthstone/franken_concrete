@@ -16,6 +16,7 @@ import country from "./figures/country";
 import bids, { ITEMS, quarters } from "./figures/bids";
 import drying, { PLACES } from "./figures/drying";
 import closings, { CITIES } from "./figures/closings";
+import rerun from "./figures/rerun";
 import cubic from "./figures/cubic";
 import dependence from "./figures/dependence";
 import fleet from "./figures/fleet";
@@ -498,6 +499,20 @@ test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix
         if (temp === 50 && !d.expected.most) expect(d.expected.days / d.lab, name).toBeGreaterThan(2);
       }
     }
+}, 60_000);
+
+test.skipIf(!knows.has("twin run"))("a rerun reads well from every start, and imports fall faster than what US kilns ship", async () => {
+  const { data } = await ask(["twin", "run"]);
+  for (const start of ["", ...data.starts] as string[]) {
+    for (const change of [-40, -20, -5, 0, 5, 15]) {
+      const s = { ...rerun.state, start, change };
+      const d: any = await rerun.run(ask, s);
+      expect(`${rerun.say(s, d)}${rerun.view(s, d)}`, `${start} ${change}`).not.toMatch(/NaN|undefined|null|Infinity/);
+      if (change < 0) for (const year of d.run.years) expect(Number(year.imports.change_percent), `${start} ${change}`).toBeLessThan(Number(year.kilns.change_percent));
+      if (!change && !d.run.years[0].kilns.really) continue;
+      if (!change) expect(rerun.say(s, d)).toMatch(/USGS counted \d+\.\d\.<\/b>/);
+    }
+  }
 }, 60_000);
 
 test.skipIf(!knows.has("twin closings"))("the ash that is drawn as gone is what the engine leaves out, near every city", async () => {

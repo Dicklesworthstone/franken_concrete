@@ -1,0 +1,106 @@
+/* Two years of cement, month by month: a map of the month, and beside it what kilns ship, what is imported and the clinker made. */
+.rerun {
+  --way: var(--c);
+  display: grid;
+  gap: 1.6rem 2rem;
+}
+@media (min-width: 1180px) {
+  .rerun {
+    grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr);
+    align-items: center;
+  }
+}
+.rerun .now {
+  display: grid;
+  gap: 0.15rem;
+  margin-bottom: 0.4rem;
+}
+.rerun .now b {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.rerun .now span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.rerun .courses {
+  display: grid;
+  gap: 1rem;
+}
+.rerun .course > p {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+  font-size: 0.86rem;
+}
+.rerun .course > p b {
+  font: 600 0.86rem/1.5 var(--mono);
+}
+.rerun .chart {
+  --ys: 1.6rem;
+}
+.rerun .plot {
+  height: 6.6rem;
+}
+.rerun .course:nth-child(2) .plot {
+  height: 4.4rem;
+}
+.rerun .course:not(:nth-child(3)) .xs {
+  display: none;
+}
+.rerun .under {
+  fill: color-mix(in srgb, var(--c) 14%, transparent);
+}
+.rerun .is {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.rerun .plain {
+  fill: none;
+  stroke: rgb(206 218 234 / 0.62);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  vector-effect: non-scaling-stroke;
+}
+.rerun .at {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.rerun .plot > i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+}
+.rerun .plot > .counted {
+  background: #0b0d11;
+  border: 2px solid var(--paint);
+}
+.rerun .plot > .here {
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.22);
+}
+.rerun .key .is {
+  background: var(--c);
+}
+.rerun .key .plain {
+  height: 0;
+  border-top: 2px dashed rgb(206 218 234 / 0.62);
+  background: none;
+}
+.rerun .key .counted {
+  width: 0.72rem;
+  height: 0.72rem;
+  border: 2px solid var(--paint);
+  border-radius: 50%;
+}

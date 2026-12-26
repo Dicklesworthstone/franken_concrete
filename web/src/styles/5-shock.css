@@ -15,16 +15,16 @@
 .shock .up {
   --way: var(--go);
 }
-.shock .land {
+:is(.shock, .rerun) .land {
   position: relative;
 }
-.shock svg {
+:is(.shock, .rerun) .land svg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
 }
-.shock .states path {
+:is(.shock, .rerun) .states path {
   fill: color-mix(in srgb, var(--way) var(--t), #1a2028);
   stroke: #0b0d11;
   stroke-width: 2.5;
@@ -36,10 +36,10 @@
 .shock .states [data-set] {
   cursor: pointer;
 }
-.shock .states .none {
+:is(.shock, .rerun) .states .none {
   fill: #11151b;
 }
-.shock .chosen {
+:is(.shock, .rerun) .chosen {
   fill: none;
   stroke: #fff;
   stroke-width: 4.5;
@@ -52,7 +52,7 @@
     stroke-width: 4;
   }
 }
-.shock .mills {
+:is(.shock, .rerun) .mills {
   fill: none;
   stroke: rgb(236 241 248 / 0.62);
   stroke-width: 9;
@@ -70,7 +70,7 @@
   opacity: 0.8;
   transition: stroke-width 0.45s var(--ease);
 }
-.shock .land > b {
+:is(.shock, .rerun) .land > b {
   position: absolute;
   translate: -50% -50%;
   padding: 0.12rem 0.4rem;
@@ -84,7 +84,7 @@
   pointer-events: none;
 }
 @media (max-width: 700px) {
-  .shock .land > .roomy {
+  :is(.shock, .rerun) .land > .roomy {
     display: none;
   }
 }

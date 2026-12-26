@@ -26,6 +26,7 @@ import kilnPanel from "./panels/kiln";
 import mixerPanel from "./panels/mixer";
 import plantPanel from "./panels/plant";
 import pourPanel from "./panels/pour";
+import rerunPanel from "./panels/rerun";
 import shockPanel from "./panels/shock";
 import stopsPanel from "./panels/stops";
 import swapPanel from "./panels/swap";
@@ -54,6 +55,7 @@ const [dispatch, load, strength, kiln, market, proof] = chapters;
 const hauls = knows.has("twin haul");
 /** Whether it can follow a change in one state back to the kilns yet. */
 const shocks = knows.has("twin shock");
+const reruns = knows.has("twin run");
 /** Whether it knows which coal plants are due to stop yet. */
 const ashes = knows.has("twin closings");
 /** Whether it holds the hours of two kilns yet. */
@@ -440,7 +442,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: market.label,
       title: market.headline,
       lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
-      jumps: [["country", "90 real plants"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+      jumps: [["country", "90 real plants"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
       sections: [
         {
           id: "country",
@@ -469,6 +471,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "Every month USGS prints what each district shipped and what each state took. The engine changes one of those numbers and follows it back to the kilns: how much each district ships less or more, what the ports land, and how hard the kilns were running. Or stop a kiln, and see how much less cement leaves the district in the months after.",
             to: tryIt("twin shock"),
             body: shockPanel(),
+          },
+        reruns &&
+          {
+            id: "rerun",
+            verb: "twin run",
+            title: "Run the country’s cement *two years ahead*.",
+            text: "Tell the engine what 55 areas want each month. It works out which kilns ship it, how much is imported and how much clinker gets made, for 24 months. Here it runs into the crash of 2008, beside what USGS counted. Pick another year, or start now, cut the demand, and see imports fall faster than what US kilns ship.",
+            to: tryIt("twin run"),
+            body: rerunPanel(),
           },
         ashes &&
           {

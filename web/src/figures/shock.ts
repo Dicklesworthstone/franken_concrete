@@ -1,5 +1,5 @@
 /** `twin shock`: a state takes more or less cement, or some of a district's kilns stop, and who ships less for it. */
-import regions from "../../data/regions.json";
+import { clear, districts, mills, people, states, tall, wide } from "../districts";
 import { originName, stateName } from "../names";
 import { esc, figure, fmt, pct, reads } from "./lib";
 
@@ -21,19 +21,6 @@ interface Data {
   /** Of the district's kilns, how many it has and how many stop. */
   kilns: [stopped: number, all: number];
 }
-const { wide, tall, states, districts, people } = regions as unknown as {
-  wide: number;
-  tall: number;
-  /** A state's code, the number of its district or -1, and its outline. Texas is there twice. */
-  states: [code: string, district: number, path: string][];
-  /** The middle of each district's mills, in the engine's order. */
-  districts: [name: string, x: number, y: number][];
-  mills: [x: number, y: number][];
-  people: Record<string, [x: number, y: number]>;
-};
-/** Every mill as a point that a round pen makes a dot of. */
-const mills = (regions.mills as [number, number][]).map(([x, y]) => `M${x} ${y}h0`).join("");
-
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const count = (n: number) => NUMBERS[n] ?? String(n);
 const monthName = (month: string, style: "long" | "short" = "long") => new Date(`${month}-15T00:00:00Z`).toLocaleString("en-US", { month: style, timeZone: "UTC" });
@@ -62,13 +49,6 @@ function arc([x0, y0]: number[], [x1, y1]: number[]) {
   const [dx, dy] = [x1! - x0!, y1! - y0!];
   const lift = Math.sign(dx || 1) * 0.18;
   return `M${x0} ${y0}Q${Math.round(x0! + dx / 2 + dy * lift)} ${Math.round(y0! + dy / 2 - dx * lift)} ${x1} ${y1}`;
-}
-
-/** Which labels stand clear of those before them, where a pixel is `scale` of the map's units. */
-function clear<T extends { x: number; y: number }>(labels: T[], scale: number) {
-  const kept: T[] = [];
-  for (const l of labels) if (!kept.some((k) => Math.abs(k.x - l.x) < 56 * scale && Math.abs(k.y - l.y) < 23 * scale)) kept.push(l);
-  return kept;
 }
 
 function map(s: State, d: Data) {
