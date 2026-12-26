@@ -40,9 +40,15 @@ void main() {
   vec2 p = d.xz / (up + .09) + vec2(uTime * .003, 0.);
   float bank = layers(p * vec2(.42, .95) + 2.2 * layers(p * .3));
   float body = smoothstep(.5, .76, bank) * smoothstep(.02, .1, up);
+  // Toward the horizon the same cloud is seen from its edge: long thin bars, one behind the other.
+  vec2 way = normalize(d.xz + 1e-5);
+  vec2 e = vec2(way.x * 5. + way.y * 3.1, up * 95. + way.y * 6. - way.x * 2.);
+  float bar = layers(vec2(e.x + uTime * .0006, e.y + .9 * layers(e * vec2(.8, .25))));
+  float low = smoothstep(.43, .6, bar) * smoothstep(.006, .025, up) * (1. - smoothstep(.09, .16, up));
   vec3 lit = mix(vec3(.95, .74, .64), vec3(1., .86, .6), toward);
   vec3 under = mix(vec3(.55, .5, .57), vec3(.78, .56, .48), toward);
   c = mix(c, mix(under, lit, smoothstep(.45, .8, bank + .18 * layers(p * 3.1))), body * .72);
+  c = mix(c, mix(under * .94, lit * 1.04, smoothstep(.46, .66, bar)), low * .7);
 #ifndef TONE_MAPPING
   // For the rivers' picture of it, which is brought to the screen later with everything else.
   c = pow(c, vec3(2.2)) * 1.9;

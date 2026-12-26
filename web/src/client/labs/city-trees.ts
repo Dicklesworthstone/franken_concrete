@@ -37,6 +37,55 @@ if (abs(dot(normalize(vNormal), normalize(vViewPosition))) < .62 * texture2D(uNo
   return m;
 }
 
+/**
+ * A wood seen from above: crown beside crown, 6 to 11 m wide, each a dome with its own green, dark where they meet. The
+ * shader finds the crown a point lies in, so that the wood needs no more triangles than its outline.
+ */
+function canopy(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ name: "canopy", color: "#fff", vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.7 });
+  m.customProgramCacheKey = () => "city-canopy";
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uNoise = { value: noiseTexture() };
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vMap;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvMap = position;");
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vMap;
+uniform sampler2D uNoise;
+vec3 dice3(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
+vec3 wCrown;`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+{
+  vec2 g = vMap.xz / 8.2, home = floor(g);
+  float best = 9., next = 9.;
+  vec2 off = vec2(0.);
+  vec3 own = vec3(.5);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 cell = home + vec2(i, j);
+    vec3 k = dice3(cell);
+    vec2 to = g - cell - .5 - (k.xy - .5) * .8;
+    float d = length(to) / mix(.62, 1., k.z);
+    if (d < best) { next = best; best = d; off = to; own = k; } else next = min(next, d);
+  }
+  // Crowns melt into one tone where a pixel holds more than one of them.
+  float seen = 1. - smoothstep(.25, .9, length(fwidth(g)));
+  float tuft = texture2D(uNoise, vMap.xz * .11).g * .6 + texture2D(uNoise, vMap.zx * .29).b * .4;
+  float gap = smoothstep(.0, .3, next - best);
+  vec3 tone = mix(vec3(.82, .9, .74), vec3(1.34, 1.2, .92), own.y) * (.62 + .76 * tuft) * mix(.38, 1.08, gap) * mix(1.15, .8, best * best);
+  if (own.z > .972) tone *= vec3(2.6, 1.25, .8);
+  diffuseColor.rgb *= mix(vec3(.86, .87, .74), tone, seen);
+  wCrown = vec3(off.x, 0., off.y) * 1.5 * seen + vec3(tuft - .5, 0., .5 - tuft) * .5 * seen;
+}`,
+      )
+      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(normal + mat3(viewMatrix) * wCrown);");
+  };
+  return m;
+}
+
 interface Tree {
   x: number;
   y: number;
@@ -182,9 +231,7 @@ export function* trees(s: Survey, light: boolean): Generator<void, Trees> {
     const few = r() > 0.965;
     color.set(few ? TURNED[Math.floor(r() * 2)]! : GREENS[Math.floor(r() * GREENS.length)]!).multiplyScalar(0.8 + r() * 0.45);
   });
-  const paint = leaves();
-  paint.vertexColors = true;
-  const roof = new THREE.Mesh(yield* woods(s, light ? 48 : 20), paint);
+  const roof = new THREE.Mesh(yield* woods(s, light ? 48 : 20), canopy());
   const grove = new THREE.Group();
   for (const mesh of [...crowns.map((c) => c.mesh), roof]) {
     mesh.castShadow = !light;

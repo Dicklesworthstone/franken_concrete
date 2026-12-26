@@ -316,7 +316,18 @@ function earth(plan: THREE.Texture, wet: Mask, close?: readonly Sheet[]) {
       ? `vec2 f = (at - uRectA.xy) / uRectA.z * .5 + .5, h = (at - uRectB.xy) / uRectB.z * .5 + .5;
   c = mix(c, texture2D(uCloseA, f).rgb, inside(f));
   c = mix(c, texture2D(uCloseB, h).rgb, inside(h));`
-      : ""
+      : `// Out to the horizon: woods with an edge to them, open slopes, and suburbs with their roofs.
+  float n1 = texture2D(uNoise, at / 1700.).r, n2 = texture2D(uNoise, at / 330.).g, n3 = texture2D(uNoise, at / 41.).b;
+  float wood = smoothstep(.4, .56, clamp((.19 - c.g) / .127, 0., 1.) + (n1 - .5) * .8 + (n2 - .5) * .7);
+  vec2 plot = at / vec2(27., 21.), spot = fract(plot);
+  float who = fract(sin(dot(floor(plot), vec2(127.1, 311.7))) * 43758.5453);
+  float homes = smoothstep(.42, .62, texture2D(uNoise, at / 2300. + .37).g + (n2 - .5) * .4);
+  float roof = step(.45, who) * step(.2, spot.x) * step(spot.x, .72) * step(.25, spot.y) * step(spot.y, .7);
+  vec3 open = mix(vec3(.15, .17, .068), vec3(.21, .2, .115), n2);
+  vec3 tile = who > .82 ? vec3(.3, .13, .085) : who > .64 ? vec3(.46, .44, .4) : vec3(.2, .19, .18);
+  float sharp = 1. - smoothstep(.35, 1.1, length(fwidth(plot)));
+  open = mix(open, mix(vec3(.24, .205, .16), tile, sharp * roof), homes * mix(.55, max(.25, roof), sharp));
+  c = mix(open, vec3(.05, .068, .026) * (.55 + 1.1 * n3), wood);`
   }
   float n = texture2D(uNoise, at / 610.).r * .5 + texture2D(uNoise, at / 143.).g * .3 + texture2D(uNoise, at / 23.).b * .2;
   diffuseColor.rgb = c * (.62 + .76 * n);
