@@ -138,7 +138,7 @@ export default async function (stage: Stage): Promise<Lab> {
   shadow.autoUpdate = false;
 
   /* ---------- What there is ---------- */
-  const mixer = await slowly(mixerParts({ detail: light ? "near" : "full", booster: true }));
+  const mixer = await slowly(mixerParts({ detail: light ? "middle" : "full", booster: true }));
   // The wheels stand on the scales, and the ladder and the frame with them.
   mixer.group.position.y = SCALE.high;
   r.scene.add(mixer.group);

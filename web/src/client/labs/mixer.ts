@@ -29,7 +29,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   const state: State = { view: "work", yards: 10, slump: 4, rpm: 12, slow: true, mph: 35, surface: "county", bump: 2, thrown: false, third: true };
 
   /* ---------- What there is ---------- */
-  const mixer = await slowly(mixerParts({ detail: light ? "near" : "full", gears: true, cut: true }));
+  const mixer = await slowly(mixerParts({ detail: light ? "middle" : "full", gears: true, cut: true }));
   r.scene.add(mixer.group);
   await breathe();
   const site = await makeSite(light);
