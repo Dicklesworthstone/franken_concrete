@@ -833,13 +833,14 @@ const RINGS: Record<Lod, { thin: number; skip: number; sides(r: number): number 
   mid: { thin: 0.032, skip: 3, sides: (r) => (r > 0.12 ? 8 : r > 0.05 ? 5 : 3) },
   far: { thin: 0.07, skip: 6, sides: (r) => (r > 0.12 ? 5 : 3) },
   speck: { thin: 0.15, skip: 14, sides: () => 3 },
+  mote: { thin: 0.2, skip: 40, sides: () => 3 },
 };
 
 function* woodGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): Generator<void, THREE.BufferGeometry> {
   const { skip, sides } = RINGS[lod];
   // On broadleaves the last few centimetres of twig are drawn on the leaf cards.
   // Far off, a stout tree shows no more limbs than a slight one.
-  const thin = Math.max(RINGS[lod].thin, s.conifer ? 0 : 0.0045, lod === "far" ? s.dbh * 0.09 : lod === "speck" ? s.dbh * 0.3 : 0);
+  const thin = Math.max(RINGS[lod].thin, s.conifer ? 0 : 0.0045, lod === "far" ? s.dbh * 0.09 : lod === "speck" ? s.dbh * 0.3 : lod === "mote" ? s.dbh * 0.42 : 0);
   const tile = s.bark().tile;
   const { nodes } = sk;
   const kids: number[][] = nodes.map(() => []);
@@ -1017,8 +1018,8 @@ function* leafGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): Generator
   const { habit } = s;
   const r = rng(seed + 99);
   const moss = sk.sprays.filter((q) => q.moss);
-  const distant = lod === "far" || lod === "speck";
-  const list = [...gather(sk.sprays.filter((q) => !q.moss), lod === "speck" ? s.sprays.far * 0.22 : s.sprays[lod]), ...(distant ? [] : gather(moss, lod === "near" ? moss.length : s.sprays.mid / 12)).map((q) => ({ ...q, d: v3(0, -1, 0) }))];
+  const distant = lod === "far" || lod === "speck" || lod === "mote";
+  const list = [...gather(sk.sprays.filter((q) => !q.moss), lod === "speck" ? s.sprays.far * 0.22 : lod === "mote" ? s.sprays.far * 0.07 : s.sprays[lod]), ...(distant ? [] : gather(moss, lod === "near" ? moss.length : s.sprays.mid / 12)).map((q) => ({ ...q, d: v3(0, -1, 0) }))];
   const pos: number[] = [];
   const nrm: number[] = [];
   const uv: number[] = [];

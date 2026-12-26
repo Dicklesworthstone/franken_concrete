@@ -14,7 +14,7 @@ import { smoothstep } from "./maths";
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** The last is for hills some 300 m off and more. */
-export type Lod = "near" | "mid" | "far" | "speck";
+export type Lod = "near" | "mid" | "far" | "speck" | "mote";
 
 /* ---------- How it grows ---------- */
 
@@ -202,7 +202,7 @@ export interface Spec {
   whip: number;
   /** Real size of the spray drawn on one leaf card, metres. */
   spray: number;
-  sprays: Record<Exclude<Lod, "speck">, number>;
+  sprays: Record<Exclude<Lod, "speck" | "mote">, number>;
 }
 /**
  * The same species grown up without neighbours. Shade never killed its lower limbs, so the crown starts lower and spreads

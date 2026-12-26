@@ -38,11 +38,20 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const r = room(stage, { fov: 24, sway: 1.6, rise: [1.5, 60], weather: DUSK, zoom: [0.35, 1.4], offset: (narrow) => (narrow ? [0, 0] : [0, 0.02]) });
   const air = r.air!;
   const light = r.detail === "light";
-  // Close views would lose the country behind them.
+  const ahead = new THREE.Vector3();
+  let toward = NaN;
   r.scene.onBeforeRender = (_, __, camera) => {
+    // Close views would lose the country behind them.
     const eye = camera as THREE.PerspectiveCamera;
     eye.far = 4200;
     eye.updateProjectionMatrix();
+    // The haze has the color of the sky it stands in front of: that of lit cloud near the sun, and dark away from it.
+    eye.getWorldDirection(ahead).setY(0).normalize();
+    const now = THREE.MathUtils.radToDeg(Math.atan2(ahead.x, -ahead.z));
+    if (Math.abs(now - toward) < 0.5) return;
+    toward = now;
+    const sunny = ahead.dot(air.sunward) / Math.hypot(air.sunward.x, air.sunward.z);
+    haze(r.scene, air, 2300, now, THREE.MathUtils.lerp(DUSK.dome, 1, THREE.MathUtils.smoothstep(sunny, 0, 0.85)));
   };
 
   /* ---------- The line ---------- */

@@ -36,18 +36,26 @@ export interface HinterlandOptions {
   off(x: number, z: number): number;
   /** A road through it, if there is one. The hills keep off it, and so do the woods. */
   way?: readonly (readonly [number, number])[];
+  /** Ground of its own, in place of these low hills. */
+  height?(x: number, z: number): number;
+  /** Where the wood closes in spite of the fields, m deep. */
+  closed?(x: number, z: number): number;
+  /** How far a place lies outside strips that are kept clear by hand, m. */
+  keep?(x: number, z: number): number;
+  /** Nobody gets within 300 m of the trees, so they are coarser ones, and more hills can have them. */
+  afar?: boolean;
 }
 
-export function hinterland({ seed, level, flat, off, way = [] }: HinterlandOptions): Hinterland {
+export function hinterland({ seed, level, flat, off, way = [], height: own, closed, keep, afar }: HinterlandOptions): Hinterland {
   const noise = new Noise3(seed);
-  const height = (x: number, z: number) => {
+  const height = own ?? ((x: number, z: number) => {
     const far = Math.hypot(x, z);
     return level + (far < flat ? 0 : smoothstep(flat, flat + 850, far) * smoothstep(24, 210, awayFrom(way, x, z)) * (34 + 46 * noise.fbm(x / 480, 2, z / 480, 4)));
-  };
+  });
   const inWoods = (x: number, z: number) => {
     const wave = 15 * noise.fbm(x / 46, 7, z / 46, 3);
-    const field = 170 * (0.08 - noise.fbm(x / 200 + 3, 5, z / 200, 2));
-    return Math.min(Math.min(off(x, z), field) + wave, awayFrom(way, x, z) - 13 + wave * 0.4);
+    const field = Math.max(170 * (0.08 - noise.fbm(x / 200 + 3, 5, z / 200, 2)), closed?.(x, z) ?? -Infinity);
+    return Math.min(Math.min(off(x, z), field) + wave, awayFrom(way, x, z) - 13 + wave * 0.4, (keep?.(x, z) ?? Infinity) + wave * 0.2);
   };
   return {
     height,
@@ -55,9 +63,11 @@ export function hinterland({ seed, level, flat, off, way = [] }: HinterlandOptio
     litter: (x, z) => clamp01(inWoods(x, z) / 9 + 0.4),
     async grow(light, kinds) {
       const group = new THREE.Group();
-      const { edge, deep, brush } = distant(light);
+      const usual = distant(light);
+      const { deep, brush } = afar ? { deep: { ...usual.deep, lod: "mote" as const, variants: light ? 1 : 2 }, brush: { ...usual.brush, lod: "mote" as const } } : usual;
+      const edge = afar ? { ...usual.deep, variants: light ? 1 : 2, seed: 5 } : usual.edge;
       await Promise.all([prepareTrees(kinds.edge, edge), prepareTrees(kinds.deep, deep), prepareTrees(kinds.brush, brush)]);
-      const [rim, near] = [14, 340];
+      const [rim, near] = [14, afar ? 480 : 340];
       const plant = async (trees: Placement[], options: ForestOptions) => {
         if (!trees.length) return;
         // The near ones first, and the depth of the wood after its edge: what they cover isn't painted then.
@@ -67,9 +77,14 @@ export function hinterland({ seed, level, flat, off, way = [] }: HinterlandOptio
         await breathe();
       };
       await plant(wood({ apart: light ? 10.5 : 8, reach: near, mix: kinds.edge, seed: seed + 1, height, size: [0.62, 1], where: (x, z) => { const d = inWoods(x, z); return d > 1 && d < rim; } }), edge);
-      await plant(wood({ apart: light ? 21 : 15.5, reach: light ? 620 : 820, mix: kinds.deep, seed: seed + 2, height, size: [0.85, 1.12], where: (x, z) => inWoods(x, z) >= (Math.hypot(x, z) < near ? rim : 3) }), deep);
+      const behind = (x: number, z: number) => inWoods(x, z) >= (Math.hypot(x, z) < near ? rim : 3);
+      if (afar) {
+        // Beyond 800 m fewer and wider ones do.
+        await plant(wood({ apart: light ? 21 : 13.5, reach: 800, mix: kinds.deep, seed: seed + 2, height, size: [0.85, 1.12], where: behind }), deep);
+        await plant(wood({ apart: light ? 34 : 22, reach: light ? 1300 : 1700, mix: kinds.deep, seed: seed + 4, height, size: [1, 1.2], where: (x, z) => Math.hypot(x, z) > 800 && behind(x, z) }).map((q) => ({ ...q, crown: q.height! * 0.42 })), deep);
+      } else await plant(wood({ apart: light ? 21 : 15.5, reach: light ? 620 : 820, mix: kinds.deep, seed: seed + 2, height, size: [0.85, 1.12], where: behind }), deep);
       // Bushes in clumps: many stems from the ground, which a sapling sunk to its lowest limbs looks like.
-      const low = wood({ apart: light ? 6 : 3.8, reach: 260, mix: kinds.brush, seed: seed + 3, height, size: [0.09, 0.34], where: (x, z) => Math.abs(inWoods(x, z) - 0.5) < 3.4 + 9 * noise.fbm(x / 21, 11, z / 21, 2) });
+      const low = wood({ apart: light ? 6 : 3.8, reach: afar ? 420 : 260, mix: kinds.brush, seed: seed + 3, height, size: [0.09, 0.34], where: (x, z) => Math.abs(inWoods(x, z) - 0.5) < 3.4 + 9 * noise.fbm(x / 21, 11, z / 21, 2) });
       await plant(low.map((t) => ({ ...t, y: t.y! - t.height! * 0.2, crown: t.height! * 0.45 })), brush);
       return group;
     },

@@ -10,28 +10,26 @@ import { coarse, fromAfar, settle } from "../../models/kiln-parts";
 import { litRooms } from "../../models/lit-rooms";
 import { Noise3 } from "../../models/maths";
 import { TOWER } from "../../models/preheater-dims";
-import { belt, DISTANT, land, road } from "../../models/scenery";
+import { land, road, sunless, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
-import { makeForest, prepareTrees, type Species } from "../../models/trees";
-import { DEPARTMENTS, LOADING, pole, WEAR } from "../../models/works";
+import type { Species } from "../../models/trees";
+import { DEPARTMENTS, LOADING, MASTS, pole, WEAR } from "../../models/works";
 import type { Lit } from "../../models/works-parts";
 import { makeConvoy } from "../../models/works-tanker";
+import { awayFrom, hinterland } from "./hinterland";
+import { HAUL, hauled, outside, quarried, quarryInSteps, under } from "./quarry";
 
-const TREES: Species[] = ["whiteoak", "redoak", "shagbark", "redcedar", "sweetgum"];
+const TREES: Record<"edge" | "deep" | "brush", Species[]> = { edge: ["whiteoak", "redoak", "shagbark", "redcedar", "sweetgum"], deep: ["whiteoak", "redoak", "shagbark"], brush: ["sweetgum", "whiteoak"] };
 
-/** Level where the plant stands, then hills, with the quarry's benches cut into the one behind. */
 const noise = new Noise3(11);
-const QUARRY = { x: -330, z: -520 } as const;
-function height(x: number, z: number): number {
-  const far = Math.hypot(x * 0.8, z);
-  const rise = smoothstep(230, 900, far) * (z < 40 ? 1 : 0.35);
-  let y = rise * (46 + 40 * noise.fbm(x / 420, 3, z / 420, 4));
-  const pit = Math.hypot((x - QUARRY.x) / 250, (z - QUARRY.z) / 170);
-  if (pit < 1.25) y = Math.min(y, 6 + 14 * Math.floor(Math.max(0, pit * 5.2 - 0.6)) + 14 * smoothstep(0.86, 1, (pit * 5.2 - 0.6) % 1));
-  return y - 0.05;
+/** Level where the plant stands, then hills. The highest one holds the quarry, and the haul road from there is cut into its foot. */
+function hill(x: number, z: number): number {
+  const rise = smoothstep(230, 900, Math.hypot(x * 0.8, z)) * (z < 40 ? 1 : 0.35);
+  const ridge = 48 * Math.exp(-(((x + 340) / 330) ** 2) - ((z + 760) / 230) ** 2);
+  const y = rise * (46 + 40 * noise.fbm(x / 420, 3, z / 420, 4)) + ridge;
+  return THREE.MathUtils.lerp(hauled(z), y, smoothstep(9, 80, awayFrom(HAUL, x, z))) - 0.05;
 }
-const dug = (x: number, z: number) => smoothstep(1.32, 1.18, Math.hypot((x - QUARRY.x) / 250, (z - QUARRY.z) / 170));
-const yard = (x: number, z: number) => smoothstep(1, 0.8, Math.max(Math.abs(x + 5) / 235, Math.abs(z + 25) / 120) + 0.06 * noise.noise(x / 24, 1, z / 24));
+const height = quarried(hill);
 
 /* ---------- Roads and what drives on them ---------- */
 
@@ -113,11 +111,41 @@ export async function makeWorks(light: boolean, breathe: () => Promise<void>): P
   group.add(litRooms(lit.windows, "#ffb95c", 1.15), washed);
 
   /* ---------- Ground and roads ---------- */
-  group.add(land({ kind: "grass", radius: 2600, height, worn: { kind: "gravel", at: (x, z) => Math.max(yard(x, z), dug(x, z)) } }));
+  // Gravel where the plant stands and on the haul road, thinning out towards the grass.
+  const gravel = tracks([-40, -170], 720, light ? 512 : 1536, (c) => {
+    c.strokeStyle = c.fillStyle = "rgb(0 255 0 / 0.2)";
+    for (let i = 0; i < 8; i++) {
+      const [a, b] = [190 + i * 4, 88 + i * 3];
+      c.beginPath();
+      c.roundRect(-5 - a, -25 - b, 2 * a, 2 * b, 46);
+      c.fill();
+      c.lineWidth = 13 + i * 1.5;
+      c.beginPath();
+      for (const [x, z] of HAUL) c.lineTo(x, z);
+      c.stroke();
+    }
+  });
+  const country = hinterland({
+    seed: 11,
+    level: 0,
+    flat: 230,
+    height,
+    way: MAIN,
+    // None in front, where the reader stands, until far beyond.
+    off: (x, z) => Math.max(Math.min(Math.max(Math.abs(x + 5) - 222, Math.abs(z + 25) - 104), 30 + Math.abs(x) * 0.25 - z), Math.hypot(x, z) - 780),
+    closed: (x, z) => 330 - Math.hypot(x + 310, z + 600),
+    // The pit, its road, and the cutting under the power line.
+    keep: (x, z) => Math.min(outside(hill, x, z) - 4, awayFrom(HAUL, x, z) - 14, awayFrom(MASTS, x, z) - 19),
+    afar: true,
+  });
+  // With the sun five degrees up, a wood of 20 m on the hill to the west shades all of it.
+  group.add(sunless(land({ kind: "grass", radius: 2600, height: under(hill), worn: { kind: "wood", at: country.litter }, tracks: gravel })));
   await breathe();
-  group.add(road(MAIN, { lanes: 2, height, lift: 0.1 }));
-  group.add(road(LOOP, { lanes: 1, width: 7, marks: false, concrete: true, height, lift: 0.08 }));
-  group.add(road(LANES, { lanes: 1, width: 12, marks: false, concrete: true, height, lift: 0.1 }));
+  group.add(await slowly(quarryInSteps(hill, light)));
+  await breathe();
+  group.add(sunless(road(MAIN, { lanes: 2, height, lift: 0.1 })));
+  group.add(sunless(road(LOOP, { lanes: 1, width: 7, marks: false, concrete: true, height, lift: 0.08 })));
+  group.add(sunless(road(LANES, { lanes: 1, width: 12, marks: false, concrete: true, height, lift: 0.1 })));
   await breathe();
 
   /* ---------- Trucks and cars ---------- */
@@ -139,15 +167,7 @@ export async function makeWorks(light: boolean, breathe: () => Promise<void>): P
   await breathe();
 
   /* ---------- Woods ---------- */
-  const count = light ? 130 : 620;
-  const options = { ...DISTANT, variants: light ? 1 : 2, seed: 4 };
-  await prepareTrees(TREES, options);
-  const woods = makeForest(
-    belt({ near: 190, far: 760, count, mix: TREES, seed: 21, height, where: (x, z) => yard(x, z) < 0.05 && dug(x, z) < 0.05 && z < 30 + Math.abs(x) * 0.25 && Math.abs(z - 62) > 14 && noise.noise(x / 90, 7, z / 90) > -0.25 }),
-    options,
-  );
-  group.add(woods.group);
-  await breathe();
+  group.add(await country.grow(light, TREES));
 
   /* ---------- Where lamps hang ---------- */
   const { lamps, beacons } = lit;

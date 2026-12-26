@@ -24,6 +24,9 @@ const HOT = { x: -81.6, y: 12.03, z: 2.3, r: 1.35 } as const;
 /** Where the cooler's spent air leaves its hood, as `cooler-hood.ts` draws it. */
 const SPENT = { x: 63.4, y: 15.2, z: -12.8, r: 1.25 } as const;
 
+/** Where the masts of the power line stand, on its way over the hill. */
+export const MASTS: [x: number, z: number][] = [[-8, -132], [34, -262], [92, -430], [160, -620]];
+
 const porcelain = plain(paint("#6b4a3a", { rough: 0.35, coat: 0.6 }));
 const wire = plain(paint("#8d9294", { rough: 0.5, coat: 0, metal: 0.6 }));
 
@@ -156,7 +159,13 @@ export function stores(g: THREE.Object3D, lit: Lit, height: Height) {
   }
   hall(g, lit, { x, z: z + 1, w: 9, h: 28.5, d: 8, windows: [], mat: blueSheet });
   hall(g, lit, { x: x + 21, z: z + 23, w: 8, h: 7.5, d: 10, ry: 0.75, doors: [[0, 4.6, 5]], mat: blueSheet });
-  gallery(g, lit, v3(-262, 36, -330), v3(x, 27, z - 3), { legs: 6, height });
+  // The crusher's house on the quarry's floor: trucks tip into the hopper behind it, and the belt starts at its foot.
+  const [cx, cz] = [-268, -344];
+  const floor = height(cx, cz);
+  const crusher = node(g, cx, floor, cz);
+  hall(crusher, lit, { x: 0, z: 0, w: 13, h: 17, d: 12, ry: 0.45, doors: [[-3, 4.2, 4.6]], windows: [9.5], louvres: 1.6, seed: 21 });
+  pier(crusher, 11, 8.5, 9, -5.2, 0, -10.6, { ry: 0.45 });
+  gallery(g, lit, v3(cx + 5, floor + 5.5, cz + 7), v3(x, 27, z - 3), { legs: 6, height });
   gallery(g, lit, v3(-172, 5.5, -76), v3(-129, 31, -19), { w: 2.8, legs: 3, height });
 
   silo(g, lit, { x: -92, z: -46, r: 10, h: 62, ribs: 4, ry: 0.6, sock: [0.3, 0.2], climb: true, door: true });
@@ -353,7 +362,7 @@ export function power(g: THREE.Object3D, lit: Lit, height: Height) {
   });
   if (!isCoarse()) hall(g, lit, { x: x + 21, z: z + 4, w: 9, h: 4.6, d: 7, mat: paleSheet, doors: [[-2, 1.2, 2.2]], seed: 6 });
   let from = far;
-  for (const [mx, mz] of [[-8, -132], [34, -262], [92, -430], [160, -620]] as const) {
+  for (const [mx, mz] of MASTS) {
     const wires = mast(g, mx, height(mx, mz) - 0.4, mz, -0.32);
     from.forEach((a, i) => {
       const b = wires[[0, 2, 4, 1, 3, 5][i]!]!;

@@ -166,6 +166,37 @@ function mown() {
   picture.anisotropy = 8;
   return (lawn = { picture, mean });
 }
+const shaded = new WeakMap<THREE.Material, THREE.Material>();
+/**
+ * Keeps the sun off the ground where it stands so low that the woods and hills around take it, inside the sun's own shadow
+ * picture and out. The sky and lamps still light it.
+ */
+export function sunless<T extends THREE.Object3D>(ground: T): T {
+  const lit = "getDirectionalLightInfo( directionalLight, directLight );";
+  const chunk = THREE.ShaderChunk.lights_fragment_begin;
+  if (!chunk.includes(lit)) throw Error("three.js lights its materials in another way now");
+  const dark = chunk.replace(lit, `${lit}\ndirectLight.color *= 0.0;`);
+  ground.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const old = o.material as THREE.Material;
+    let m = shaded.get(old);
+    if (!m) {
+      const [compile, key, own] = [old.onBeforeCompile, old.customProgramCacheKey(), old.userData];
+      // A copy of a material writes out what hangs on it as text, whole pictures too. Both can share that.
+      old.userData = {};
+      m = old.clone();
+      m.userData = old.userData = own;
+      m.onBeforeCompile = (s, r) => {
+        compile.call(old, s, r);
+        s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", dark);
+      };
+      m.customProgramCacheKey = () => `sunless ${key}`;
+      shaded.set(old, m);
+    }
+    o.material = m;
+  });
+  return ground;
+}
 const sizes = new Map<number, THREE.Texture>();
 /** Stones pressed into a surface, `finer` times as small as the 8 cm of the picture they come from. */
 function stones(finer: number) {
@@ -533,16 +564,17 @@ function skylight(sky: Outdoors["sky"], direction: THREE.Vector3): THREE.Color {
 /**
  * Fog in the color the sky has at the horizon, so that ground and trees go over into it. `away` is where most of a thing
  * is gone, m. `toward` is the way the camera mostly looks, degrees clockwise from north: the sky near the sun is
- * brighter than behind it, and fog has a single color. It is cheap enough to follow the sun on every frame.
+ * brighter than behind it, and fog has a single color. It is cheap enough to follow the sun, or the camera, on every
+ * frame. `dim` is for a sky that is drawn darker than it shines.
  */
-export function haze(scene: THREE.Scene, air: Outdoors, away: number, toward = 0) {
+export function haze(scene: THREE.Scene, air: Outdoors, away: number, toward = 0, dim = 1) {
   const c = new THREE.Color(0, 0, 0);
   for (let i = -4; i <= 4; i++) {
     const a = THREE.MathUtils.degToRad(toward + i * 1.1);
     c.add(skylight(air.sky, new THREE.Vector3(Math.sin(a), 0.03, -Math.cos(a)).normalize()).multiplyScalar(1 / 9));
   }
   // Fog is mixed in after tone mapping, so its color has to be tone-mapped already.
-  const color = developed(c, air.exposure);
+  const color = developed(c, air.exposure * dim);
   if (scene.fog instanceof THREE.FogExp2) {
     scene.fog.color.copy(color);
     scene.fog.density = 1.5 / away;
