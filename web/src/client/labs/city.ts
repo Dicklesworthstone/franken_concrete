@@ -42,7 +42,7 @@ export async function city(record: City, o: { light: boolean; /** Where the scen
   const s = await slowly(survey(record));
   const land = await slowly(ground(s, o.light));
   const lamps = { value: 0.1 };
-  const built = [await slowly(towers(s, lamps)), ...(await slowly(houses(s, lamps, o.light)))];
+  const built = [...(await slowly(towers(s, lamps, o.light))), ...(await slowly(houses(s, lamps, o.light)))];
   const wood = await slowly(trees(s, o.light));
   await wood.ready();
   const roof = await slowly(roofs(s));

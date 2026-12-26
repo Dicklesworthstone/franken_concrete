@@ -8,36 +8,27 @@ import { rng } from "../../models/maths";
 import { still } from "../../models/still";
 import type { House, Survey } from "./city-ground";
 import { parts, type Building } from "./city-parts";
+import { tops } from "./city-tops";
+import { DICE, fronts, KINDS, type Kind, type Lamps } from "./city-walls";
 import { MIRRORED } from "./city-water";
 
-// ───────────────────────────── walls with windows ─────────────────────────────
-
-export interface Lamps {
-  /** Share of the windows with a light on. */
-  value: number;
-}
 /**
- * Walls whose windows are worked out from the place on the wall: meters along it, meters up, a number of the building's
- * own, and its height. The walls of an outline also know where they end, so that no corner or roof cuts a window in two.
- * Far off, panes and wall go over into their mean.
+ * The walls and the roof of a house. Its windows are worked out from the place on the wall: meters along it, meters up, a
+ * number of its own, and its height. Far off, panes and wall go over into their mean.
  */
-function walls(lamps: Lamps, single: boolean) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: !single, roughness: 0.88, metalness: 0 });
-  m.customProgramCacheKey = () => `city-walls:${single}`;
+function walls(lamps: Lamps) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0 });
+  m.customProgramCacheKey = () => "city-walls";
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uLit: lamps, uNoise: { value: noiseTexture() } });
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", `#include <common>\nvarying vec4 vWall;\nvarying float vRoof;\n${single ? "" : "attribute vec4 wall;\nattribute vec3 ends;\nvarying vec3 vEnds;"}`)
+      .replace("#include <common>", "#include <common>\nvarying vec4 vWall;\nvarying float vRoof;")
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-${
-  single
-    ? `vec3 size = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+vec3 size = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
 vWall = vec4(abs(normal.x) > .5 ? position.z * size.z : position.x * size.x, position.y * size.y, fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .311) * 97., size.y);
-vRoof = step(.2, normal.y);`
-    : "vWall = wall;\nvEnds = ends;\nvRoof = step(.5, normal.y);"
-}`,
+vRoof = step(.2, normal.y);`,
       );
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -45,10 +36,9 @@ vRoof = step(.2, normal.y);`
         `#include <common>
 varying vec4 vWall;
 varying float vRoof;
-${single ? "" : "varying vec3 vEnds;"}
 uniform float uLit;
 uniform sampler2D uNoise;
-float dice(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+${DICE}
 float paneOf, onOf;
 vec3 lampOf;`,
       )
@@ -57,33 +47,25 @@ vec3 lampOf;`,
         `#include <color_fragment>
 {
   float seed = floor(vWall.z);
-  float tall = smoothstep(22., 40., vWall.w);
-  // A house has a window every nine feet; an office floor is thirteen high, and more of it is glass.
-  vec2 bay = ${single ? "vec2(2.7, 2.75)" : "vec2(mix(3.4, 1.9 + 1.7 * dice(vec3(seed, 1., 2.)), tall), 3.9)"};
-  vec2 q = vWall.xy / bay + vec2(.5, ${single ? "-.12" : "0."});
+  // A window every nine feet.
+  vec2 bay = vec2(2.7, 2.75);
+  vec2 q = vWall.xy / bay + vec2(.5, -.12);
   vec2 blur = fwidth(q), f = fract(q), id = floor(q);
-  float glassy = ${single ? "0." : "tall * step(.5, dice(vec3(seed, 5., 1.)))"};
-  vec2 lo = mix(vec2(.3, .26), vec2(.07, .16), glassy), hi = mix(vec2(.7, .76), vec2(.93, .9), glassy);
+  vec2 lo = vec2(.3, .26), hi = vec2(.7, .76);
   vec2 edge = smoothstep(lo - blur, lo + blur, f) * (1. - smoothstep(hi - blur, hi + blur, f));
   float far = smoothstep(.35, 1.1, max(blur.x, blur.y));
-  float whole = ${single ? "1." : "step(vEnds.x + .3, (id.x + lo.x - .5) * bay.x) * step((id.x + hi.x - .5) * bay.x, vEnds.y - .3) * step((id.y + hi.y) * bay.y, vEnds.z - .4)"};
-  paneOf = mix(edge.x * edge.y * whole, (hi.x - lo.x) * (hi.y - lo.y), far) * (1. - vRoof) * step(0., vWall.y);
+  paneOf = mix(edge.x * edge.y, (hi.x - lo.x) * (hi.y - lo.y), far) * (1. - vRoof) * step(0., vWall.y);
   // A mullion, and rooms of which some are brighter than others and all are brightest under the ceiling.
   float room = mix((.35 + .65 * dice(vec3(id.yx, seed + 3.))) * (.45 + .75 * f.y) * smoothstep(.02, .05, abs(f.x - .5) + blur.x), .62, far);
-  // Offices are lit a floor at a time, homes a room at a time.
   float lit = uLit * mix(1., 1.5, dice(vec3(seed, id.y, 3.)));
   onOf = mix(step(1. - lit, dice(vec3(id, seed))), lit, far);
-  lampOf = mix(vec3(1., .66, .34), vec3(1., .86, .66), dice(vec3(seed, 7., id.y)) * tall) * room * 1.7;
+  lampOf = vec3(1., .66, .34) * room * 1.7;
   float worn = texture2D(uNoise, vWall.xy * vec2(.045, .02) + seed * .13).r;
   diffuseColor.rgb *= .8 + .4 * worn;
-  ${
-    single
-      ? `float r = dice(vec3(seed, 9., 4.));
+  float r = dice(vec3(seed, 9., 4.));
   vec3 shingle = r < .45 ? vec3(.105, .1, .1) : r < .75 ? vec3(.17, .145, .125) : r < .9 ? vec3(.2, .12, .1) : vec3(.27, .27, .27);
-  diffuseColor.rgb = mix(diffuseColor.rgb, shingle * (.8 + .4 * worn), vRoof);`
-      : ""
-  }
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.035, .042, .05), vec3(.05, .075, .095), glassy), paneOf);
+  diffuseColor.rgb = mix(diffuseColor.rgb, shingle * (.8 + .4 * worn), vRoof);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.035, .042, .05), paneOf);
 }`,
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .16, paneOf);")
@@ -95,43 +77,55 @@ vec3 lampOf;`,
 /** Red and buff brick, limestone, concrete, and the darker skins of the tall ones. */
 const LOW = ["#8a4f3d", "#7b4636", "#96624a", "#a88b6a", "#b39c7c", "#a59f92", "#8d8a84", "#c0b7a4", "#6f5a4c"];
 const HIGH = ["#a69c8a", "#b9ae98", "#8c8880", "#5a6068", "#434a52", "#7c6f62", "#9aa0a3", "#6b4a3c"];
-/** The skins of towers that people know by sight, by a place inside each. */
-const KNOWN: [x: number, y: number, skin: string][] = [
-  [4260, 2927, "#4a3228"], // U.S. Steel Tower, in weathering steel
-  [4162, 2736, "#8f9599"], // BNY Mellon Center
-  [3512, 2806, "#7d8b94"], // PPG Place, all mirror glass
-  [3462, 3000, "#a98f85"], // Fifth Avenue Place, in pink granite
-  [4223, 3064, "#b3a78f"], // Gulf Tower
-  [4171, 2999, "#b8ab8e"], // Koppers Building
-  [3924, 2615, "#b9b7b0"], // Oxford Centre
-  [7779, 3259, "#b7ab92"], // Cathedral of Learning, in Indiana limestone
+/** The skins of towers that people know by sight, by a place inside each, and how their fronts are built. */
+const KNOWN: [x: number, y: number, skin: string, kind: Kind][] = [
+  [4260, 2927, "#4a3228", "piers"], // U.S. Steel Tower, in weathering steel
+  [4162, 2736, "#8f9599", "piers"], // BNY Mellon Center
+  [3512, 2806, "#7d8b94", "curtain"], // PPG Place, all mirror glass
+  [3462, 3000, "#a98f85", "holes"], // Fifth Avenue Place, in pink granite
+  [4223, 3064, "#b3a78f", "piers"], // Gulf Tower
+  [4171, 2999, "#b8ab8e", "piers"], // Koppers Building
+  [3924, 2615, "#b9b7b0", "curtain"], // Oxford Centre
+  [7779, 3259, "#b7ab92", "piers"], // Cathedral of Learning, in Indiana limestone
+];
+/** How the others are built: shares of holes, piers and ribbons, the rest being curtain walls, up to a height in meters. */
+const BUILT: [high: number, holes: number, piers: number, ribbons: number][] = [
+  [26, 0.74, 0.12, 0.12],
+  [60, 0.4, 0.3, 0.17],
+  [Infinity, 0.12, 0.42, 0.16],
 ];
 
-export function* towers(s: Survey, lamps: Lamps): Generator<void, THREE.Mesh> {
+export function* towers(s: Survey, lamps: Lamps, light: boolean): Generator<void, THREE.Mesh[]> {
   const [at, up, color, wall, ends, index]: number[][] = [[], [], [], [], [], []];
-  const r = rng(41);
-  /** Its number, and the colors of its walls and its roof. One building keeps to one of each. */
-  const skins = new Map<Building, [seed: number, wall: THREE.Color, roof: THREE.Color]>();
+  const [r, chance] = [rng(41), rng(67)];
+  /** Its number with its kind in front, the colors of its walls and its roof, and its kind. One building keeps to one of each. */
+  const skins = new Map<Building, [seed: number, wall: THREE.Color, roof: THREE.Color, kind: Kind]>();
   const skin = (b: Building) => {
     const had = skins.get(b);
     if (had) return had;
     const own = KNOWN.find(([x, y]) => Math.hypot(x - b.x, y - b.y) < 45);
     const from = b.high > 34 ? HIGH : LOW;
-    const made: [number, THREE.Color, THREE.Color] = [
-      Math.floor(r() * 900) + 1,
+    const [, holes, piers, ribbons] = BUILT.find(([high]) => b.high < high)!;
+    const draw = chance();
+    const kind = own?.[3] ?? (draw < holes ? "holes" : draw < holes + piers ? "piers" : draw < holes + piers + ribbons ? "ribbons" : "curtain");
+    const made: [number, THREE.Color, THREE.Color, Kind] = [
+      1000 * KINDS[kind] + Math.floor(r() * 900) + 1,
       new THREE.Color(own?.[2] ?? from[Math.floor(r() * from.length)]!).multiplyScalar(own ? 1 : 0.86 + r() * 0.28),
       new THREE.Color(["#8b8a86", "#6e6c69", "#a7a49b", "#55534f"][Math.floor(r() * 4)]!),
+      kind,
     ];
     skins.set(b, made);
     return made;
   };
+
+  const above = tops();
   let n = 0;
   for (const { ring, high, building, walls: seen } of yield* parts(s.city.towers, s.land)) {
     // One with no wall of its own left stands whole within a taller one.
     if (!seen.length) continue;
     const { low, base } = building;
     const top = base + high;
-    const [seed, c, roof] = skin(building);
+    const [seed, c, roof, kind] = skin(building);
     for (const { a, b, from } of seen) {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const k = at!.length / 3;
@@ -148,7 +142,9 @@ export function* towers(s: Survey, lamps: Lamps): Generator<void, THREE.Mesh> {
           ends!.push(long ? start : -1e4, long ? start + l : 1e4, high);
         }
       index!.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+      if (!light && l > 3 && high > 9 && (kind === "holes" || kind === "piers")) above.ledge(a, b, l, top, c);
     }
+    above.roof(ring, top, high, c, !light);
     const k = at!.length / 3;
     for (const [x, y] of ring) {
       at!.push(x, top, -y);
@@ -167,11 +163,11 @@ export function* towers(s: Survey, lamps: Lamps): Generator<void, THREE.Mesh> {
   g.setAttribute("wall", new THREE.Float32BufferAttribute(wall!, 4));
   g.setAttribute("ends", new THREE.Float32BufferAttribute(ends!, 3));
   g.setIndex(index!);
-  const mesh = new THREE.Mesh(still(g), walls(lamps, false));
+  const mesh = new THREE.Mesh(still(g), fronts(lamps, light));
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = "towers";
   mesh.layers.enable(MIRRORED);
-  return mesh;
+  return [mesh, ...above.meshes()];
 }
 
 /** A house one unit long, wide and high, its ridge along x and its foot sunk for ground that slopes. */
@@ -239,7 +235,7 @@ export function* squares<T extends { x: number; y: number }>(
 }
 
 export function* houses(s: Survey, lamps: Lamps, light: boolean): Generator<void, THREE.InstancedMesh[]> {
-  const m = walls(lamps, true);
+  const m = walls(lamps);
   const r = rng(8);
   const flat = (h: House) => h.high > 11 || Math.min(h.w, h.d) > 15;
   const put = (h: House, at: THREE.Object3D, color: THREE.Color) => {

@@ -37,7 +37,8 @@ export function within([x, y]: XY, v: readonly XY[]) {
   }
   return hit;
 }
-const turned = (v: readonly XY[]) => v.reduce((a, [x, y], i) => a + x * v[(i + 1) % v.length]![1] - v[(i + 1) % v.length]![0] * y, 0) / 2;
+/** What an outline goes round, m²; less than nothing where it goes with the clock. */
+export const area = (v: readonly XY[]) => v.reduce((a, [x, y], i) => a + x * v[(i + 1) % v.length]![1] - v[(i + 1) % v.length]![0] * y, 0) / 2;
 
 /** The stretch of the wall from `a` to `b`, in meters along it, where the one from `c` to `d` faces the same way in its plane. */
 export function shared(a: XY, b: XY, c: XY, d: XY): [from: number, to: number] | undefined {
@@ -63,10 +64,10 @@ export function* parts(towers: readonly number[][], land: (x: number, y: number)
   const all: (Omit<Part, "building"> & { building?: Building; area: number; box: readonly [number, number, number, number] })[] = [];
   for (const [i, t] of towers.entries()) {
     const ring: XY[] = points(t, 1);
-    if (turned(ring) < 0) ring.reverse();
+    if (area(ring) < 0) ring.reverse();
     const [xs, ys] = [ring.map((p) => p[0]), ring.map((p) => p[1])];
     const box = [Math.min(...xs) - APART, Math.min(...ys) - APART, Math.max(...xs) + APART, Math.max(...ys) + APART] as const;
-    all.push({ ring, high: t[0]!, area: turned(ring), box, walls: [] });
+    all.push({ ring, high: t[0]!, area: area(ring), box, walls: [] });
     if (i % 300 === 299) yield;
   }
 
