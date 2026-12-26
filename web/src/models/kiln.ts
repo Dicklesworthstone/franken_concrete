@@ -56,6 +56,8 @@ export interface KilnOptions {
   /** Stand it on stubs of its piers this deep, with the ground at their feet, instead of on the full piers. */
   short?: number;
   detail?: "full" | "light";
+  /** The same for what turns and carries it, which a phone can have in full while the bed and the shell are light. */
+  machinery?: "full" | "light";
 }
 export interface Kiln {
   group: THREE.Group;
@@ -91,6 +93,8 @@ function* build(options: KilnOptions): Generator<void, Kiln> {
   const open = options.open ?? false;
   const from = options.from ?? 0;
   const light = options.detail === "light";
+  const plainly = (options.machinery ?? options.detail) === "light";
+  const machine = <T>(make: () => T) => coarse(plainly, make);
   const short = options.short;
   const group = new THREE.Group();
   const frame = new THREE.Group();
@@ -109,40 +113,40 @@ function* build(options: KilnOptions): Generator<void, Kiln> {
   }
   frame.add(spinning, tube.still);
 
-  const rings = makeRings(tread, forging, from, light);
+  const rings = machine(() => makeRings(tread, forging, from, plainly));
   rings.position.y = RING_LIFT;
   frame.add(rings);
   yield;
-  const rollers = makeRollers(tread, forging, from, light);
+  const rollers = machine(() => makeRollers(tread, forging, from, plainly));
   frame.add(rollers.near, rollers.far, rollers.thrust, rollers.carriage);
   yield;
   // All that stands still is baked together, the sloping and the plumb parts alike.
   const [still, sloping] = [new THREE.Group(), new THREE.Group()];
   sloping.rotation.z = -TILT;
   sloping.position.set(KILN.feedX, axisY(0), 0);
-  const stands = { from, light, short, fans: open ? -1 : 1 } as const;
-  sloping.add(makeStands(stands));
+  const stands = { from, light: plainly, short, fans: open ? -1 : 1 } as const;
+  sloping.add(machine(() => makeStands(stands)));
   yield;
-  still.add(sloping, makePiers(stands));
+  still.add(sloping, machine(() => makePiers(stands)));
   yield;
 
   const drive = from < KILN.gear.x - 2;
   const [pinion, fast] = [new THREE.Group(), new THREE.Group()];
   if (drive) {
-    const gear = makeGirthGear(toothSteel, light);
+    const gear = machine(() => makeGirthGear(toothSteel, plainly));
     spinning.add(gear);
     yield;
-    pinion.add(makePinion(toothSteel, light));
+    pinion.add(machine(() => makePinion(toothSteel, plainly)));
     pinion.position.set(KILN.gear.x, PINION_Y, PINION_Z);
-    fast.add(makeFastShaft(light));
+    fast.add(machine(() => makeFastShaft(plainly)));
     fast.position.set(KILN.gear.x, PINION_Y, FAST_Z);
     frame.add(pinion, fast);
     yield;
-    sloping.add(makeDriveStand(light));
-    if (short === undefined) still.add(makeDriveDeck(light));
+    sloping.add(machine(() => makeDriveStand(plainly)));
+    if (short === undefined) still.add(machine(() => makeDriveDeck(plainly)));
     yield;
   }
-  sloping.add(makeSeals({ from, open, light, hood: short === undefined }));
+  sloping.add(machine(() => makeSeals({ from, open, light: plainly, hood: short === undefined })));
   yield;
 
   const bed = makeBed(heat, { open, from, light });

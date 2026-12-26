@@ -213,9 +213,10 @@ export function* lamps(parent: THREE.Object3D, lens: Lenses, fine: boolean) {
       cord.add(pts, 0.006, fine ? 4 : 3);
     }
   }
-  if (fine) cord.mesh(parent, mats.hose());
+  cord.mesh(parent, mats.hose());
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.036, fine ? 8 : 4, fine ? 5 : 3), lens.white);
-  bulb.position.y = -0.1;
+  // The coarse one has no socket, so it hangs on the cord itself.
+  bulb.position.y = fine ? -0.1 : -0.036;
   const lit = new THREE.Group();
   lit.add(bulb);
   repeat(yield* welding(lit), bulbs, parent);

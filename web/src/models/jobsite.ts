@@ -300,7 +300,6 @@ export function* jobsiteInSteps({ detail = "full", crew: staffed = true, closer 
     yield* lighten(pump.group, () => pump.set({ boom: toSlopes([60 * deg, 30 * deg, 5 * deg, -40 * deg]), slew: 1, held: v3(6, 2, -14) }), () => pump.set({ ...mid, held: null }), 1.2, 0.03);
     // What hangs on the hook takes turns, and the bucket opens and empties, so it must not become part of the hook.
     yield* lighten(crane.group, () => crane.set(SHAKEN), () => crane.set(PLAIN), 0.6, 0.03, crane.loads);
-    yield* fusing(building.group, new Set(), 0.02, { keep: new Set(building.live) });
   }
   group.add(building.group, pump.group, crane.group);
   if (closer && light) {

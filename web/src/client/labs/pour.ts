@@ -244,7 +244,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const look = (): Look => {
     const n = r.narrow();
     if (view === "deck") return gazeAt(clamp(spots.hands.x, -9, 9) - 0.6, DECK + 1.1, clamp(spots.hands.z, -5, 7), n ? 18 : 13.5, from, n ? 22 : 13);
-    if (view === "pump") return gazeAt(8.35, n ? 1.3 : 1.15, 14.4, n ? 6.8 : 6.2, 8, 27);
+    if (view === "pump") return n ? gazeAt(8.45, 2.0, 14.2, 7.7, 8, 13.5) : gazeAt(8.35, 1.15, 14.4, 6.2, 8, 27);
     if (view === "crane") {
       const h = spots.hook;
       // Down in the yard it is seen from behind the bucket, past the truck and out to the street.

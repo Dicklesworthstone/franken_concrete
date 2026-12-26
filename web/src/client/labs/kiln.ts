@@ -47,7 +47,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
 
   /* ---------- The line ---------- */
   const options = { open: true, detail: r.detail };
-  const kiln = await slowly(kilnInSteps(options));
+  const kiln = await slowly(kilnInSteps({ ...options, machinery: "full" }));
   await breathe();
   const tower = fromAfar(() => makePreheater(options));
   await breathe();
