@@ -4,11 +4,11 @@
 
 CACHE is any folder outside the repository. Each source is downloaded into its own folder there, once. Everything else
 comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, yards.json, rails.json, ways.json, regions.json, tape.json, san-antonio.json
-and round-0.json to round-6.json next to this file, and the photographs and squares of San Antonio in ../media. `src/records.ts`
+and round-0.json to round-6.json next to this file, and the photographs and squares of San Antonio and the country's colors in ../media. `src/records.ts`
 lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
 Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
 
-Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, regions, tape, san-antonio, rounds, drives, rises.
+Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, regions, tape, san-antonio, rounds, drives, rises, colors.
 """
 
 import base64, collections, concurrent.futures, csv, functools, importlib.util, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
@@ -654,6 +654,33 @@ def lie(cols, rows):
     i, j = v.astype(int), u.astype(int)
     f, g = v - i, u - j
     return (a[i, j] * (1 - g) + a[i, j + 1] * g) * (1 - f) + (a[i + 1, j] * (1 - g) + a[i + 1, j + 1] * g) * f
+
+
+def colors():
+    """What color the land has from space, laid on the flat map: NASA's Blue Marble of July 2004, 2 km to a point, without
+    the shading of slopes, which the scene works out for itself."""
+    west, south, east, north = FRAME
+    cols, rows = 2670, 1740
+    x, y = np.meshgrid(west + (np.arange(cols) + 0.5) / cols * (east - west), north - (np.arange(rows) + 0.5) / rows * (north - south))
+    lon, lat = globe(x, y)
+    PIL.Image.MAX_IMAGE_PIXELS = 21600 * 10800
+    whole = PIL.Image.open(fetch("relief/blue-marble-2004-07.jpg", "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/july/world.200407.3x21600x10800.jpg"))
+    assert whole.size == (21600, 10800), whole.size
+    u, v = (lon + 180) * 60 - 0.5, (90 - lat) * 60 - 0.5
+    left, top = int(u.min()) - 1, int(v.min()) - 1
+    a = np.asarray(whole.crop((left, top, int(u.max()) + 3, int(v.max()) + 3)).convert("RGB"), float)
+    i, j = (v - top).astype(int), (u - left).astype(int)
+    f, g = (v - top - i)[..., None], (u - left - j)[..., None]
+    seen = (a[i, j] * (1 - g) + a[i, j + 1] * g) * (1 - f) + (a[i + 1, j] * (1 - g) + a[i + 1, j + 1] * g) * f
+    # Water is nearly black in it. The map has water of its own, whose shores lie a little elsewhere: land goes on under it.
+    wet = nd.binary_dilation((lie(cols, rows) <= 0) | (seen[..., 2] >= seen[..., 1]) & (seen[..., 0] < 30), iterations=3)
+    near = nd.distance_transform_edt(wet, return_distances=False, return_indices=True)
+    full = seen[tuple(near)]
+    # The nearest land comes in wedges, which show through a lake, so under water it is blurred.
+    full = np.where(wet[..., None], nd.gaussian_filter(full, (14, 14, 0)), full)
+    flat_ = PIL.Image.fromarray(full.round().astype("uint8"))
+    for name, wide in (("country", 2048), ("country-small", 1280)):
+        flat_.resize((wide, round(wide * rows / cols)), PIL.Image.LANCZOS).save(HERE.parent / f"media/air/{name}.webp", quality=78, method=6)
 
 
 def drawn(name, folder, tol, least=0, rank=None):
@@ -2098,6 +2125,6 @@ def regions():
 
 
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
-STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises}
+STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises, "colors": colors}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()

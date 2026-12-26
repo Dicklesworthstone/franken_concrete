@@ -58,11 +58,13 @@ vec3 band(float cost) {
   return mix(uBands[int(x)], uBands[int(x) + 1], fract(x));
 }`,
     body: `
+  // Threads of light need a darker ground, and a price the same colour over forest and desert.
+  float grey = 0.14 * dot(lit, vec3(0.3, 0.6, 0.1)) / max(dot(tint, vec3(0.3, 0.6, 0.1)), 0.004);
+  lit *= mix(0.62, 1.0, uPriced);
   if (uPriced > 0.0) {
     vec4 p = priceAt(vUv);
     float k = smoothstep(0.0, 1.0, clamp(uPriceTurn * (1.0 + uPriceWave) - min(distance(vAt.xz, uPriceFrom) * ${WAVE.toFixed(5)}, 1.0) * uPriceWave, 0.0, 1.0));
     float cost = mix(p.r, p.g, k), known = clamp(mix(p.b, p.a, k), 0.0, 1.0);
-    float grey = dot(lit, vec3(0.3, 0.6, 0.1));
     vec3 dyed = band(cost) * (0.05 + 2.1 * grey);
     float at = cost / 10.0, line = 1.0 - smoothstep(0.3, 1.0, abs(fract(at - 0.5) - 0.5) / max(fwidth(at), 1e-4));
     dyed = mix(dyed, vec3(1.0, 0.96, 0.88) * (0.2 + 1.4 * grey), 0.42 * line);

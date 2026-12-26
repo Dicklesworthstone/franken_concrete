@@ -20,7 +20,7 @@ import { records, ROUNDS } from "../../records";
 import { DAWN, DUSK, ends, type Fleet } from "../../scenarios/fleet";
 import { columns } from "./country-marks";
 import { poursOf, siteAt, stayAt, staysOf, type Site, type Stay } from "./fleet-day";
-import { M, makeLand, photo } from "./fleet-land";
+import { M, makeLand } from "./fleet-land";
 import { EMPTY, frame, FULL, herd, paving, pools, route, slabOf, smallMixer, stamps, trails, YARD, yard } from "./fleet-marks";
 import { along, fromGate, meets, shortest, unpack, way, type Tree, type Way } from "./fleet-net";
 import { gatesOf, parked, type Rail, rail, ridden, type Ridden, setBack, standing } from "./fleet-rail";
@@ -29,6 +29,7 @@ import { type Lot, makeRide, type Ride } from "./fleet-ride";
 import { type Around, KINDS, makeRound } from "./fleet-round";
 import { CHUTE_AT, type SiteWorks, siteInSteps, TRUCK_AT } from "./fleet-site";
 import { YARDS } from "./fleet-yards";
+import { photo } from "./photo";
 import { type Convoy, convoy, UNDER } from "./plant-trucks";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
 

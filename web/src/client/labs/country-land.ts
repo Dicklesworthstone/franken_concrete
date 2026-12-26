@@ -1,6 +1,6 @@
 /**
- * The ground of the cement map: the country's real relief under a low sun, its coasts, lakes, rivers and state lines, and
- * the sea floor around it. Ten kilometres to a unit, north to −z.
+ * The ground of the cement map: the country's real relief and color under a low sun, its coasts, lakes, rivers and
+ * state lines, and the sea floor around it. Ten kilometres to a unit, north to −z.
  */
 import * as THREE from "three";
 import { cells, points, type Country } from "../../records";
@@ -28,8 +28,8 @@ export interface Ground {
 }
 
 /**
- * Colour that a view lays over the land. `body` is GLSL that may change `lit`, the lit colour of the ground, where `home`
- * says how much of it is the country's own. `vUv` runs over the map from its north-west corner.
+ * Colour that a view lays over the land. `body` is GLSL that may change `lit`, the lit colour of the ground, where `tint` is
+ * that colour without the light and `home` says how much of it is the country's own. `vUv` runs over the map from its north-west corner.
  */
 export interface Dye {
   uniforms: Record<string, THREE.IUniform>;
@@ -37,7 +37,8 @@ export interface Dye {
   body: string;
 }
 
-export function* makeGround(c: Country, light: boolean, dye?: Dye): Generator<void, Ground> {
+/** `seen` is the land's color from space, over the whole map. */
+export function* makeGround(c: Country, seen: THREE.Texture, light: boolean, dye?: Dye): Generator<void, Ground> {
   const { cols, rows } = c.high;
   const [cx, cy] = [-49, 1720];
   const [wide, tall] = [c.east - c.west, c.north - c.south];
@@ -149,6 +150,7 @@ export function* makeGround(c: Country, light: boolean, dye?: Dye): Generator<vo
   /* ---------- The ground itself ---------- */
   const uniforms = {
     uRelief: { value: relief },
+    uSeen: { value: seen },
     uChart: { value: chart.texture },
     uMarks: { value: marks.texture },
     uBefore: { value: before.texture },
@@ -164,31 +166,31 @@ export function* makeGround(c: Country, light: boolean, dye?: Dye): Generator<vo
     uniforms,
     vertexShader: "varying vec2 vUv; varying vec3 vAt; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: `
-uniform sampler2D uRelief, uChart, uMarks, uBefore; uniform float uFade; uniform vec3 uSun, uInk, uShown; uniform vec2 uCell;
+uniform sampler2D uRelief, uSeen, uChart, uMarks, uBefore; uniform float uFade; uniform vec3 uSun, uInk, uShown; uniform vec2 uCell;
 varying vec2 vUv; varying vec3 vAt;
 ${dye?.head ?? ""}
 void main() {
   vec4 g = texture2D(uRelief, vUv);
   vec4 c = texture2D(uChart, vUv);
-  vec3 n = normalize(vec3(-g.x * 1.5, 1.0, -g.y * 1.5));
+  vec3 n = normalize(vec3(-g.x * 1.2, 1.0, -g.y * 1.2));
   float home = smoothstep(0.4, 0.75, c.r);
   float land = smoothstep(0.1, 0.24, c.r);
   float water = c.g;
-  float km = max(g.z, 0.0);
   float sun = max(dot(n, uSun), 0.0) / uSun.y;
-  // Lowland, dry plain and high rock.
-  vec3 low = vec3(0.060, 0.085, 0.066), plain = vec3(0.150, 0.122, 0.080), rock = vec3(0.240, 0.205, 0.180), snow = vec3(0.62, 0.62, 0.66);
-  vec3 tint = mix(low, plain, smoothstep(0.12, 1.1, km));
-  tint = mix(tint, rock, smoothstep(1.1, 2.3, km));
-  tint = mix(tint, snow, smoothstep(2.7, 3.7, km + 0.5 * g.w));
+  // Its color as a satellite saw it. Forest and field are dark from up there, and are brought nearer to the desert.
+  vec3 tint = pow(texture2D(uSeen, vUv).rgb, vec3(0.78));
+  tint /= 1.0 + 1.1 * dot(tint, vec3(0.3, 0.6, 0.1));
   vec3 warm = vec3(1.95, 1.10, 0.58), cool = vec3(0.30, 0.42, 0.74);
-  float open = 1.0 + 0.75 * g.w;
-  vec3 lit = tint * (warm * pow(sun, 1.35) * 0.72 + cool * (0.55 + 0.45 * n.y)) * open;
+  float open = 1.0 + 0.5 * g.w;
+  // Level ground gets the sun in full. A steep slope gets little more, and one turned away still has some of the haze's light.
+  float day = pow(sun, 1.2);
+  day = 0.1 + 1.26 * day / (1.0 + 0.4 * day);
+  vec3 lit = tint * (warm * day * 0.72 + cool * (0.55 + 0.45 * n.y)) * open;
   lit = mix(lit * vec3(0.36, 0.42, 0.52), lit, home);
   // The chosen district in green, and those whose records clash in red.
   vec4 now = mix(texture2D(uBefore, vUv), texture2D(uMarks, vUv), uFade);
   float light = dot(lit, vec3(0.3, 0.6, 0.1));
-  lit = mix(lit, light * vec3(0.30, 1.05, 0.88) + vec3(0.0, 0.020, 0.018), now.r * home * 0.55);
+  lit = mix(lit, light * vec3(0.30, 1.05, 0.88) + vec3(0.0, 0.020, 0.018), now.r * home * 0.4);
   lit = mix(lit, light * vec3(1.75, 0.34, 0.22) + vec3(0.035, 0.002, 0.0), now.g * home * 0.72);
 ${dye?.body ?? ""}
   // Rivers and lakes hold the sky.

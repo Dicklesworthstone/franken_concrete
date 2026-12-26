@@ -13,6 +13,7 @@ import { slowly } from "../../models/slowly";
 import { points, records } from "../../records";
 import { makeGround } from "./country-land";
 import { columns, crowd, depot, glows, heap, kilnLine, mixYards, onPhone, spread } from "./country-marks";
+import { photo } from "./photo";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
 
 interface Scene {
@@ -38,7 +39,8 @@ const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 export default async function (stage: Stage, choose: (values: Record<string, unknown>) => void): Promise<Lab> {
   const c = await records.load("country");
   const r = room(stage, { fov: 28, sway: 2.4, rise: [18, 84], offset: (narrow) => (narrow ? [0, 0.02] : [0.004, 0.03]), exposure: 1.2, zoom: [0.3, 1.25] });
-  const ground = await slowly(makeGround(c, r.detail === "light"));
+  const light = r.detail === "light";
+  const ground = await slowly(makeGround(c, await photo(light ? "country-small" : "country"), light));
   const lots = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(ground.borders(), 3)), new THREE.LineBasicMaterial({ color: "#b9c6d6", transparent: true, opacity: 0.3 }));
   /** Round the district looked at. */
   const edge = new LineSegments2(new LineSegmentsGeometry(), new LineMaterial({ color: "#38e0c4", linewidth: 2.2, transparent: true, opacity: 0.95 }));
