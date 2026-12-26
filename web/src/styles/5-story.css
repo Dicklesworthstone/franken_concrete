@@ -653,6 +653,50 @@
   border-radius: 50%;
   background: #ffd42e;
 }
+/* On a phone the two scores and the way to check them stand on one line. */
+@media (max-width: 699px) {
+  .landed section {
+    grid-template-columns: 1fr auto;
+    gap: 0.6rem 1rem;
+    padding-block: 1.1rem 0.9rem;
+  }
+  .landed section > :not(.duel, .again) {
+    grid-column: 1 / -1;
+  }
+  .landed .duel {
+    grid-template-columns: auto auto 1fr;
+    gap: 0 1.1rem;
+    margin: 0;
+    align-items: center;
+  }
+  .landed .duel li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    white-space: nowrap;
+  }
+  .landed .duel b {
+    font-size: 0.86rem;
+  }
+  .landed .duel em {
+    font-size: 1.1rem;
+  }
+  .landed .duel div {
+    display: none;
+  }
+  .landed .again {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+  .landed .fell {
+    height: 3.2rem;
+  }
+  .landed .fell > :not(u, .came) {
+    block-size: auto;
+    inset-block: 0.6rem;
+  }
+}
 @media (min-width: 960px) {
   .landed {
     grid-template-columns: repeat(3, minmax(0, 1fr));

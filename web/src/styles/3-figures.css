@@ -1732,6 +1732,19 @@ input[type="range"]::-moz-range-thumb {
   font-size: 0.8rem;
   color: var(--muted);
 }
+@media (max-width: 699px) {
+  .tape section {
+    padding-block: 0.8rem 0.85rem;
+  }
+  .dots {
+    gap: 3px;
+    margin-block: 0.45rem 0.5rem;
+  }
+  .dots i {
+    width: 6px;
+    height: 6px;
+  }
+}
 .tape + .key {
   margin: 0;
   padding: 0.9rem var(--inset);

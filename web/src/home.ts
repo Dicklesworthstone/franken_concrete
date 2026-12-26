@@ -460,7 +460,7 @@ ${chapter({
           todo: `Our range was closer in ${closer(answers)} of the first ${answers.rows.length}`,
           chip: answers.month,
           body: results(answers),
-          foot: `<p class="fine">Filed ${answers.filed}, published by Statistics Canada ${answers.published}. The score adds up how far each forecast missed, so lower is better. The engine scored them again when this page was built, and got the archive’s numbers exactly.</p>`,
+          foot: `<p class="fine">Ready-mix sales by province, filed ${answers.filed} and published by Statistics Canada ${answers.published}. The score adds up how far each forecast missed, so lower is better. The engine scored them again when this page was built, and got the archive’s numbers exactly.</p>`,
         }) +
         figure({
           name: "tape",

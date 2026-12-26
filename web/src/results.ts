@@ -86,11 +86,11 @@ export function results(l: Landed) {
     const inside = r.came >= low && r.came <= high;
     const won = r.score.ours < r.score.last;
     return `<section><header><h4>${esc(r.place)}</h4><p><b>${signed(r.came)}</b> on last year</p></header>
-<p class="fine">${r.sold} of ready-mix, against ${r.before} a year before.</p>
+<p class="fine">${r.sold}, ${r.came < 0 ? "down" : "up"} from ${r.before}</p>
 <div class="fell" role="img" aria-label="${esc(`We filed ${signed(low)} to ${signed(high)}, with ${signed(middle)} in the middle. Repeating the last trend said ${signed(r.last)}. It came in at ${signed(r.came)}.`)}"><u style="left:${at(0)}"></u><i class="ours" style="left:${at(low)};width:${pct(high - low, 0, scale[1] - scale[0])}"></i><i class="middle" style="left:${at(middle)}"></i><i class="last" style="left:${at(r.last)}"></i><i class="came" style="left:${at(r.came)}"></i></div>
 <p class="said"><b>${inside ? "Inside our range." : `${r.came > high ? "Above" : "Below"} our range.`}</b> ${won ? "Ours was closer." : "The last trend was closer."}</p>
-<ul class="duel">${bar("ours", "Our range", r.score.ours, won)}${bar("last", "Last trend", r.score.last, !won)}</ul>
-<a class="again" href="/terminal/#run=${encodeURIComponent(r.command)}">Score it yourself →</a></section>`;
+<ul class="duel">${bar("ours", "Ours", r.score.ours, won)}${bar("last", "Last trend", r.score.last, !won)}</ul>
+<a class="again" href="/terminal/#run=${encodeURIComponent(r.command)}">Score it →</a></section>`;
   };
   return `<div class="landed">${l.rows.map(card).join("")}</div><ul class="key" aria-hidden="true"><li><i class="ours"></i>Our range, filed, with its middle</li><li><i class="trend"></i>The last trend, repeated</li><li><i class="came"></i>What came in</li><li><i class="before"></i>A year before</li></ul>`;
 }

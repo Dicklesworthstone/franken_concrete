@@ -64,7 +64,6 @@ export const rules = () => `<div class="six"><div class="six-art"><img src="/med
 ).join("")}</div><ol>${RULES.map((r, i) => `<li><a href="${r.to}"><i aria-hidden="true">${i + 1}</i><b>${r.name}</b><span>${r.ask}</span><code class="ref">${r.codes}</code></a></li>`).join("")}</ol></div>`;
 
 /* ---------- The forecasts ---------- */
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const NAMES: Record<string, string> = {
   "RL-CON-01": "Cement shipped, by origin",
   "RL-CON-02": "Cement shipped, by destination",
@@ -82,7 +81,7 @@ export function forecasts(names = NAMES) {
   return `<div class="tape">${live
     .map(
       (l) =>
-        `<section><header><b>${escape(names[l.id] ?? l.subject)}</b><span>${l.registrations}</span></header><div class="dots" aria-hidden="true">${'<i class="m"></i>'.repeat(l.method)}${"<i></i>".repeat(l.baseline)}</div><p>Next up: ${escape(month(l.period))}, cutoff ${day(l.cutoff)}</p></section>`,
+        `<section><header><b>${escape(names[l.id] ?? l.subject)}</b><span>${l.registrations}</span></header><div class="dots" aria-hidden="true">${'<i class="m"></i>'.repeat(l.method)}${"<i></i>".repeat(l.baseline)}</div><p>Next answer: ${escape(month(l.period))}</p></section>`,
     )
     .join("")}</div><ul class="key" aria-hidden="true"><li><i class="m"></i>Our method</li><li><i class="base"></i>The simple baseline it has to beat</li></ul>`;
 }
