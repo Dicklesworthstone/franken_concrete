@@ -665,6 +665,27 @@ input[type="range"]::-moz-range-thumb {
     justify-content: space-between;
     align-items: baseline;
   }
+  /* The names of a day's loads are short enough to stand beside their bars. */
+  :is(.day, .twice) .gantt {
+    --name: 5.1rem;
+  }
+  :is(.day, .twice) :is(.g-axis, .g-row) {
+    grid-template-columns: var(--name) minmax(0, 1fr);
+  }
+  :is(.day, .twice) .g-axis > span,
+  :is(.day, .twice) .g-name {
+    display: block;
+  }
+  :is(.day, .twice) .g-row {
+    padding-top: 0;
+  }
+  :is(.day, .twice) .g-name b {
+    font-size: 0.8rem;
+    letter-spacing: -0.015em;
+  }
+  :is(.day, .twice) .g-name small {
+    font-size: 0.7rem;
+  }
 }
 
 /* ---------- Charts ---------- */
@@ -982,26 +1003,73 @@ input[type="range"]::-moz-range-thumb {
     grid-column: 1 / -1;
   }
 }
-/* On a phone each load is one line of four gauges, so all six fit on a screen. */
+/* On a phone each load is one line of four gauges under one row of headings, and only a load that failed says why. */
 @media (max-width: 560px) {
+  .board {
+    gap: 0;
+  }
+  .board tbody {
+    gap: 0;
+  }
   .board tr {
-    grid-template-columns: 0.8fr 1.1fr 1fr 0.8fr;
+    grid-template-columns: 5.1rem 0.95fr 1.1fr 1.05fr 0.65fr;
+    border-width: 1px 0 0;
+    border-radius: 0;
   }
   .board tbody :is(th, td) {
-    padding: 0.4rem 0.65rem;
+    padding: 0.45rem 0 0.75rem 0.45rem;
+    background: none;
   }
-  .board tbody td[data-label] {
-    padding-bottom: 0.7rem;
+  .board tbody th {
+    display: block;
+    grid-column: auto;
+    padding-left: 0;
+    font-size: 0.8rem;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+  .board tbody th small {
+    margin: 0;
+    font-size: 0.68rem;
   }
   .board td[data-label]::before {
+    display: none;
+  }
+  .board tr:first-child {
+    margin-top: 1.1rem;
+  }
+  .board tr:first-child td[data-label] {
+    overflow: visible;
+  }
+  .board tr:first-child td[data-label]::before {
     content: attr(data-unit);
+    display: block;
+    position: absolute;
+    bottom: 100%;
+    padding-bottom: 0.3rem;
     font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .board tr:first-child {
+    overflow: visible;
   }
   .board td small {
     display: none;
   }
   .board td i {
-    inset-inline: 0.65rem;
+    inset-inline: 0.45rem 0;
+    bottom: 0.45rem;
+  }
+  .board tbody .end {
+    padding: 0 0 0.6rem;
+  }
+  .board tr:not(.held) .end {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 

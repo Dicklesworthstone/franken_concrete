@@ -212,7 +212,7 @@ const IDEAS: [year: string, who: string, name: string, does: string, to: string,
   ["1950", "Brier", "Forecast scoring", "Rewards honest odds", tryIt("forecast score", 3), "market"],
   ["1951", "Saul", "Concrete maturity", "Strength from time and heat", tryIt("maturity applicability"), "strength"],
   ["1974", "Congress", "The bridge formula", "What the axles may carry", "#weight", "load"],
-  ["1978", "Koenker, Bassett", "The quantile score", "Grades a range, not a guess", "#tape", "market"],
+  ["1978", "Koenker, Bassett", "The quantile score", "Grades a whole range", "#tape", "market"],
   ["1979", "Merkle", "The hash tree", "A journal nobody can edit quietly", tryIt("ledger audit"), "proof"],
 ];
 export function ideas() {

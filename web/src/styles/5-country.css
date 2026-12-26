@@ -34,9 +34,21 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+/* Under a thumb the whole row answers, its bar included. */
 @media (pointer: coarse) {
-  #fig-country .ranges button {
-    min-height: 2.5rem;
+  #fig-country .ranges {
+    gap: 0;
+  }
+  #fig-country .ranges li {
+    position: relative;
+    align-content: center;
+    min-height: 2.75rem;
+  }
+  #fig-country .ranges button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
   }
 }
 #fig-country .ranges button[aria-current] {
