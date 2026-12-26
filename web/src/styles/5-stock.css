@@ -1,0 +1,154 @@
+/* A year of silos, one for each month's end, with the kilns that fill them underneath. */
+.silos {
+  --tank: clamp(9.5rem, 17vw, 13rem);
+}
+.silos .yl {
+  margin-bottom: 1.6rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.silos .row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: clamp(3px, 0.8vw, 12px);
+}
+.silos .row > div {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+}
+.silos .row > [data-set] {
+  cursor: pointer;
+}
+.silos .tank {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 4.6rem;
+  height: var(--tank);
+  border-radius: 0.3rem 0.3rem 0.2rem 0.2rem;
+  background: linear-gradient(90deg, rgb(206 218 234 / 0.13), rgb(206 218 234 / 0.05) 55%, rgb(0 0 0 / 0.28));
+  box-shadow: inset 0 0 0 1px rgb(206 218 234 / 0.16);
+}
+/* The roof. */
+.silos .tank::before {
+  content: "";
+  position: absolute;
+  inset: -0.62rem 0 auto;
+  height: 0.62rem;
+  background: linear-gradient(90deg, rgb(206 218 234 / 0.34), rgb(206 218 234 / 0.14));
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+}
+.silos [data-set]:hover .tank {
+  box-shadow: inset 0 0 0 1px rgb(206 218 234 / 0.5);
+}
+.silos .tank .full {
+  position: absolute;
+  inset: auto 1px 1px;
+  border-top: 2px solid #f1ece0;
+  border-radius: 0 0 0.15rem 0.15rem;
+  background: linear-gradient(90deg, #cfc9bb, #a9a497 50%, #77736a);
+  transition: height 0.55s var(--ease);
+}
+.silos .low .full {
+  border-top-color: #ffd0c2;
+  background: linear-gradient(90deg, #f0886a, #c95f43 50%, #8c3d2a);
+}
+.silos .dry .full {
+  border-top: 0;
+}
+.silos .dry .tank {
+  box-shadow: inset 0 0 0 1.5px var(--hold);
+}
+.silos .tank .was {
+  position: absolute;
+  inset: auto 0 auto;
+  border-top: 2px dashed rgb(255 255 255 / 0.72);
+  transition: bottom 0.55s var(--ease);
+}
+.silos .tank .counted {
+  position: absolute;
+  left: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin: 0 0 -0.35rem -0.35rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #14161b;
+}
+.silos .row b {
+  margin-top: 0.5rem;
+  font: 600 clamp(0.7rem, 1.1vw, 0.88rem) / 1.3 var(--mono);
+}
+.silos .low b {
+  color: #ff9d80;
+}
+.silos .row small {
+  font-size: clamp(0.62rem, 0.95vw, 0.76rem);
+  color: var(--muted);
+}
+.silos .lit {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  max-width: 4.6rem;
+  margin-top: 0.55rem;
+}
+.silos .lit i {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ffb35c, #ff7a2f);
+  transition: background-color 0.3s;
+}
+.silos .lit .out {
+  background: rgb(206 218 234 / 0.14);
+}
+.silos .least {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--tank);
+  pointer-events: none;
+}
+.silos .least::before {
+  content: "";
+  position: absolute;
+  inset: calc((1 - var(--at)) * 100%) 0 auto;
+  border-top: 1.5px solid var(--hold);
+}
+.silos .least span {
+  position: absolute;
+  top: calc((1 - var(--at)) * 100% + 0.35rem);
+  left: 0.35rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.3rem;
+  background: rgb(12 13 16 / 0.86);
+  font-size: 0.74rem;
+  color: #ffb3a0;
+}
+.silos .key {
+  margin-top: 1.1rem;
+}
+.silos .key .full {
+  background: #a9a497;
+}
+.silos .key .was {
+  height: 0;
+  border-top: 2px dashed rgb(255 255 255 / 0.72);
+  border-radius: 0;
+}
+.silos .key .counted {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+.silos .key :is(.fire, .out) {
+  height: 5px;
+  border-radius: 3px;
+  background: #ff8f3f;
+}
+.silos .key .out {
+  background: rgb(206 218 234 / 0.24);
+}

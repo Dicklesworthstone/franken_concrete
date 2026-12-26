@@ -30,6 +30,7 @@ import fuelPanel from "./panels/fuel";
 import pricePanel from "./panels/price";
 import rerunPanel from "./panels/rerun";
 import shockPanel from "./panels/shock";
+import stockPanel from "./panels/stock";
 import stopsPanel from "./panels/stops";
 import swapPanel from "./panels/swap";
 import trucksPanel from "./panels/trucks";
@@ -59,6 +60,7 @@ const hauls = knows.has("twin haul");
 const shocks = knows.has("twin shock");
 const reruns = knows.has("twin run");
 const priced = knows.has("twin price");
+const stocks = knows.has("twin stock");
 const burns = knows.has("twin energy");
 /** Whether it knows which coal plants are due to stop yet. */
 const ashes = knows.has("twin closings");
@@ -391,7 +393,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: kiln.label,
       title: kiln.headline,
       lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Then follow the carbon from the rock to the stack.",
-      jumps: [moves && ["kiln-line", "Inside a kiln"], stands && ["stops", "Two kilns by the hour"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"]],
+      jumps: [moves && ["kiln-line", "Inside a kiln"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], burns && ["fuel", "Swap the fuel"]],
       sections: [
         moves &&
           {
@@ -411,6 +413,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "Two New York cement plants filed every hour of their kilns with EPA, 119,181 of them. Each ribbon is a year: orange while fuel burned, blue where the fire was out. Choose how long a stop has to be, and see how often one came and how long the gas took to come back.",
             to: tryIt("twin stops"),
             body: stopsPanel(),
+          },
+        stocks &&
+          {
+            id: "stock",
+            verb: "twin stock",
+            title: "Stop a kiln *and watch the silos*.",
+            text: "In 2023 California had about a month of cement in stock. Take one of its eight kilns out from April to June, and nine days are left by the end of October, fewer than at any month’s end in nineteen years. Pick a district, stop as many kilns as you like, and see how long the cement lasts.",
+            to: tryIt("twin stock"),
+            body: stockPanel(),
           },
         {
           id: "rawmix",

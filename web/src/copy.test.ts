@@ -19,6 +19,7 @@ import { districts } from "./districts";
 import closings, { CITIES } from "./figures/closings";
 import fuel, { FUELS } from "./figures/fuel";
 import price from "./figures/price";
+import stock from "./figures/stock";
 import rerun from "./figures/rerun";
 import cubic from "./figures/cubic";
 import dependence from "./figures/dependence";
@@ -502,6 +503,20 @@ test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix
         if (temp === 50 && !d.expected.most) expect(d.expected.days / d.lab, name).toBeGreaterThan(2);
       }
     }
+}, 60_000);
+
+test.skipIf(!knows.has("twin stock"))("a stop reads well in every district and month, and the copy has what California's does", async () => {
+  const d: any = await stock.run(ask, stock.state);
+  expect([d.of, d.first, Math.round(Math.min(...d.after)), d.after.indexOf(Math.min(...d.after))]).toEqual([8, "2005", 9, 10]);
+  expect([Math.round(d.days[0]), Math.min(...d.after) < d.least[0], d.year - Number(d.first) + 1]).toEqual([34, true, 19]);
+  says("Take one of its eight kilns out from April to June, and nine days are left by the end of October, fewer than at any month’s end in nineteen years.");
+  for (const [district] of districts)
+    for (const kilns of [0, 1, 6])
+      for (const from of [1, 6, 12]) {
+        const s = { district, kilns, from, months: 7 };
+        const d: any = await stock.run(ask, s);
+        expect(`${stock.say(s, d)}${stock.view(s, d)}`, `${district} ${kilns} ${from}`).not.toMatch(/NaN|undefined|null|Infinity|−0(\.0)?(?![.\d])/);
+      }
 }, 60_000);
 
 test.skipIf(!knows.has("twin price"))("the price reads well in every district and year, and the copy has the ends of 2023", async () => {
