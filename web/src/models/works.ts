@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { node, paint, v3, type V3 } from "./kit";
 import { BELT, beltAt } from "./cooler-grate";
+import { heaped, rubble } from "./haul-truck";
 import { coarse, fromAfar, isCoarse, settle } from "./kiln-fuse";
 import { litRooms } from "./lit-rooms";
 import {
@@ -142,6 +143,44 @@ export function gasPath(g: THREE.Object3D, lit: Lit) {
   chimney(g, lit, -142, up.z, 96, 3.7, 2.2);
 }
 
+/** The crusher's house on the quarry's floor, which way it is turned, and how far from its middle a truck's rear axle stops to tip. */
+export const CRUSHER = { x: -268, z: -344, ry: 0.45, stop: 28.5 } as const;
+/**
+ * Beside the crusher's house: a hopper at the height of the ground, which is never emptied, so that rock falls on rock, an
+ * apron feeder that carries it up into the house, and a hammer on a boom for blocks that are too big.
+ */
+function hopper(house: THREE.Object3D) {
+  const g = node(house, 0, 0, 0, { ry: CRUSHER.ry });
+  const [wall, near, far] = [6.5, 19.5, 26.5];
+  // Low enough in front for the lip of a raised body, 0.97 m up, and a stop for the wheels.
+  box(g, concrete, 0.6, 1.75, 9.4, far + 0.3, -0.125, 0);
+  for (const s of [-1, 1]) {
+    box(g, concrete, far - near + 0.6, 4, 0.6, (near + far) / 2, 1, s * 4.4);
+    // The feeder's sides, its legs, and the rail along its walkway.
+    const [a, b] = [v3(near + 1, 0.9, s * 1.6), v3(wall, 6.2, s * 1.6)];
+    const d = b.clone().sub(a);
+    const m = box(g, machine, d.length(), 1.7, 0.16, (a.x + b.x) / 2, (a.y + b.y) / 2, a.z);
+    m.rotation.z = Math.atan2(d.y, d.x);
+    for (const t of [0.35, 0.72]) hbeam(g, girder, v3(a.x + d.x * t, -0.3, a.z), v3(a.x + d.x * t, a.y + d.y * t, a.z), 0.34, 0.3);
+    box(g, concrete, 0.6, 4, 3, near, 1, s * 3.1);
+  }
+  const up = Math.atan2(5.3, -(near + 1 - wall));
+  const pan = box(g, dark, 15, 0.5, 3.1, (near + 1 + wall) / 2, 3, 0);
+  pan.rotation.z = up;
+  heaped(g, rubble, 14.4, 2.9, 0.3, (near + 1 + wall) / 2, 3.35, 0).rotation.z = up - Math.PI;
+  heaped(g, rubble, far - near, 8.2, 0.9, (near + far) / 2, 0.15, 0);
+  box(g, dark, 0.3, 3.4, 3.8, wall + 0.05, 7, 0);
+  box(g, girder, 1.6, 0.3, 4.6, wall + 0.6, 8.9, 0);
+  // The hammer.
+  const post = v3((near + far) / 2 - 1.2, 0, -6.2);
+  cyl(g, concrete, 0.9, 3.2, post.x, 1.2, post.z, { seg: 14 });
+  cyl(g, machine, 0.55, 1.3, post.x, 3.4, post.z, { seg: 12 });
+  const [elbow, wrist] = [v3(post.x - 1.4, 7.6, -3.4), v3(post.x + 0.4, 5.4, -0.4)];
+  hbeam(g, machine, v3(post.x, 3.8, post.z), elbow, 0.5, 0.42);
+  hbeam(g, machine, elbow, wrist, 0.42, 0.34);
+  bar(g, dark, wrist, v3(wrist.x + 0.1, 2.2, wrist.z + 0.2), 0.24, 8);
+}
+
 /** Stone's dome with the belt over it, and the meal silo with its lift. */
 export function stores(g: THREE.Object3D, lit: Lit, height: Height) {
   // Dome of steel tubes and sheet on a ring wall.
@@ -159,12 +198,12 @@ export function stores(g: THREE.Object3D, lit: Lit, height: Height) {
   }
   hall(g, lit, { x, z: z + 1, w: 9, h: 28.5, d: 8, windows: [], mat: blueSheet });
   hall(g, lit, { x: x + 21, z: z + 23, w: 8, h: 7.5, d: 10, ry: 0.75, doors: [[0, 4.6, 5]], mat: blueSheet });
-  // The crusher's house on the quarry's floor: trucks tip into the hopper behind it, and the belt starts at its foot.
-  const [cx, cz] = [-268, -344];
+  // The belt starts at the foot of the crusher's house.
+  const { x: cx, z: cz, ry } = CRUSHER;
   const floor = height(cx, cz);
   const crusher = node(g, cx, floor, cz);
-  hall(crusher, lit, { x: 0, z: 0, w: 13, h: 17, d: 12, ry: 0.45, doors: [[-3, 4.2, 4.6]], windows: [9.5], louvres: 1.6, seed: 21 });
-  pier(crusher, 11, 8.5, 9, -5.2, 0, -10.6, { ry: 0.45 });
+  hall(crusher, lit, { x: 0, z: 0, w: 13, h: 17, d: 12, ry, doors: [[-3, 4.2, 4.6]], windows: [9.5], louvres: 1.6, seed: 21 });
+  hopper(crusher);
   gallery(g, lit, v3(cx + 5, floor + 5.5, cz + 7), v3(x, 27, z - 3), { legs: 6, height });
   gallery(g, lit, v3(-172, 5.5, -76), v3(-129, 31, -19), { w: 2.8, legs: 3, height });
 

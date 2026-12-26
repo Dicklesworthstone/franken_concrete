@@ -1,8 +1,9 @@
 /**
  * A limestone quarry in a hillside: faces 11 to 16 m high and 75 to 80 degrees steep, as they are drilled and blasted,
  * benches wide enough for a truck to turn between them, broken rock at their feet, and brown soil over the rock at the
- * top. A ramp of one in ten winds up from bench to bench, and the floor opens towards the works. An invented one, at the
- * size such quarries have.
+ * top. A haul road of one in ten, wide enough for two trucks to meet, climbs from the floor round the right side and turns
+ * back on itself three times on the back wall, up to the bench the trucks are loaded on. The floor opens towards the works. An
+ * invented one, at the size such quarries have.
  */
 import * as THREE from "three";
 import { noiseTexture } from "../../models/kit";
@@ -22,12 +23,37 @@ const STEEP = 0.02;
 const [EDGE, SUNK] = [1.75, 1.55] as const;
 const noise = new Noise3(71);
 
+const TURNED = Math.PI * 2;
+const mod = (v: number) => ((v % TURNED) + TURNED) % TURNED;
+/** The bench the trucks are loaded on. The road climbs to it on as many ramps. */
+export const LOADED = 4;
+/**
+ * The ramp from each bench to the next: the angle it begins at, which way round it goes, and for how many radians it
+ * climbs. After that comes a landing, `flat` radians long, on which trucks cross to the next bench.
+ */
+export const RAMPS = [
+  { from: 0.62, way: -1, long: 2.05, flat: 0.52 },
+  { from: 4.52, way: -1, long: 1.12, flat: 0.5 },
+  { from: 3.44, way: 1, long: 1.24, flat: 0.34 },
+  { from: 4.66, way: -1, long: 1.04, flat: 0.34 },
+] as const;
+/** Where the road runs along bench `k`, from its smallest angle to its largest. There the bench is as wide as a road needs. */
+const ROADSIDE = [null, [2.95, 4.85], [2.95, 5.15], [3.45, 5.2], [3.2, 5.1]] as const;
+const WIDE = 0.18;
+/** How far the bench is a road at an angle, 0 to 1. */
+const graded = (k: number, a: number) => {
+  const road = ROADSIDE[k];
+  return road ? smoothstep(road[0] - 0.3, road[0], mod(a)) * smoothstep(road[1] + 0.3, road[1], mod(a)) : 0;
+};
 /** Where a face stands, seen from the middle of the pit at angle `a`: blasts never leave a straight line. */
-const foot = (k: number, a: number) => {
+const foot = (k: number, a: number): number => {
   const [c, s] = [Math.cos(a), Math.sin(a)];
   // Long bends, corners where one blast met the next, and what broke off.
   const corner = Math.abs(noise.noise(c * 5.5, k * 5.1 + 9, s * 5.5));
-  return 0.5 + 0.165 * k + 0.05 * noise.noise(c * 1.7, k * 2.3, s * 1.7) + 0.075 * corner + 0.011 * noise.noise(c * 26, k * 3.7 + 4, s * 26) + 0.005 * noise.noise(c * 70, k * 2.9, s * 70);
+  const chipped = 0.011 * noise.noise(c * 26, k * 3.7 + 4, s * 26) + 0.005 * noise.noise(c * 70, k * 2.9, s * 70);
+  const free = 0.5 + 0.165 * k + 0.05 * noise.noise(c * 1.7, k * 2.3, s * 1.7) + 0.075 * corner * (k ? 1 : 0.3);
+  const beside = graded(k, a);
+  return (beside ? free + (foot(k - 1, a) + STEEP + WIDE - free) * beside : free) + chipped * (1 - 0.7 * beside);
 };
 const polar = (x: number, z: number): [q: number, a: number] => {
   const [u, v] = [(x - AT.x) / AT.wide, (z - AT.z) / AT.deep];
@@ -51,6 +77,59 @@ export const quarried = (hill: Height): Height => (x, z) => Math.min(hill(x, z),
 export const under = (hill: Height): Height => (x, z) => quarried(hill)(x, z) - (polar(x, z)[0] < SUNK ? 14 : 0);
 /** How far a place lies outside the pit, m, near enough. Below zero inside. */
 export const outside = (hill: Height, x: number, z: number) => (polar(x, z)[0] > EDGE ? 60 : Math.max(-40, Math.min(60, (level(x, z) - hill(x, z)) / 0.4)));
+
+const round = (a: number, often: number, k: number) => noise.noise(Math.cos(a) * often, k * 4.4 + 2, Math.sin(a) * often);
+/** Rubble at the foot of a face, m high, and here and there what the last blast brought down. */
+const heap = (k: number, a: number) => 0.6 + 3.2 * Math.max(0, round(a, 19, k) + 0.25) + 26 * Math.max(0, round(a, 4.5, k + 9) - 0.32);
+/** A crest is never quite level, but for where trucks drive and a grader has been. */
+const crest = (k: number, a: number) => (k ? (1.1 * round(a, 8, k + 20) + 0.6 * round(a, 31, k + 30)) * (1 - 0.9 * graded(k, a)) : 0);
+/** How far up from bench `k` to the next the road has come at an angle, 0 to 1. */
+const ramp = (k: number, a: number) => {
+  const r = RAMPS[k];
+  if (!r) return 0;
+  const t = mod((a - r.from) * r.way);
+  return Math.max(0, Math.min(t / r.long, 1, (r.long + r.flat - t) * 9));
+};
+/**
+ * The bank of broken rock along the drop beside a road, m high: half a wheel, as the mine safety rules ask (30 CFR
+ * 56.9300). It is open where trucks come over from the bench below.
+ */
+const bank = (k: number, a: number) => {
+  const below = RAMPS[k - 1];
+  const t = below ? mod((a - below.from) * below.way) : 0;
+  const over = below ? smoothstep(below.long - 0.12, below.long, t) * smoothstep(below.long + below.flat + 0.04, below.long + below.flat - 0.04, t) : 0;
+  return 1.35 * graded(k, a) * (1 - over) * (0.85 + 0.5 * round(a, 60, k));
+};
+/** The road lies between these shares of a bench's width. Inside it runs a ledge, outside the face with its rubble. */
+const [LANES, FLOORED] = [[0.1, 0.17], [0.62, 0.7]] as const;
+/** Where bench `k` begins and ends at an angle, as shares of the pit's size. */
+const span = (k: number, a: number): [from: number, to: number] => [k ? foot(k - 1, a) + STEEP : 0, foot(k, a)];
+/** A place on bench `k`, by the angle and how far across the bench it lies, 0 to 1. */
+export function onBench(k: number, a: number, across: number): [x: number, z: number] {
+  const [from, to] = span(k, a);
+  const q = from + (to - from) * across;
+  return [AT.x + Math.cos(a) * q * AT.wide, AT.z + Math.sin(a) * q * AT.deep];
+}
+/** How high the ground lies in the pit, as its mesh has it, with the road but without the rubble. */
+export const driven = (hill: Height): Height => (x, z) => {
+  const [q, a] = polar(x, z);
+  let y = FLOOR;
+  for (let k = 0; k <= FACES; k++) {
+    if (k === FACES) return hill(x, z);
+    const [from, to] = span(k, a);
+    const floor = BASE[k]! + crest(k, a);
+    const t = (q - from) / (to - from);
+    const [edge, flat] = k ? LANES : FLOORED;
+    y = floor + FACE[k]! * ramp(k, a) * smoothstep(edge, flat, t);
+    if (t <= 1) break;
+    // On a landing the road is as high as the crest beside it.
+    if (q < to + STEEP) {
+      y += (BASE[k]! + FACE[k]! + crest(k + 1, a) - y) * ((q - to) / STEEP);
+      break;
+    }
+  }
+  return Math.min(y, hill(x, z));
+};
 
 function rock(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ name: "quarry", color: "#fff", roughness: 0.96, metalness: 0 });
@@ -84,7 +163,7 @@ function rock(): THREE.MeshStandardMaterial {
   wall *= mix(1.0, 0.66, smoothstep(0.9, 0.99, high + (thin - 0.5) * 0.08));
   wall = mix(wall, vec3(0.3, 0.19, 0.1), 0.45 * smoothstep(0.5, 0.75, stain));
   vec2 at = vAt.xz;
-  float broad = texture2D(uNoise, at * 0.011).r, grain = texture2D(uNoise, at * 0.13).b, lumps = texture2D(uNoise, vec2(along, vAt.y * 2.0 + at.y) * 0.043).a;
+  float broad = texture2D(uNoise, at * 0.011).r, grain = texture2D(uNoise, at * 0.13).b, lumps = texture2D(uNoise, (at + vec2(0.0, vAt.y * 2.0)) * 0.043).a;
   vec3 dust = vec3(0.5, 0.45, 0.365) * (0.42 + 0.35 * broad + 0.5 * grain + 0.4 * lumps);
   vec3 soil = vec3(0.2, 0.115, 0.06) * (0.7 + 0.6 * thin);
   vec3 turf = mix(vec3(0.05, 0.062, 0.022), vec3(0.1, 0.105, 0.036), broad * grain * 2.0);
@@ -106,8 +185,17 @@ interface Row {
   /** How far up its face, 0 to 1. */
   high?: number;
 }
-/** Builds the pit in the hill `hill`, in rows round its middle: every face and every bench has points of its own, so their edges stay sharp. */
-export function* quarryInSteps(hill: Height, light: boolean): Generator<void, THREE.Mesh> {
+/** What the last blast left for the excavator: where it begins, beside the trucks, which way it runs from there, and the ground's height. */
+export interface Muck {
+  at: THREE.Vector3;
+  along: number;
+}
+export const MUCK = { long: 34, wide: 17, high: 3.2, steep: 0.84 } as const;
+/**
+ * Builds the pit in the hill `hill`, in rows round its middle: every face and every bench has points of its own, so their
+ * edges stay sharp. A pile of blasted rock lies at `muck`.
+ */
+export function* quarryInSteps(hill: Height, light: boolean, muck?: Muck): Generator<void, THREE.Mesh> {
   const around = light ? 200 : 460;
   const [at, info, bed, index]: [number[], number[], number[], number[]] = [[], [], [], []];
   /** The strip between some rows, on a bench or up the face over it. */
@@ -133,16 +221,6 @@ export function* quarryInSteps(hill: Height, light: boolean): Generator<void, TH
         index.push(p, p + 1, p + n, p + 1, p + n + 1, p + n);
       }
   };
-  const round = (a: number, often: number, k: number) => noise.noise(Math.cos(a) * often, k * 4.4 + 2, Math.sin(a) * often);
-  /** Rubble at the foot of a face, m high, and here and there what the last blast brought down. */
-  const heap = (k: number, a: number) => 0.6 + 3.2 * Math.max(0, round(a, 19, k) + 0.25) + 26 * Math.max(0, round(a, 4.5, k + 9) - 0.32);
-  /** A crest is never quite level. */
-  const crest = (k: number, a: number) => (k ? 1.1 * round(a, 8, k + 20) + 0.6 * round(a, 31, k + 30) : 0);
-  /** How far up the ramp from bench `k` to the next has come at an angle, 0 to 1. It climbs one in ten, about a radian a bench. */
-  const ramp = (k: number, a: number) => {
-    const t = (((a - 1 - k * 1.04) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    return k < FACES - 1 ? Math.max(0, Math.min(t, (1.09 - t) * 11)) : 0;
-  };
   /** Rock that stands out sees more of the sky than a recess does. */
   const open = (k: number, a: number) => {
     const bend = ((foot(k, a - 0.07) + foot(k, a + 0.07)) / 2 - foot(k, a)) * 165;
@@ -151,13 +229,13 @@ export function* quarryInSteps(hill: Height, light: boolean): Generator<void, TH
   for (let k = 0; k <= FACES; k++) {
     const last = k === FACES;
     const [base, tall] = last ? [Infinity, 0] : [BASE[k]!, FACE[k]!];
-    const from = (a: number) => (k ? foot(k - 1, a) + STEEP : 0);
+    const from = (a: number) => span(k, a)[0];
     const to = (a: number) => (last ? EDGE : foot(k, a));
     const floor = (a: number) => base + crest(k, a);
     /** Along the foot of the face, over the ramp where that runs. */
     const beside = (a: number) => floor(a) + tall * ramp(k, a);
-    const flat = (t: number): Row => ({ out: (a) => from(a) + (to(a) - from(a)) * t, y: t > 0.45 && k ? beside : floor, sky: () => 1.05 - 0.3 * t ** 3 });
-    const rows = (last ? [0, 0.35, 0.7, 1] : k ? [0, 0.2, 0.38, 0.47, 0.8] : [0, 0.3, 0.6, 0.85, 0.94]).map(flat);
+    const flat = (t: number): Row => ({ out: (a) => from(a) + (to(a) - from(a)) * t, y: t === LANES[1] ? (a) => beside(a) + bank(k, a) : t > (k ? 0.14 : 0.66) ? beside : floor, sky: () => 1.05 - 0.3 * t ** 3 });
+    const rows = (last ? [0, 0.35, 0.7, 1] : k ? [0, ...LANES, 0.24, 0.56, 0.86] : [0, 0.3, ...FLOORED, 0.94]).map(flat);
     /** Where the face comes out of the rubble. */
     const toe = (a: number) => Math.min(beside(a) + heap(k, a), base + tall);
     if (!last) rows.push({ out: to, y: toe, sky: () => 0.75 });
@@ -168,6 +246,26 @@ export function* quarryInSteps(hill: Height, light: boolean): Generator<void, TH
     const face = [0, 0.4, 0.8, 1].map((t): Row => ({ out: (a) => foot(k, a) + STEEP * t, y: (a) => toe(a) + (top(a) - toe(a)) * t, sky: (a) => open(k, a) * (0.8 + 0.25 * t), high: t }));
     strip(k, face, 1);
     yield;
+  }
+  if (muck) {
+    // Along the bench by across it, level on top where the excavator stands.
+    const [n, m] = light ? [24, 12] : [50, 25];
+    const first = at.length / 3;
+    const [s, c] = [Math.sin(muck.along), Math.cos(muck.along)];
+    for (let i = 0; i <= n; i++)
+      for (let j = 0; j <= m; j++) {
+        const [u, v] = [(i / n) * MUCK.long, (j / m - 0.5) * MUCK.wide];
+        const rim = Math.min(u, MUCK.long - u, MUCK.wide / 2 - Math.abs(v)) * MUCK.steep;
+        const lump = noise.noise(u * 0.9, 3, v * 0.9) * 0.5 + noise.noise(u * 0.31, 9, v * 0.31) * 0.9;
+        const y = rim > 0 ? Math.min(MUCK.high, rim * (1 + 0.5 * lump)) + (rim > MUCK.high ? 0.12 : 0.35) * lump : -0.4;
+        at.push(muck.at.x + s * u + c * v, muck.at.y + y, muck.at.z + c * u - s * v);
+        info.push(u, 20, 0, 0.98);
+        bed.push(0, 0.5);
+        if (i < n && j < m) {
+          const p = first + i * (m + 1) + j;
+          index.push(p, p + m + 1, p + 1, p + 1, p + m + 1, p + m + 2);
+        }
+      }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));

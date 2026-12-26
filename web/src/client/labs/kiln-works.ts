@@ -19,12 +19,13 @@ import type { Lit } from "../../models/works-parts";
 import { makeConvoy } from "../../models/works-tanker";
 import { awayFrom, hinterland } from "./hinterland";
 import { HAUL, hauled, outside, quarried, quarryInSteps, under } from "./quarry";
+import { haulage } from "./quarry-trucks";
 
 const TREES: Record<"edge" | "deep" | "brush", Species[]> = { edge: ["whiteoak", "redoak", "shagbark", "redcedar", "sweetgum"], deep: ["whiteoak", "redoak", "shagbark"], brush: ["sweetgum", "whiteoak"] };
 
 const noise = new Noise3(11);
 /** Level where the plant stands, then hills. The highest one holds the quarry, and the haul road from there is cut into its foot. */
-function hill(x: number, z: number): number {
+export function hill(x: number, z: number): number {
   const rise = smoothstep(230, 900, Math.hypot(x * 0.8, z)) * (z < 40 ? 1 : 0.35);
   const ridge = 48 * Math.exp(-(((x + 340) / 330) ** 2) - ((z + 760) / 230) ** 2);
   const y = rise * (46 + 40 * noise.fbm(x / 420, 3, z / 420, 4)) + ridge;
@@ -145,7 +146,8 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
   // It stands behind the hills, so the slopes on this side lie in the shade, and only the tops along the ridges catch it.
   const sun = await slowly(lowSunInSteps(sunward, (x, z) => height(x, z) + (country.inWoods(x, z) > 2 ? 19 : 0), 1700, 20));
   await breathe();
-  group.add(sun.cast(await slowly(quarryInSteps(hill, light))));
+  const quarrying = haulage(hill);
+  group.add(sun.cast(await slowly(quarryInSteps(hill, light, quarrying.muck))));
   await breathe();
   group.add(sunless(road(MAIN, { lanes: 2, height, lift: 0.016 })));
   group.add(sunless(road(LOOP, { lanes: 1, width: 7, marks: false, concrete: true, height, lift: 0.01 })));
@@ -157,17 +159,19 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
   LOADING.forEach((t, i) => convoy.place(DRIVING.length + i, t.spout + 5.2 * t.to, 0.32, t.z, (t.to * Math.PI) / 2));
   const long = main.getLength();
   const [at, ahead] = [v3(), v3()];
-  const drive = (seconds: number) =>
+  const drive = (seconds: number) => {
+    quarrying.drive(seconds);
     DRIVING.forEach((t, i) => {
       const along = THREE.MathUtils.euclideanModulo(t.from + (t.to * t.pace * seconds) / long, 1);
       main.getPointAt(along, at);
       main.getTangentAt(along, ahead).multiplyScalar(t.to);
       convoy.place(i, at.x - ahead.z * 1.85, height(at.x, at.z) + 0.1, at.z + ahead.x * 1.85, Math.atan2(ahead.x, ahead.z));
     });
+  };
   drive(0);
   const kinds = ["pickup", "sedan", "wagon", "pickup", "van", "pickup", "sedan", "pickup"] as const;
   const parked: Parked[] = kinds.map((kind, i) => ({ kind, x: 1 + i * 3 + (i > 3 ? 1.6 : 0), z: -25 + (i % 3) * 0.2, yaw: i % 4 === 1 ? 0 : Math.PI }));
-  group.add(convoy.group, (await slowly(carsInSteps(parked, "far"))).group);
+  group.add(convoy.group, sunless(quarrying.group), (await slowly(carsInSteps(parked, "far"))).group);
   await breathe();
 
   /* ---------- Woods ---------- */
