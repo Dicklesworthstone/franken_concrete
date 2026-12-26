@@ -1199,7 +1199,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "Strength at 28 days by water ratio for concrete without entrained air, from the table in ACI 211.1; between its rows, and beyond them, ln(strength) goes in a straight line.",
         )));
         fields.push(("tested", Json::str(
-            "The least and the most of each input among the measured mixes, rounded outward; what lies outside is refused with FCONC-REF-190. `cementitious_lb` is cement, slag and ash in a cubic yard, `water_ratio` the water for a pound of it, and the percents are shares of it; these five are for blends. Mixes of cement alone have their own two rows. `ash_percent_from_cement_alone` is the share of ash if the other mix is cement alone. The last two rows are how much the water ratio changed, between two mixes of cement alone and in every other tested change.",
+            "The least and the most of each input among the measured mixes, rounded outward; what lies outside is refused. `cementitious_lb` is cement, slag and ash in a cubic yard, `water_ratio` the water for a pound of it, and the percents are shares of it; these five are for blends. Mixes of cement alone have their own two rows. `ash_percent_from_cement_alone` is the share of ash if the other mix is cement alone. The last two rows are how much the water ratio changed, between two mixes of cement alone and in every other tested change.",
         )));
         fields.push(("early", Json::str(
             "How much of its strength at 28 days a blend had after 3, 5 and 14 days at 22 °C, in percent: the least, the middle and the most of so many `mixes` with slag of one laboratory, by the share of cement.",
@@ -1222,7 +1222,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "A day at F °F counts as (F - `datum_f`) / (`lab_f` - `datum_f`) days in the laboratory. The days are added up, and the strength at that age is read from the laboratory's tests, on a straight line against the logarithm of age between two of them. This is Nurse and Saul's rule with a datum of 32 °F; nothing in it is fitted. Nothing is told below `floor_percent` of the strength at 28 days, or above `warm_ceiling_percent` of it if the concrete ever has `warm_f` or more. `half_width` is half the width of the range in ln(strength).",
         )));
         fields.push(("tested", Json::str(
-            "The least and the most of each input behind the rule; what lies outside is refused with FCONC-REF-190. `lab_age_over_age_before` is how many times older the laboratory's concrete may be in one test than in the test before.",
+            "The least and the most of each input behind the rule; what lies outside is refused. `lab_age_over_age_before` is how many times older the laboratory's concrete may be in one test than in the test before.",
         )));
         fields.push(("times_as_long", Json::str(
             "How many times as long as at 73 °F concrete needs for the same strength, by its own temperature: by this rule, and by two others that are much used, Nurse and Saul's with the older datum of 14 °F and Arrhenius's with 41.5 kJ/mol.",
