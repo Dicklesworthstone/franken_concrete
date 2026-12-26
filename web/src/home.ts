@@ -28,6 +28,7 @@ import plantPanel from "./panels/plant";
 import pourPanel from "./panels/pour";
 import shockPanel from "./panels/shock";
 import stopsPanel from "./panels/stops";
+import swapPanel from "./panels/swap";
 import trucksPanel from "./panels/trucks";
 import waitPanel from "./panels/wait";
 import { refusalRow } from "./refusal";
@@ -69,6 +70,8 @@ const plays = knows.has("gym play");
 const sizes = knows.has("gym fleet");
 /** Whether it can tell how long cold concrete needs yet. */
 const waits = knows.has("mix wait");
+/** Whether it can tell what a changed mix does to the strength yet. */
+const swaps = knows.has("mix change");
 export const nav = chapters.map((c) => `<a href="/#${c.id}" data-spy="${c.id}" data-chapter="${c.id}"><i class="joint"></i>${c.label}</a>`).join("") + '<a href="/terminal/"><i class="joint"></i>Terminal</a>';
 
 const embed = (id: string, data: unknown) => `<script type="application/json" id="${id}">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
@@ -285,7 +288,7 @@ ${chapter({
   label: strength.label,
   title: strength.headline,
   lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
-  jumps: [["yard", "One yard, taken apart"], warms && ["heat", "Inside a footing"], ["breaks", "Break a cylinder"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
+  jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], ["breaks", "Break a cylinder"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
   sections: [
     section({
       id: "yard",
@@ -296,6 +299,15 @@ ${chapter({
       to: tryIt("mix solve"),
       body: cubicPanel(),
     }),
+    swaps &&
+      section({
+        id: "swap",
+        verb: "mix change",
+        title: "Swap in fly ash *and keep the strength*.",
+        text: "At 28 days a pound of Class F fly ash does the work of about a third of a pound of cement, so a straight swap leaves you short. Start from a mix you have tested, set the share of ash and the water, and the engine finds the pounds that bring the strength back. You still come out with less cement in every yard.",
+        to: tryIt("mix change"),
+        body: swapPanel(),
+      }),
     warms &&
       section({
         id: "heat",

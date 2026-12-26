@@ -27,12 +27,14 @@ import rescue from "./figures/rescue";
 import season from "./figures/season";
 import shock from "./figures/shock";
 import trucks from "./figures/trucks";
+import swap from "./figures/swap";
 import wait from "./figures/wait";
 import stops from "./figures/stops";
 import { site, stateName } from "./names";
 import { points, records, skies } from "./records";
 import { allowed, groups, limitOf, most, weigh } from "./scenarios/axles";
 import { calm, play, type Day } from "./scenarios/day";
+import { TESTED } from "./scenarios/swap";
 import { MIXES } from "./scenarios/wait";
 import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
 
@@ -421,6 +423,59 @@ test.skipIf(!knows.has("gym fleet"))("every area has a best fleet, at the ends o
   for (const area of ["Minnesota", "Florida"]) for (const own of [20_000, 80_000]) for (const hour of [50, 100]) await tried({ area, own, hour });
   expect(await tried({ area: "Illinois, excluding Chicago" })).toContain("trucks earn the most in Illinois outside Chicago.");
   expect(await tried({ area: "New York, metropolitan" })).toContain("trucks earn the most in metropolitan New York.");
+}, 60_000);
+
+test("the mixes that ash goes into are those of the reports", () => {
+  const rows = readFileSync(join(import.meta.dir, "../../archive/twin/mix/us_reports.csv"), "utf8").split("\n").map((line) => line.split(","));
+  const row = (report: string, mix: string) => {
+    const [, , , , mass, cement, slag, ash, , ratio, , unit, strength] = rows.find((r) => r[0] === report && r[3] === mix)!;
+    expect(slag).toBe("0");
+    const [pound, psi] = [mass === "kg" ? 2.204623 / 1.307951 : 1, unit === "MPa" ? 145.0377 : 1];
+    return { cement: Number(cement) * pound, all: (Number(cement) + Number(ash)) * pound, ratio: Number(ratio), psi: Number(strength) * psi };
+  };
+  for (const [id, report, plain, ashed] of [["louisiana", "louisiana-2012", "100TI", "80TI-20F"], ["wisconsin", "wisconsin-2015", "B13", "B21"]] as const) {
+    const m = TESTED.find((t) => t.id === id)!;
+    const [a, b] = [row(report, plain), row(report, ashed)];
+    expect(Math.abs(m.cement - a.cement), id).toBeLessThan(0.5);
+    expect(Math.abs(m.water - a.cement * a.ratio), id).toBeLessThan(0.5);
+    expect(Math.abs(m.psi - a.psi), id).toBeLessThan(5);
+    expect(Math.abs(m.broken!.psi - b.psi), id).toBeLessThan(5);
+    expect(Math.abs(m.broken!.ash - 100 * (1 - b.cement / b.all)), id).toBeLessThan(0.2);
+    // The laboratory changed nothing else: the same pounds in all and the same water.
+    expect(Math.abs(b.all / a.all - 1), id).toBeLessThan(0.005);
+    expect(b.ratio, id).toBe(a.ratio);
+  }
+});
+
+test.skipIf(!knows.has("mix change"))("ash brings the strength down and the cement with it, for every mix on the sliders", async () => {
+  says("At 28 days a pound of Class F fly ash does the work of about a third of a pound of cement");
+  expect(Math.abs(Number((await ask(["mix", "change"])).data.rule.ash_percent) - 33)).toBeLessThan(5);
+  for (const { id, psi } of TESTED)
+    for (const water of [-30, 0, 20])
+      for (const need of [4000, 5000, 6000]) {
+        let before = Infinity;
+        for (const ash of [12, 20, 30]) {
+          const s = { mix: id, ash, water, need };
+          const d: any = await swap.run(ask, s);
+          const name = `${id}, ${ash}% ash, ${water} lb, ${need} psi`;
+          expect(`${swap.say(s, d)}${swap.view(s, d)}`, name).not.toMatch(/NaN|undefined|null/);
+          expect(d.expected, name).toBeLessThan(before);
+          before = d.expected;
+          if (!water) expect(d.expected, name).toBeLessThan(psi);
+          // Where neither answer is the leanest mix that was tested, ash saves cement and never binder.
+          if (d.alone && d.both && !d.alone.most && !d.both.most) {
+            expect(d.both.cement, name).toBeLessThan(d.alone.cement);
+            expect(d.both.all, name).toBeGreaterThan(d.alone.all);
+          }
+        }
+      }
+  // The two laboratories that cast the mix with ash broke cylinders inside of the range.
+  for (const { id, broken } of TESTED)
+    if (broken) {
+      const { range } = (await swap.run(ask, { mix: id, ash: broken.ash, water: 0, need: 5000 })) as any;
+      expect(broken.psi, id).toBeGreaterThan(range[0]);
+      expect(broken.psi, id).toBeLessThan(range[1]);
+    }
 }, 60_000);
 
 test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix and strength on the sliders", async () => {

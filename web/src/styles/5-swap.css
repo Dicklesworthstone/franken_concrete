@@ -1,0 +1,149 @@
+/* Fly ash for cement: strength by the share of ash, and the pounds in a yard. */
+.swap {
+  display: grid;
+  gap: 1.6rem 2rem;
+}
+@media (min-width: 1180px) {
+  .swap {
+    grid-template-columns: minmax(0, 1.55fr) minmax(15rem, 1fr);
+    align-items: center;
+  }
+}
+.ashes .room {
+  fill: color-mix(in srgb, var(--c) 18%, transparent);
+}
+.ashes .is {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.ashes .need {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.ashes .plot > b {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.ashes .plot > b::before {
+  content: "";
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px;
+  border-radius: 50%;
+}
+.ashes .tested::before {
+  background: #98a2b1;
+}
+.ashes .plot > .broken::before {
+  width: 23px;
+  height: 23px;
+  margin: -11.5px;
+  border: 2.5px solid var(--paint);
+}
+.ashes .told::before {
+  background: #fff;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.22);
+}
+.ashes .told span {
+  position: absolute;
+  bottom: 0.95rem;
+  left: 0;
+  translate: -50%;
+  padding: 0.14rem 0.4rem;
+  border-radius: 0.4rem;
+  background: rgb(8 10 13 / 0.8);
+  font: 600 0.78rem / 1.3 var(--mono);
+}
+.yard-of {
+  display: grid;
+  gap: 0.6rem;
+}
+.yard-of > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.yard-of ol + p {
+  margin-top: 0.7rem;
+}
+.yard-of ol {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yard-of li > span {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--soft);
+}
+.yard-of .now > span {
+  color: #fff;
+}
+.yard-of li > div {
+  display: flex;
+  gap: 2px;
+  height: 1.9rem;
+}
+.yard-of i {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-left: 0.55rem;
+  border-radius: 0.3rem;
+  font-style: normal;
+  transition: width 0.45s var(--ease);
+}
+.yard-of i b {
+  font: 600 0.8rem / 1 var(--mono);
+}
+.yard-of em {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-style: normal;
+}
+:is(.yard-of, .swap-key) .cement {
+  background: #6d7785;
+}
+.yard-of .now .cement {
+  background: var(--c);
+  color: #0a0c10;
+}
+:is(.yard-of, .swap-key) .ash {
+  background: color-mix(in srgb, var(--paint) 78%, #0a0c10);
+  color: #0a0c10;
+}
+.swap-key :is(.tested, .broken) {
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 50%;
+}
+.swap-key .tested {
+  background: #98a2b1;
+}
+.swap-key .broken {
+  border: 2.5px solid var(--paint);
+}
+.swap-key .need {
+  height: 2px;
+  background: #fff;
+}
+.swap-key .is {
+  background: var(--c);
+}
+.swap-key .room {
+  background: color-mix(in srgb, var(--c) 32%, transparent);
+}
