@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { SITE, bakingFree, grime, type Wear } from "./kit";
 import { bound } from "./bound";
 import { atOnce } from "./slowly";
+import { still } from "./still";
 
 const coats = new Map<string, THREE.MeshPhysicalMaterial>();
 /**
@@ -81,7 +82,7 @@ export function* welding(root: THREE.Object3D, wear: Weld = {}): Generator<void,
   if (plain.length) {
     const all = mergeGeometries(plain);
     bound(all);
-    const mesh = new THREE.Mesh(all, enamel(wear.mudColour, wear.dustColour));
+    const mesh = new THREE.Mesh(still(all), enamel(wear.mudColour, wear.dustColour));
     for (const g of plain) g.dispose();
     mesh.castShadow = mesh.receiveShadow = true;
     out.add(mesh);

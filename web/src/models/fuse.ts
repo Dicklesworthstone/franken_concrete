@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { bound } from "./bound";
 import { atOnce } from "./slowly";
+import { still } from "./still";
 
 /** The parts of a machine that a change of pose moves, if they are big enough to see from here. */
 export function movers(root: THREE.Object3D, change: () => void, least: number) {
@@ -123,7 +124,7 @@ export function* fusing(root: THREE.Object3D, moving: Set<THREE.Object3D>, grain
     g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     bound(g);
-    const mesh = new THREE.Mesh(g, material ?? painted());
+    const mesh = new THREE.Mesh(still(g), material ?? painted());
     mesh.castShadow = mesh.receiveShadow = true;
     part.add(mesh);
   }

@@ -11,6 +11,7 @@ import { bound } from "./bound";
 import * as kit from "./kit";
 import { node, v3, type Place, type V3 } from "./kit";
 import * as running from "./running";
+import { still } from "./still";
 
 let coarse = false;
 /** Whether the light plant is being built. */
@@ -239,7 +240,7 @@ export function* gathering(root: THREE.Object3D, all = false): Generator<void> {
   for (const [name, a] of Object.entries(arrays)) out.setAttribute(name, new THREE.BufferAttribute(a, name === "gloss" ? 2 : 3));
   out.setIndex(new THREE.BufferAttribute(index, 1));
   bound(out);
-  const mesh = new THREE.Mesh(out, plainPaint());
+  const mesh = new THREE.Mesh(still(out), plainPaint());
   mesh.castShadow = mesh.receiveShadow = true;
   root.add(mesh);
 }

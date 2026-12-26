@@ -8,6 +8,7 @@ import type { Outdoors } from "./light";
 import { lerp, Noise3, rng, smoothstep } from "./maths";
 import { SPECIES, type ForestOptions, type Placement, type Species } from "./trees";
 import { paper } from "./paper";
+import { still } from "./still";
 import type { Shade } from "./tree-shade";
 
 type XZ = readonly [x: number, z: number];
@@ -425,7 +426,7 @@ export function road(points: XZ[], o: RoadOptions = {}): THREE.Group {
     g.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(pos!.length), 3));
     g.setIndex(index!);
     g.computeVertexNormals();
-    return g;
+    return still(g);
   };
   asphalt ??= grime(new THREE.MeshStandardMaterial({ color: "#4a4a4b", vertexColors: true, roughness: 0.9, normalMap: stones(3), normalScale: new THREE.Vector2(0.22, 0.22) }), { mud: "#5f564a", dust: "#8c8577", scale: 0.09, variation: 1 });
   slab ??= grime(new THREE.MeshStandardMaterial({ color: "#9b978d", vertexColors: true, roughness: 0.9, normalMap: stones(3), normalScale: new THREE.Vector2(0.15, 0.15) }), { mud: "#6b6356", dust: "#b3ab9c", scale: 0.08, variation: 1 });

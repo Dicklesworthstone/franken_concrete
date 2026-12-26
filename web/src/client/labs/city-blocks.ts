@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { noiseTexture } from "../../models/kit";
 import { rng } from "../../models/maths";
+import { still } from "../../models/still";
 import type { House, Survey } from "./city-ground";
 import { parts, type Building } from "./city-parts";
 import { MIRRORED } from "./city-water";
@@ -166,7 +167,7 @@ export function* towers(s: Survey, lamps: Lamps): Generator<void, THREE.Mesh> {
   g.setAttribute("wall", new THREE.Float32BufferAttribute(wall!, 4));
   g.setAttribute("ends", new THREE.Float32BufferAttribute(ends!, 3));
   g.setIndex(index!);
-  const mesh = new THREE.Mesh(g, walls(lamps, false));
+  const mesh = new THREE.Mesh(still(g), walls(lamps, false));
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = "towers";
   mesh.layers.enable(MIRRORED);

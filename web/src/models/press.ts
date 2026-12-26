@@ -24,6 +24,7 @@ import { SIDE, concrete, darkness, looks, packInSteps, plain, planesOf, stoneSha
 import { Noise3, bakeFree, baking, bakingFree, bar, clamp01, cyl, mats, node, paint, prism as cut, rng, box as roundedBox, smoothstep, sphere, tube, v3, type V3 } from "./kit";
 import { sides, turn } from "./running";
 import { atOnce } from "./slowly";
+import { still } from "./still";
 
 const TAU = Math.PI * 2;
 const deg = Math.PI / 180;
@@ -244,7 +245,7 @@ class Bits {
     g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute("stone", new THREE.Float32BufferAttribute(this.stone, 4));
     g.setAttribute("rim", new THREE.Float32BufferAttribute(this.side, 1));
-    const m = new THREE.Mesh(g, mat);
+    const m = new THREE.Mesh(still(g), mat);
     m.castShadow = m.receiveShadow = true;
     return m;
   }

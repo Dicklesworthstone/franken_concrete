@@ -4,6 +4,7 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { still } from "./still";
 
 export interface Restless {
   /** Nodes that turn, slide, or come and go. */
@@ -81,7 +82,7 @@ export function* gathering(root: THREE.Object3D, { moving, bending }: Restless):
     const g = mergeGeometries(pieces);
     // Meshes that number or pack their points in different ways stay as they are.
     if (!g) continue;
-    const mesh = new THREE.Mesh(g, first.material);
+    const mesh = new THREE.Mesh(still(g), first.material);
     mesh.castShadow = first.castShadow;
     mesh.receiveShadow = first.receiveShadow;
     for (const o of from) o.removeFromParent();

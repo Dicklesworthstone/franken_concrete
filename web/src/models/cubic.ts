@@ -22,6 +22,7 @@
 import * as THREE from "three";
 import { Noise3, bakeFree, bar, box, clamp01, lathe, prism, rng, smoothstep, sphere, tube } from "./kit";
 import { atOnce } from "./slowly";
+import { still } from "./still";
 
 export const YARD = 0.9144;
 const TAU = Math.PI * 2;
@@ -964,7 +965,7 @@ export function* cubeInSteps(o: { least?: number; seed?: number; loose?: number;
   }
   yield;
   const material = concrete("sawn", { coarse: least > 0.012 });
-  const body = new THREE.Mesh(skin.build(), material);
+  const body = new THREE.Mesh(still(skin.build()), material);
   yield;
   body.castShadow = body.receiveShadow = true;
   group.add(body);

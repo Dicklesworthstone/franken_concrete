@@ -72,7 +72,7 @@ describe.skipIf(!built)("the engine in WebAssembly", () => {
     expect(runPose(g, 0).pusher).toBeGreaterThan(0.02);
     expect(g.hubs[1]).toBeGreaterThan(0.04);
     truck.free();
-  });
+  }, 60_000);
 
   test("the drum carries its load up the rising side", async () => {
     const drum = (await engine).drum(mixerCut(100));

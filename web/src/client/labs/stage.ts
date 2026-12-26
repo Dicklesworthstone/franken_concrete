@@ -16,6 +16,7 @@ import * as THREE from "three";
 import { outdoors, type Outdoors, type Weather } from "../../models/light";
 import { paper } from "../../models/paper";
 import { breathe, due, nextFrame } from "../../models/slowly";
+import { slim } from "../../models/still";
 import type { Box, Layout, ToPage, ToRoom } from "../link";
 import { page } from "../page";
 
@@ -236,6 +237,23 @@ function* picturesOf(m: THREE.Material): Generator<THREE.Texture> {
 }
 /** Which scenes near the screen show a picture. Scenes that share the graphics card's memory share their pictures too. */
 const shownBy = new Map<THREE.Texture, Set<THREE.Object3D>>();
+/** The same for the numbers of shapes. The same trees and trucks stand in several scenes. */
+const drawnBy = new WeakMap<object, Set<THREE.Object3D>>();
+const numbersOf = (g: THREE.BufferGeometry) => [g.index, ...Object.values(g.attributes)].filter((a) => a !== null);
+/** Hands back what a shape has on the graphics card, except for what another scene near the screen draws too. */
+function putAway(g: THREE.BufferGeometry, scene: THREE.Object3D) {
+  const { attributes, index } = g;
+  const mine = (a: object) => {
+    const scenes = drawnBy.get(a);
+    scenes?.delete(scene);
+    return !scenes?.size;
+  };
+  // three.js forgets all that the shape has at that moment.
+  g.attributes = Object.fromEntries(Object.entries(attributes).filter(([, a]) => mine(a)));
+  g.index = index && mine(index) ? index : null;
+  g.dispose();
+  [g.attributes, g.index] = [attributes, index];
+}
 /** Hands back the pictures that no other scene near the screen shows. Their files stay, so that they can be sent again. */
 function takeDown(scene: THREE.Object3D) {
   for (const [picture, scenes] of shownBy) {
@@ -279,8 +297,14 @@ async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D, scen
     await rest();
   };
   for (const g of shapes) {
+    await slim(g, rest);
     batch.push(g);
-    for (const a of [g.index, ...Object.values(g.attributes)]) bytes += (a as THREE.BufferAttribute | null)?.array?.byteLength ?? 0;
+    for (const a of numbersOf(g)) {
+      let scenes = drawnBy.get(a);
+      if (!scenes) drawnBy.set(a, (scenes = new Set()));
+      scenes.add(scene);
+      bytes += a.array?.byteLength ?? 0;
+    }
     if (bytes > 1.5e6) await flush();
   }
   await flush();
@@ -669,14 +693,17 @@ export function room(stage: Stage, o: RoomOptions): Room {
    */
   const leave = () => {
     sent = false;
+    const shapes = new Set<THREE.BufferGeometry>();
     scene.traverse((c) => {
-      (c as THREE.Mesh).geometry?.dispose();
+      const { geometry } = c as THREE.Mesh;
+      if (geometry) shapes.add(geometry);
       const { shadow } = c as THREE.DirectionalLight;
       if (!shadow?.map) return;
       shadow.map.dispose();
       shadow.map = null;
       shadow.needsUpdate = true;
     });
+    for (const g of shapes) putAway(g, scene);
     takeDown(scene);
     if (!alone) return;
     // Nor does its canvas keep the room of a large picture, which is a hundred megabytes.

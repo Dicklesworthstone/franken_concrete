@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { v3, type V3 } from "./kit";
+import { still } from "./still";
 
 const cloth = (color: string, roughness = 0.92) => new THREE.MeshStandardMaterial({ color, roughness });
 const SKIN = cloth("#a8714c", 0.62);
@@ -190,7 +191,7 @@ export function makePerson(parent: THREE.Object3D, o: Seated) {
     one.setAttribute("color", new THREE.BufferAttribute(new Float32Array(p.getAttribute("position").count * 3).map((_, i) => [color.r, color.g, color.b][i % 3]!), 3));
     parts.push(one);
   });
-  const person = new THREE.Mesh(mergeGeometries(parts), WHOLE);
+  const person = new THREE.Mesh(still(mergeGeometries(parts)), WHOLE);
   person.name = "person";
   person.applyMatrix4(g.matrix);
   parent.remove(g);

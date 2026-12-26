@@ -9,6 +9,7 @@ import type { XY } from "./pump-boom";
 import { bright, chassis, turn } from "./running";
 import { bound } from "./bound";
 import { atOnce } from "./slowly";
+import { still } from "./still";
 
 export const TAU = Math.PI * 2;
 
@@ -110,7 +111,7 @@ export function* welding(d: Detail, root: THREE.Object3D, wear: Wear, frame?: TH
     if (d.grain) yield* coarse(all, d.grain);
     if (slim.length) all = mergeGeometries([all, ...slim]);
     bound(all);
-    const mesh = new THREE.Mesh(all, enamel(dirt));
+    const mesh = new THREE.Mesh(still(all), enamel(dirt));
     for (const g of plain) g.dispose();
     mesh.castShadow = mesh.receiveShadow = true;
     baked.add(mesh);

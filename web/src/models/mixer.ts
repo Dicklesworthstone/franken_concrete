@@ -22,6 +22,7 @@ import { makeRollers, rearParts } from "./mixer-rear";
 import { FULL, LIGHT, MIDDLE, NEAR, pipe, weld, type Detail } from "./pump-parts";
 import { WEAR, WHEEL, bright, chassis, sides, turn } from "./running";
 import { atOnce } from "./slowly";
+import { still } from "./still";
 
 export { DRUM, MASS, MIXER, VOLUME, CHUTE, DRIVE, levelOf, onAxis, radiusAt } from "./mixer-size";
 export { RATIO } from "./mixer-drive";
@@ -226,7 +227,7 @@ function* welding(trees: [Detail, THREE.Group][]): Generator<void, THREE.Group> 
   for (const [first, ...more] of alike.values()) {
     if (more.length) {
       const all = [first!, ...more].map((o) => o.geometry);
-      first!.geometry = mergeGeometries(all);
+      first!.geometry = still(mergeGeometries(all));
       for (const g of all) g.dispose();
       yield;
     }

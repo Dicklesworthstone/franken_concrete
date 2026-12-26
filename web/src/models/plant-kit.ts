@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { baking, discard, grime, ladder, node, noiseTexture, rng, smoothstep, v3, type Grime, type V3, type Wear } from "./kit";
 import { LEAST, bar, box, isCoarse, isPlain, plainPaint, plateFlat, rail, tones } from "./plant-draw";
 import { atOnce } from "./slowly";
+import { still } from "./still";
 
 export const TAU = Math.PI * 2;
 export const DEG = Math.PI / 180;
@@ -600,7 +601,7 @@ export function* rigging(root: THREE.Object3D, moving: THREE.Object3D[], wear: W
     g.setAttribute("skinIndex", new THREE.BufferAttribute(bones, 4));
     g.setAttribute("skinWeight", new THREE.BufferAttribute(weights, 4));
     g.setIndex(new THREE.BufferAttribute(index, 1));
-    const skin = new THREE.SkinnedMesh(g, mat);
+    const skin = new THREE.SkinnedMesh(still(g), mat);
     skin.name = `moving:${mat.name}`;
     skin.bind(skeleton, new THREE.Matrix4());
     // Its parts leave the box they were built in.

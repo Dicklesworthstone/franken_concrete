@@ -11,6 +11,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { clamp01, fade, lerp, Noise3, rng, smoothstep } from "./maths";
 import { bound } from "./bound";
 import { atOnce } from "./slowly";
+import { still } from "./still";
 
 export { clamp01, Noise3, rng, smoothstep };
 
@@ -534,7 +535,7 @@ export function* baking(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Mat
     g.setAttribute("wear", new THREE.BufferAttribute(wr, 3));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     bound(g);
-    const mesh = new THREE.Mesh(g, mat);
+    const mesh = new THREE.Mesh(still(g), mat);
     mesh.name = mat.name;
     mesh.castShadow = list.some((l) => l.shadow);
     mesh.receiveShadow = true;

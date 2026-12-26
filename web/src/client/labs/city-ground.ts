@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { POOL } from "../../models/bridge";
 import { noiseTexture } from "../../models/kit";
 import { rng } from "../../models/maths";
+import { still } from "../../models/still";
 import { between, bytes, type City, points } from "../../records";
 import { MIRRORED, rivers } from "./city-water";
 import { clamp, mix, smooth } from "./stage";
@@ -451,7 +452,7 @@ export function* ground(s: Survey, light: boolean): Generator<void, Ground> {
   const step = light ? 3 : 1.25;
   const parts: THREE.Mesh[] = [];
   const put = (g: THREE.BufferGeometry, m: THREE.Material, name: string) => {
-    const mesh = new THREE.Mesh(g, m);
+    const mesh = new THREE.Mesh(still(g), m);
     mesh.receiveShadow = true;
     mesh.name = name;
     if (name === "land") mesh.layers.enable(MIRRORED);

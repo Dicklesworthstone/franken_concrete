@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { box, cyl, grime, mats, node, paint, rng } from "../../models/kit";
 import { lerp } from "../../models/maths";
 import { paper } from "../../models/paper";
+import { still } from "../../models/still";
 
 type P = readonly [x: number, y: number, z: number];
 
@@ -55,7 +56,7 @@ export class Faces {
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(this.pos.length), 3));
     g.setIndex(this.index);
-    const mesh = new THREE.Mesh(g, m);
+    const mesh = new THREE.Mesh(still(g), m);
     mesh.castShadow = cast;
     mesh.receiveShadow = true;
     parent.add(mesh);
