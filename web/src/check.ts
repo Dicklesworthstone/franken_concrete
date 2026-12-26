@@ -1,6 +1,6 @@
 /**
  * Checks the built site before it ships: every page has one h1 and a title, no template leaked `undefined` or `NaN`,
- * ids are unique, every anchor has a target (on this page or the front one), and every local address resolves to a
+ * ids are unique, every anchor has a target (on this page or the one it names), and every local address resolves to a
  * built file, the share image included.
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
@@ -27,7 +27,8 @@ const resolves = (url: string) => {
   return existsSync(target) && (statSync(target).isFile() || existsSync(join(target, "index.html")));
 };
 
-const front = new Set([...(await Bun.file(join(out, "index.html")).text()).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
+/** The ids on every page, by its address. The terminal takes a command after `#run=`. */
+const idsAt = new Map<string, Set<string>>(await Promise.all(pages.map(async (page) => [`/${relative(out, page).replace(/index\.html$/, "")}`, new Set([...(await Bun.file(page).text()).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!))] as const)));
 for (const page of pages) {
   const html = await Bun.file(page).text();
   const name = relative(out, page);
@@ -53,7 +54,10 @@ for (const page of pages) {
       if (url!.length > 1 && !seen.has(url!.slice(1))) problems.push(`${name}: anchor ${url} has no target`);
     } else if (local(url!) && !resolves(url!)) {
       problems.push(`${name}: ${url} does not resolve`);
-    } else if (url!.startsWith("/#") && !front.has(url!.slice(2))) problems.push(`${name}: ${url} has no target on the front page`);
+    } else if (url!.startsWith("/") && url!.includes("#") && !url!.includes("#run=")) {
+      const [path, id] = url!.split("#") as [string, string];
+      if (!idsAt.get(path)?.has(id)) problems.push(`${name}: ${url} has no target on that page`);
+    }
   }
   for (const pattern of [/="og:image" content="https:\/\/[^/]+([^"]+)"/, /="twitter:image" content="https:\/\/[^/]+([^"]+)"/]) {
     const image = html.match(pattern)?.[1];

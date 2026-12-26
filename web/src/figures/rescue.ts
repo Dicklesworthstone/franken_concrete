@@ -103,7 +103,7 @@ export default figure<State, Data>({
     const blocks = [0, 1]
       .map(
         (road) =>
-          `<section><h4>${road ? "Long way round" : "Booked road"}</h4><div>${WAITS.map(
+          `<section><h3>${road ? "Long way round" : "Booked road"}</h3><div>${WAITS.map(
             (w, k) => `<div class="block"><div>${Array.from({ length: 16 }, (_, j) => tile(road * 48 + k * 16 + j)).join("")}</div><small>${w ? `${w} min later` : "on time"}</small></div>`,
           ).join("")}</div></section>`,
       )

@@ -44,6 +44,8 @@ interface Shot {
   dots: number;
   detail: string;
   css: string;
+  /** The page it is on, when that isn't the front one. */
+  on?: string;
   /** The stage, what says that it is running, and how to bring it to its first moment. */
   stage: string;
   running: string;
@@ -55,7 +57,7 @@ async function still(name: string, o: Shot) {
   page.on("pageerror", (e) => faults.push(`${name}: ${e.message}`));
   // A shader that does not compile leaves its things out of the picture and says so only here.
   page.on("console", (m) => void (m.type() === "error" && faults.push(`${name}: ${m.text().slice(0, 600)}`)));
-  await page.goto(`${server.url}?detail=${o.detail}`, { waitUntil: "load" });
+  await page.goto(new URL(`${o.on ?? "/"}?detail=${o.detail}`, server.url).href, { waitUntil: "load" });
   await page.addStyleTag({ content: `.top,.hero-copy,.console-wrap,.pins,.nudge{visibility:hidden!important}.stage::after,body::after{display:none!important}${o.css}` });
   await page.waitForSelector(o.running, { timeout: soft ? 240_000 : 90_000 });
   await o.ready?.(page);
@@ -92,11 +94,17 @@ const jobs = [
 if (names.length && !names.includes("opening")) jobs.length = 0;
 
 /* ---------- The figures ---------- */
-const html = await (await fetch(server.url)).text();
-for (const [, name] of html.matchAll(/<figure class="fig lab[^"]*" id="fig-([a-z]+)"[^>]*>\s*<div class="stage3"/g)) {
-  if (names.length && !names.includes(name!)) continue;
+/** Each scene once, with the first page that has it. */
+const scenes = new Map<string, string>();
+for (const file of new Bun.Glob("**/index.html").scanSync(folder)) {
+  const html = await Bun.file(join(folder, file)).text();
+  for (const [, name] of html.matchAll(/<figure class="fig lab[^"]*" id="fig-([a-z]+)"[^>]*>\s*<div class="stage3"/g)) if (!scenes.has(name!)) scenes.set(name!, `/${file.replace(/index\.html$/, "")}`);
+}
+for (const [name, on] of scenes) {
+  if (names.length && !names.includes(name)) continue;
   const at = `#fig-${name}`;
   const figure = {
+    on,
     stage: `${at} .stage3`,
     // Before that, the last picture of it stands there, and that is what would be photographed.
     running: `${at} .stage3.live`,

@@ -1,4 +1,4 @@
-/** The home page's behavior: figures that wake as they come near, the chapter marker, the morning, and the boards. */
+/** What the front page and the chapters' pages do: figures that wake as they come near, the chapter marker, the morning, and the boards. */
 import { figures } from "virtual:figures";
 import { machines } from "virtual:machines";
 import { refusalNote, refusalRow, type RefusalRow } from "../refusal";
@@ -13,12 +13,11 @@ import { sure } from "./sure";
 
 declare const REFUSALS: string;
 
-/* A chapter's own page is the whole site opened at that chapter, and a link can name any section. Late images, fonts and
-   heights can move either one, so it is held in place until the reader does something, or until it has all settled. */
+/* A link can name any section. Late images, fonts and heights can move it, so it is held in place until the reader does
+   something, or until it has all settled. */
 const named = location.hash.slice(1);
-const opening = named || document.body.dataset.start;
-if (!comeBack() && opening) {
-  const target = document.getElementById(opening);
+if (!comeBack() && named) {
+  const target = document.getElementById(named);
   if (target) {
     // What the reader is about to see is whole from its first moment, and so is what comes just before it.
     const late = [...document.querySelectorAll(LATE)];
@@ -27,7 +26,6 @@ if (!comeBack() && opening) {
     // Older Safaris don't keep a reader's place when something above it grows, so there all of that is done beforehand.
     if (!CSS.supports("overflow-anchor", "auto"))
       for (const s of late) if (target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING) layOut(s);
-    if (!named) history.scrollRestoration = "manual";
     let [held, placed] = [true, false];
     const pin = () => {
       placed = true;
@@ -196,4 +194,5 @@ for (const button of document.querySelectorAll<HTMLElement>("[data-take]"))
 
 chrome();
 keepSeat();
-morning(document.querySelector<HTMLElement>(".hero")!);
+const hero = document.querySelector<HTMLElement>(".hero");
+if (hero) morning(hero);

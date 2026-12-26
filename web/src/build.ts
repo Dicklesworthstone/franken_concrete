@@ -13,7 +13,7 @@ import { run } from "./client/wasi";
 import { asCompiled, engineDir, fixtures, knows, refusals, textAsCompiled, verbs } from "./data";
 import { PLACES } from "./figures/drying";
 import { tables, type Ask, type Figure } from "./figures/lib";
-import { chapters, hero, home, nav } from "./home";
+import { chapters, hero, nav, pages } from "./home";
 import { origin, repo, shell, tagline, type Picture, type Shell } from "./layout";
 import type { Machine } from "./machines/lib";
 import { launcher, llms } from "./own";
@@ -98,11 +98,23 @@ for (const name of within("figures", "lib.ts")) {
 }
 /** The files behind the real-record figures, so the terminal has them on its disk too. */
 const real: Record<string, string> = Object.fromEntries(REAL.filter(([, name]) => stills.has(name)).flatMap(([, name]) => Object.entries(stills.get(name)!.shot.files!).map(([k, v]) => [k, JSON.stringify(v)])));
-const body = only?.includes("opening")
-  ? hero(await play(ask, calm))
-  : only
-    ? `<section class="wrap">${(await Promise.all(only.map(async (name) => (await import(join(root, "src/panels", `${name}.ts`))).default() as string))).join("")}</section>`
-    : home(await play(ask, calm), await play(ask, { ...calm, outage: 60 }), known, await landed(ask));
+const site = only
+  ? { front: only.includes("opening") ? hero(await play(ask, calm)) : `<section class="wrap">${(await Promise.all(only.map(async (name) => (await import(join(root, "src/panels", `${name}.ts`))).default() as string))).join("")}</section>`, own: {} }
+  : pages(await play(ask, calm), await play(ask, { ...calm, outage: 60 }), known, await landed(ask));
+/** The page each part of the site is on, by its id. What stands on the front page and in a chapter belongs to the chapter. */
+const where = new Map<string, string>();
+const idsOf = (html: string) => [...html.matchAll(/ id="([\w-]+)"/g)].map((m) => m[1]!);
+for (const [path, html] of [...Object.entries(site.own).map(([id, html]) => [`/${id}/`, html] as const), ["/", site.front] as const])
+  for (const id of idsOf(html)) if (!where.has(id)) where.set(id, path);
+/** The copy says `#margin` wherever it stands. On a page that hasn't got it, the link goes to the page that has. */
+const joined = (html: string) => {
+  const here = new Set(idsOf(html));
+  return html.replace(/href="#([\w-]+)"/g, (link, id) => {
+    if (here.has(id)) return link;
+    if (!where.has(id)) throw Error(`A link goes to #${id}, which is on no page`);
+    return `href="${where.get(id)}#${id}"`;
+  });
+};
 
 /* ---------- Data the page asks for later ---------- */
 const later = (name: string, data: unknown) => {
@@ -145,14 +157,22 @@ const squares = () => {
 };
 const stamp = join(TREE_FOLDER, STAMP);
 if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== made()) throw Error("The painted trees in media/trees are not what the code paints now: run `bun run trees`.");
-/** What the search box can find: the page's own sections, every command, and every refusal. */
+/** What the search box can find: the site's sections, every command, and every refusal. */
 const words = (html: string) => html.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&").trim();
-const sections = body.split(/(?=<section class="(?:sec|opener|band)[ "])/).slice(1).map((part): Found => {
-  const id = part.match(/ id="([\w-]+)"/)![1]!;
-  const head = part.match(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/)![1]!;
-  const text = part.match(/<\/h[23]><p[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
-  return ["Section", words(head), words(text), `/#${id}`];
-});
+const parts = [...Object.values(site.own), site.front].flatMap((html) =>
+  html.split(/(?=<section class="(?:sec|opener|band)[ "])/).slice(1).map((part) => {
+    const id = part.match(/ id="([\w-]+)"/)![1]!;
+    const head = part.match(/<h[123][^>]*>([\s\S]*?)<\/h[123]>/)![1]!;
+    const text = part.match(/<\/h[123]><p[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
+    return { id, head, text, own: html !== site.front };
+  }),
+);
+/** Each once, and without the way on to the next chapter. */
+const sections = parts.filter((p) => p.id !== "onward" && p.own === (where.get(p.id) !== "/")).map((p): Found => ["Section", words(p.head), words(p.text), `${where.get(p.id)}#${p.id}`]);
+/** All of it was one page once. Links to a part that has left the front page go on to where it is now, before anything shows. */
+const here = new Set(idsOf(site.front));
+const left = Object.fromEntries(parts.filter((p) => p.own && p.id !== "onward" && !here.has(p.id)).map((p) => [p.id, where.get(p.id)]));
+const forward = `<script>{const to=${JSON.stringify(left)}[location.hash.slice(1)];if(to)location.replace(to+location.hash)}</script>`;
 const lookup = (code: string) => `/terminal/#run=${encodeURIComponent(`refusal explain ${code}`)}`;
 const found: Found[] = [
   ...sections,
@@ -286,9 +306,9 @@ const about = `<script type="application/ld+json">${JSON.stringify({
 }).replaceAll("<", "\\u003c")}</script>`;
 const page = (o: Omit<Shell, "nav">) => emit(o.path === "/404/" ? "404.html" : `${o.path}index.html`, shell({ ...o, nav }));
 
-page({ path: "/", title: "FrankenConcrete · Run the pour before the truck leaves", body, head: head(script("home")) + about, share: share("home") });
+page({ path: "/", title: "FrankenConcrete · Run the pour before the truck leaves", body: joined(site.front), head: (only ? "" : forward) + head(script("home")) + about, share: share("home") });
 if (!only) {
-  for (const c of chapters) page({ path: `/${c.id}/`, title: c.label, description: c.blurb, body, head: head(script("home")), start: c.id, share: share(c.id) });
+  for (const c of chapters) page({ path: `/${c.id}/`, title: c.label, description: c.blurb, body: joined(site.own[c.id]!), head: head(script("home")), share: share(c.id) });
   page({
     path: "/terminal/",
     title: "Terminal",
@@ -321,12 +341,12 @@ for (const [name, pkg, file] of [
   emit(`/fonts/${name}.woff2`, readFileSync(join(dir, "files", `${file}.woff2`)));
   emit(`/fonts/${name}-license.txt`, readFileSync(join(dir, "LICENSE")));
 }
-const pages = ["/", ...chapters.map((c) => `/${c.id}/`), "/terminal/"];
-emit("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((p) => `<url><loc>${origin}${p}</loc></url>`).join("")}</urlset>`);
+const paths = ["/", ...chapters.map((c) => `/${c.id}/`), "/terminal/"];
+emit("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>${origin}${p}</loc></url>`).join("")}</urlset>`);
 // What people and agents take away with them. These addresses stay while what is behind them changes.
 emit("fconc.mjs", launcher());
 emit("fconc.wasm", wasm);
 emit("llms.txt", llms());
 emit("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
 emit("_headers", ["/a/*", "/fonts/*", "/engine/*"].map((p) => `${p}\n  Cache-Control: public, max-age=31536000, immutable\n`).join("") + "/llms.txt\n  Content-Type: text/plain; charset=utf-8\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n");
-console.log(`Built ${pages.length + 1} pages into ${out}: ${names.length} figures drawn by ${wasmPath}, ${machineNames.length} machines.`);
+console.log(`Built ${paths.length + 1} pages into ${out}: ${names.length} figures drawn by ${wasmPath}, ${machineNames.length} machines.`);

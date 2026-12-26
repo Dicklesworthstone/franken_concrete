@@ -11,7 +11,7 @@
     "serve": "bun src/serve.ts",
     "dev": "bun run build && bun src/serve.ts",
     "smoke": "bun src/smoke.ts",
-    "art": "bun src/art/still.ts && ART=1 bun src/build.ts && bun src/art/shoot.ts",
+    "art": "bun src/art/still.ts && ART=1 bun src/build.ts && bun src/art/peeks.ts && bun src/art/shoot.ts",
     "deploy": "bun run wasm && bun run art && bun run build && bun run test && bun src/publish.ts"
   },
   "dependencies": {

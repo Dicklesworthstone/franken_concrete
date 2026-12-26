@@ -196,6 +196,19 @@ main {
   min-width: 0;
 }
 
+/* One page fades into the next, and the header stays where it is. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  .top {
+    view-transition-name: bar;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0.22s;
+  }
+}
+
 /* ---------- Type ---------- */
 h1,
 h2,
@@ -219,8 +232,20 @@ h3 {
   line-height: 1.05;
   letter-spacing: -0.038em;
 }
+/* A chapter's title is the title of its own page too, and its sections come up a step there. They look the same on both. */
+.opener h1 {
+  font-size: clamp(2.3rem, 5.2vw, 4.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.046em;
+}
+.head h2 {
+  font-size: clamp(1.65rem, 2.9vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.038em;
+}
 h2 em,
-h3 em {
+h3 em,
+.peeks em {
   color: var(--c);
 }
 h1 em {
@@ -745,6 +770,16 @@ a:hover > .joint,
     linear-gradient(to right, var(--ink) 4%, transparent 62%);
   z-index: 1;
 }
+/* On its own page the picture runs up under the menu, which has no ground of its own until the page is scrolled. */
+main > .chapter:first-child .opener {
+  border-top: 0;
+}
+main > .chapter:first-child .opener::before {
+  background:
+    linear-gradient(to bottom, rgb(7 8 10 / 0.9), rgb(7 8 10 / 0.72) 4rem, transparent 11rem),
+    radial-gradient(60rem 30rem at 12% 110%, color-mix(in srgb, var(--c) 13%, transparent), transparent 70%),
+    linear-gradient(to right, var(--ink) 4%, transparent 62%);
+}
 .opener::after {
   content: "";
   position: absolute;
@@ -776,8 +811,14 @@ a:hover > .joint,
   text-transform: uppercase;
   color: var(--c);
 }
-.opener h2 {
+.opener :is(h1, h2) {
   max-width: 13ch;
+}
+.opener h1 em {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  background: none;
+  color: var(--c);
 }
 .opener .lede {
   max-width: 34rem;
@@ -808,6 +849,156 @@ a:hover > .joint,
 .jumps a:hover {
   border-color: var(--c);
   color: #fff;
+}
+.jumps a .icon {
+  margin-left: 0.5rem;
+  color: var(--c);
+  transition: transform 0.35s var(--ease);
+}
+.jumps a:hover .icon {
+  transform: translateX(3px);
+}
+
+/* ---------- The way from the front page into a chapter, and from one chapter to the next ---------- */
+.peeks {
+  padding-block: 0.6rem clamp(3rem, 6vw, 5rem);
+}
+.peeks ul {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 0.9rem;
+}
+.peeks a {
+  position: relative;
+  display: grid;
+  align-content: start;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: 1rem;
+  background: var(--panel);
+  transition:
+    border-color 0.25s,
+    transform 0.5s var(--ease);
+}
+.peeks img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
+  object-position: 0 0;
+  border-bottom: 1px solid var(--line);
+  opacity: 0.86;
+  transition: opacity 0.25s;
+}
+.peeks span {
+  padding: 0.85rem 1rem 1.05rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: #fff;
+}
+.peeks a:is(:hover, :focus-visible) {
+  border-color: var(--c);
+}
+.peeks a:is(:hover, :focus-visible) img {
+  opacity: 1;
+}
+/* Where they can't all stand side by side, they pass by in a row, and the next one looks in from the edge. */
+@media (max-width: 1080px) {
+  .peeks ul {
+    display: flex;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .peeks ul::-webkit-scrollbar {
+    display: none;
+  }
+  .peeks li {
+    flex: 0 0 min(17.5rem, 74vw);
+    scroll-snap-align: start;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .peeks a:hover {
+    transform: translateY(-3px);
+  }
+}
+.onward .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.ahead {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: 21rem;
+  padding: clamp(1.4rem, 3vw, 2.4rem);
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: 1.4rem;
+  background: radial-gradient(34rem 20rem at 0% 110%, color-mix(in srgb, var(--c) 16%, transparent), transparent 72%), var(--panel);
+  transition: border-color 0.25s;
+}
+.ahead img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 0.08) 12%, #000 72%), linear-gradient(to top, rgb(0 0 0 / 0.35), #000 60%);
+  mask-composite: intersect;
+  transition: transform 1.1s var(--ease);
+}
+.ahead div {
+  position: relative;
+}
+.ahead h2 {
+  max-width: 13ch;
+  font-size: clamp(1.7rem, 3.3vw, 2.9rem);
+  text-shadow: 0 2px 30px var(--ink);
+}
+.ahead > .icon {
+  position: absolute;
+  top: clamp(1.4rem, 3vw, 2.4rem);
+  right: clamp(1.4rem, 3vw, 2.4rem);
+  width: 1.7rem;
+  height: 1.7rem;
+  color: var(--c);
+  transition: transform 0.35s var(--ease);
+}
+.ahead:hover {
+  border-color: var(--c);
+}
+.ahead:hover > .icon {
+  transform: translateX(4px);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ahead:hover img {
+    transform: scale(1.03);
+  }
+}
+@media (max-width: 760px) {
+  .onward .wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ahead {
+    min-height: 17rem;
+  }
+  .ahead.own {
+    min-height: 9rem;
+  }
+  .ahead img {
+    mask-image: linear-gradient(to top, rgb(0 0 0 / 0.08) 25%, #000 88%);
+  }
 }
 .cast {
   position: absolute;
@@ -843,6 +1034,17 @@ a:hover > .joint,
   }
   .opener::before {
     background: linear-gradient(to top, var(--ink) 34%, rgb(7 8 10 / 0.55) 62%, transparent);
+  }
+  main > .chapter:first-child .opener::before {
+    background:
+      linear-gradient(to bottom, rgb(7 8 10 / 0.72), transparent 6.5rem),
+      linear-gradient(to top, var(--ink) 34%, rgb(7 8 10 / 0.55) 62%, transparent);
+  }
+  main > .chapter:first-child .opener {
+    padding-top: calc(var(--bar) + 3rem);
+  }
+  main > .chapter:first-child .cast {
+    top: calc(var(--bar) + 1.2rem);
   }
   .opener .art {
     inset: 0 0 auto;
@@ -895,7 +1097,7 @@ section.band:not(#why) {
 .head > .micro {
   grid-column: 1 / -1;
 }
-.head h3 {
+.head :is(h2, h3) {
   max-width: 24ch;
 }
 .head p:not(.micro) {

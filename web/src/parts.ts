@@ -147,6 +147,19 @@ export const panel = (o: { todo: string; chip: string; body: string; foot?: stri
   `<div class="panel reveal ${o.cls ?? ""}"><header><p class="todo">${escape(o.todo)}</p><span class="chip">${escape(o.chip)}</span></header>${o.body}${o.foot ? `<footer>${o.foot}</footer>` : ""}</div>`;
 
 /* ---------- Chapters and sections ---------- */
+export interface Section {
+  id: string;
+  verb: string;
+  title: string;
+  text: string;
+  body: string;
+  /** The terminal, with its command typed. */
+  to?: string;
+  /** Leads its chapter, in larger type. */
+  lead?: boolean;
+  /** Stands on the front page too. The others have a card there. */
+  front?: boolean;
+}
 export interface Chapter {
   id: string;
   number: string;
@@ -156,16 +169,33 @@ export interface Chapter {
   /** `false` leaves one out. */
   jumps: ([id: string, text: string] | false)[];
   /** In order, which is how they get their numbers. `false` leaves one out. */
-  sections: (string | false)[];
+  sections: (Section | false)[];
 }
-/** Where a section's number goes. */
-const NUMBER = "<!--number-->";
-export const chapter = (c: Chapter) => `<div class="chapter" data-chapter="${c.id}">
-<section class="opener" id="${c.id}" aria-labelledby="${c.id}-title"><img class="art" src="/media/art/${c.id}.webp" width="1600" height="1000" alt="" loading="lazy" decoding="async"><i class="cast" aria-hidden="true">${c.number}</i><div class="wrap"><p class="kick"><i class="joint"></i>${escape(c.label)}</p><h2 id="${c.id}-title">${title(c.title)}</h2><p class="lede">${copy(c.lede)}</p><div class="jumps">${c.jumps.filter((j) => j !== false).map(([id, text]) => `<a href="#${id}">${escape(text)}</a>`).join("")}</div></div></section>
-${c.sections.filter((s) => s !== false).map((s, i) => s.replace(NUMBER, `${c.number}.${i + 1}`)).join("")}</div>`;
+const kept = <T>(list: (T | false)[]) => list.filter((x): x is T => x !== false);
 
-export function section(o: { id: string; verb: string; title: string; text: string; body: string; to?: string; lead?: boolean }) {
-  return `<section class="sec${o.lead ? " lead" : ""}" id="${o.id}" aria-labelledby="${o.id}-title"><div class="wrap"><div class="head"><p class="micro tint">${NUMBER} · ${escape(o.verb)}</p><h3 id="${o.id}-title">${title(o.title)}</h3><p>${copy(o.text)}</p>${
-    o.to ? `<a class="more" href="${o.to}">Run it yourself${icon("right")}</a>` : ""
-  }</div>${o.body}</div></section>`;
+const opener = (c: Chapter, h: "h1" | "h2", links: string) =>
+  `<section class="opener" id="${c.id}" aria-labelledby="${c.id}-title"><img class="art" src="/media/art/${c.id}.webp" width="1600" height="1000" alt="" ${h === "h1" ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"><i class="cast" aria-hidden="true">${c.number}</i><div class="wrap"><p class="kick"><i class="joint"></i>${escape(c.label)}</p><${h} id="${c.id}-title">${title(c.title)}</${h}><p class="lede">${copy(c.lede)}</p><div class="jumps">${links}</div></div></section>`;
+const part = (s: Section, h: "h2" | "h3", label: string) =>
+  `<section class="sec${s.lead ? " lead" : ""}" id="${s.id}" aria-labelledby="${s.id}-title"><div class="wrap"><div class="head"><p class="micro tint">${label}</p><${h} id="${s.id}-title">${title(s.title)}</${h}><p>${copy(s.text)}</p>${
+    s.to ? `<a class="more" href="${s.to}">Run it yourself${icon("right")}</a>` : ""
+  }</div>${s.body}</div></section>`;
+/** Pictures of the sections that only the chapter's own page has (art/peeks.ts), each a way in. */
+const peeks = (c: Chapter, list: Section[]) =>
+  `<nav class="peeks reveal" aria-label="More in ${escape(c.label)}"><div class="wrap"><p class="micro">More in this chapter</p><ul style="--n:${Math.max(3, list.length > 5 ? Math.ceil(list.length / 2) : list.length)}">${list
+    .map((s) => `<li><a href="#${s.id}"><img src="/media/peek/${s.id}.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span>${title(s.title)}</span></a></li>`)
+    .join("")}${list.length < 3 ? `<li><a href="/${c.id}/"><img src="/media/art/${c.id}.webp" width="1600" height="1000" alt="" loading="lazy" decoding="async"><span>${title(`Open *the whole chapter*.`)}</span></a></li>` : ""}</ul></div></nav>`;
+
+/** A chapter on the front page: its strongest sections, and cards that lead to the others. */
+export function front(c: Chapter) {
+  const all = kept(c.sections);
+  const more = all.filter((s) => !s.front);
+  return `<div class="chapter" data-chapter="${c.id}">
+${opener(c, "h2", `<a href="/${c.id}/">Open the whole chapter${icon("right")}</a>`)}
+${all.filter((s) => s.front).map((s) => part(s, "h3", escape(s.verb))).join("")}${more.length ? peeks(c, more) : ""}</div>`;
 }
+/** A chapter on its own page: all of it. */
+export const whole = (c: Chapter) => `<div class="chapter" data-chapter="${c.id}">
+${opener(c, "h1", kept(c.jumps).map(([id, text]) => `<a href="#${id}">${escape(text)}</a>`).join(""))}
+${kept(c.sections).map((s, i) => part(s, "h2", `${c.number}.${i + 1} · ${escape(s.verb)}`)).join("")}</div>`;
+/** The foot of a chapter's page: on to the next one, or to the terminal. */
+export const onward = (to: { id: string; label: string; headline: string }, how = "Next") => `<section class="band onward" id="onward"><div class="wrap"><a class="ahead" href="/${to.id}/" data-chapter="${to.id}"><img src="/media/art/${to.id}.webp" width="1600" height="1000" alt="" loading="lazy" decoding="async"><div><p class="kick"><i class="joint"></i>${how}: ${escape(to.label)}</p><h2>${title(to.headline)}</h2></div>${icon("right")}</a><a class="ahead own" href="/terminal/" data-chapter="dispatch"><div><p class="kick"><i class="joint"></i>Terminal</p><h2>${title("Run it *on a file of yours*.")}</h2></div>${icon("right")}</a></div></section>`;

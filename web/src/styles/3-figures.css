@@ -1323,7 +1323,8 @@ input[type="range"]::-moz-range-thumb {
   justify-content: space-between;
   gap: 1.2rem;
 }
-.pair h4 {
+.pair h3 {
+  color: inherit;
   font-size: 1.12rem;
   font-weight: 700;
   line-height: 1.25;

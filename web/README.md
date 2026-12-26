@@ -35,7 +35,7 @@ Build again whenever `crates/` or `registries/` changes. The site offers only th
 
 | Path | What it is |
 | --- | --- |
-| `src/home.ts` | The home page, in reading order |
+| `src/home.ts` | The front page and the six chapters, in reading order. A section marked `front` stands on both, and every other one has a card on the front page |
 | `src/boards.ts` | The parts that aren't live figures: the six reasons, the timeline, the map of commands, the refusal atlas, the recorded session, what comes next |
 | `src/about.ts` | One plain sentence for every command. The build stops if a command has none |
 | `src/terminal.ts` | The terminal page |
@@ -95,7 +95,9 @@ A control that is used before its figure is listening counts as soon as it is (`
 
 ## Adding a figure
 
-Add `src/figures/<name>.ts` exporting `figure({ state, run, say, view, shot })`, then place it in `src/home.ts` with `figure({ name, todo, controls })`. The build draws it with the engine's answer to its starting state, so it is on the page before any script loads. Add its name to `FIGURES` in `src/smoke.ts` so the browser test works its controls.
+Add `src/figures/<name>.ts` exporting `figure({ state, run, say, view, shot })`, then place it in a chapter's `sections` in `src/home.ts` with `figure({ name, todo, controls })`. The build draws it with the engine's answer to its starting state, so it is on the page before any script loads. Add its name to `FIGURES` in `src/smoke.ts` so the browser test works its controls. Take the picture for its card with `bun src/art/peeks.ts <section>`, off a build made with `ART=1`.
+
+Copy can link to any section as `#margin`, on whichever page it stands. The build turns that into the address of the page that has the section, and stops if none has.
 
 A 3D figure returns what the scene needs from `scene`, and has a panel in `src/panels/<name>.ts` that calls `lab({ name, todo, controls, source, alt })` and a scene in `src/client/labs/<name>.ts`. The build finds the scene by its name. A scene with a machine in it has `src/machines/<name>.ts` in place of the figure and calls `machineLab`. Add either one to `LABS` in `src/smoke.ts`, and a machine to `MACHINES` as well.
 

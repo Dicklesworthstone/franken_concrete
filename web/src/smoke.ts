@@ -177,9 +177,20 @@ async function work(page: Page, name: string, id: string) {
   expect(/ran here in/.test((await fig.locator("[data-exit]").textContent()) ?? ""), `${name} ${id}: the engine never ran in the page`);
 }
 
-const front = await fetch(`${base}/`).then((r) => r.text());
+/** The front page and the chapters' own, by address. A figure is tried where its chapter is, and the front page has some of them too. */
+const CHAPTERS = ["/dispatch/", "/load/", "/strength/", "/kiln/", "/market/", "/proof/"];
+const html = Object.fromEntries(await Promise.all(["/", ...CHAPTERS].map(async (path) => [path, await fetch(base + path).then((r) => r.text())] as const)));
+const pageOf = (id: string) => CHAPTERS.find((path) => html[path]!.includes(`id="fig-${id}"`));
+/** Goes to the page that a figure is on, unless it is the one that is open. */
+async function turn(page: Page, path: string) {
+  if (new URL(page.url()).pathname !== path) await page.goto(base + path, { waitUntil: "load" });
+}
+async function reach(page: Page, id: string) {
+  await turn(page, pageOf(id)!);
+  await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
+}
 /** Those that wait for the compiled engine to know their command. */
-const LATER = ["fleet", "trucks", "haul", "shock", "closings", "stops", "bids", "drying", "swap", "heat", "wait"].filter((id) => front.includes(`id="fig-${id}"`));
+const LATER = ["fleet", "trucks", "haul", "shock", "closings", "stops", "bids", "drying", "swap", "heat", "wait"].filter(pageOf);
 const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
 const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
@@ -190,16 +201,17 @@ const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
   kiln: { view: "nodules", rpm: "max", fill: "max" },
 };
 const MOVING = Object.keys(HARDEST);
-const moving = MOVING.filter((id) => front.includes(`id="fig-${id}"`));
-if (moving.length < MOVING.length) notes.push(`Not on this page, for want of the physics module: ${MOVING.filter((id) => !moving.includes(id)).join(", ")}`);
-expect(!moving.length || moving.length === MOVING.length, `the page has only some of the moving scenes: ${moving.join(", ")}`);
+const moving = MOVING.filter(pageOf);
+if (moving.length < MOVING.length) notes.push(`Not on this site, for want of the physics module: ${MOVING.filter((id) => !moving.includes(id)).join(", ")}`);
+expect(!moving.length || moving.length === MOVING.length, `the site has only some of the moving scenes: ${moving.join(", ")}`);
 const MACHINES = ["breaks", ...moving];
 /** The ones with a scene to drag around in. */
 const LABS = ["bridges", "bridge", "cubic", "country", "fleet", "haul", "heat", ...MACHINES];
-const third = (k: number) => [...FIGURES, ...MACHINES].filter((_, i) => i % 3 === k);
-const figures = (k: number, size: BrowserContextOptions) => async (browser: Browser, name: string) => {
-  const v = await visit(browser, name, "/", size);
-  for (const id of third(k)) await work(v.page, name, id);
+const lostOnes = [...FIGURES, ...MACHINES].filter((id) => !pageOf(id));
+expect(!lostOnes.length, `on no chapter's page: ${lostOnes.join(", ")}`);
+const figures = (path: string, size: BrowserContextOptions) => async (browser: Browser, name: string) => {
+  const v = await visit(browser, name, path, size);
+  for (const id of [...FIGURES, ...MACHINES]) if (pageOf(id) === path) await work(v.page, name, id);
   await v.done();
 };
 
@@ -228,7 +240,12 @@ async function morning(browser: Browser, name: string) {
   await range.focus();
   await range.press("End");
   expect((await page.locator("[data-clock]").textContent()) === "09:10", `${name}: the clock reads ${await page.locator("[data-clock]").textContent()} at the end`);
+  // The recorded session steps through with the arrow keys.
+  await page.locator("[data-session] [aria-selected=true]").focus();
+  await page.keyboard.press("ArrowDown");
+  expect(await page.locator("#turn-3-out").isVisible(), `${name}: the session doesn’t step on`);
   // Refusal search, by number, by word, and with nothing to find.
+  await turn(page, "/proof/");
   const search = page.locator("[data-refusal-search]");
   const count = page.locator("[data-refusal-count]");
   // The mouse still lies where the last switch was, and scrolling can bring a square of the atlas under it.
@@ -260,17 +277,14 @@ async function morning(browser: Browser, name: string) {
   // A square of the atlas shows its refusal.
   await page.locator("[data-atlas] [data-ref='104']").click();
   await page.waitForFunction(() => /FCONC-REF-104/.test(document.querySelector("[data-refusal-list]")!.textContent!));
-  // The recorded session steps through with the arrow keys.
-  await page.locator("[data-session] [aria-selected=true]").focus();
-  await page.keyboard.press("ArrowDown");
-  expect(await page.locator("#turn-3-out").isVisible(), `${name}: the session doesn’t step on`);
   // A square of the heat map sets the outage and the slow batches together.
-  await page.locator("#fig-day").scrollIntoViewIfNeeded();
+  await reach(page, "day");
   await page.waitForSelector("#fig-day[data-ready]");
   await page.locator("#fig-day [data-set]").first().click();
   await page.waitForFunction(() => /All 45 yards placed/.test(document.querySelector("#fig-day [data-say]")!.textContent!));
   // Dragging across a chart moves the control it stands for.
   for (const [id, key] of [["bridge", "pusher"], ["reserve", "p"]] as const) {
+    await reach(page, id);
     const plot = page.locator(`#fig-${id} [data-drag]`);
     await plot.scrollIntoViewIfNeeded();
     await page.waitForSelector(`#fig-${id}[data-ready]`);
@@ -284,7 +298,7 @@ async function morning(browser: Browser, name: string) {
     expect(Number(await range.inputValue()) > Number(was), `${name}: dragging across ${id} leaves ${key} at ${was}`);
   }
   // Saving a figure's input gives a file the command accepts.
-  await page.locator("#fig-margin").scrollIntoViewIfNeeded();
+  await reach(page, "margin");
   await page.waitForSelector("#fig-margin[data-ready]");
   const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#fig-margin [data-do=save]").click()]);
   expect(JSON.parse(readFileSync((await file.path())!, "utf8")), `${name}: the saved input isn’t JSON`);
@@ -305,15 +319,17 @@ async function labs(browser: Browser, name: string) {
     ["breaks", /700 psi of margin over 4,000/],
     ...([["swap", /^With 20% fly ash, 4\d\d lb of cement do the work of 4\d\d\./], ["closings", /^40% of the fly ash sold near Denver comes from units that run past 2030\./], ["trucks", /^48 trucks earn the most in Minnesota\./], ["wait", /^At 50\s°F, wait 14 days for 3,500 psi\./], ["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/], ["drying", /On August 17, 2023, \d+ hours near San Antonio dried 90\s°F concrete fast enough to make cracks likelier/], ["heat", /The middle peaks at 157 °F, 61 hours after the pour\. The thermometer in it read 153\.5 °F/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
   ];
+  // Chapter by chapter.
+  opens.sort(([a], [b]) => CHAPTERS.indexOf(pageOf(a)!) - CHAPTERS.indexOf(pageOf(b)!));
   for (const [id, text] of opens) {
-    await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
+    await reach(page, id);
     await page.waitForSelector(`#fig-${id}[data-ready]`);
     expect(text.test(await said(id)), `${name} ${id}: opens with “${await said(id)}”`);
     if (LABS.includes(id)) await page.waitForSelector(`#fig-${id} .stage3.live`, { timeout: 20_000 }).catch(() => notes.push(`${name} ${id}: the scene did not start within 20 s, so only its picture was tried`));
   }
   for (const [id, press] of [["rescue", ".tiles [data-set]"], ["bridges", ".spans [data-set]"]] as const) {
+    await reach(page, id);
     const was = await said(id);
-    await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
     await page.locator(`#fig-${id} ${press}`).first().click();
     await page.waitForFunction(([id, was]) => document.querySelector(`#fig-${id} [data-say]`)!.textContent !== was, [id, was] as const).catch(() => faults.push(`${name} ${id}: pressing one changes nothing`));
   }
@@ -321,7 +337,7 @@ async function labs(browser: Browser, name: string) {
   if (LATER.includes("drying")) {
     const tells = (text: string) =>
       page.waitForFunction((t) => document.querySelector("#fig-drying [data-say]")!.textContent!.startsWith(t), text, { timeout: 20_000 }).catch(async () => faults.push(`${name} drying: says “${await said("drying")}” and not “${text}…”`));
-    await page.locator("#fig-drying").scrollIntoViewIfNeeded();
+    await reach(page, "drying");
     await page.locator("#fig-drying .picks button").nth(30).click();
     await tells("On August 31, 2023, ");
     await page.locator('#fig-drying input[data-key="month"]').evaluate((el) => (((el as HTMLInputElement).value = "2"), el.dispatchEvent(new Event("input", { bubbles: true }))));
@@ -330,7 +346,7 @@ async function labs(browser: Browser, name: string) {
     await page.waitForFunction(() => / near Laramie /.test(document.querySelector("#fig-drying [data-say]")!.textContent!), undefined, { timeout: 20_000 }).catch(async () => faults.push(`${name} drying: says “${await said("drying")}” and not Laramie`));
   }
   // Lifting the booster holds the truck, and says what it may carry without.
-  await page.locator("#fig-bridge").scrollIntoViewIfNeeded();
+  await reach(page, "bridge");
   await page.locator('#fig-bridge input[data-key="booster"]').evaluate((el) => (((el as HTMLInputElement).value = "1500"), el.dispatchEvent(new Event("input", { bubbles: true }))));
   await page.waitForFunction(() => /^Held\..*6 of 11 checks fail.*may carry 4 cubic yards/.test(document.querySelector("#fig-bridge [data-say]")!.textContent!), undefined, { timeout: 20_000 }).catch(async () => faults.push(`${name} bridge: with the booster up it says “${await said("bridge")}”`));
   await page.locator('#fig-bridge [data-value="booster"]').click();
@@ -338,7 +354,7 @@ async function labs(browser: Browser, name: string) {
   if (LATER.includes("heat")) {
     const tells = (text: RegExp) =>
       page.waitForFunction((t) => new RegExp(t).test(document.querySelector("#fig-heat [data-say]")!.textContent!), text.source, { timeout: 20_000 }).catch(async () => faults.push(`${name} heat: says “${await said("heat")}” and not ${text}`));
-    await page.locator("#fig-heat").scrollIntoViewIfNeeded();
+    await reach(page, "heat");
     await page.locator("#fig-heat select").selectOption({ index: 1 });
     await tells(/^The middle peaks at 131 °F, 44 hours after the pour\. The thermometer in it read /);
     await page.locator('#fig-heat input[data-key="placed"]').evaluate((el) => (((el as HTMLInputElement).value = "87"), el.dispatchEvent(new Event("input", { bubbles: true }))));
@@ -349,7 +365,7 @@ async function labs(browser: Browser, name: string) {
   if (LATER.includes("bids")) {
     const tells = (text: string) =>
       page.waitForFunction((t) => document.querySelector("#fig-bids [data-say]")!.textContent!.startsWith(t), text, { timeout: 20_000 }).catch(async () => faults.push(`${name} bids: says “${await said("bids")}” and not “${text}…”`));
-    await page.locator("#fig-bids").scrollIntoViewIfNeeded();
+    await reach(page, "bids");
     await page.locator("#fig-bids select").selectOption("510092");
     await tells("Headwall concrete went for $");
     const plot = (await page.locator("#fig-bids .sizes .plot").boundingBox())!;
@@ -360,7 +376,7 @@ async function labs(browser: Browser, name: string) {
   if (LATER.includes("stops")) {
     const tells = (text: string) =>
       page.waitForFunction((t) => document.querySelector("#fig-stops [data-say]")!.textContent!.startsWith(t), text, { timeout: 20_000 }).catch(async () => faults.push(`${name} stops: says “${await said("stops")}” and not “${text}…”`));
-    await page.locator("#fig-stops").scrollIntoViewIfNeeded();
+    await reach(page, "stops");
     await page.locator('#fig-stops [data-value="Glens Falls"]').click();
     await tells("In 2007 the Glens Falls kiln burned for 3,426 of 3,672 hours");
     await page.locator("#fig-stops li button", { hasText: "2018" }).click();
@@ -371,7 +387,7 @@ async function labs(browser: Browser, name: string) {
   // A press on the map picks a state, and with a kiln to stop it picks the district around it.
   if (LATER.includes("shock")) {
     const map = page.locator("#fig-shock .states");
-    await page.locator("#fig-shock").scrollIntoViewIfNeeded();
+    await reach(page, "shock");
     const tells = (text: RegExp, what: string) =>
       page.waitForFunction((t) => new RegExp(t).test(document.querySelector("#fig-shock [data-say]")!.textContent!), text.source, { timeout: 20_000 }).catch(async () => faults.push(`${name} shock: ${what} says “${await said("shock")}”`));
     await map.locator(`path[data-set*='"CO"']`).click();
@@ -383,6 +399,7 @@ async function labs(browser: Browser, name: string) {
     await tells(/^Stop one of the five kilns in Missouri/, "a press on Missouri");
   }
   // The view of the railroads fetches its tracks when it is opened, and has a heading and a caption of its own.
+  if (LATER.includes("haul")) await reach(page, "haul");
   const rail = page.locator('#fig-haul [data-key="look"][data-value="rail"]');
   if (await rail.count()) {
     await rail.scrollIntoViewIfNeeded();
@@ -497,7 +514,7 @@ async function shape(browser: Browser, name: string, path: string, width: number
   const found = await page.evaluate(() => {
     const root = document.documentElement;
     const wide = [...document.querySelectorAll<HTMLElement>("main *")]
-      .filter((el) => el.getBoundingClientRect().right > root.clientWidth + 1 && !el.closest("pre,.stage,.stage3,.paths,.refusals ul,.cast,thead,.sheet"))
+      .filter((el) => el.getBoundingClientRect().right > root.clientWidth + 1 && !el.closest("pre,.stage,.stage3,.peeks,.paths,.refusals ul,.cast,thead,.sheet"))
       .slice(0, 3)
       .map((el) => `${el.tagName}.${el.className}`);
     const small = [...document.querySelectorAll<HTMLElement>("button,summary,select,input:not([hidden]),.btn,.chapters a,.menu a")]
@@ -521,26 +538,29 @@ async function shape(browser: Browser, name: string, path: string, width: number
 
 /** In a low laptop window the drawing still fills its frame, whatever the cards over it need, and no card is cut short. */
 async function low(browser: Browser, name: string) {
-  const v = await visit(browser, `${name} low`, "/", { viewport: { width: 1366, height: 650 }, reducedMotion: "reduce" });
+  const v = await visit(browser, `${name} low`, CHAPTERS[0]!, { viewport: { width: 1366, height: 650 }, reducedMotion: "reduce" });
   const { page } = v;
-  await page.evaluate(() => document.fonts.ready);
   let tried = 0;
-  for (const id of await page.locator(".fig.lab").evaluateAll((all) => all.map((e) => e.id))) {
-    const fig = page.locator("#" + id);
-    await fig.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
-    await page.waitForTimeout(400);
-    const views = fig.locator('button:is([data-key="view"], [data-key="look"])');
-    for (let i = 0; i < Math.max(1, await views.count()); i++) {
-      if (await views.count()) await views.nth(i).evaluate((b) => (b as HTMLElement).click());
-      await page.waitForTimeout(250);
-      const { bare, cut } = await fig.evaluate((f) => {
-        const at = (q: string) => f.querySelector<HTMLElement>(q)!;
-        const hidden = (e: HTMLElement) => e.scrollHeight - e.clientHeight;
-        return { bare: at(":scope > footer").getBoundingClientRect().top - at(".stage3").getBoundingClientRect().bottom, cut: Math.max(hidden(at(".desk")), hidden(at(".view"))) };
-      });
-      tried++;
-      expect(Math.abs(bare) <= 2, name + " " + id + " view " + (i + 1) + ": " + bare.toFixed(0) + " px of the frame are bare under the drawing");
-      expect(cut <= 1, name + " " + id + " view " + (i + 1) + ": a card hides " + cut + " px of what it says");
+  for (const path of CHAPTERS) {
+    await turn(page, path);
+    await page.evaluate(() => document.fonts.ready);
+    for (const id of await page.locator(".fig.lab").evaluateAll((all) => all.map((e) => e.id))) {
+      const fig = page.locator("#" + id);
+      await fig.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.waitForTimeout(400);
+      const views = fig.locator('button:is([data-key="view"], [data-key="look"])');
+      for (let i = 0; i < Math.max(1, await views.count()); i++) {
+        if (await views.count()) await views.nth(i).evaluate((b) => (b as HTMLElement).click());
+        await page.waitForTimeout(250);
+        const { bare, cut } = await fig.evaluate((f) => {
+          const at = (q: string) => f.querySelector<HTMLElement>(q)!;
+          const hidden = (e: HTMLElement) => e.scrollHeight - e.clientHeight;
+          return { bare: at(":scope > footer").getBoundingClientRect().top - at(".stage3").getBoundingClientRect().bottom, cut: Math.max(hidden(at(".desk")), hidden(at(".view"))) };
+        });
+        tried++;
+        expect(Math.abs(bare) <= 2, name + " " + id + " view " + (i + 1) + ": " + bare.toFixed(0) + " px of the frame are bare under the drawing");
+        expect(cut <= 1, name + " " + id + " view " + (i + 1) + ": a card hides " + cut + " px of what it says");
+      }
     }
   }
   expect(tried > 3, name + ": only " + tried + " views were tried in a low window");
@@ -559,7 +579,7 @@ const drawFirst = (page: Page, line: string) =>
   });
 
 /** Takes the graphics card away from the scenes, as a phone does to a page in the background, and gives it back. */
-async function lost(browser: Browser, name: string) {
+async function lost(browser: Browser, name: string, path: string) {
   if (given && name === "Firefox") return void notes.push(`${name}: a lost graphics card can only be tried on a built folder`);
   const context = await browser.newContext({ ...DESK, reducedMotion: "reduce" });
   const page = await context.newPage();
@@ -567,7 +587,7 @@ async function lost(browser: Browser, name: string) {
   // The worker's first line keeps hold of what it draws with.
   const keep = `if (!self.held) { self.held = []; const ask = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (kind, ...more) { const c = ask.call(this, kind, ...more); if (c && kind.startsWith("webgl")) held.push(c.getExtension("WEBGL_lose_context")); return c; }; }\n`;
   await drawFirst(page, keep);
-  await page.goto(base, { waitUntil: "load" });
+  await page.goto(base + path, { waitUntil: "load" });
   const all = async (what: "loseContext" | "restoreContext") => {
     let n = 0;
     for (const w of page.workers()) n += await w.evaluate((call) => ((self as any).held ?? []).map((x: any) => x[call]()).length, what).catch(() => 0);
@@ -636,7 +656,7 @@ async function lost(browser: Browser, name: string) {
     const off = await until((off) => off < 1.5);
     expect(off < 1.5, `${name} ${id}: the scene did not come back as it was (${off.toFixed(1)} of 255 apart)`);
   }
-  expect(scenes.length > 3, `${name}: only ${scenes.length} scenes lost their graphics card`);
+  expect(scenes.length > (path === "/" ? 3 : 0), `${name}: only ${scenes.length} scenes lost their graphics card`);
   await context.close();
 }
 
@@ -693,22 +713,25 @@ async function tired(browser: Browser, name: string) {
 }
 /** What a reader sets before a figure is listening counts as soon as it is. */
 async function hasty(browser: Browser, name: string) {
-  const v = await visit(browser, name, "/", PHONE);
+  const v = await visit(browser, name, "/strength/", PHONE);
   const { page } = v;
-  await page.waitForSelector("#fig-cubic select", { state: "attached" });
-  const said = (id: string) => page.locator(`#fig-${id} [data-say]`).textContent();
-  const was = { cubic: await said("cubic"), dependence: await said("dependence") };
-  const listening = await page.evaluate(() => {
-    const list = document.querySelector<HTMLSelectElement>("#fig-cubic select")!;
-    list.selectedIndex = 3;
-    list.dispatchEvent(new Event("change", { bubbles: true }));
-    document.querySelector<HTMLElement>("#fig-dependence button[data-value='0.85']")!.click();
-    return ["cubic", "dependence"].filter((id) => document.querySelector<HTMLElement>(`#fig-${id}`)!.dataset.ready !== undefined);
-  });
-  expect(!listening.length, `${name}: ${listening} listened already, so this checked nothing`);
-  for (const id of ["cubic", "dependence"] as const) {
+  // Both are too far down their pages to be listening yet.
+  for (const [path, id, set] of [
+    ["/strength/", "dependence", () => document.querySelector<HTMLElement>("#fig-dependence button[data-value='0.85']")!.click()],
+    ["/proof/", "evidence", () => {
+      const list = document.querySelector<HTMLSelectElement>("#fig-evidence select[data-key=b]")!;
+      list.selectedIndex = 0;
+      list.dispatchEvent(new Event("change", { bubbles: true }));
+    }],
+  ] as const) {
+    await turn(page, path);
+    await page.waitForSelector(`#fig-${id} :is(select, button)`, { state: "attached" });
+    if (id === "evidence") await page.waitForSelector("#fig-evidence select", { state: "attached" });
+    const was = await page.locator(`#fig-${id} [data-say]`).textContent();
+    await page.evaluate(set);
+    expect(await page.evaluate((id) => document.querySelector<HTMLElement>(`#fig-${id}`)!.dataset.ready === undefined, id), `${name}: ${id} listened already, so this checked nothing`);
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
-    await page.waitForFunction(([i, before]) => document.querySelector(`#fig-${i} [data-say]`)!.textContent !== before, [id, was[id]] as const, { timeout: 15_000 }).catch(() => faults.push(`${name}: ${id} forgot what was set before it was listening`));
+    await page.waitForFunction(([i, before]) => document.querySelector(`#fig-${i} [data-say]`)!.textContent !== before, [id, was] as const, { timeout: 15_000 }).catch(() => faults.push(`${name}: ${id} forgot what was set before it was ready`));
   }
   // The list of refusals is far below its squares here, so the answer to a tap has to stand on the screen by itself.
   // Also for a square at the very foot of it, which the answer must not cover either.
@@ -760,7 +783,13 @@ const blinking = () => {
 /** Without scripts the page still shows every figure's real result; with reduced motion nothing animates by itself. */
 async function quiet(browser: Browser, name: string) {
   const bare = await visit(browser, `${name} without scripts`, "/", { ...DESK, javaScriptEnabled: false });
-  const says = await bare.page.locator(".fig [data-say]").allTextContents();
+  const fronts = await bare.page.locator(".fig [data-say]").allTextContents();
+  expect(fronts.length > 5 && fronts.every((s) => s.trim().length > 20), `${name}: without scripts a figure on the front page is empty`);
+  const says: string[] = [];
+  for (const path of CHAPTERS) {
+    await turn(bare.page, path);
+    says.push(...(await bare.page.locator(".fig [data-say]").allTextContents()));
+  }
   expect(says.length === FIGURES.length + MACHINES.length && says.every((s) => s.trim().length > 20), `${name}: without scripts a figure is empty`);
   await bare.done();
   const frames = async (page: Page) =>
@@ -799,7 +828,8 @@ async function quiet(browser: Browser, name: string) {
 }
 
 async function ways(browser: Browser, name: string) {
-  // A chapter's page and a link to a section both open where they say, once every height has settled. So they do for a
+  // A link to a section opens where it says, once every height has settled. All of it was one page once, and the links
+  // from then go on to the page that a section is on now. So they do for a
   // reader who touches the page at once, on a phone that takes longer over the heights than the seconds kept for late
   // pictures, and there also in an older Safari, which doesn't keep a place when something above it grows.
   const touched = () => addEventListener("DOMContentLoaded", () => setTimeout(() => dispatchEvent(new Event("touchstart")), 60));
@@ -811,12 +841,13 @@ async function ways(browser: Browser, name: string) {
     window.setTimeout = ((f: () => void, ms?: number, ...more: unknown[]) => wait(f, ms === 4000 ? 200 : ms, ...more)) as typeof setTimeout;
   };
   const asks: [path: string, id: string, size: BrowserContextOptions, said?: string, ...first: (() => void)[]][] = [
-    ["/strength/", "strength", DESK],
-    ["/strength/", "strength", PHONE],
+    ["/#season", "season", DESK],
+    ["/strength/#season", "season", PHONE],
     ["/#refuse", "refuse", PHONE],
-    ["/proof/", "proof", PHONE, "touched at once", touched],
-    ["/#refuse", "refuse", PHONE, "slowly", alone, sluggish],
-    ["/#refuse", "refuse", PHONE, "slowly in an older Safari", older, alone, sluggish],
+    ["/#questions", "questions", PHONE],
+    ["/#proof", "proof", PHONE, "touched at once", touched],
+    ["/proof/#refuse", "refuse", PHONE, "slowly", alone, sluggish],
+    ["/proof/#refuse", "refuse", PHONE, "slowly in an older Safari", older, alone, sluggish],
   ];
   await Promise.all(
     asks.map(async ([path, id, size, said = "", ...first]) => {
@@ -850,7 +881,7 @@ async function ways(browser: Browser, name: string) {
   await Promise.all(
     [DESK, PHONE].map(async (size) => {
       const wide = size.viewport!.width;
-      const own = await visit(browser, `${name} pressed ${wide}`, "/#refuse", size, pressed);
+      const own = await visit(browser, `${name} pressed ${wide}`, "/proof/#refuse", size, pressed);
       await own.page.waitForFunction(() => document.documentElement.dataset.pressed);
       const off = await own.page.evaluate(() => document.documentElement.dataset.pressed);
       expect(off === "0", `${name}: at ${wide} a press moves the page by ${off}px`);
@@ -865,8 +896,8 @@ async function ways(browser: Browser, name: string) {
       const turned = await visit(browser, `${name} new width ${wide}`, "/", size);
       const laid = () => turned.page.waitForFunction(() => !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)"));
       await laid();
-      const top = () => turned.page.evaluate(() => Math.round(document.querySelector("#refuse")!.getBoundingClientRect().top));
-      await turned.page.evaluate(() => document.querySelector("#refuse")!.scrollIntoView({ block: "start", behavior: "instant" }));
+      const top = () => turned.page.evaluate(() => Math.round(document.querySelector("#agents")!.getBoundingClientRect().top));
+      await turned.page.evaluate(() => document.querySelector("#agents")!.scrollIntoView({ block: "start", behavior: "instant" }));
       await turned.page.waitForTimeout(500);
       const was = await top();
       // On the way there too: a phone on its side shows the section that it showed upright.
@@ -888,7 +919,7 @@ async function ways(browser: Browser, name: string) {
     }),
   );
   // Clearing the refusal search while its list is still on the way leaves it cleared.
-  const slow = await visit(browser, `${name} slow list`, "/", DESK);
+  const slow = await visit(browser, `${name} slow list`, "/proof/", DESK);
   await slow.page.route(/refusals\.[0-9a-f]+\.json/, async (r) => {
     await new Promise((go) => setTimeout(go, 800));
     await r.continue();
@@ -920,7 +951,7 @@ async function ways(browser: Browser, name: string) {
   expect(/^curl -O https:\S+\/fconc\.mjs\nnode fconc\.mjs quality fcr( --[a-z-]+ \d+){3}$/.test(took), `${name}: the copy button takes “${took}”`);
   await take.done();
   // A forecast whose answer is in can be scored again in the terminal, with the score that the card shows.
-  const score = await visit(browser, `${name} score`, "/#tape", DESK);
+  const score = await visit(browser, `${name} score`, "/market/#tape", DESK);
   const shown = (await score.page.locator(".landed section .ours em").first().textContent())!;
   await score.page.locator(".landed .again").first().click();
   await score.page.waitForURL(/terminal\/#run=forecast/);
@@ -935,9 +966,13 @@ async function ways(browser: Browser, name: string) {
   expect(!(await phone.page.locator(".menu nav").isVisible()), `${name}: Escape doesn’t close the menu`);
   await phone.page.locator(".menu summary").click();
   await phone.page.locator(".menu nav a", { hasText: "The kiln" }).click();
-  await phone.page.waitForTimeout(1500);
-  const kiln = await phone.page.evaluate(() => document.querySelector("#kiln")!.getBoundingClientRect().top);
-  expect(kiln > -20 && kiln < 200, `${name}: the menu leaves the kiln at ${Math.round(kiln)}px`);
+  await phone.page.waitForURL(/\/kiln\/$/);
+  expect(/cheapest rock/.test((await phone.page.locator("h1").textContent()) ?? ""), `${name}: the menu doesn’t lead to the kiln`);
+  // From there on to the next chapter, and back to where the reader was.
+  await phone.page.locator("#onward .ahead").first().click();
+  await phone.page.waitForURL(/\/market\/$/);
+  await phone.page.goBack({ waitUntil: "load" });
+  await phone.page.waitForFunction(() => document.querySelector("#onward")!.getBoundingClientRect().top < innerHeight).catch(() => faults.push(`${name}: going back doesn’t return to the foot of the chapter`));
   await phone.done();
 }
 
@@ -962,9 +997,10 @@ const began = performance.now();
 /** The name of a part, what it does in a browser, and which browser that is. */
 const jobs: [string, (b: Browser) => Promise<void>, Browser][] = [];
 for (const [name, b] of browsers) {
-  for (const k of [0, 1, 2]) for (const [on, size] of [["desk", DESK], ["phone", PHONE]] as const) jobs.push([`${name} figures ${k} ${on}`, (b) => figures(k, size)(b, `${name} ${on}`), b]);
-  jobs.push([`${name} morning`, (b) => morning(b, name), b], [`${name} labs`, (b) => labs(b, name), b], [`${name} hasty`, (b) => hasty(b, name), b], [`${name} low`, (b) => low(b, name), b], [`${name} lost`, (b) => lost(b, name), b], [`${name} tired`, (b) => tired(b, name), b], [`${name} terminal`, (b) => terminal(b, name), b], [`${name} quiet`, (b) => quiet(b, name), b], [`${name} ways`, (b) => ways(b, name), b]);
-  for (const path of ["/", "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, (b) => shape(b, name, path, width, width < 800), b]);
+  for (const path of CHAPTERS) for (const [on, size] of [["desk", DESK], ["phone", PHONE]] as const) jobs.push([`${name} figures ${path.slice(1, -1)} ${on}`, (b) => figures(path, size)(b, `${name} ${on}`), b]);
+  for (const path of ["/", ...CHAPTERS.filter((path) => LABS.some((id) => pageOf(id) === path && !html["/"]!.includes(`id="fig-${id}"`)))]) jobs.push([`${name} lost ${path.slice(1, -1) || "front"}`, (b) => lost(b, `${name} ${path}`, path), b]);
+  jobs.push([`${name} morning`, (b) => morning(b, name), b], [`${name} labs`, (b) => labs(b, name), b], [`${name} hasty`, (b) => hasty(b, name), b], [`${name} low`, (b) => low(b, name), b], [`${name} tired`, (b) => tired(b, name), b], [`${name} terminal`, (b) => terminal(b, name), b], [`${name} quiet`, (b) => quiet(b, name), b], [`${name} ways`, (b) => ways(b, name), b]);
+  for (const path of ["/", ...CHAPTERS, "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, (b) => shape(b, name, path, width, width < 800), b]);
 }
 let over = false;
 for (const [name, b] of browsers) b.on("disconnected", () => over || faults.push(`${name}: the browser itself ended, which no page does`));

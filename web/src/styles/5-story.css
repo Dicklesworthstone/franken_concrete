@@ -574,8 +574,12 @@
   align-items: baseline;
   gap: 0.2rem 1rem;
 }
-.landed h4 {
+.landed h3 {
   font-size: 1.15rem;
+  font-weight: 700;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
 }
 .landed header p {
   font-size: 0.86rem;

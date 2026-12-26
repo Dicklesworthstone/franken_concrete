@@ -13,7 +13,8 @@ export function chrome() {
   root.classList.add("js");
 
   /* ---------- Where the reader is ---------- */
-  const links = [...document.querySelectorAll<HTMLElement>("[data-spy]")];
+  // On a chapter's own page its link is marked from the start. The front page marks them as they pass.
+  const links = document.querySelector("[data-spy][aria-current]") ? [] : [...document.querySelectorAll<HTMLElement>("[data-spy]")];
   const chapters = [...document.querySelectorAll<HTMLElement>(".chapter section.opener")].map((s) => s.closest<HTMLElement>(".chapter")!);
   const bar = document.querySelector<HTMLElement>("[data-progress]");
   let queued = 0;

@@ -32,7 +32,7 @@ export default figure<State, any>({
   view(_, d) {
     const side = (title: string, text: string, x: any, law: any) => {
       const pass = x.probabilities_at_documented_floor.all_criteria;
-      return `<section><header><div><h4>${title}</h4><p>${text}</p></div>${ring("pass at the ACI target", share(pass), "", num(pass), num(pass) < 0.99)}</header>${runs(law.paths)}${reads([
+      return `<section><header><div><h3>${title}</h3><p>${text}</p></div>${ring("pass at the ACI target", share(pass), "", num(pass), num(pass) < 0.99)}</header>${runs(law.paths)}${reads([
         ["ACI target", `${fmt(num(x.documented_floor.required_average_psi))} psi`, "the same for both"],
         ["Average it needs", `${fmt(num(x.required_mean_psi))} psi`, x.binding[0] === "DocumentedFloor" ? "set by the ACI floor" : "set by the odds"],
       ])}</section>`;

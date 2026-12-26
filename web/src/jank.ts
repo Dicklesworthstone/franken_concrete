@@ -3,6 +3,7 @@
  *
  *   bun src/jank.ts https://franken-concrete.com/ [--phone | --tablet] [--slow 4] [--dwell 6] [--speed 1400] [--resize]
  *   bun src/jank.ts out            a folder built by src/build.ts, served from here
+ *   bun src/jank.ts out --at /load/   another page of it than the front one
  *
  * It rests on the opening, scrolls to the end, and scrolls back up. For every frame it notes how long the last one took
  * and what each canvas on screen was showing when that frame reached the reader. It reports:
@@ -37,7 +38,7 @@ if (!/^https?:/.test(where)) {
   if (!existsSync(resolve(where, "index.html"))) throw Error(`${where} has no index.html`);
   process.env.OUT_DIR = resolve(where);
   const server = (await import("./serve")).serve(0);
-  address = server.url.href;
+  address = new URL(has("at") ? args[args.indexOf("--at") + 1]! : "/", server.url).href;
   close = () => void server.stop(true);
 }
 

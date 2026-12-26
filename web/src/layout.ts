@@ -26,12 +26,13 @@ export interface Shell {
   description?: string;
   nav: string;
   head: string;
-  /** The chapter a page opens at. */
-  start?: string;
   /** Pages without a picture behind the header get a solid one. */
   solid?: boolean;
   share: Picture;
 }
+
+/** A page that a pointer rests on, or a finger touches, is fetched before it is asked for, where the browser can do that. */
+const ahead = `<script type="speculationrules">${JSON.stringify({ prefetch: [{ where: { selector_matches: "a[href^='/']:not([href*='.'])" }, eagerness: "moderate" }] })}</script>`;
 
 export function shell(o: Shell) {
   const nav = o.nav.replace(`href="${o.path}"`, `href="${o.path}" aria-current="page"`);
@@ -41,8 +42,8 @@ export function shell(o: Shell) {
   const meta = (attr: string, name: string, value: string) => `<meta ${attr}="${name}" content="${escape(value)}">`;
   return `<!doctype html><html lang="en"${o.solid ? ' class="solid"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#07080a"><title>${escape(full)}</title>${meta("name", "description", description)}${
     missing ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${origin + o.path}">`
-  }${meta("property", "og:type", "website")}${meta("property", "og:site_name", "FrankenConcrete")}${meta("property", "og:title", full)}${meta("property", "og:description", description)}${meta("property", "og:url", origin + o.path)}${meta("property", "og:image", origin + o.share.src)}${meta("property", "og:image:type", "image/jpeg")}${meta("property", "og:image:width", "1200")}${meta("property", "og:image:height", "630")}${meta("property", "og:image:alt", o.share.alt)}${meta("name", "twitter:card", "summary_large_image")}${meta("name", "twitter:title", full)}${meta("name", "twitter:description", description)}${meta("name", "twitter:image", origin + o.share.wide)}${meta("name", "twitter:image:alt", o.share.alt)}<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>${o.head}</head>
-<body${o.start ? ` data-start="${o.start}"` : ""}><a class="skip" href="#${o.start ?? "main"}">Skip to content</a>
+  }${meta("property", "og:type", "website")}${meta("property", "og:site_name", "FrankenConcrete")}${meta("property", "og:title", full)}${meta("property", "og:description", description)}${meta("property", "og:url", origin + o.path)}${meta("property", "og:image", origin + o.share.src)}${meta("property", "og:image:type", "image/jpeg")}${meta("property", "og:image:width", "1200")}${meta("property", "og:image:height", "630")}${meta("property", "og:image:alt", o.share.alt)}${meta("name", "twitter:card", "summary_large_image")}${meta("name", "twitter:title", full)}${meta("name", "twitter:description", description)}${meta("name", "twitter:image", origin + o.share.wide)}${meta("name", "twitter:image:alt", o.share.alt)}<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>${ahead}${o.head}</head>
+<body><a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="barrow"><a href="/" class="brand">${mark}<span>FrankenConcrete</span></a><nav class="chapters" aria-label="Chapters">${nav}</nav><div class="tools"><button type="button" class="btn small find" data-find aria-label="Search" aria-haspopup="dialog">${icon("search")}<span>Search</span><kbd aria-hidden="true">/</kbd></button><a class="btn small paint gh" href="${repo}">GitHub${icon("out")}</a><details class="menu"><summary aria-label="Menu">${icon("menu")}</summary><nav aria-label="Menu">${nav}<a href="${planUrl}">The plan</a><a href="${repo}">GitHub</a></nav></details></div></div><div class="progress" aria-hidden="true"><i data-progress></i></div></header>
 <main id="main">${o.body}</main>
 <footer class="outro"><div class="wrap"><a href="/" class="brand">${mark}<span>FrankenConcrete</span></a><p>Open source. MIT with the OpenAI/Anthropic rider.</p><nav aria-label="Project"><a href="${readmeUrl}">README</a><a href="${planUrl}">The plan</a><a href="/terminal/">Terminal</a><a href="${repo}">GitHub</a></nav></div></footer>
