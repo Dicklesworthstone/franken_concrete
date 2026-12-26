@@ -205,7 +205,22 @@ main {
     view-transition-name: bar;
   }
   ::view-transition-group(*) {
-    animation-duration: 0.22s;
+    animation-duration: 0.2s;
+  }
+  /* By itself the browser adds the two up while one goes and the other comes, and a frame in which they are out of step
+     flashes. Laid over a page that stays, the new one is never brighter than either. */
+  ::view-transition-old(*) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(*) {
+    animation: 0.2s ease-out both come;
+    mix-blend-mode: normal;
+  }
+}
+@keyframes come {
+  from {
+    opacity: 0;
   }
 }
 

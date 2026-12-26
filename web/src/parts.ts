@@ -174,7 +174,7 @@ export interface Chapter {
 const kept = <T>(list: (T | false)[]) => list.filter((x): x is T => x !== false);
 
 const opener = (c: Chapter, h: "h1" | "h2", links: string) =>
-  `<section class="opener" id="${c.id}" aria-labelledby="${c.id}-title"><img class="art" src="/media/art/${c.id}.webp" width="1600" height="1000" alt="" ${h === "h1" ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"><i class="cast" aria-hidden="true">${c.number}</i><div class="wrap"><p class="kick"><i class="joint"></i>${escape(c.label)}</p><${h} id="${c.id}-title">${title(c.title)}</${h}><p class="lede">${copy(c.lede)}</p><div class="jumps">${links}</div></div></section>`;
+  `<section class="opener" id="${c.id}" aria-labelledby="${c.id}-title"><img class="art" src="/media/art/${c.id}.webp" width="1600" height="1000" alt="" ${h === "h1" ? 'fetchpriority="high" decoding="sync"' : 'loading="lazy" decoding="async"'}><i class="cast" aria-hidden="true">${c.number}</i><div class="wrap"><p class="kick"><i class="joint"></i>${escape(c.label)}</p><${h} id="${c.id}-title">${title(c.title)}</${h}><p class="lede">${copy(c.lede)}</p><div class="jumps">${links}</div></div></section>`;
 const part = (s: Section, h: "h2" | "h3", label: string) =>
   `<section class="sec${s.lead ? " lead" : ""}" id="${s.id}" aria-labelledby="${s.id}-title"><div class="wrap"><div class="head"><p class="micro tint">${label}</p><${h} id="${s.id}-title">${title(s.title)}</${h}><p>${copy(s.text)}</p>${
     s.to ? `<a class="more" href="${s.to}">Run it yourself${icon("right")}</a>` : ""
