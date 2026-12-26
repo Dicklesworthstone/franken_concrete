@@ -78,13 +78,13 @@ const built = (command: string) => {
   const said = command.split(" ").slice(1);
   return verbs.some((v) => v.name.split(" ").every((w, i) => said[i] === w));
 };
-/** A registry meaning without its exit number and its notes to the authors. In many rows that is all there is, and then nothing is left. */
+/** A registry meaning without its notes to the authors: an older name, the rule or the list it comes from. */
 const sentence = (meaning: string) =>
   meaning
-    .replace(/\s*\(exit \d+[^)]*\)[:;]?\s*/g, " ")
-    .replace(/(^|;)\s*exit \d+\.?(?=;|$)/g, "")
-    .replace(/(^|;)\s*kept B\d+ code \(IR-\d+\)/g, "")
-    .trim();
+    .replace(/\s*\((?:was [A-Z]\w+(?:; B\d+)?|B\d+, kept|INV-[\w-]+)\)/g, "")
+    .trim()
+    // A word of its own, and not the name of a program.
+    .replace(/^(?!fconc)[a-z](?=[a-z-]*[ ,])/, (c) => c.toUpperCase());
 export const refusals: Refusal[] = registry("refusals")
   .refusal.filter((r: any) => r.status === "active")
   .map((r: any) => ({

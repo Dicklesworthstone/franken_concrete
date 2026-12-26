@@ -94,7 +94,12 @@ if (box && list && count && atlas) {
   // Where the list stands below the squares, a note at the foot of the screen answers for it.
   const note = atlas.querySelector<HTMLElement>("[data-picked]")!;
   const [firstList, firstCount, firstNote] = [list.innerHTML, count.textContent, note.innerHTML];
-  const tell = (row?: RefusalRow) => void (note.innerHTML = row ? refusalNote(row) : firstNote);
+  const tell = (row?: RefusalRow) => {
+    note.innerHTML = row ? refusalNote(row) : firstNote;
+    note.classList.remove("tall");
+    const rule = note.querySelector("span");
+    if (row && rule && rule.scrollHeight > rule.clientHeight + 2) note.classList.add("tall");
+  };
   const squares = new Map([...atlas.querySelectorAll<HTMLElement>("[data-ref]")].map((el) => [el.dataset.ref!, el]));
   let all: Promise<RefusalRow[]> | undefined;
   const load = () => (all ??= fetch(REFUSALS).then((r) => r.json() as Promise<RefusalRow[]>).catch((error) => {

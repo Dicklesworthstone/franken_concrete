@@ -2025,6 +2025,14 @@ input[type="range"]::-moz-range-thumb {
     height: 3rem;
     margin-top: 5.2rem;
   }
+  /* The few longest rules take two lines more, upwards. */
+  .js .picked.tall {
+    height: 10.8rem;
+    margin-top: -2.6rem;
+  }
+  .js .picked.tall span {
+    -webkit-line-clamp: 5;
+  }
   .js [data-atlas] [data-ref] {
     scroll-margin-bottom: 9.7rem;
   }
