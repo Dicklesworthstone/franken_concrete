@@ -243,6 +243,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
 
   drum.want(state.yards * YARD3, state.slump * INCH * 1000, state.rpm);
   turn = drum.turn;
+  await breathe();
   // The saw goes through a few times unseen, so that it runs smoothly when a reader first asks for it.
   for (open of [0.2, 0.4, 0.6, 0.8, 1, 1]) {
     pose();

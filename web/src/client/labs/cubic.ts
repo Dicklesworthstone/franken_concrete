@@ -13,7 +13,7 @@ import { box, gravelNormal } from "../../models/kit";
 import { GOLDEN, type Weather } from "../../models/light";
 import { plantInSteps } from "../../models/plant";
 import { YARD, yardInSteps } from "../../models/plant-yard";
-import { land, tracks } from "../../models/scenery";
+import { landInSteps, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { hinterland, type Kinds, orderWoods } from "./hinterland";
@@ -117,7 +117,7 @@ export default async function (stage: Stage): Promise<Lab> {
       c.fill();
     }
   });
-  r.scene.add(land({ kind: "grass", radius: 1500, height: country.height, worn: { kind: "wood", at: country.litter }, tracks: gravel }));
+  r.scene.add(await slowly(landInSteps({ kind: "grass", radius: 1500, height: country.height, worn: { kind: "wood", at: country.litter }, tracks: gravel })));
   await breathe();
   // Someone looks the block over.
   const person = makeStanding({ pose: { look: [0.5, 0.12], bend: 0.1 }, vest: "#e2e64a", detail: r.detail }).group;

@@ -18,7 +18,7 @@ import { Noise3 } from "../../models/maths";
 import type { MixerPose } from "../../models/mixer";
 import { batching, plantInSteps, PLANT, type Plant } from "../../models/plant";
 import { feeding, yardInSteps, YARD, type Yard } from "../../models/plant-yard";
-import { DISTANT, land, meadow, road, tracks, wood } from "../../models/scenery";
+import { DISTANT, landInSteps, meadow, road, tracks, wood } from "../../models/scenery";
 import { gathering } from "../../models/gather";
 import { slowly } from "../../models/slowly";
 import { crewInSteps, type Crew } from "../../models/standing-crew";
@@ -90,7 +90,7 @@ const inWoods = (x: number, z: number) => {
 const roadBend = (x: number) => (x < -260 ? 0.075 * (-260 - x) + 0.00016 * (260 + x) ** 2 : x > 260 ? 0.09 * (x - 260) + 0.00014 * (x - 260) ** 2 : 0);
 const paddock = (x0: number, z0: number, x1: number, z1: number) => (c: CanvasRenderingContext2D, grow: number) => c.fillRect(x0 - grow, z0 - grow, x1 - x0 + 2 * grow, z1 - z0 + 2 * grow);
 
-function ground() {
+function* ground() {
   const lines = worn();
   const picture = tracks([0, 5], 330, 1536, (c) => {
     // Each patch is laid on in passes that grow outward, which leaves the noise something to fray.
@@ -138,7 +138,7 @@ function ground() {
       }
   });
   const own = 0.4;
-  const mesh = land({
+  const mesh = yield* landInSteps({
     kind: "grass",
     radius: 2200,
     height: hill,
@@ -248,7 +248,7 @@ export default async function (stage: Stage): Promise<Lab> {
   /** The graphics card gets ready for each thing while the next is built. */
   const early = (o: THREE.Object3D) => void r.prepare(o).catch((error) => console.warn(error));
 
-  const lawn = ground();
+  const lawn = await slowly(ground());
   scene.add(lawn.mesh);
   scene.add(road([-1500, -1100, -800, -600, -440, -340, -260, 0, 260, 340, 440, 600, 800, 1100, 1500].map((x) => [x, ROAD.z + roadBend(x)] as const), { width: ROAD.wide, lift: 0.007, height: (x, z) => GROUND + hill(x, z) }));
   const grass = light ? undefined : meadow({ y: GROUND, bare: lawn.picture, wind: wind.toward });

@@ -9,7 +9,7 @@ import { gathering } from "../../models/gather";
 import { rng } from "../../models/kit";
 import { PLANT } from "../../models/plant-size";
 import { YARD } from "../../models/plant-yard";
-import { land, road, tracks } from "../../models/scenery";
+import { landInSteps, road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { type ForestOptions, makeForest, prepareTrees, type Placement } from "../../models/trees";
@@ -119,14 +119,14 @@ export async function makePlace(detail: "full" | "light"): Promise<Place> {
   const wear = worn(light ? 768 : 1536);
   await breathe();
   group.add(
-    land({
+    await slowly(landInSteps({
       kind: "grass",
       radius: 1900,
       height: COUNTRY.height,
       worn: { kind: "wood", at: COUNTRY.litter },
       cut: [[-pit.x, -pit.z, pit.x, pit.z]],
       tracks: wear,
-    }),
+    })),
   );
   await breathe();
   const { lane } = ROAD;

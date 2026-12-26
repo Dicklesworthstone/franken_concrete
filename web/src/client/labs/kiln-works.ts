@@ -11,7 +11,7 @@ import { litRooms } from "../../models/lit-rooms";
 import { lowSunInSteps } from "../../models/low-sun";
 import { Noise3 } from "../../models/maths";
 import { TOWER } from "../../models/preheater-dims";
-import { land, road, sunless, tracks } from "../../models/scenery";
+import { landInSteps, road, sunless, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { DEPARTMENTS, LOADING, MASTS, pole, WEAR } from "../../models/works";
 import type { Lit } from "../../models/works-parts";
@@ -153,7 +153,7 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
   });
   // With the sun five degrees up, a wood of 20 m on the hill to the west shades all of it.
   const field = hayfield({ outline: FIELD, way: 0.12, height, fenced: [0, 5], seed: 4, light });
-  group.add(sunless(land({ kind: "grass", radius: 2600, height: under(hill), worn: { kind: "wood", at: country.litter }, tracks: gravel, hay: field.picture })), sunless(field.group));
+  group.add(sunless(await slowly(landInSteps({ kind: "grass", radius: 2600, height: under(hill), worn: { kind: "wood", at: country.litter }, tracks: gravel, hay: field.picture }))), sunless(field.group));
   await breathe();
   // It stands behind the hills, so the slopes on this side lie in the shade, and only the tops along the ridges catch it.
   const sun = await slowly(lowSunInSteps(sunward, (x, z) => height(x, z) + (country.inWoods(x, z) > 2 ? 19 : 0), 1700, 20));

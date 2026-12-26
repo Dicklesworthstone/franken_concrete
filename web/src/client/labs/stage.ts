@@ -181,6 +181,12 @@ export function press(canvas: OffscreenCanvas | HTMLCanvasElement = paper(1, 1))
   shared.debug.checkShaderErrors = pinned;
   // Counted over a whole frame, shadows included.
   shared.info.autoReset = false;
+  const gl = shared.getContext();
+  const { deleteBuffer } = gl;
+  gl.deleteBuffer = (room) => {
+    if (room) vacated.add(room);
+    deleteBuffer.call(gl, room);
+  };
   return shared;
 }
 
@@ -198,14 +204,68 @@ const turns = () => {
     from = performance.now();
   };
 };
-/** Points of a picture that go to the graphics card in one piece. */
+/** Meshes whose shaders are asked for in one step. */
+const FEW = 24;
+/**
+ * Has the driver build the shaders of a model, as `scene` lights it, for the target that is set at the moment. The driver has
+ * threads of its own for that, but to ask takes time too. `compileAsync` asks for all in one step, 20 to 30 ms for a scene.
+ */
+async function build(renderer: THREE.WebGLRenderer, model: THREE.Object3D, camera: THREE.Camera, scene = model) {
+  const drawn: THREE.Object3D[] = [];
+  model.traverse((o) => void ((o as THREE.Mesh).material && drawn.push(o)));
+  const target = renderer.getRenderTarget();
+  const rest = turns();
+  const waiting = new Set<THREE.Material>();
+  while (drawn.length) {
+    const some = drawn.splice(0, FEW);
+    // They stay where they are in the scene. It has the lights already, so this has none to show.
+    const part = Object.assign(new THREE.Object3D(), { traverse: (f: (o: THREE.Object3D) => void) => some.forEach(f), traverseVisible: () => {} });
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    for (const m of renderer.compile(part, camera, scene as THREE.Scene)) waiting.add(m);
+    renderer.setRenderTarget(was);
+    await rest();
+  }
+  const ready = (m: THREE.Material) => (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram?.isReady() ?? true;
+  for (;;) {
+    for (const m of waiting) if (ready(m)) waiting.delete(m);
+    if (!waiting.size) return;
+    await new Promise((go) => setTimeout(go, 10));
+  }
+}
+/** Bytes that go to the graphics card in one piece, and those that may be on their way. With more it makes this thread wait. */
+const [BITE, AFLOAT] = [5e5, 4e6];
+type Pace = (bytes?: number) => Promise<void>;
+/** Lets other things run after some milliseconds, and the graphics card catch up after some megabytes. */
+function pace(renderer: THREE.WebGLRenderer): Pace {
+  const rest = turns();
+  let afloat = 0;
+  return async (bytes = 0) => {
+    if ((afloat += bytes) < AFLOAT) return rest();
+    afloat = 0;
+    await done(renderer);
+  };
+}
+/** Points of a photograph that go to the graphics card in one piece. */
 const PIECE = 400_000;
+/** Pictures that are still on their way. Another scene that shows one too waits for it. */
+const arriving = new Map<THREE.Texture, Promise<void>>();
+async function send(renderer: THREE.WebGLRenderer, t: THREE.Texture, rest: Pace) {
+  const before = arriving.get(t);
+  if (before) return before;
+  const job = strips(renderer, t, rest).finally(() => arriving.delete(t));
+  arriving.set(t, job);
+  await job;
+}
 /** Sends one picture. A large one goes in strips: the 10 million points of a city's photograph take a tenth of a second. */
-async function send(renderer: THREE.WebGLRenderer, t: THREE.Texture, rest: () => Promise<void>) {
-  const { width, height } = t.image as ImageBitmap;
+async function strips(renderer: THREE.WebGLRenderer, t: THREE.Texture, rest: Pace) {
+  const { width, height, data } = t.image as ImageBitmap & { data?: unknown };
+  // What was worked out here comes as numbers.
+  const numbers = data instanceof Uint8Array && data;
+  const piece = numbers ? BITE / 4 : PIECE;
   const kept = renderer.properties.get(t) as { __version?: number; __webglTexture?: WebGLTexture };
   const fits = Math.max(width, height) <= renderer.capabilities.maxTextureSize && t.format === THREE.RGBAFormat && t.type === THREE.UnsignedByteType && !t.flipY;
-  if (kept.__version === t.version || !(t.image instanceof ImageBitmap) || width * height < 2 * PIECE || !fits) renderer.initTexture(t);
+  if (kept.__version === t.version || !(numbers || t.image instanceof ImageBitmap) || width * height < 2 * piece || !fits) renderer.initTexture(t);
   else {
     // Only the room for it and its smaller copies first.
     t.source.dataReady = false;
@@ -213,21 +273,29 @@ async function send(renderer: THREE.WebGLRenderer, t: THREE.Texture, rest: () =>
     t.source.dataReady = true;
     // Not with `copyTextureToTexture`: it asks the graphics card for its settings, and that waits for all it has to do.
     const gl = renderer.getContext() as WebGL2RenderingContext;
-    const rows = Math.ceil(PIECE / width);
-    for (let y = 0; y < height; y += rows) {
-      renderer.state.bindTexture(gl.TEXTURE_2D, kept.__webglTexture);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, t.premultiplyAlpha);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, t.unpackAlignment);
-      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, width);
-      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, width, Math.min(rows, height - y), gl.RGBA, gl.UNSIGNED_BYTE, t.image);
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-      if (t.generateMipmaps && y + rows >= height) gl.generateMipmap(gl.TEXTURE_2D);
-      renderer.state.unbindTexture();
-      await rest();
+    // Leaves bring smaller copies of their own, or they would thin out with the distance.
+    const levels = (numbers && t.mipmaps?.length ? t.mipmaps : [t.image]) as { width: number; height: number; data: Uint8Array }[];
+    for (const [level, { width, height, data }] of levels.entries()) {
+      const rows = Math.ceil(piece / width);
+      for (let y = 0; y < height; y += rows) {
+        renderer.state.bindTexture(gl.TEXTURE_2D, kept.__webglTexture);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, t.premultiplyAlpha);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, t.unpackAlignment);
+        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, width);
+        const high = Math.min(rows, height - y);
+        if (numbers) gl.texSubImage2D(gl.TEXTURE_2D, level, 0, y, width, high, gl.RGBA, gl.UNSIGNED_BYTE, data, y * width * 4);
+        else {
+          gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, width, high, gl.RGBA, gl.UNSIGNED_BYTE, t.image as ImageBitmap);
+        }
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        if (t.generateMipmaps && y + rows >= height) gl.generateMipmap(gl.TEXTURE_2D);
+        renderer.state.unbindTexture();
+        await rest(width * high * 4);
+      }
     }
   }
   await rest();
@@ -264,6 +332,45 @@ function takeDown(scene: THREE.Object3D) {
     picture.dispose();
   }
 }
+/** Room on the graphics card, and the numbers that belong there. */
+type Owed = [room: WebGLBuffer, numbers: ArrayBufferView];
+/** Rooms that were given back. */
+const vacated = new WeakSet<WebGLBuffer>();
+/** Numbers that are still on their way. Another scene that shows them too waits for them. */
+const underway = new Map<ArrayBufferView, Promise<void>>();
+/** Does what makes three.js send shapes. Of large ones it sends nothing but asks for their room, and says what is owed. */
+function rooms(renderer: THREE.WebGLRenderer, sending: () => void): Owed[] {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const owed: Owed[] = [];
+  const own = gl as { bufferData?: unknown };
+  const bufferData = gl.bufferData as (target: number, numbers: ArrayBufferView | number, usage: number) => void;
+  own.bufferData = (target: number, numbers: ArrayBufferView, usage: number) => {
+    if (numbers.byteLength <= BITE) return bufferData.call(gl, target, numbers, usage);
+    bufferData.call(gl, target, numbers.byteLength, usage);
+    owed.push([gl.getParameter(target === gl.ARRAY_BUFFER ? gl.ARRAY_BUFFER_BINDING : gl.ELEMENT_ARRAY_BUFFER_BINDING), numbers]);
+  };
+  try {
+    sending();
+  } finally {
+    // The one it has from its class is back then.
+    delete own.bufferData;
+  }
+  return owed;
+}
+/** Brings the numbers to their room in bites. A single shape can have 20 MB, and in one go they take a tenth of a second. */
+async function fill(renderer: THREE.WebGLRenderer, [room, { buffer, byteOffset, byteLength }]: Owed, rest: Pace) {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const bytes = new Uint8Array(buffer, byteOffset, byteLength);
+  for (let at = 0; at < byteLength; at += BITE) {
+    if (vacated.has(room) || gl.isContextLost()) return;
+    const long = Math.min(BITE, byteLength - at);
+    // This place to bind it to is nobody else's, so nothing that three.js has bound is lost.
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, room);
+    gl.bufferSubData(gl.COPY_WRITE_BUFFER, at, bytes, at, long);
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
+    await rest(long);
+  }
+}
 /** Uploads textures and geometry for some milliseconds at a time. What is there already costs nothing. */
 async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D, scene = model) {
   const pictures = new Set<THREE.Texture>();
@@ -275,7 +382,7 @@ async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D, scen
     for (const kind of [m.material, m.customDepthMaterial ?? []].flat()) for (const t of picturesOf(kind)) pictures.add(t);
   });
   tray ??= new THREE.WebGLRenderTarget(1, 1);
-  const rest = turns();
+  const rest = pace(renderer);
   for (const t of pictures) {
     let scenes = shownBy.get(t);
     if (!scenes) shownBy.set(t, (scenes = new Set()));
@@ -292,11 +399,22 @@ async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D, scen
     }
     const was = renderer.getRenderTarget();
     renderer.setRenderTarget(tray!);
-    renderer.render(bench, benchEye);
+    // Nothing of them is drawn, or the graphics card would still be busy with a room when its numbers come.
+    const ranges = batch.map((g) => g.drawRange);
+    for (const g of batch) g.drawRange = { start: 0, count: 0 };
+    const owed = rooms(renderer, () => renderer.render(bench, benchEye));
+    batch.forEach((g, i) => (g.drawRange = ranges[i]!));
     renderer.setRenderTarget(was);
     bench.clear();
+    const sent = bytes - owed.reduce((sum, [, { byteLength }]) => sum + byteLength, 0);
     [batch, bytes] = [[], 0];
-    await rest();
+    for (const one of owed) {
+      const numbers = one[1];
+      const job = fill(renderer, one, rest).finally(() => underway.delete(numbers));
+      underway.set(numbers, job);
+      await job;
+    }
+    await rest(Math.max(0, sent));
   };
   for (const g of shapes) {
     await slim(g, rest);
@@ -310,6 +428,7 @@ async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D, scen
     if (bytes > 1.5e6) await flush();
   }
   await flush();
+  for (const g of shapes) for (const a of numbersOf(g)) await underway.get(a instanceof THREE.InterleavedBufferAttribute ? a.data.array : a.array);
 }
 
 /** Waits until the graphics card has done what it was asked so far, without holding anything up. */
@@ -432,7 +551,7 @@ async function rehearse(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     for (const [, m] of pools) {
       const eye = m.eye(camera);
       renderer.setRenderTarget(m.target);
-      const built = renderer.compileAsync(model, eye, scene);
+      const built = build(renderer, model, eye, scene);
       renderer.setRenderTarget(null);
       await built;
       await go(eye, m.target);
@@ -681,7 +800,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
   /** Everything goes to the new context in pieces, as it did at the start, with the still picture in front of it. */
   const wake = async () => {
     fit();
-    await renderer.compileAsync(scene, camera);
+    await build(renderer, scene, camera);
     await upload(renderer, scene);
     await rehearse(renderer, scene, camera, scene, null);
     [asleep, sent] = [false, true];
@@ -900,7 +1019,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       };
       pickers.push({ nearest, choose, hover, was: -1 });
     },
-    send: (picture) => send(renderer, picture, turns()),
+    send: (picture) => send(renderer, picture, pace(renderer)),
     async prepare(model) {
       // It has to stand in the scene to be drawn at all, and no picture may show it yet.
       let top = model;
@@ -912,7 +1031,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
         scene.add(model);
       }
       // The driver builds the shaders on its own threads, so they are asked for at once. The rest goes by turns.
-      const built = renderer.compileAsync(model, camera, scene);
+      const built = build(renderer, model, camera, scene);
       const mine = turn.then(async () => {
         await built;
         await upload(renderer, model, scene);
@@ -929,7 +1048,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       // A shader differs with the target that it draws into.
       const was = renderer.getRenderTarget();
       renderer.setRenderTarget(target);
-      const built = renderer.compileAsync(other, eye);
+      const built = build(renderer, other, eye);
       renderer.setRenderTarget(was);
       const mine = turn.then(async () => {
         await built;
@@ -943,7 +1062,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       await measured;
       fit();
       frame(performance.now());
-      await renderer.compileAsync(scene, camera);
+      await build(renderer, scene, camera);
       await upload(renderer, scene);
       await rehearse(renderer, scene, camera, scene, null);
       ready = true;

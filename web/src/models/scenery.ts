@@ -8,6 +8,7 @@ import type { Outdoors } from "./light";
 import { lerp, Noise3, rng, smoothstep } from "./maths";
 import { SPECIES, type ForestOptions, type Placement, type Species } from "./trees";
 import { paper } from "./paper";
+import { atOnce } from "./slowly";
 import { still } from "./still";
 import type { Shade } from "./tree-shade";
 
@@ -154,8 +155,7 @@ const ROLLED = /* glsl */ `
 }`;
 let lawn: { picture: THREE.CanvasTexture; mean: THREE.Color } | undefined;
 /** Two metres of mown grass from above, that go on into each other, and their average color. */
-function mown() {
-  if (lawn) return lawn;
+function* mowing(): Generator<void, NonNullable<typeof lawn>> {
   const n = 512;
   const canvas = paper(n, n);
   const g = canvas.getContext("2d", { willReadFrequently: true })!;
@@ -172,6 +172,11 @@ function mown() {
     const [x, y, a, l] = [r() * n, r() * n, r() * Math.PI * 2, 8 + r() * 20];
     const [dx, dy] = [Math.cos(a) * l, Math.sin(a) * l];
     const bent = (r() - 0.5) * l * 0.6;
+    // Reading a dot has the strokes so far painted, or all of them would be when the picture is read at the end.
+    if (i % 700 === 699) {
+      g.getImageData(0, 0, 1, 1);
+      yield;
+    }
     for (const ox of [0, x + dx < 0 ? n : x + dx > n ? -n : NaN])
       for (const oy of [0, y + dy < 0 ? n : y + dy > n ? -n : NaN]) {
         if (Number.isNaN(ox + oy)) continue;
@@ -189,8 +194,9 @@ function mown() {
   picture.wrapS = picture.wrapT = THREE.RepeatWrapping;
   picture.colorSpace = THREE.SRGBColorSpace;
   picture.anisotropy = 8;
-  return (lawn = { picture, mean });
+  return (lawn ??= { picture, mean });
 }
+const mown = () => lawn ?? atOnce(mowing());
 const shaded = new WeakMap<THREE.Material, THREE.Material>();
 /**
  * Keeps the sun off the ground where it stands so low that the woods and hills around take it, inside the sun's own shadow
@@ -234,7 +240,7 @@ function stones(finer: number) {
   return t;
 }
 /** Ground out to the horizon, with rings of vertices that lie closer together towards the middle. */
-export function land(o: LandOptions = {}): THREE.Mesh {
+export function* landInSteps(o: LandOptions = {}): Generator<void, THREE.Mesh> {
   const kind = EARTH[o.kind ?? "dirt"];
   const radius = o.radius ?? 1600;
   const [rings, around] = [o.height || o.worn ? 90 : 40, o.height || o.worn ? 144 : 72];
@@ -246,6 +252,7 @@ export function land(o: LandOptions = {}): THREE.Mesh {
     const l = Math.hypot(x, z) || 1;
     p.setXYZ(i, (x / l) * k, 0, (z / l) * k);
   }
+  yield;
   const n = p.count;
   const [uv, colors, bare] = [new Float32Array(n * 2), new Float32Array(n * 3), new Float32Array(n)];
   const noise = new Noise3(5);
@@ -258,11 +265,13 @@ export function land(o: LandOptions = {}): THREE.Mesh {
     c.copy(a).lerp(b, smoothstep(-0.3, 0.6, noise.noise(x / 70, 0, z / 70)));
     if (o.worn) c.lerp(w, (bare[i] = o.worn.at(x, z)));
     colors.set([c.r, c.g, c.b], i * 3);
+    if (i % 800 === 799) yield;
   }
   shape.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   shape.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   shape.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   if (o.height) shape.computeVertexNormals();
+  yield;
   const green = kind === EARTH.grass;
   const worn = green && !!o.worn;
   if (worn) shape.setAttribute("bare", new THREE.BufferAttribute(bare, 1));
@@ -272,7 +281,7 @@ export function land(o: LandOptions = {}): THREE.Mesh {
   );
   if (green) {
     // The picture only tells blades apart. How green the land is comes from its own color.
-    const { picture, mean } = mown();
+    const { picture, mean } = lawn ?? (yield* mowing());
     m.map = picture;
     m.color.setRGB(1 / mean.r, 1 / mean.g, 1 / mean.b);
   }
@@ -335,6 +344,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, sLitter * (0.6 + 0.8 * gB.g), smoothste
   mesh.receiveShadow = true;
   return mesh;
 }
+export const land = (o?: LandOptions) => atOnce(landInSteps(o));
 
 /* ---------- Grass near by ---------- */
 

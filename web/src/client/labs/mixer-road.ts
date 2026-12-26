@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { bakeFree, bar, box, cyl, mats, paint, rng, v3 } from "../../models/kit";
-import { land, meadow, road } from "../../models/scenery";
+import { land, landInSteps, meadow, road } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { shadeInSteps } from "../../models/tree-shade";
 import { makeForest, prepareTrees, SPECIES, type ForestOptions, type Placement, type Species } from "../../models/trees";
@@ -149,7 +149,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
       await breathe();
     }
   }
-  const ground = land({
+  const ground = await slowly(landInSteps({
     kind: "grass",
     radius: 1,
     shade: await slowly(
@@ -163,7 +163,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
         dots: light ? [256, 384] : [512, 768],
       }),
     ),
-  });
+  }));
   ground.geometry.dispose();
   ground.geometry = g;
   (ground.material as THREE.MeshStandardMaterial).normalScale.setScalar(0.3);

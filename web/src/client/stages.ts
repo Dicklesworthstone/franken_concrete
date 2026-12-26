@@ -79,32 +79,40 @@ function heed(stage: (typeof awake)[number], near: boolean) {
 /** Stages whose scenes wait to be built, each with what starts it, and how many are being built. */
 const queue = new Map<HTMLElement, () => void>();
 let building = 0;
-/**
- * One thread builds all scenes, a few milliseconds of each in turn, so every further one holds up the others. A scene in
- * view is built at once. The rest wait until no other is being built, and then the nearest comes first.
- */
-const turn = (stage: HTMLElement) =>
-  new Promise<void>((go) => {
-    const start = () => {
-      if (!queue.delete(stage)) return;
-      seen.disconnect();
-      building++;
-      go();
-    };
-    const seen = new IntersectionObserver((changes) => void (changes.at(-1)!.isIntersecting && start()));
-    queue.set(stage, start);
-    seen.observe(stage);
-    if (!building) start();
-  });
-function built() {
-  if (--building) return;
+/** Has the nearest one built if no other is. One that the reader has left far behind waits until they come back. */
+function next() {
+  if (building) return;
   const off = (el: HTMLElement) => {
     const { top, bottom } = el.getBoundingClientRect();
     return Math.max(top - innerHeight, -bottom, 0);
   };
-  const next = [...queue.keys()].sort((a, b) => off(a) - off(b))[0];
-  if (next) queue.get(next)!();
+  const [first] = [...queue.keys()].filter((el) => off(el) <= 2 * innerHeight).sort((a, b) => off(a) - off(b));
+  if (first) queue.get(first)!();
 }
+/**
+ * One thread builds all scenes, a few milliseconds of each in turn, so every further one holds up the others. A scene in
+ * view is built at once. The rest wait until no other is being built.
+ */
+const turn = (stage: HTMLElement) =>
+  new Promise<void>((go) => {
+    const seen = new IntersectionObserver((changes) => void (changes.at(-1)!.isIntersecting && start()));
+    const near = new IntersectionObserver(next, { rootMargin: "200% 0px" });
+    const start = () => {
+      if (!queue.delete(stage)) return;
+      seen.disconnect();
+      near.disconnect();
+      building++;
+      go();
+    };
+    queue.set(stage, start);
+    seen.observe(stage);
+    near.observe(stage);
+    next();
+  });
+const built = () => {
+  building--;
+  next();
+};
 
 export interface Opened {
   update(scene: unknown): void;

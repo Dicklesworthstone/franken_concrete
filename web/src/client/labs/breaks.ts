@@ -14,7 +14,7 @@ import { CLEAR, type Weather } from "../../models/light";
 import { mixerParts } from "../../models/mixer";
 import { makeBarrow } from "../../models/pallet";
 import { curingInSteps, ink, letters, PRESS, pressInSteps, type Pattern, type PressPose } from "../../models/press";
-import { belt, DISTANT, land } from "../../models/scenery";
+import { belt, DISTANT, landInSteps } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { makeForest, prepareTrees, type Species } from "../../models/trees";
@@ -129,7 +129,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   // The yard outside the door, and the truck the sample came from. Its stones are worked out first, by themselves.
   gravelNormal();
   await breathe();
-  const yard = land({ kind: "grass", radius: 600, worn: { kind: "gravel", at: (x, z) => clamp((46 - Math.hypot(x - 10, z)) / 8) } });
+  const yard = await slowly(landInSteps({ kind: "grass", radius: 600, worn: { kind: "gravel", at: (x, z) => clamp((46 - Math.hypot(x - 10, z)) / 8) } }));
   yard.position.y = -0.02;
   r.scene.add(yard);
   await breathe();

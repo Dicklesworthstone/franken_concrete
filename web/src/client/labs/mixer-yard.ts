@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { mixerParts } from "../../models/mixer";
 import { batching, PLANT, plantInSteps } from "../../models/plant";
 import { feeding, yardInSteps } from "../../models/plant-yard";
-import { land, road, tracks } from "../../models/scenery";
+import { landInSteps, road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding, type PoseName } from "../../models/standing";
 import { makeForest, prepareTrees, type ForestOptions, type Placement, type Species } from "../../models/trees";
@@ -82,14 +82,14 @@ export async function makeSite(light: boolean): Promise<Site> {
         c.stroke();
       }
   });
-  const yardLand = land({
+  const yardLand = await slowly(landInSteps({
     kind: "grass",
     radius: 1900,
     height: COUNTRY.height,
     cut: [[CHUTE.x - pit.x, CHUTE.z - pit.z, CHUTE.x + pit.x, CHUTE.z + pit.z]],
     worn: { kind: "wood", at: COUNTRY.litter },
     tracks: gravel,
-  });
+  }));
   (yardLand.material as THREE.MeshStandardMaterial).normalScale.setScalar(0.28);
   ground.add(yardLand);
   ground.add(road(WAY, { lanes: 1, width: 8, concrete: true, marks: false, lift: -0.05 }));
