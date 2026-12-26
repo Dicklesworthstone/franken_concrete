@@ -27,6 +27,8 @@ import plantPanel from "./panels/plant";
 import pourPanel from "./panels/pour";
 import shockPanel from "./panels/shock";
 import stopsPanel from "./panels/stops";
+import trucksPanel from "./panels/trucks";
+import waitPanel from "./panels/wait";
 import { refusalRow } from "./refusal";
 import { closer, results, type Landed } from "./results";
 import { clock, type Played } from "./scenarios/day";
@@ -60,6 +62,10 @@ const sold = knows.has("twin bids");
 const dries = knows.has("twin weather");
 /** Whether it can play a day of dispatch yet. */
 const plays = knows.has("gym play");
+/** Whether it can size a fleet of trucks yet. */
+const sizes = knows.has("gym fleet");
+/** Whether it can tell how long cold concrete needs yet. */
+const waits = knows.has("mix wait");
 export const nav = chapters.map((c) => `<a href="/#${c.id}" data-spy="${c.id}" data-chapter="${c.id}"><i class="joint"></i>${c.label}</a>`).join("") + '<a href="/terminal/"><i class="joint"></i>Terminal</a>';
 
 const embed = (id: string, data: unknown) => `<script type="application/json" id="${id}">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
@@ -115,7 +121,7 @@ ${chapter({
   label: dispatch.label,
   title: dispatch.headline,
   lede: "Book whole pours against plants, pumps and trucks. Then add the outage, the slow batch and the lapsed permit, and see what the day costs.",
-  jumps: [["rescue", "Save the morning"], plays && ["fleet", "A day in San Antonio"], ["simulate", "The day, minute by minute"], moves && ["plant", "Load a truck"], ["schedule", "One trade that saves a pour"], moves && ["pour", "Run the pour"]],
+  jumps: [["rescue", "Save the morning"], plays && ["fleet", "A day in San Antonio"], sizes && ["trucks", "How many trucks"], ["simulate", "The day, minute by minute"], moves && ["plant", "Load a truck"], ["schedule", "One trade that saves a pour"], moves && ["pour", "Run the pour"]],
   sections: [
     section({
       id: "rescue",
@@ -140,6 +146,15 @@ ${chapter({
         text: "Seven plants, 81 trucks and every street in the county. One dispatcher always sends the nearest truck. The other plays the next hours through before each choice. They get the same orders and the same traffic, and the engine runs both days here in your browser. Ride along with any truck, from the chute to the slab.",
         to: tryIt("gym play"),
         body: fleetPanel(),
+      }),
+    sizes &&
+      section({
+        id: "trucks",
+        verb: "gym fleet",
+        title: "How many trucks *should you own*?",
+        text: "Buy for August, and part of the yard sleeps all winter. Buy for the average, and summer pours wait. The engine plays the same days with small fleets and large ones, weighs them with the seasons of your area, and finds the fleet that earns the most in a year.",
+        to: tryIt("gym fleet"),
+        body: trucksPanel(),
       }),
     section({
       id: "simulate",
@@ -267,7 +282,7 @@ ${chapter({
   label: strength.label,
   title: strength.headline,
   lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
-  jumps: [["yard", "One yard, taken apart"], warms && ["heat", "Inside a footing"], ["breaks", "Break a cylinder"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
+  jumps: [["yard", "One yard, taken apart"], warms && ["heat", "Inside a footing"], ["breaks", "Break a cylinder"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
   sections: [
     section({
       id: "yard",
@@ -295,6 +310,15 @@ ${chapter({
       to: tryIt("quality evaluate"),
       body: breaksPanel(),
     }),
+    waits &&
+      section({
+        id: "wait",
+        verb: "mix wait",
+        title: "Cold concrete *takes its time*.",
+        text: "At 50 °F concrete needs more than twice the days it needs in a laboratory at 73 °F. Pick a mix, set how cold it is and drag the strength you need for stripping, stressing or traffic. The engine gives you the likely day and a later one with room to spare, beside cylinders that were really kept that cold.",
+        to: tryIt("mix wait"),
+        body: waitPanel(),
+      }),
     section({
       id: "margin",
       verb: "mix compare",

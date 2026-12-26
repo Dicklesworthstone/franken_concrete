@@ -178,8 +178,8 @@ async function work(page: Page, name: string, id: string) {
 }
 
 const front = await fetch(`${base}/`).then((r) => r.text());
-/** The two that wait for the compiled engine to know their command. */
-const LATER = ["fleet", "haul", "shock", "stops", "bids", "drying", "heat"].filter((id) => front.includes(`id="fig-${id}"`));
+/** Those that wait for the compiled engine to know their command. */
+const LATER = ["fleet", "trucks", "haul", "shock", "stops", "bids", "drying", "heat", "wait"].filter((id) => front.includes(`id="fig-${id}"`));
 const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
 const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
@@ -303,7 +303,7 @@ async function labs(browser: Browser, name: string) {
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
-    ...([["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/], ["drying", /On August 17, 2023, \d+ hours near San Antonio dried 90\s°F concrete fast enough to make cracks likelier/], ["heat", /The middle peaks at 157 °F, 61 hours after the pour\. The thermometer in it read 153\.5 °F/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
+    ...([["trucks", /^48 trucks earn the most in Minnesota\./], ["wait", /^At 50\s°F, wait 14 days for 3,500 psi\./], ["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/], ["drying", /On August 17, 2023, \d+ hours near San Antonio dried 90\s°F concrete fast enough to make cracks likelier/], ["heat", /The middle peaks at 157 °F, 61 hours after the pour\. The thermometer in it read 153\.5 °F/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
   ];
   for (const [id, text] of opens) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();

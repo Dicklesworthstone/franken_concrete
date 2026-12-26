@@ -25,11 +25,14 @@ import repair from "./figures/repair";
 import rescue from "./figures/rescue";
 import season from "./figures/season";
 import shock from "./figures/shock";
+import trucks from "./figures/trucks";
+import wait from "./figures/wait";
 import stops from "./figures/stops";
 import { site, stateName } from "./names";
 import { points, records, skies } from "./records";
 import { allowed, groups, limitOf, most, weigh } from "./scenarios/axles";
 import { calm, play, type Day } from "./scenarios/day";
+import { MIXES } from "./scenarios/wait";
 import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
 
 const archived = ["plants", "terminals", "ash", "weather"];
@@ -396,6 +399,48 @@ test.skipIf(!knows.has("twin shock"))("a change in a state is shared out to the 
       expect(loss.by_month.length).toBe(s.months + 5);
       expect(Number(loss.low) < Number(loss.shipped_less) && Number(loss.shipped_less) < Number(loss.high), name).toBe(true);
       expect(`${shock.say(s, d)}${shock.view(s, d)}`).not.toMatch(/NaN|undefined|null/);
+    }
+}, 60_000);
+
+test.skipIf(!knows.has("gym fleet"))("every area has a best fleet, at the ends of the sliders too", async () => {
+  const table = JSON.parse(readFileSync(join(import.meta.dir, "../../archive/twin/fleet.json"), "utf8"));
+  const tried = async (change: Partial<typeof trucks.state>) => {
+    const s = { ...trucks.state, ...change };
+    const d: any = await trucks.run(ask, s);
+    const name = JSON.stringify(change);
+    const drawn = `${trucks.say(s, d)}${trucks.view(s, d)}`;
+    expect(drawn, name).not.toMatch(/NaN|undefined|null/);
+    expect(d.told, name).not.toBeNull();
+    // Nobody buys a truck that never goes out, and looking ahead takes no more of them than sending the nearest.
+    expect(Math.max(...d.told.months.map((m: string[]) => Number(m[3]))), name).toBe(Number(d.told.trucks));
+    if (d.nearest) expect(d.nearest, name).toBeGreaterThanOrEqual(Number(d.told.trucks));
+    return drawn;
+  };
+  for (const [area] of table.seasons as [string][]) for (const [yards, hour] of [[600, 100], [1200, 50]] as const) await tried({ area, yards, hour });
+  for (const area of ["Minnesota", "Florida"]) for (const own of [20_000, 80_000]) for (const hour of [50, 100]) await tried({ area, own, hour });
+  expect(await tried({ area: "Illinois, excluding Chicago" })).toContain("trucks earn the most in Illinois outside Chicago.");
+  expect(await tried({ area: "New York, metropolitan" })).toContain("trucks earn the most in metropolitan New York.");
+}, 60_000);
+
+test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix and strength on the sliders", async () => {
+  says("At 50 °F concrete needs more than twice the days");
+  for (const { id } of MIXES)
+    for (const need of [2000, 3500, 4500]) {
+      let before = Infinity;
+      for (const temp of [41, 50, 73, 90, 106]) {
+        const s = { mix: id, temp, need };
+        const d: any = await wait.run(ask, s);
+        const name = `${id}, ${temp} °F, ${need} psi`;
+        expect(`${wait.say(s, d)}${wait.view(s, d)}`, name).not.toMatch(/NaN|undefined|null/);
+        expect(d.expected.days, name).toBeLessThanOrEqual(before);
+        before = d.expected.days;
+        if (d.safe) {
+          expect(d.safe.days, name).toBeGreaterThanOrEqual(d.expected.days);
+          // Both answers lie on the axis, whatever its length, and are one mark where they are one day.
+          expect(wait.view(s, d), name).toMatch(d.safe.days === d.expected.days ? /<b class="then/ : /<b class="first[^]*<b class="then/);
+        }
+        if (temp === 50 && !d.expected.most) expect(d.expected.days / d.lab, name).toBeGreaterThan(2);
+      }
     }
 }, 60_000);
 

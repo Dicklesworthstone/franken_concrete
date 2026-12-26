@@ -1,0 +1,102 @@
+/* How many trucks to own: the yard month by month, and what other fleets earn less. */
+.trucks {
+  display: grid;
+  gap: 1.3rem 2rem;
+}
+.trucks > .marks {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.trucks .on {
+  fill: var(--c);
+}
+.trucks .off {
+  fill: #39424f;
+}
+@media (min-width: 1180px) {
+  .trucks {
+    grid-template-columns: minmax(0, 1.75fr) minmax(14rem, 1fr);
+  }
+  .trucks .tally {
+    grid-column: 1 / -1;
+  }
+}
+.trucks :is(.yard, .missed) > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.7rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.trucks ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yard ol {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(3px, 1.1vw, 0.75rem);
+  align-items: end;
+}
+.yard li {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: center;
+  font: 500 0.72rem / 1 var(--mono);
+  color: var(--muted);
+}
+.yard li b {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.yard svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.missed ol {
+  display: grid;
+  gap: 0.42rem;
+}
+.missed li {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  font: 500 0.82rem / 1.2 var(--mono);
+  color: var(--soft);
+}
+.missed li b {
+  font-weight: 600;
+}
+.missed li i {
+  height: 0.62rem;
+  border-radius: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hold) 88%, transparent) var(--w), rgb(206 218 234 / 0.07) 0);
+}
+.missed li em {
+  min-width: 4.6rem;
+  text-align: right;
+  font-style: normal;
+}
+.missed .best {
+  color: var(--go);
+}
+.missed .best i {
+  background: color-mix(in srgb, var(--go) 26%, transparent);
+}
+.trucks .none {
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .yard li {
+    font-size: 0.58rem;
+  }
+  .yard li b {
+    font-size: 0.68rem;
+  }
+}
