@@ -14,10 +14,13 @@ export default {
       missing.headers.set("Cache-Control", "no-store");
       return missing;
     }
-    if (url.pathname.endsWith(".wasm") && response.ok) {
-      // Streaming compilation needs application/wasm; the file name carries its content hash.
+    // Streaming compilation needs application/wasm. Cloudflare compresses text and leaves files of unknown type as they are,
+    // so records go as text: that of the slump tests is 527 KB, and 45 compressed.
+    const type = url.pathname.endsWith(".wasm") ? "application/wasm" : url.pathname.endsWith(".bin") ? "text/plain; charset=x-user-defined" : undefined;
+    if (type && response.ok) {
+      // The file name carries its content hash.
       const typed = new Response(response.body, response);
-      typed.headers.set("Content-Type", "application/wasm");
+      typed.headers.set("Content-Type", type);
       typed.headers.set("Cache-Control", "public, max-age=31536000, immutable");
       return typed;
     }
