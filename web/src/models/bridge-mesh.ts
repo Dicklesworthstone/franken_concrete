@@ -581,16 +581,17 @@ export class Fab {
       g.setAttribute("part", new THREE.BufferAttribute(this.part.slice(0, n * 4), 4));
       g.setAttribute("seam", new THREE.BufferAttribute(this.seam.slice(0, n * 4), 4));
     } else {
-      // Plain three.js attributes, with colours already linear, so that any material can draw them.
-      const [normal, color] = [new Int8Array(n * 3), new Uint16Array(n * 3)];
+      // Plain three.js attributes, with colours already linear, so that any material can draw them. Four numbers to a point,
+      // since graphics drivers copy rows of three into rows of four.
+      const [normal, color] = [new Int8Array(n * 4), new Uint16Array(n * 4).fill(65535)];
       const linear = Array.from({ length: 256 }, (_, v) => Math.round(srgb.setRGB(v / 255, 0, 0, THREE.SRGBColorSpace).r * 65535));
       for (let i = 0; i < n; i++)
         for (let k = 0; k < 3; k++) {
-          normal[i * 3 + k] = this.nrm[i * 4 + k]!;
-          color[i * 3 + k] = linear[this.col[i * 4 + k]!]!;
+          normal[i * 4 + k] = this.nrm[i * 4 + k]!;
+          color[i * 4 + k] = linear[this.col[i * 4 + k]!]!;
         }
-      g.setAttribute("normal", new THREE.BufferAttribute(normal, 3, true));
-      g.setAttribute("color", new THREE.BufferAttribute(color, 3, true));
+      g.setAttribute("normal", new THREE.BufferAttribute(normal, 4, true));
+      g.setAttribute("color", new THREE.BufferAttribute(color, 4, true));
       g.setAttribute("swell", new THREE.BufferAttribute(this.swell.slice(0, n * 4), 4, true));
     }
     const index = this.index.subarray(0, this.m);
