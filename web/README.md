@@ -103,7 +103,7 @@ A 3D figure returns what the scene needs from `scene`, and has a panel in `src/p
 
 Five scenes live by the compiled physics: `plant`, `pour`, `crossing`, `mixer` and `kiln`. Their sections in `src/home.ts` start with `moves &&`, so the page leaves them out until `physics/out/motion.wasm` exists, and the sections number themselves. When it does, take their photos with `bun src/art/still.ts plant pour crossing mixer kiln`; the check fails while one is missing.
 
-`fleet` and `haul` wait for the engine in the same way. A figure can name the command it `needs`, and the page, the tests and the smoke run leave it out until the compiled engine knows that command.
+A figure can name the command it `needs`. The page, the tests and the smoke run leave it out until the compiled engine knows that command. `LATER` in `src/smoke.ts` lists the figures that came to be this way, and what each one says first.
 
 A scene with a clock moves one of its figure's controls as it plays. Such a figure has `follow`, which gives the engine's answer back out of what the scene was handed, so the readings beside the scene keep up with the clock without asking the engine again.
 
@@ -118,6 +118,13 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | Ready-mix yards on the cement map | `archive/twin/readymix.json`: EPA Facility Registry Service, the places with a ready-mix permit in force or a report. `data/make.py yards` keeps their positions |
 | Least haul of cement | `archive/twin/haul.json`: USGS Mineral Industry Surveys and Minerals Yearbook, January to August 2026; MSHA mine positions; Census county populations, and the towns that customs districts are named for |
 | A change in demand, or a stopped kiln | `archive/twin/shock.json`: USGS Mineral Industry Surveys and Minerals Yearbook, 2004 to August 2026; MSHA mine positions. For the map, `data/make.py regions`: US Census boundary files of 2023 and the centers of population of 2020 |
+| Two years of cement, month by month | `archive/twin/run.json`: USGS Mineral Industry Surveys and Minerals Yearbook; freight from the U.S. Departments of Agriculture and of Transportation |
+| The price of cement at the mill | `archive/twin/price.json`: USGS Minerals Yearbooks for 2004 to 2023, table 11, and table 5 for how full the kilns were |
+| What the kilns burned | `archive/twin/energy.json`: USGS Minerals Yearbooks for 2003 to 2023; EPA Greenhouse Gas Reporting Program, and 40 CFR 98 for the heat and carbon of each fuel |
+| A district's silos | `archive/twin/stock.json`: USGS Minerals Yearbooks for the stock at each year's end, and Mineral Industry Surveys for the months between |
+| Fly ash and the plants that close | `archive/twin/closings.json`: EPA's NEEDS, eGRID and CAMPD; EIA Form 923 |
+| How many trucks to own | `archive/twin/fleet.json`: simulated days; USGS Mineral Industry Surveys for the seasons, and the National Ready Mixed Concrete Association's survey for the costs |
+| Heat inside a footing | `archive/twin/pour.json`: thermometers in bridge pours, from reports of Iowa State University, the University of Texas at Austin, Auburn University and North Carolina State University |
 | How fast a slab dries | `archive/twin/weather.json` and the hours in `archive/twin/weather/`: NOAA, Global Historical Climatology Network hourly, 2023 |
 | Winning bids by item and size | `archive/twin/bids.json`: Caltrans, Contract Cost Data, 1993 to December 2026 |
 | Two kilns by the hour | `archive/twin/stops.json`: the hourly filings of Catskill and Glens Falls to EPA's Clean Air Markets Division, 2002 to 2018 |
