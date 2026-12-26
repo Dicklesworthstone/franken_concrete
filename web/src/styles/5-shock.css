@@ -15,16 +15,16 @@
 .shock .up {
   --way: var(--go);
 }
-:is(.shock, .rerun) .land {
+:is(.shock, .rerun, .perton) .land {
   position: relative;
 }
-:is(.shock, .rerun) .land svg {
+:is(.shock, .rerun, .perton) .land svg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
 }
-:is(.shock, .rerun) .states path {
+:is(.shock, .rerun, .perton) .states path {
   fill: color-mix(in srgb, var(--way) var(--t), #1a2028);
   stroke: #0b0d11;
   stroke-width: 2.5;
@@ -33,13 +33,13 @@
     fill 0.45s var(--ease),
     stroke 0.25s var(--ease);
 }
-.shock .states [data-set] {
+:is(.shock, .perton) .states [data-set] {
   cursor: pointer;
 }
-:is(.shock, .rerun) .states .none {
+:is(.shock, .rerun, .perton) .states .none {
   fill: #11151b;
 }
-:is(.shock, .rerun) .chosen {
+:is(.shock, .rerun, .perton) .chosen {
   fill: none;
   stroke: #fff;
   stroke-width: 4.5;
@@ -47,12 +47,12 @@
   pointer-events: none;
 }
 @media (hover: hover) {
-  .shock .states [data-set]:hover {
+  :is(.shock, .perton) .states [data-set]:hover {
     stroke: rgb(255 255 255 / 0.75);
     stroke-width: 4;
   }
 }
-:is(.shock, .rerun) .mills {
+:is(.shock, .rerun, .perton) .mills {
   fill: none;
   stroke: rgb(236 241 248 / 0.62);
   stroke-width: 9;
@@ -70,7 +70,7 @@
   opacity: 0.8;
   transition: stroke-width 0.45s var(--ease);
 }
-:is(.shock, .rerun) .land > b {
+:is(.shock, .rerun, .perton) .land > b {
   position: absolute;
   translate: -50% -50%;
   padding: 0.12rem 0.4rem;
@@ -84,7 +84,7 @@
   pointer-events: none;
 }
 @media (max-width: 700px) {
-  :is(.shock, .rerun) .land > .roomy {
+  :is(.shock, .rerun, .perton) .land > .roomy {
     display: none;
   }
 }

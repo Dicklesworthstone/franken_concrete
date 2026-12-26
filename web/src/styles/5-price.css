@@ -1,0 +1,64 @@
+/* What a tonne of cement sold for: a map of one year, and every district's line over all of them. */
+.perton {
+  --way: var(--c);
+  display: grid;
+  gap: 1.6rem 2rem;
+}
+@media (min-width: 1180px) {
+  .perton {
+    grid-template-columns: minmax(0, 1.25fr) minmax(19rem, 1fr);
+    align-items: center;
+  }
+}
+.perton .land > .own {
+  background: #fff;
+  color: #0b0d11;
+}
+.perton .plot {
+  height: clamp(13rem, 24vw, 17rem);
+}
+.perton :is(.rest, .mean, .is, .at) {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.perton svg .rest {
+  stroke: rgb(206 218 234 / 0.2);
+  stroke-width: 1;
+}
+.perton svg .mean {
+  stroke: rgb(206 218 234 / 0.8);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.perton svg .is {
+  stroke: var(--c);
+  stroke-width: 3;
+}
+.perton svg .at {
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 1.5;
+}
+.perton .plot > .here {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.22);
+}
+.perton .key {
+  margin-top: 0.9rem;
+}
+.perton .key .is {
+  background: var(--c);
+}
+.perton .key :is(.mean, .rest) {
+  height: 0;
+  border-top: 2px dashed rgb(206 218 234 / 0.8);
+  border-radius: 0;
+  background: none;
+}
+.perton .key .rest {
+  border-top: 2px solid rgb(206 218 234 / 0.3);
+}

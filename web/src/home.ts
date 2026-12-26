@@ -27,6 +27,7 @@ import mixerPanel from "./panels/mixer";
 import plantPanel from "./panels/plant";
 import pourPanel from "./panels/pour";
 import fuelPanel from "./panels/fuel";
+import pricePanel from "./panels/price";
 import rerunPanel from "./panels/rerun";
 import shockPanel from "./panels/shock";
 import stopsPanel from "./panels/stops";
@@ -57,6 +58,7 @@ const hauls = knows.has("twin haul");
 /** Whether it can follow a change in one state back to the kilns yet. */
 const shocks = knows.has("twin shock");
 const reruns = knows.has("twin run");
+const priced = knows.has("twin price");
 const burns = knows.has("twin energy");
 /** Whether it knows which coal plants are due to stop yet. */
 const ashes = knows.has("twin closings");
@@ -453,7 +455,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: market.label,
       title: market.headline,
       lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
-      jumps: [["country", "90 real plants"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+      jumps: [["country", "90 real plants"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
       sections: [
         {
           id: "country",
@@ -465,6 +467,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
           to: tryIt("twin bounds"),
           body: countryPanel(),
         },
+        priced &&
+          {
+            id: "price",
+            verb: "twin price",
+            title: "A tonne of cement, *$111 here and $187 there*.",
+            text: "It sold for $111 at the mill in Kansas in 2023, and for $187 next door in Colorado and Wyoming. The engine holds twenty-one years of such prices for 18 districts, and how hard the kilns there were running. Press a state and follow its price through the building boom, the crash and the jump after 2021.",
+            to: tryIt("twin price"),
+            body: pricePanel(),
+          },
         hauls &&
           {
             id: "haul",

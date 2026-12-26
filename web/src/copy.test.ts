@@ -15,8 +15,10 @@ import calcine from "./figures/calcine";
 import country from "./figures/country";
 import bids, { ITEMS, quarters } from "./figures/bids";
 import drying, { PLACES } from "./figures/drying";
+import { districts } from "./districts";
 import closings, { CITIES } from "./figures/closings";
 import fuel, { FUELS } from "./figures/fuel";
+import price from "./figures/price";
 import rerun from "./figures/rerun";
 import cubic from "./figures/cubic";
 import dependence from "./figures/dependence";
@@ -499,6 +501,18 @@ test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix
         }
         if (temp === 50 && !d.expected.most) expect(d.expected.days / d.lab, name).toBeGreaterThan(2);
       }
+    }
+}, 60_000);
+
+test.skipIf(!knows.has("twin price"))("the price reads well in every district and year, and the copy has the ends of 2023", async () => {
+  const d: any = await price.run(ask, price.state);
+  expect(price.say(price.state, d)).toContain("In 2023 a tonne of cement sold for $111 at the mill in Kansas and $187 in Colorado and Wyoming.");
+  says("It sold for $111 at the mill in Kansas in 2023, and for $187 next door in Colorado and Wyoming.");
+  expect(d.years.length).toBe(21);
+  for (const [district] of districts)
+    for (const year of d.years) {
+      const s = { district, year };
+      expect(`${price.say(s, d)}${price.view(s, d)}`, `${district} ${year}`).not.toMatch(/NaN|undefined|null|Infinity|−0(\.0)?(?![.\d])/);
     }
 }, 60_000);
 

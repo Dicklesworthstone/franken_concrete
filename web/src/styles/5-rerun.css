@@ -96,6 +96,7 @@
 .rerun .key .plain {
   height: 0;
   border-top: 2px dashed rgb(206 218 234 / 0.62);
+  border-radius: 0;
   background: none;
 }
 .rerun .key .counted {
