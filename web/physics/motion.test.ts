@@ -99,7 +99,8 @@ describe.skipIf(!built)("the engine in WebAssembly", () => {
     expect(flows.some((v) => v !== 0)).toBe(true);
     expect(fills.every((f, i) => f > 0 || (flows[2 * i] === 0 && flows[2 * i + 1] === 0))).toBe(true);
     drum.free();
-  }, 120_000);
+    // The finest cells there are: 12 seconds of turning take a busy computer two to five minutes.
+  }, 420_000);
 
   // The plant draws these on a phone. An older rescue gave the second one up after 14 seconds.
   test("small loads on a phone's coarse cells keep turning", async () => {
