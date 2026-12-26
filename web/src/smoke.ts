@@ -59,7 +59,13 @@ async function work(page: Page, name: string, id: string) {
   await fig.scrollIntoViewIfNeeded();
   await page.waitForSelector(`#fig-${id}[data-ready]`);
   // The kiln's simulation is that of its nodules, and runs only while they are looked at.
-  if (MACHINES.includes(id) && id !== "kiln") await page.waitForSelector(`#fig-${id} [data-chip].on`, { timeout: 20_000 }).catch(() => notes.push(`${name} ${id}: the scene reported nothing within 20 s`));
+  if (MACHINES.includes(id) && id !== "kiln") {
+    const asked = performance.now();
+    const came = await page.waitForSelector(`#fig-${id} [data-chip].on`, { timeout: 60_000 }).then(() => true, () => false);
+    const s = (performance.now() - asked) / 1000;
+    if (process.env.TELL) console.log(`  ${name} ${id}: reported after ${s.toFixed(1)} s`);
+    if (!came || s > 20) notes.push(`${name} ${id}: the scene reported ${came ? `only after ${s.toFixed(0)} s` : "nothing within a minute"}`);
+  }
   const alive = await tall();
   expect(Math.abs(alive - drawn) < 1, `${name} ${id}: grows from ${Math.round(drawn)} to ${Math.round(alive)} px when it comes alive`);
   const settle = async (what: string) => {
