@@ -11,6 +11,7 @@ import { planUrl, repo } from "./layout";
 import { ANSWER, LINES } from "./own";
 import { chapter, choose, escape, figure, icon, lab, later, moves, panel, pickOne, section, select, slide, title, toggle } from "./parts";
 import bidsPanel from "./panels/bids";
+import closingsPanel from "./panels/closings";
 import breaksPanel from "./panels/breaks";
 import bridgePanel from "./panels/bridge";
 import bridgesPanel from "./panels/bridges";
@@ -52,6 +53,8 @@ const [dispatch, load, strength, kiln, market, proof] = chapters;
 const hauls = knows.has("twin haul");
 /** Whether it can follow a change in one state back to the kilns yet. */
 const shocks = knows.has("twin shock");
+/** Whether it knows which coal plants are due to stop yet. */
+const ashes = knows.has("twin closings");
 /** Whether it holds the hours of two kilns yet. */
 const stands = knows.has("twin stops");
 /** Whether it knows how hot thick concrete gets yet. */
@@ -423,7 +426,7 @@ ${chapter({
   label: market.label,
   title: market.headline,
   lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
-  jumps: [["country", "90 real plants"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], sold && ["bids", "Price a job"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+  jumps: [["country", "90 real plants"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
   sections: [
     section({
       id: "country",
@@ -451,6 +454,15 @@ ${chapter({
         text: "Every month USGS prints what each district shipped and what each state took. The engine changes one of those numbers and follows it back to the kilns: how much each district ships less or more, what the ports land, and how hard the kilns were running. Or stop a kiln, and see how much less cement leaves the district in the months after.",
         to: tryIt("twin shock"),
         body: shockPanel(),
+      }),
+    ashes &&
+      section({
+        id: "closings",
+        verb: "twin closings",
+        title: "Know which fly ash *goes away, and when*.",
+        text: "Fly ash saves cement in every yard, and it comes from coal plants that are closing. The engine follows each plant that sold some in 2025, unit by unit, through the closing dates in EPA’s lists. Pick your city and see who stops, in which year, and how much of today’s ash still has a source.",
+        to: tryIt("twin closings"),
+        body: closingsPanel(),
       }),
     sold &&
       section({

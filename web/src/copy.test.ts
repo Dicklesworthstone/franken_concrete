@@ -15,6 +15,7 @@ import calcine from "./figures/calcine";
 import country from "./figures/country";
 import bids, { ITEMS, quarters } from "./figures/bids";
 import drying, { PLACES } from "./figures/drying";
+import closings, { CITIES } from "./figures/closings";
 import cubic from "./figures/cubic";
 import dependence from "./figures/dependence";
 import fleet from "./figures/fleet";
@@ -442,6 +443,22 @@ test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix
         if (temp === 50 && !d.expected.most) expect(d.expected.days / d.lab, name).toBeGreaterThan(2);
       }
     }
+}, 60_000);
+
+test.skipIf(!knows.has("twin closings"))("the ash that is drawn as gone is what the engine leaves out, near every city", async () => {
+  for (const [near, city] of CITIES)
+    for (const [km, late] of [[300, 0], [1000, 2]] as const)
+      for (const plans of ["filed", "announced"] as const) {
+        const d: any = await closings.run(ask, { ...closings.state, near, km, late });
+        for (const year of [2025, 2030]) {
+          const s = { near, km, late, plans, year };
+          const name = JSON.stringify([city, s]);
+          expect(`${closings.say(s, d)}${closings.view(s, d)}`, name).not.toMatch(/NaN|undefined|null|Infinity/);
+          // The engine rounds a plant's share to whole percent, so each may be off by half of one.
+          const drawn = d.plants.reduce((sum: number, p: any) => sum + p.tons * (1 - p.stops.filter(([last, , why]: any[]) => last <= year && (plans === "announced" || why !== "announced")).reduce((a: number, [, percent]: any[]) => a + percent, 0) / 100), 0);
+          expect(Math.abs(drawn - d.left.find((y: any) => y.year === year)[plans]), name).toBeLessThanOrEqual(0.01 * d.tons + 100);
+        }
+      }
 }, 60_000);
 
 test.skipIf(!knows.has("twin weather"))("each city's hours pass the engine's check, and the hours drawn over the limit are the ones it counts", async () => {

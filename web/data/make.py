@@ -3,7 +3,7 @@
     uv run --with openpyxl --with pyshp --with numpy --with tifffile --with imagecodecs --with truststore --with laspy --with lazrs --with pillow --with scipy --with contourpy --with shapely python data/make.py CACHE
 
 CACHE is any folder outside the repository. Each source is downloaded into its own folder there, once. Everything else
-comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, yards.json, rails.json, ways.json, regions.json, tape.json, san-antonio.json
+comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, yards.json, rails.json, ways.json, regions.json, ash.json, tape.json, san-antonio.json
 and round-0.json to round-6.json next to this file, and the photographs and squares of San Antonio and the country's colors in ../media. `src/records.ts`
 lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
 Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
@@ -2067,6 +2067,20 @@ def seen_on_roads(at, spots, larger, degrees, scale, middle, box):
 
 
 # ---------------------------------------------------------------- A flat map of who ships cement to whom
+CITIES = {
+    "Albuquerque": "35001", "Atlanta": "13121", "Austin": "48453", "Baltimore": "24510", "Billings": "30111", "Birmingham": "01073",
+    "Bismarck": "38015", "Boise": "16001", "Boston": "25025", "Buffalo": "36029", "Charleston, SC": "45019", "Charlotte": "37119",
+    "Chicago": "17031", "Cincinnati": "39061", "Cleveland": "39035", "Columbus": "39049", "Dallas": "48113", "Denver": "08031",
+    "Des Moines": "19153", "Detroit": "26163", "Houston": "48201", "Indianapolis": "18097", "Kansas City": "29095",
+    "Las Vegas": "32003", "Little Rock": "05119", "Los Angeles": "06037", "Louisville": "21111", "Memphis": "47157",
+    "Miami": "12086", "Milwaukee": "55079", "Minneapolis": "27053", "Nashville": "47037", "New Orleans": "22071",
+    "New York": "36061", "Oklahoma City": "40109", "Omaha": "31055", "Orlando": "12095", "Philadelphia": "42101",
+    "Phoenix": "04013", "Pittsburgh": "42003", "Portland": "41051", "Raleigh": "37183", "Richmond": "51760",
+    "Salt Lake City": "49035", "San Antonio": "48029", "San Francisco": "06075", "Seattle": "53033", "Sioux Falls": "46099",
+    "St. Louis": "29510", "Tampa": "12057", "Tulsa": "40143", "Washington": "11001",
+}
+
+
 def regions():
     """
     The states as small outlines that share their borders, with Texas cut in two along the counties that USGS names; the
@@ -2122,6 +2136,19 @@ def regions():
         wide=round((east - west) / KM + 2 * PAD), tall=round((north - south) / KM + 2 * PAD), states=out,
         districts=[[o["name"], *middle(m)] for o, m in zip(districts, mills)], mills=[at(*q) for m in mills for q in m],
         people={state: at(a / n, b / n) for state, (n, a, b) in sorted(lives.items())}))
+
+    # On the same map: the plants that sold fly ash, by the number that `twin closings` calls them, and the middles of the
+    # counties that it measures from, each by the name of its city.
+    def ground(x, y, z):
+        """The place on the ground, from metres off the middle of the earth."""
+        flat_ = 1 / 298.257223563
+        return at(*albers(math.degrees(math.atan2(y, x)), math.degrees(math.atan2(z, math.hypot(x, y) * (1 - flat_) ** 2))))
+
+    sellers = [q for q in json.loads((REPO / "archive/twin/closings.json").read_text())["plants"] if float(q["sold"] or 0)]
+    middles = {code: point for county in people.values() for _, _, point, code in county}
+    write("ash.json", dict(
+        km=KM, plants={q["eia_id"]: ground(*q["at"]) for q in sellers},
+        cities=[[code, city, *ground(*middles[code])] for city, code in sorted(CITIES.items())]))
 
 
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
