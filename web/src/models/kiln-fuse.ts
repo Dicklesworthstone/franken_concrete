@@ -12,7 +12,7 @@ import { turn as kitTurn } from "./running";
 
 type Patch = Parameters<THREE.Material["onBeforeCompile"]>[0];
 /** Adds a step to a material that is already patched. */
-function also<M extends THREE.Material>(mat: M, key: string, change: (s: Patch) => void): M {
+export function also<M extends THREE.Material>(mat: M, key: string, change: (s: Patch) => void): M {
   const first = mat.onBeforeCompile;
   mat.customProgramCacheKey = () => key;
   mat.onBeforeCompile = (s, r) => {

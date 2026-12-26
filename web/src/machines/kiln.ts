@@ -111,7 +111,7 @@ export default machine<State, Now>({
     const made = fmt(Math.round(tons(output(s)) / 10) * 10);
     if (s.view === "line") return `<b>${made} tons of clinker a day.</b> Raw meal drops through the tower, burns in the kiln and cools on the grate. Grind the clinker with gypsum and it is cement.`;
     if (s.view === "nodules") return `<b>Every nodule gets its turn under the flame.</b> The shell carries the bed up the far side, and the nodules tumble back down its face.`;
-    if (s.view === "drive") return `<b>One motor turns the whole kiln.</b> A 21-tooth pinion drives the 172-tooth girth gear, and three steel tyres carry the weight on rollers.`;
+    if (s.view === "drive") return `<b>One motor turns the whole kiln.</b> A 21-tooth pinion drives the 172-tooth girth gear, and three steel riding rings carry the weight on rollers.`;
     if (s.view === "cooler") return `<b>From ${deg(bedC(0))} to warm in ${cooling(s) < 100 ? `${fmt(cooling(s))} minutes` : `${fmt(cooling(s) / 60, 1)} hours`}.</b> Every second row of the grate pushes the clinker on, and fans blow air up through it. That air goes back into the kiln hot.`;
     const share = s.at / FEET;
     const done = alite(share);
@@ -153,7 +153,7 @@ export default machine<State, Now>({
         { name: "Motor", value: speed(s.rpm * RATIO.motor, "rpm") },
         { name: "Pinion", value: speed(-s.rpm * RATIO.pinion, "rpm", 1) },
         { name: "Rollers", value: speed(-s.rpm * RATIO.roller, "rpm", 1) },
-        { name: "Tyre slips on the shell", value: `${(CREEP / 0.0254).toFixed(1)} in a turn` },
+        { name: "Ring slips on the shell", value: `${(CREEP / 0.0254).toFixed(1)} in a turn` },
       ])}`;
     if (s.view === "cooler") {
       const layer = LAYER_SPEED * pace(s);

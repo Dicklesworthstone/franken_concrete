@@ -1,21 +1,22 @@
 /**
- * What stands round a kiln line: the silos that feed it and that it fills, the mills, the filter with its stack, the
- * galleries between them, a quarry in the hill behind, woods, roads and lamps. All at the size such things usually have.
+ * What stands round a kiln line: the rest of the works, a quarry in the hill behind, woods, roads with their lamps, and the
+ * tankers that take the cement away. All at the size such things usually have.
  * The line's own frame: metres, y up, clinker moving to +x, the viewer on the +z side.
  */
 import * as THREE from "three";
-import { mats, paint, rng, smoothstep, v3, type V3 } from "../../models/kit";
-import { BELT, beltAt } from "../../models/cooler-grate";
-import { bar, box, casing, concrete, cyl, fromAfar, girder, hbeam, plain, railing, settle, TAU, turn } from "../../models/kiln-parts";
+import { smoothstep, v3, type V3 } from "../../models/kit";
+import { carsInSteps, type Parked } from "../../models/cars";
+import { coarse, fromAfar, settle } from "../../models/kiln-parts";
 import { Noise3 } from "../../models/maths";
 import { TOWER } from "../../models/preheater-dims";
 import { belt, DISTANT, land, road } from "../../models/scenery";
+import { slowly } from "../../models/slowly";
 import { makeForest, prepareTrees, type Species } from "../../models/trees";
+import { DEPARTMENTS, LOADING, pole, WEAR } from "../../models/works";
+import type { Lit } from "../../models/works-parts";
+import { makeConvoy } from "../../models/works-tanker";
 
 const TREES: Species[] = ["whiteoak", "redoak", "shagbark", "redcedar", "sweetgum"];
-const sheet = plain(paint("#8d9aa0", { rough: 0.55, coat: 0.1, metal: 0.25 }));
-const pale = plain(paint("#b9b7ae", { rough: 0.6, coat: 0.08, metal: 0.2 }));
-const roofing = plain(paint("#5c666b", { rough: 0.6, coat: 0.1, metal: 0.3 }));
 
 /** Level where the plant stands, then hills, with the quarry's benches cut into the one behind. */
 const noise = new Noise3(11);
@@ -31,103 +32,111 @@ function height(x: number, z: number): number {
 const dug = (x: number, z: number) => smoothstep(1.32, 1.18, Math.hypot((x - QUARRY.x) / 250, (z - QUARRY.z) / 170));
 const yard = (x: number, z: number) => smoothstep(1, 0.8, Math.max(Math.abs(x + 5) / 235, Math.abs(z + 25) / 120) + 0.06 * noise.noise(x / 24, 1, z / 24));
 
-/** A gallery with a belt in it, on trestles, from one place up to another. */
-function gallery(g: THREE.Object3D, a: V3, b: V3, w = 3.2, legs = 3) {
-  const d = b.clone().sub(a);
-  const flat = Math.hypot(d.x, d.z);
-  const m = box(g, pale, d.length(), 3, w, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-  m.rotation.set(0, -Math.atan2(d.z, d.x), Math.atan2(d.y, flat), "YZX");
-  for (let i = 1; i <= legs; i++) {
-    const p = a.clone().lerp(b, i / (legs + 1));
-    const foot = height(p.x, p.z);
-    const across = v3(-d.z, 0, d.x).normalize();
-    for (const s of [-1, 1]) hbeam(g, girder, p.clone().setY(foot).addScaledVector(across, s * (1.6 + (p.y - foot) * 0.09)), p.clone().addScaledVector(across, s * 1.4), 0.4, 0.4);
-    for (let y = foot + 5; y < p.y - 3; y += 7) bar(g, girder, p.clone().setY(y).addScaledVector(across, -2.4), p.clone().setY(y + 4).addScaledVector(across, 2.4), 0.12, 5);
-  }
-}
-/** A concrete silo with its head house and handrail. */
-function silo(g: THREE.Object3D, x: number, z: number, r: number, h: number, head = 5) {
-  turn(g, concrete, [[r, -0.5], [r, h], [r + 0.25, h], [r + 0.25, h + 0.5], [0, h + 0.7]], x, 0, z, { seg: 64 });
-  if (head) box(g, sheet, r * 0.9, head, r * 0.8, x, h + head / 2 + 0.5, z);
-  for (let i = 0; i < 24; i++) {
-    const [a, b] = [(i * TAU) / 24, ((i + 1) * TAU) / 24];
-    bar(g, railing, v3(x + r * Math.cos(a), h + 1.6, z + r * Math.sin(a)), v3(x + r * Math.cos(b), h + 1.6, z + r * Math.sin(b)), 0.05, 4);
-  }
-}
-/** A clad hall with a low gabled roof and a band of ribs. */
-function hall(g: THREE.Object3D, x: number, z: number, w: number, h: number, d: number, mat = sheet) {
-  box(g, mat, w, h, d, x, h / 2, z);
-  box(g, roofing, w + 0.8, 0.8, d + 0.8, x, h + 0.2, z);
-  for (let i = 0; i <= w / 6; i++) box(g, roofing, 0.25, h, 0.2, x - w / 2 + (i * w) / Math.floor(w / 6), h / 2, z + d / 2 + 0.05);
-  box(g, concrete, w + 0.3, 2.2, d + 0.3, x, 1.1, z);
-}
+/* ---------- Roads and what drives on them ---------- */
+
+type Way = [x: number, z: number][];
+/** The road past the works, the concrete one round them, and the lanes under the cement silos. */
+const MAIN: Way = [[-420, 96], [-200, 62], [-60, 46], [80, 44], [240, 66], [460, 150]];
+const LOOP: Way = [[-128, 53.5], [-152, 36], [-158, -4], [-152, -52], [-118, -78], [-40, -79], [60, -80], [134, -79], [173.5, -34], [158, 20], [84, 44.5]];
+const LANES: Way = [[-8, -79.5], [14, -97.3], [66, -97.3], [94, -80]];
+/** Tankers on the road past the works: their way along it, where they are to begin with, and their pace in m/s. */
+const DRIVING = [{ to: 1, from: 0.375, pace: 9.5 }, { to: -1, from: 0.6, pace: 10.5 }] as const;
+/** How far along the road its lamps stand, as shares of its length. */
+const LAMPS = [0.2, 0.27, 0.34, 0.41, 0.48, 0.55, 0.62, 0.69, 0.76];
+
+/**
+ * What a lamp throws down the wall it hangs on: brightest under the lamp, and less with the square of the distance. The
+ * plane it is drawn on hangs from the lamp and is as wide and as tall as its instance says.
+ */
+const washing = () =>
+  new THREE.ShaderMaterial({
+    name: "lamplight on walls",
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec3 vAt; void main() {
+  vec2 size = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+  vAt = vec3(position.xy * size, position.x * 2.0);
+  gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0);
+}`,
+    fragmentShader: `varying vec3 vAt; void main() {
+  float near = 1.0 / (1.0 + dot(vAt.xy, vAt.xy) / 2.0);
+  float edge = (1.0 - vAt.z * vAt.z) * smoothstep(0.0, -0.5, vAt.y);
+  gl_FragColor = vec4(vec3(1.0, 0.68, 0.34) * 0.85 * near * edge, 1.0);
+}`,
+  });
 
 export interface Works {
   group: THREE.Group;
   /** Where lamps hang. */
   lamps: V3[];
+  /** Red lamps on what stands tallest. */
+  beacons: V3[];
+  /** Lamps near the ground, and how far their light reaches there. */
+  low: [at: V3, reach: number][];
+  /** Moves the tankers on the road to where they are `seconds` in. */
+  drive(seconds: number): void;
 }
 /** Builds a step at a time. Wait between them, and the page goes on breathing. */
 export async function makeWorks(light: boolean, breathe: () => Promise<void>): Promise<Works> {
   const group = new THREE.Group();
-  const lamps: V3[] = [];
+  const lit: Lit = { lamps: [], beacons: [], walls: [], windows: [] };
+  const low: Works["low"] = [];
   const g = new THREE.Group();
-  const windows: [V3, number, number][] = [];
-  const r = rng(8);
-
-  fromAfar(() => {
-    // Raw mill, bag filter and stack, at the end of the preheater's fan duct.
-    hall(g, -118, -8, 24, 38, 18);
-    hall(g, -118, 14, 14, 20, 16, pale);
-    for (let i = 0; i < 5; i++) {
-      const x = -94.5 - i * 4.4;
-      box(g, casing, 4.2, 9, 9, x, 13.5, 24);
-      turn(g, casing, [[0.5, 4.6], [2.9, 9]], x, 0, 24, { seg: 4 });
-      for (const s of [-1, 1]) hbeam(g, girder, v3(x, 0, 24 + s * 4.2), v3(x, 9.2, 24 + s * 4.2), 0.35, 0.35);
+  const small = (make: () => void) => coarse(light, () => fromAfar(make));
+  for (const department of DEPARTMENTS) {
+    small(() => department(g, lit, height));
+    await breathe();
+  }
+  const main = new THREE.CatmullRomCurve3(MAIN.map(([x, z]) => v3(x, 0, z)), false, "centripetal");
+  small(() => {
+    // On the side of the works, with the lamp over the edge of the road.
+    for (const t of LAMPS) {
+      const [p, d] = [main.getPointAt(t), main.getTangentAt(t)];
+      p.add(v3(d.z, 0, -d.x).multiplyScalar(6));
+      low.push([pole(g, p.x, height(p.x, p.z), p.z, Math.atan2(-d.z, d.x)), 19]);
     }
-    turn(g, concrete, [[3.6, -0.5], [2.5, 96], [2.2, 96]], -134, 0, -34, { seg: 40 });
-    for (const y of [48, 92]) turn(g, railing, [[3.9 - y * 0.0115 + 0.2, y], [3.9 - y * 0.0115 + 0.2, y + 1.1]], -134, 0, -34, { seg: 32 });
-    lamps.push(v3(-134, 97, -34), v3(-134, 50, -30.6));
-    // Raw meal silo, with its elevator over to the tower.
-    silo(g, -92, -46, 10, 62, 6);
-    gallery(g, v3(-88, 66, -40), v3(-62, 96, -6), 2.2, 0);
-    // Stone hall and the belt that comes down from the quarry.
-    turn(g, pale, [[30, 0], [30, 5], [24, 14], [13, 20.5], [0, 23]], -190, 0, -96, { seg: 64 });
-    gallery(g, v3(-262, 34, -330), v3(-190, 26, -96), 3, 6);
-    gallery(g, v3(-176, 6, -80), v3(-122, 34, -14), 2.8, 2);
-    // Clinker silo at the end of the pan conveyor.
-    const end = beltAt(BELT.count * BELT.pitch, v3());
-    box(g, sheet, 9, 14, 8, end.x + 4, 7, 0);
-    turn(g, concrete, [[17, -0.5], [17, 27], [17.3, 27], [2.6, 36], [0, 36]], 150, 0, -40, { seg: 72 });
-    box(g, sheet, 8, 5, 7, 150, 38, -40);
-    gallery(g, v3(end.x + 6, 12, -2), v3(147, 38, -38), 3, 2);
-    // Finish mills, cement silos and the load-out.
-    hall(g, 118, -118, 46, 24, 24);
-    hall(g, 84, -118, 18, 33, 20, pale);
-    for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) silo(g, 26 + i * 17, -112 - k * 17, 7.6, 46, i === 1 ? 4 : 0);
-    box(g, sheet, 50, 4, 5, 43, 49, -120);
-    // Coal mill, and the control building by the burner.
-    hall(g, 58, -40, 14, 26, 12, pale);
-    turn(g, casing, [[3.2, 8], [3.2, 18], [0.6, 23]], 72, 0, -38, { seg: 24 });
-    box(g, pale, 26, 15, 12, 12, 7.5, -42);
-    box(g, roofing, 26.8, 0.7, 12.8, 12, 15.2, -42);
-    for (let f = 0; f < 4; f++) for (let i = 0; i < 7; i++) if (r() > 0.25) windows.push([v3(1.6 + i * 3.45, 2 + f * 3.6, -35.94), 2.3, 1.5]);
-    for (const [x, z, w, h] of [[118, -105.8, 44, 24], [-118, 1.1, 22, 38]] as const) for (let i = 0; i < w / 5; i++) for (let y = 5; y < h - 3; y += 9) if (r() > 0.45) windows.push([v3(x - w / 2 + 2.4 + i * 5, y, z + 0.06), 1.8, 1.1]);
+    for (const [x, z, ry] of [[-10, -73.5, Math.PI], [-70, -73, Math.PI], [104, -73.5, Math.PI], [-148, 6, -1.6], [30, -20, 0.6], [112, 20, -0.4]] as const) low.push([pole(g, x, 0, z, ry), 17]);
   });
+  group.add(settle(g, WEAR));
   await breathe();
-  group.add(settle(g, { mudTop: 2, mudBottom: 0, mud: 0.4, dust: 0.9 }));
-  await breathe();
+  for (const w of lit.walls) if (w.drop < 9) low.push([v3(Math.sin(w.ry), 0, Math.cos(w.ry)).multiplyScalar(1.6).add(w.at), 8]);
 
-  /* ---------- Lit windows ---------- */
-  const lit = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffc873").multiplyScalar(2.4) }), windows.length);
-  windows.forEach(([p, w, h], i) => lit.setMatrixAt(i, new THREE.Matrix4().makeScale(w, h, 1).setPosition(p)));
-  group.add(lit);
+  /* ---------- Lit windows, and the light of lamps on walls ---------- */
+  const m = new THREE.Matrix4();
+  const lay = (mesh: THREE.InstancedMesh, i: number, at: V3, ry: number, w: number, h: number) => mesh.setMatrixAt(i, m.makeRotationY(ry).scale(v3(w, h, 1)).setPosition(at));
+  const panes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffb95c").multiplyScalar(1.15) }), lit.windows.length);
+  lit.windows.forEach((w, i) => lay(panes, i, w.at, w.ry, w.w, w.h));
+  const washed = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0), washing(), lit.walls.length);
+  lit.walls.forEach((w, i) => lay(washed, i, w.at, w.ry, 13, Math.min(w.drop, 16)));
+  washed.renderOrder = 5;
+  panes.frustumCulled = washed.frustumCulled = false;
+  group.add(panes, washed);
 
   /* ---------- Ground and roads ---------- */
   group.add(land({ kind: "grass", radius: 2600, height, worn: { kind: "gravel", at: (x, z) => Math.max(yard(x, z), dug(x, z)) } }));
   await breathe();
-  group.add(road([[-420, 96], [-200, 62], [-60, 46], [80, 44], [240, 66], [460, 150]], { lanes: 2, height, lift: 0.1 }));
-  group.add(road([[-60, 46], [-68, 20], [-76, -26], [-40, -72], [60, -78], [130, -76], [172, -30], [150, 20], [80, 44]], { lanes: 1, width: 7, marks: false, concrete: true, height, lift: 0.08 }));
+  group.add(road(MAIN, { lanes: 2, height, lift: 0.1 }));
+  group.add(road(LOOP, { lanes: 1, width: 7, marks: false, concrete: true, height, lift: 0.08 }));
+  group.add(road(LANES, { lanes: 1, width: 12, marks: false, concrete: true, height, lift: 0.1 }));
+  await breathe();
+
+  /* ---------- Trucks and cars ---------- */
+  const convoy = makeConvoy(DRIVING.length + LOADING.length);
+  LOADING.forEach((t, i) => convoy.place(DRIVING.length + i, t.spout + 5.2 * t.to, 0.32, t.z, (t.to * Math.PI) / 2));
+  const long = main.getLength();
+  const [at, ahead] = [v3(), v3()];
+  const drive = (seconds: number) =>
+    DRIVING.forEach((t, i) => {
+      const along = THREE.MathUtils.euclideanModulo(t.from + (t.to * t.pace * seconds) / long, 1);
+      main.getPointAt(along, at);
+      main.getTangentAt(along, ahead).multiplyScalar(t.to);
+      convoy.place(i, at.x - ahead.z * 1.85, height(at.x, at.z) + 0.1, at.z + ahead.x * 1.85, Math.atan2(ahead.x, ahead.z));
+    });
+  drive(0);
+  const kinds = ["pickup", "sedan", "wagon", "pickup", "van", "pickup", "sedan", "pickup"] as const;
+  const parked: Parked[] = kinds.map((kind, i) => ({ kind, x: 1 + i * 3 + (i > 3 ? 1.6 : 0), z: -25 + (i % 3) * 0.2, yaw: i % 4 === 1 ? 0 : Math.PI }));
+  group.add(convoy.group, (await slowly(carsInSteps(parked, "far"))).group);
   await breathe();
 
   /* ---------- Woods ---------- */
@@ -142,13 +151,14 @@ export async function makeWorks(light: boolean, breathe: () => Promise<void>): P
   await breathe();
 
   /* ---------- Where lamps hang ---------- */
+  const { lamps, beacons } = lit;
   const { x, z, floors } = TOWER;
   for (const y of floors) for (const a of x) for (const b of [z[0], z[2]]) lamps.push(v3(a + 1, y + 3.4, b));
   for (let i = 0; i < 9; i++) lamps.push(v3(43 + i * 3.4, 12.6, i % 2 ? 7 : -6));
-  for (const p of [-160, -110, -60, -10, 40, 90, 140, 190]) lamps.push(v3(p, 9, 54 - Math.abs(p) * 0.02));
   for (const [a, b] of [[-25.3, 5], [2.5, 6], [31.5, 6], [-4, 9]] as const) lamps.push(v3(a, 14.4 - a * 0.035, b));
-  for (const [a, y, b] of [[118, 25, -105], [84, 34, -107], [43, 52, -116], [150, 41, -36], [-118, 39, 2], [-92, 69, -40], [58, 27, -33], [96, 15, 5]] as const) lamps.push(v3(a, y, b));
-  return { group, lamps };
+  // Those on walls are among `lit.lamps` already.
+  for (const [p, reach] of low) if (reach > 10) lamps.push(p);
+  return { group, lamps, beacons, low, drive };
 }
 
 /** Lamps as a camera sees them from afar: a bright core in a little halo. */
@@ -205,7 +215,7 @@ void main() {
 }
 
 /** Light on the ground under the lamps of the yard. */
-export function pools(lamps: V3[]): THREE.InstancedMesh {
+export function pools(lamps: Works["low"]): THREE.InstancedMesh {
   const m = new THREE.ShaderMaterial({
     name: "lamplight",
     transparent: true,
@@ -215,7 +225,7 @@ export function pools(lamps: V3[]): THREE.InstancedMesh {
     fragmentShader: "varying vec2 vAt; void main() { float d = length(vAt); gl_FragColor = vec4(vec3(1.0, 0.72, 0.4) * 0.42 * pow(max(0.0, 1.0 - d), 2.0), 1.0); }",
   });
   const mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), m, lamps.length);
-  lamps.forEach((p, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeScale(19, 1, 19).setPosition(p.x, 0.22, p.z)));
+  lamps.forEach(([p, reach], i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeScale(reach, 1, reach).setPosition(p.x, 0.22, p.z)));
   mesh.frustumCulled = false;
   return mesh;
 }

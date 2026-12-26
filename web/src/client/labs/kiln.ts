@@ -61,7 +61,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   kiln.setScan(0, from(shellC));
   let scanned = 0;
   const works = await makeWorks(light, breathe);
-  r.scene.add(works.group, glows(works.lamps, "#ffce8a", 1900));
+  r.scene.add(works.group, glows(works.lamps, "#ffce8a", 1900), glows(works.beacons, "#ff2412", 3400));
 
   /* ---------- People ---------- */
   const people: [x: number, y: number, z: number, yaw: number, pose: PoseName, vest: string][] = [
@@ -94,7 +94,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   r.scene.add(back);
   haze(r.scene, air, 2300, 330);
   const sky = clouds(air.sunward);
-  r.scene.add(sky.mesh, pools(works.lamps.filter((p) => p.y === 9)));
+  r.scene.add(sky.mesh, pools(works.low));
 
   /* ---------- Where to look from ---------- */
   const state: State = { view: "line", rpm: 3.6, fill: 6, at: 26, scan: false };
@@ -139,7 +139,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       drive: () => [
         { at: V(lineX(35.1), axisY(35.1) + 1.4, 3), html: "<b>Girth gear</b><i>172 teeth</i>" },
         { at: V(lineX(35.1), axisY(35.1) - 2.4, 3.4), html: "<b>Pinion</b><i>21 teeth</i>" },
-        { at: V(lineX(38.5), axisY(38.5) - 0.4, 2.7), html: "<b>Tyre</b>" },
+        { at: V(lineX(38.5), axisY(38.5) - 0.4, 2.7), html: "<b>Riding ring</b>" },
       ],
       cooler: () => [
         { at: V(37, 9.2, 1), html: `<b>Clinker</b><i>${F(bedC(0))}</i>`, cls: "go" },
@@ -211,6 +211,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     clock += s;
     made += s * pace(state);
     sky.drift(clock);
+    works.drive(clock);
     scan(s * 2.5);
     if (inside()) take();
     else {
