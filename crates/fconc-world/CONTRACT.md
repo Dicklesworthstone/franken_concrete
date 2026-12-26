@@ -16,6 +16,9 @@ two dispatchers are compared on the same days.
 - `day::Day::with_late_sites` gives a day sites that may be ready only some time after the ordered one (plan §44.10).
   Trucks wait until then, and the crew's waiting counts from then. `day::Day::ready` says when. A dispatcher sees it
   when it happens, in `play::Site::ready`.
+- `day::Day::busy` makes a day with some percent of the usual orders, and `day::Day::staffed` gives a day another number
+  of trucks (plan §44.43, BD-130). `fleet::row` plays one day of `archive/twin/fleet/days.csv`: what it earns before
+  drivers and trucks are paid, how long the drivers are paid, and what was poured.
 - A `policy::Dispatcher` is asked for actions whenever it could do something, and at least every 5 minutes. It gets a
   `play::Seen`, which has no way to reach an order that has not come in, a later cancellation, a later plant stop, or
   how long a phase will take.

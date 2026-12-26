@@ -34,6 +34,12 @@ EXITS = {
 }
 # Numbers in a section's text that none of its commands prints: {section: {number: where it is from}}.
 ELSEWHERE = {
+    "Find how many trucks are worth having": {
+        "4,937": "https://www.materialmotion.ai/resources/the-other-half-of-the-record, a vendor's"
+                 " page, which names NRMCA's fleet benchmarking for 2025",
+        "4,403": "the same page",
+        "18,000": "`checks.quarters_of_the_days.Minnesota.four_more_lose`: their standard deviation, halved",
+    },
     "See where each power plant's fly ash went": {
         "31.2 million": "archive/twin/ash.json: `total` of the two rows of `national`, added",
         "10.9 million": "the same two rows: `sold`",

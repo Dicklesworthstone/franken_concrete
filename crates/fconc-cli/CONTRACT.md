@@ -1723,6 +1723,24 @@ cements, curves and weather in `archive/twin/pour/`.
 - `tests/mix_change.rs` holds the command to the answers in `fixtures/twin/mix_answers.json`, which
   `mix_table.py --write` works out in another language from the same table.
 
+## How many trucks are worth having (BD-130)
+
+`gym fleet` answers from `archive/twin/fleet.json`, compiled in, and emits `FMT-GYM-FLEET-OUT-1`. It opens no file and
+plays no day. `tools/twin/fleet_table.py` builds the table from the days that
+`crates/fconc-world/examples/fleet_days.rs` played.
+
+- Without options it lists the areas, their seasons and the means of the simulated days. With `--area` it answers
+  about one business. The envelope says `CounterfactualInference` in both cases: nobody has run such a business.
+- An unknown area, a cost outside its bounds or an option without `--area` is a usage error (exit 2).
+- `--dispatcher` chooses who sends the trucks, `punctual` or `nearest`. `--crew-hour` and `--joint-cost` put other
+  prices on the same days; the dispatcher goes on planning with the usual ones.
+- `FCONC-REF-190` (exit 3) refuses a business with a month quieter or busier than the days that were played, and costs
+  at which more or fewer trucks than were played would be best. `fconc-core` owns the code.
+- The answer is worked out in whole numbers (`i128`), so every machine finds the same dollar.
+- `scope` is `ToyFixture`, and `limitation` and `checks` are always there.
+- `tests/fleet.rs` holds the command to the answers in `fixtures/twin/fleet_answers.json`, which `fleet_table.py
+  --write` works out in another language from the same table.
+
 ## How long cold concrete needs for a strength (BD-129)
 
 `mix wait` answers from `archive/twin/ripe.json`, compiled in, and emits `FMT-MIX-WAIT-OUT-1`. It opens no file.

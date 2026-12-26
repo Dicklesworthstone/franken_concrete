@@ -67,6 +67,7 @@ impl Envelope {
             VerbOutput::TwinRun(_) => Some(b"\0fconc-compiled-run-v1\0"),
             VerbOutput::TwinPour(_) => Some(b"\0fconc-compiled-pour-v1\0"),
             VerbOutput::MixChange(_) => Some(b"\0fconc-compiled-mix-v1\0"),
+            VerbOutput::GymFleet(_) => Some(b"\0fconc-compiled-fleet-v1\0"),
             VerbOutput::MixWait(_) => Some(b"\0fconc-compiled-ripe-v1\0"),
             VerbOutput::TwinClosings(_) => Some(b"\0fconc-compiled-closings-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
@@ -99,12 +100,14 @@ impl Envelope {
                         | VerbOutput::TwinShock(_)
                         | VerbOutput::TwinRoute(_)
                         | VerbOutput::TwinRun(_)
+                        | VerbOutput::GymFleet(_)
                         | VerbOutput::TwinClosings(_)
                 ) {
                 // Worked out from public records: a plan that nobody carried out, a change that never came, what plants
                 // would sell if the listed closings came true and nothing else changed, what a way
                 // would cost at grain's rates for trucks and barges and at the mean of the waybills for trains, months
-                // that are run by a rule from what buyers want, or a pour or a mix that is only asked about.
+                // that are run by a rule from what buyers want, a pour or a mix that is only asked about, or a year of
+                // simulated days.
                 (
                     EvidenceClassKind::ModelledUncalibrated,
                     EvidenceOrigin::CounterfactualInference,

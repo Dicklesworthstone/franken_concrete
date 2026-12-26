@@ -2606,6 +2606,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "GymFleet"
+name = "gym fleet"
+cluster = "gym"
+summary = "Tell how many mixer trucks a ready-mix business with three plants is best off with in an area, how many drivers each month needs, and what a smaller or larger fleet would lose, from simulated days, real seasons and surveyed costs."
+input_schema = "FMT-GYM-FLEET-IN-1"
+output_schema = "FMT-GYM-FLEET-OUT-1"
+arguments = ["--area NAME (one of 55 of USGS's areas; the seasons are its own)", "--yards-a-day N (optional; whole cubic yards on an average working day; usually what the simulated days pour; every month must lie within what was played)", "--dispatcher WORD (optional; punctual, which plans ahead, or nearest, which does not; usually punctual)", "--paid-hour D (optional; 1 to 1000 dollars for an hour of a driver with the truck; usually 77.81)", "--own-year D (optional; 1000 to 1000000 dollars a year for a truck that stands or runs; usually 37498.60)", "--crew-hour D (optional; 0 to 10000 dollars for an hour that a crew waits; usually 600, assumed)", "--joint-cost D (optional; 0 to 100000 dollars for a cold joint; usually 2500, assumed)", "none of them for the areas, their seasons and the simulated days"]
+examples = ["fconc gym fleet", "fconc gym fleet --area Minnesota", "fconc gym fleet --area 'Texas, southern'", "fconc gym fleet --area Minnesota --yards-a-day 600 --paid-hour 95", "fconc gym fleet --area Minnesota --dispatcher nearest"]
+mistakes = ["Reading `trucks` as advice for a real plant: its orders, distances, prices and dispatcher are not known here.", "Taking the best fleet as sharp; `nearly_as_good` shows how many trucks do almost as well.", "Forgetting that two assumed prices, of a waiting crew and of a cold joint, decide how many trucks are worth having; give your own.", "Giving a wage as --paid-hour; the hour includes fuel, tires and repairs.", "Giving the busiest day as --yards-a-day; it is the average working day of the year."]
+refusals = ["190", "320"]
+exits = ["0", "2", "3"]
+release_contract = "None: simulated days with real seasons and surveyed costs"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-GYM-FLEET-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "areas are listed under `areas` without options"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from a compiled table"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "GymEnv"
 name = "gym env"
 cluster = "gym"

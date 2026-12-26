@@ -320,7 +320,19 @@ impl Day {
     /// The day of a seed with order sizes and trucks of a choice, on real ground or in the toy's square.
     #[must_use]
     pub fn sized(seed: u64, ground: Option<&Ground>, sizes: Sizes) -> Self {
-        Self::forked(seed, None, ground, sizes)
+        Self::busy(seed, ground, sizes, 100)
+    }
+
+    /// The day of a seed with `busy` percent of the usual orders, like a day of a month in which less or more is built.
+    #[must_use]
+    pub fn busy(seed: u64, ground: Option<&Ground>, sizes: Sizes, busy: i64) -> Self {
+        Self::forked(seed, None, ground, sizes, busy)
+    }
+
+    /// The same day with so many trucks. They start at the plants in turn, as on the usual day.
+    #[must_use]
+    pub fn staffed(self, trucks: usize) -> Self {
+        Self { trucks: shifts(trucks, self.plants.len()), ..self }
     }
 
     /// The same day with sites that test the slump of every load.
@@ -356,14 +368,13 @@ impl Day {
     /// The day of `seed` up to and including `time`, then another future, the one of `other`.
     #[must_use]
     pub fn with_other_future(seed: u64, time: i64, other: u64) -> Self {
-        Self::forked(seed, Some((time, other)), None, Sizes::Saudi)
+        Self::forked(seed, Some((time, other)), None, Sizes::Saudi, 100)
     }
 
-    fn forked(seed: u64, fork: Option<(i64, u64)>, ground: Option<&Ground>, sizes: Sizes) -> Self {
-        let first = [0, 1, 2, 3].map(|step| OPENS + step * HOUR / 2);
+    fn forked(seed: u64, fork: Option<(i64, u64)>, ground: Option<&Ground>, sizes: Sizes, busy: i64) -> Self {
         let plants = ground.map_or_else(|| PLANTS.map(Plant::from).to_vec(), |ground| ground.plants.clone());
         let (count, few) = (plants.len(), PLANTS.len());
-        let [least, most] = sizes.orders().map(|orders| orders * count as i64 / few as i64);
+        let [least, most] = sizes.orders().map(|orders| orders * count as i64 / few as i64 * busy / 100);
         let orders = between(draw(seed, Stream::Orders, 0, 0), least, most).unsigned_abs();
         Self {
             seed,
@@ -372,9 +383,7 @@ impl Day {
             opens: OPENS,
             closes: CLOSES,
             plants,
-            trucks: (0..TRUCKS * count / few)
-                .map(|n| Shift { plant: n % count, on_duty: first[n / count % 4] })
-                .collect(),
+            trucks: shifts(TRUCKS * count / few, count),
             holds: sizes.holds(),
             orders: (0..orders).map(|key| order(seed, fork, ground, sizes, key)).collect(),
             stops: (0..count).filter_map(|plant| stop(seed, fork, plant)).collect(),
@@ -398,6 +407,12 @@ impl Day {
             _ => spent,
         }
     }
+}
+
+/// Trucks that start at the plants in turn. Those of one plant come half an hour apart, four times, and then again.
+fn shifts(trucks: usize, plants: usize) -> Vec<Shift> {
+    let first = [0, 1, 2, 3].map(|step| OPENS + step * HOUR / 2);
+    (0..trucks).map(|n| Shift { plant: n % plants, on_duty: first[n / plants % 4] }).collect()
 }
 
 /// What a table of (parts per million, value) gives a draw, on straight lines between its rows.

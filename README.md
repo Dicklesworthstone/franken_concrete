@@ -522,6 +522,56 @@ If every crew is ready on time, that last row is only 19%, 5% and 8%. The compar
 `rolling` $37,736 and `punctual` $42,662. How the delays spread is assumed, and no US source was found that says why
 trucks wait.
 
+## Find how many trucks are worth having
+
+A mixer truck costs money all year, and in the north it has little to do in winter. `gym fleet` tells how many trucks
+a business with three plants is best off with, how many drivers each month needs, and what a smaller or a larger fleet
+would lose.
+
+```sh
+fconc gym fleet
+fconc gym fleet --area Minnesota
+fconc gym fleet --area 'Texas, southern'
+fconc gym fleet --area Minnesota --dispatcher nearest
+fconc gym fleet --area 'Texas, southern' --dispatcher nearest
+fconc gym fleet --area Minnesota --yards-a-day 600 --paid-hour 95
+```
+
+Behind it are the same 200 simulated days, with US-sized orders and late sites, played with few and with many trucks,
+on quiet and on busy days, by two of the gym's dispatchers: `punctual` plans all loads of the next hours, `nearest`
+serves each order from the plant nearest to it, first come first served. The seasons are real: the cement that each of
+55 areas took month by month from 2014 to 2025, by USGS. A survey of 174 US producers for 2023 gives what a truck
+costs in a year, $37,498.60, and an hour of a driver with the truck, $77.81. For a business that pours 956 cubic yards
+on an average working day:
+
+| | Trucks | Drivers in the quietest month | in the busiest | Cubic yards a truck and year | Trucks with `nearest` |
+|---|---|---|---|---|---|
+| Minnesota | 48 | 14 | 48 | 5,056 | 56 |
+| Southern Texas | 35 | 33 | 35 | 6,933 | 44 |
+
+- **The seasons cost trucks.** If every month were alike, 35 trucks would do. The last command asks about a smaller
+  business with dearer hours: 32 trucks.
+- **Planning saves trucks.** If every month were alike, `punctual` needs 35 trucks, `rolling`, which plans less well,
+  35, and `nearest` 44. With 35 trucks `nearest` earns $18,321 a day less than `punctual`, and 84% of that goes to
+  waiting crews and cold joints.
+- **Near the best it matters little.** In Minnesota 46 to 51 trucks do almost as well: none of these fleets loses more
+  in a year than one truck costs. Four trucks fewer lose about $200,000, give or take $40,000 for the luck of the
+  days, and four more $70,000, give or take $18,000.
+- **Two assumed prices decide it:** $600 for an hour that a crew waits, and $2,500 for a cold joint. With almost any
+  fleet nearly the same concrete is poured; what more trucks earn is that crews wait less and fewer joints go cold. A
+  business that does not pay for these needs fewer trucks, and with both prices at nothing the best fleet is smaller
+  than any that was played. Give your own prices with `--crew-hour` and `--joint-cost`.
+- **One number can be held against the country.** With such fleets everywhere, a US truck would carry 6,470 cubic
+  yards a year with `punctual` and 5,077 with `nearest`. Producers reported 5,380 for 2023 and between 5,489 and 5,808
+  for the four years before. From another of the association's surveys a software vendor quotes 4,937 for 2024 and
+  4,403 for 2025. Before it was worked out, a quarter either way of 5,380 was set as the limit. If crews waited for
+  nothing, or if joints cost nothing, `punctual` would come to 6,900 or 6,914, beyond that limit.
+- **It is still a toy.** No truck is ever in repair here, and no week is busier than its month. A real business needs
+  more trucks for both.
+
+The program that plays the days is `crates/fconc-world/examples/fleet_days.rs`. From them
+`python3 -I tools/twin/fleet_table.py --check` rebuilds the table.
+
 ## List the real US cement plants
 
 `twin plants` prints the plants of the national twin. They come from public files kept in this repository: MSHA's mine
@@ -2691,18 +2741,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 506 beads: 505 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 507 beads: 506 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 134 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 135 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 788 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 791 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

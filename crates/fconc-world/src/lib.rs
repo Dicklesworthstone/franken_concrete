@@ -15,6 +15,8 @@
 //! Everything about the day is a toy: the costs are assumptions, and no result is evidence about a real plant. With
 //! [`ground`] its plants, sites and roads are real, and nothing else.
 //!
+//! [`fleet`] plays the same days with fewer and with more trucks; `fconc gym fleet` reads what it found.
+//!
 //! [`haul`] is not about a day. It works out the least that goods must travel between two sides whose totals are
 //! known, and proves it; `fconc twin haul` asks it about US cement.
 #![forbid(unsafe_code)]
@@ -24,6 +26,7 @@ pub mod ceiling;
 pub mod compare;
 pub mod day;
 pub mod draws;
+pub mod fleet;
 pub mod ground;
 pub mod haul;
 pub mod load;

@@ -7,6 +7,7 @@ mod conservation;
 mod cores;
 mod doctor;
 mod econ;
+mod fleet;
 mod forecast;
 mod gym;
 mod investigation;
@@ -1022,6 +1023,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::GymPlay => gym::play(args)?,
         Verb::GymLoads => gym::loads(args)?,
         Verb::GymCompare => gym::compare(args)?,
+        Verb::GymFleet => fleet::fleet(args)?,
         Verb::GymEnv => gym::env(args, &mut std::io::stdin().lock(), &mut std::io::stdout().lock())?,
         Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MixSolve => return mix::solve(args),

@@ -15610,7 +15610,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-129 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-130 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15697,20 +15697,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-127 | How strong a concrete gets after its mix is changed, and how much cement a strength needs | BD-112 | every measurement names its author, licence and digest; the table is rebuilt byte for byte from the archived files; the rule is judged on studies left out of the fit, on 43 US concretes and on the swaps of four US reports, and set against ACI's table and "no change"; swaps that it cannot tell are refused; the range holds for each kind of change; the command gives the program's answers (§44.40) |
 | BD-128 | Which coal units stop, and how much of the fly ash near a county is left | BD-106 | every file names its address, digest and date; the table is rebuilt byte for byte from the extracts; earlier lists are judged by the coal burned afterwards, against rules fitted on lists before them, and the record goes with every answer; closings filed and closings only announced are told apart; units past their date, units without coal and plants without a sale are told as such; the command gives the program's answers (§44.41) |
 | BD-129 | How long concrete needs for a strength when it is colder or warmer than in the laboratory | BD-112 | every strength names its document, digest and pages; the rule is compared with the plain age and with two rules in use on the same tests, cold and warm apart; the tests that it was chosen on and those that judge it are told apart; nothing is told where the rule fails on the tests; the command gives the program's answers and says that it releases no forms (§44.42) |
+| BD-130 | How many trucks a ready-mix business is best off with | BD-108, BD-125 | the days come from the engine that the gym plays, with two dispatchers, and a second engine finds the same rows; the seasons and the two surveyed costs name their sources, and the two assumed prices can be changed; the best fleet is no luck of the days: its standard error, from four quarters of them, is below 3 trucks; why `nearest` needs more trucks is shown by a rule written down before; no best fleet lies at the end of what was played, or the question is refused; the nation's cubic yards a truck and year lie within a quarter of the measured ones, by a rule written down before; the command gives the program's answers (§44.43) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-129 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-129 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-130 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-130 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-129 in §43. Apart from BD-108…BD-129 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-130 in §43. Apart from BD-108…BD-130 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -17449,6 +17450,71 @@ strengths of the same mix at 73 °F and the concrete's own temperature.
 - **How it is held.** `tools/twin/test_ripe_table.py` looks strengths up by hand, works the rules out by hand, holds
   the numbers above to the table and rebuilds it. The command is held to the program's answers
   (`crates/fconc-cli/tests/mix_wait.rs`).
+
+### 44.43 How many trucks are worth having (BD-130)
+
+§19.7 asks for a fleet size worked out offline, with the value of the last truck. That decision belongs to a business
+that owns trucks, so to M2 (BD-037, `fconc fleet size`). This is the toy's answer: `fconc gym fleet` says how many
+trucks the business of the gym would own in one of 55 areas, how many drivers it would call in each month, and what a
+smaller or a larger fleet would lose.
+
+- **Three things go in.** *Days:* 200 seeds with US-sized orders and late sites, dispatched by `punctual` and by
+  `nearest`, at 13 levels of demand with 9 fleets each, and by `rolling` at two of them. Every fleet meets the same
+  days. A level is named by what its days pour, 11.24 to 238.06% of the usual, because the number of orders is cut to
+  a whole one. *Seasons:* cement a working day by month over its year's average, by area, from USGS's reports for 2014
+  to 2025. *Costs:* NRMCA's survey of 174 producers for 2023 gives $6.97 a yard fixed and $25.10 variable for
+  delivery, 5,380 yards a truck and 3.1 yards a driver hour. Multiplied here, that makes $37,498.60 a year for a truck
+  and $77.81 for a paid hour.
+- **The rule.** So many trucks are owned all year. In each month the number of drivers comes that earns most, up to
+  one for each truck, and each is paid for eight hours at least. The best fleet is the one with which the year earns
+  most. Between levels and fleets that were played it goes in a straight line. That and the luck of the days are too
+  coarse to tell what one truck is worth. So the best number is no sharper than `nearly_as_good`, and what other
+  fleets lose is told in steps of four trucks and in whole ten thousands of dollars.
+- **What it says.** 956 cubic yards on an average working day take 48 trucks in Minnesota, where 14 to 48 drivers
+  come, and 35 in southern Texas. If every month were alike, 35 would do. The areas lie between 4,579 (North Dakota)
+  and 7,138 cubic yards a truck and year (Florida). A business can pour 107 to 2,276 cubic yards on a day of any
+  month; beyond that nothing was played.
+- **What a dispatcher is worth in trucks.** With `nearest` it is 56 trucks in Minnesota and 44 in southern Texas.
+  Without seasons it is 35 for `punctual`, 35 for `rolling`, which plans too but less well, and 44 for `nearest`,
+  which does not plan. With 35 trucks `nearest` earns $18,321 a day less than `punctual`, and 84% of that is waiting
+  crews and cold joints. Each with its own best fleet, they pour the same: 955.7, 954.9 and 954.9 cubic yards. So more
+  trucks buy back what worse planning costs.
+- **Two assumed prices decide it.** A waiting crew costs $600 an hour and a cold joint $2,500, both assumed, and who
+  bears them in truth is not settled. With almost any fleet nearly the same concrete is poured, so trucks beyond the
+  fewest earn their cost only by sparing the customer waiting crews and cold joints. With both prices at nothing the
+  best fleet is smaller than any that was played, and the command refuses. Other prices are put on the same days:
+  `punctual` goes on planning with $600.
+- **Held against measurements.** The first rule was that the day's best fleet gives 2.3 to 3.9 loads a truck and day,
+  and the second that the nation's yards a truck and year lie within a quarter of the 5,380 measured in 2023. On days
+  that are all alike a driver takes 3.3 loads (measured 3.1) and 3.1 yards a paid hour (3.1), and is out 65% of the
+  paid time (69). That is one test and not three, and a wide one: the size of a load and the times of its phases came
+  into the engine from the same US sources, and fleets from about 30 to 50 trucks would pass. For the nation, all
+  yards over all trucks, it is 6,470, 20% above 2023, and 5,077 with `nearest`; the mean of the areas by their cement
+  is 6,531. The four years before had 5,489 to 5,808. For 2024 and 2025 a software vendor quotes 4,937 and 4,403 from
+  NRMCA's fleet benchmarking, which was not seen itself
+  (`https://www.materialmotion.ai/resources/the-other-half-of-the-record`).
+- **What moves the nation's number.** With trucks at half or twice the cost 6,247 or 6,729, with half the paid hour
+  6,056. If crews waited for nothing 6,900, and if joints cost nothing 6,914: both beyond the limit, so the agreement
+  rests on these prices. At twice their price 6,003 and 6,178. A quarter of the days each gives 6,702, 6,532, 6,362
+  and 6,320, and without seasons 32, 35, 35 and 33 trucks, a standard error of 0.8 for all of them. For four trucks
+  fewer it is $40,000 a year in Minnesota and $91,000 in southern Texas, for four more $18,000 and $6,000. A fleet
+  that meets every single month of the twelve years in 54 areas carries 6,341 where one that meets their mean season
+  carries 6,470. With the seasons of 2004 to 2013 no area moves by more than 8%.
+- **What it leaves out.** Trucks in repair, drivers who are ill and weeks that are busier than their month would all
+  call for more trucks. Rain and Saturdays are left out. A survey's average cost is not what one more truck costs, and
+  the paid hour holds fuel and repairs, which a truck that stands does not use. NRMCA gives its results by state only
+  to those who took part, so no single area could be checked.
+- **What was changed on the way.** In a first trial with other seeds the best fleet of the quietest days was the
+  smallest that had been tried, so the fleets that are played follow the best ones of that trial. The second rule was
+  first meant for areas like the average one and then written for the nation, before the year was worked out. Sixty
+  days were planned; they became 200 when the Rust engine took over, after tables of a few days had been seen. The
+  first rule also asked for `nearest` beside `punctual`. That was forgotten until a fresh reader played it and found
+  over a fifth more trucks. Then it was written down what would show that planning is the reason: `rolling` must need
+  about as many trucks as `punctual`. The reader's 24 days had shown that already; the 200 days confirm it.
+- **How it is held.** The Rust engine plays the days, and `tools/twin/fleet_days.py` plays any of them again with the
+  Python engine. `tools/twin/test_fleet_table.py` finds the best fleet of made-up worlds whose answer is known,
+  rebuilds the table, works out each check again under other names, and requires that no best fleet lies at the end of
+  what was played. The command is held to the program's answers (`crates/fconc-cli/tests/fleet.rs`).
 
 # APPENDICES
 

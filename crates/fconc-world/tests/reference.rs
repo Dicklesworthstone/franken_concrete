@@ -102,6 +102,28 @@ fn days_with_late_sites_are_equal_too() {
     }
 }
 
+/// Quiet and busy days with few and with many trucks: equal digests and money.
+#[test]
+fn days_with_other_fleets_and_demand_are_equal_too() {
+    for (busy, trucks) in [(30, 8), (100, 17), (180, 50)] {
+        let mut ours = String::new();
+        for seed in 1..6 {
+            for (name, mut dispatcher) in dispatchers() {
+                let day = Day::busy(seed, None, Sizes::Us, busy).staffed(trucks).with_late_sites();
+                assert_eq!(day.trucks.len(), trucks);
+                let game = play(day, dispatcher.as_mut()).expect("every dispatcher keeps the rules");
+                let cents = score(game.day(), game.log()).total();
+                writeln!(ours, "{seed} {name} {cents} {}", digest(game.log())).expect("a string takes text");
+            }
+        }
+        let (busy, trucks) = (busy.to_string(), trucks.to_string());
+        assert_eq!(ours, reference(&["us", "late", "busy", &busy, "trucks", &trucks, "digests", "1", "5"]));
+    }
+    let usual = Day::sized(7, None, Sizes::Us);
+    assert_eq!(Day::busy(7, None, Sizes::Us, 100), usual);
+    assert_eq!(usual.clone().staffed(35), usual);
+}
+
 /// Days with US-sized orders in 10-yard trucks: equal digests and money, and loads near the average US one.
 #[test]
 fn us_sized_days_are_equal_too() {

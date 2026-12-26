@@ -597,6 +597,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "share_of_the_way", "second_worse_on", "lines", "each_day", "rules", "limitation",
         ],
         "FMT-GYM-ENV-OUT-1" => &["scope", "ground", "days", "alarm", "rules", "limitation"],
+        "FMT-GYM-FLEET-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "survey", "costs", "days", "usual_yards_a_day",
+            "years", "working_days", "told", "areas", "seasons", "columns", "grid", "checks", "limitation",
+        ],
         "FMT-DISPATCH-ECONOMICS-IN-1" => &["schema", "simulation", "contract"],
         "FMT-DISPATCH-ECONOMICS-OUT-1" => &[
             "schema", "scope", "conduct_scope", "accounting_scope", "permission_to_release", "input_digest",
@@ -1370,6 +1374,26 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("late_sites", Json::str(
             "In `rules`, or in the `setting` of gym loads. With --late-sites yes a site is ready some time after the ordered one, about 10 minutes on average and an hour at most. Trucks that come before wait, and the crew's waiting counts from then. The event `ready` tells it, and nothing before.",
+        )));
+    }
+    if id == "FMT-GYM-FLEET-OUT-1" {
+        fields.push(("costs", Json::str(
+            "Dollars. `own_year` is what a truck costs a year whether it runs or stands, and `paid_hour` an hour of a driver with the truck, fuel and repairs. Both are worked out from `survey`: delivery cost by the yard, times yards by truck or by driver hour. `crew_hour` is what an hour of a waiting crew costs and `joint_cost` a cold joint; both are assumed, and they decide how many trucks are worth having.",
+        )));
+        fields.push(("told", Json::str(
+            "Null without options. `yards_a_day` is what the business pours on an average working day of the year. `dispatcher` is who sends the trucks: `punctual` plans all loads of the next hours so that crews neither wait nor stop, `nearest` serves each order from the plant nearest to it, first come first served, by the clock. `trucks` is the fleet with which its year earns most. The second number of each of `other_fleets` is how many dollars a year such a fleet earns less, in whole ten thousands; other days would move it by some ten thousands (`quarters_of_the_days` in `checks`). `nearly_as_good` are the fewest and the most trucks that lose no more than one truck costs a year. A row of `months` holds the month, its demand in percent of the year's average working day, the cubic yards poured on a working day, and how many drivers come. `yards_a_truck_year`, `paid_hours_a_truck_year`, `yards_a_paid_hour`, `loads_a_driver_day` and `out_percent_of_paid_time` can be held against a real business; the last is the share of the paid time between a truck's loading and its return, with every wait on the way. `without_seasons` is the best fleet if every month were alike.",
+        )));
+        fields.push(("areas", Json::str(
+            "Null with options. The best fleet of a business of the usual size in each area, [area, trucks, cubic yards a truck and year] with the dispatcher `punctual`, then trucks and yards with `nearest`. The fewest yards with `punctual` come first.",
+        )));
+        fields.push(("seasons", Json::str(
+            "Null with options. For each area the cement of each month by working day, in percent of the average working day of its year, in the mean of `years`. `working_days` are Mondays to Fridays without seven holidays.",
+        )));
+        fields.push(("grid", Json::str(
+            "Null with options. The simulated days, by `columns`: means of so many `days`, the same ones for every fleet and both dispatchers. `demand_percent` is what such days pour with trucks enough, against the usual days. `cents` is what a day earns before drivers and trucks are paid, `paid_s` and `road_s` are seconds, `yards` and `loads` are hundredths, and `crew_cents` and `joint_cents` are what waiting crews and cold joints cost.",
+        )));
+        fields.push(("checks", Json::str(
+            "`measured` is what US producers and one study of US deliveries report; the share of paid time is worked out from the survey. `without_seasons` is the best fleet if every month were alike. `planning` holds the best fleets of three dispatchers on usual days and what each pours; `rolling` plans too, but less well than `punctual`. With the best fleet of `punctual`, `nearest` earns so many dollars a day less, and so many of them go to waiting crews and cold joints. `nation` is cubic yards for each truck and year if the concrete of every area were delivered by businesses of the usual size with their best fleets, then the mean of the areas' numbers by their cement, and the first number with the other dispatcher and with other costs. `quarters_of_the_days` gives the answers of 50 days each, and for two areas what four trucks fewer and four more than the best fleet of all days lose by them. `single_months` lets a fleet meet every month of twelve years, each against its own year, in place of their mean. `seasons_of_2004_to_2013` tells by how many percent an area's yards for each truck change at most with the seasons of those years.",
         )));
     }
     if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-ENV-OUT-1") {

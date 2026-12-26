@@ -11,8 +11,10 @@ exists so that the engine has a second implementation, and so that a policy can 
     python3 -I day.py on GROUND ...                        any of these on real ground, like archive/twin/ground.json
     python3 -I day.py test ...                             any of these, and each site tests the slump of every load
     python3 -I day.py us ...                               any of these, with US-sized orders in 10-yard trucks
-    python3 -I day.py late ...                             any of these, with sites that are not always ready on time;
-                                                           the words go in this order: on GROUND, test, us, late
+    python3 -I day.py late ...                             any of these, with sites that are not always ready on time
+    python3 -I day.py busy PERCENT ...                     any of these, with so many of the usual orders
+    python3 -I day.py trucks COUNT ...                     any of these, with so many trucks; the words go in this
+                                                           order: on GROUND, test, us, late, busy PERCENT, trucks COUNT
     python3 -I day.py match FIRST COUNT                    how trucks and crews wait, beside measured pours
 
 Everything is a whole number: seconds since midnight, metres, half cubic yards and cents. Every random number is keyed
@@ -192,19 +194,21 @@ class Order:
 class Day:
     """Everything the dispatcher's choices cannot change."""
 
-    def __init__(self, seed, later=None, ground=None, tests=False, us=False, late=False):
+    def __init__(self, seed, later=None, ground=None, tests=False, us=False, late=False, busy=100, trucks=None):
         """`later` = (time, seed2): the same day up to `time`, and another future after it. On real ground there are as
         many trucks and orders for each plant as on the toy's, and sites lie where homes were built. With `tests` a site
         takes only concrete within C94's tolerance for slump, and the plant aims at that (`slump.py`). With `us` the
         orders are as large as US loads suggest, and trucks hold 10 yd3. With `late` a site may be ready only some time
-        after the ordered one, and nobody knows when until it is."""
+        after the ordered one, and nobody knows when until it is. `busy` is the percentage of the usual orders, and
+        `trucks` how many there are in place of the usual ones."""
         self.seed, self.later, self.tests, self.late = seed, later, tests, late
         self.holds, self.sizes, (low, high) = (US_HOLDS, US_SIZES, US_ORDERS) if us else (CAPACITY, SIZES, ORDERS)
         self.plants, self.homes = ground or (list(PLANTS), None)
         count, few = len(self.plants), len(PLANTS)
-        self.trucks = [(n, n % count, OPENS + n // count % 4 * HOUR // 2) for n in range(TRUCKS * count // few)]
-        self.orders = [self._order(b) for b in
-                       range(between(draw(seed, "orders", 0), low * count // few, high * count // few))]
+        self.trucks = [(n, n % count, OPENS + n // count % 4 * HOUR // 2)
+                       for n in range(TRUCKS * count // few if trucks is None else trucks)]
+        low, high = (orders * count // few * busy // 100 for orders in (low, high))
+        self.orders = [self._order(b) for b in range(between(draw(seed, "orders", 0), low, high))]
         self.stops = [s for p in range(count) for s in self._stop(p)]
 
     def _site(self, seed, b):
@@ -775,8 +779,8 @@ def digest(log):
     return f"{h:016x}"
 
 
-def both(seed, ground=None, tests=False, us=False, late=False):
-    day = Day(seed, ground=ground, tests=tests, us=us, late=late)
+def both(seed, **kind):
+    day = Day(seed, **kind)
     games = {name: play(day, policy) for name, policy in POLICIES.items()}
     return seed, {name: (score(day, g.log), digest(g.log), facts(day, g.log), pours(day, g.log))
                   for name, g in games.items()}
@@ -842,17 +846,20 @@ def facts(day, log):
 
 
 def main(args):
-    ground, tests, us, late = None, False, False, False
+    kind = {"ground": None, "tests": False, "us": False, "late": False, "busy": 100, "trucks": None}
     if args[0] == "on":
-        ground, args = read_ground(args[1]), args[2:]
+        kind["ground"], args = read_ground(args[1]), args[2:]
     if args[0] == "test":
-        tests, args = True, args[1:]
+        kind["tests"], args = True, args[1:]
     if args[0] == "us":
-        us, args = True, args[1:]
+        kind["us"], args = True, args[1:]
     if args[0] == "late":
-        late, args = True, args[1:]
+        kind["late"], args = True, args[1:]
+    for word in ("busy", "trucks"):
+        if args[0] == word:
+            kind[word], args = int(args[1]), args[2:]
     if args[0] == "play":
-        day = Day(int(args[1]), ground=ground, tests=tests, us=us, late=late)
+        day = Day(int(args[1]), **kind)
         game = play(day, POLICIES[args[2] if len(args) > 2 else "rolling"])
         for e in game.log:
             print(line(e))
@@ -861,11 +868,11 @@ def main(args):
         return
     if args[0] == "fork":
         seed, time, other = (int(a) for a in args[1:4])
-        print(digest(play(Day(seed, (time, other), ground, tests, us, late), POLICIES[args[4]]).log))
+        print(digest(play(Day(seed, (time, other), **kind), POLICIES[args[4]]).log))
         return
     seeds = range(int(args[1]), int(args[1]) + int(args[2]))
     with pool(4) as workers:
-        days = workers.map(functools.partial(both, ground=ground, tests=tests, us=us, late=late), seeds, chunksize=4)
+        days = workers.map(functools.partial(both, **kind), seeds, chunksize=4)
     if args[0] == "digests":
         for seed, by in days:
             for name, (lines, d, _, _) in by.items():
