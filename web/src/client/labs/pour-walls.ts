@@ -1,6 +1,6 @@
 /**
  * The buildings of the blocks round the jobsite. Near ones have real windows: openings with reveals, sashes, sills and
- * lintels, shopfronts, cornices and what stands on their roofs. Far ones are blocks with a printed face. Metres.
+ * lintels, shopfronts, cornices and what stands on their roofs. Those further off are in pour-town.ts. Metres.
  *
  * Bricks are US modular: 8 in by 2 2/3 in with their joints. Storeys, bays and sashes are ordinary for the low commercial
  * streets of American cities. No real building is copied.
@@ -66,7 +66,7 @@ export class Faces {
 
 /* ---------- Materials ---------- */
 
-const picture = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, color = true) => {
+export const picture = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, color = true) => {
   const c = paper(1, 1);
   [c.width, c.height] = [w, h];
   draw(c.getContext("2d")!);
@@ -76,31 +76,33 @@ const picture = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => vo
   if (color) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 };
-/** Eight bricks by 24 courses in running bond: 1.625 m each way. */
-const TILE = 1.6256;
+/** Sixteen bricks by 48 courses in running bond: 3.25 m each way. */
+const TILE = 3.2512;
 function bricks() {
-  const [n, m, px] = [8, 24, 1024];
+  const [n, m, px] = [16, 48, 1024];
   const r = rng(41);
   const map = picture(px, px, (g) => {
     g.fillStyle = "#c3bbae";
     g.fillRect(0, 0, px, px);
     const [w, h] = [px / n, px / m];
-    for (let j = 0; j < m; j++)
+    for (let j = 0; j < m; j++) {
+      // Every course has the same tones in another order, so that no darker patch shows where the picture repeats.
+      const tones = Array.from({ length: n }, (_, i) => [0.85 + (0.17 * i) / n, (r() - 0.5) * 0.08, r()] as const).sort((a, b) => a[2] - b[2]);
       for (let i = -1; i < n; i++) {
-        const k = 0.8 + r() * 0.26;
-        const warm = (r() - 0.5) * 0.09;
+        // The brick over the seam is drawn at both ends, in one tone.
+        const [k, warm] = tones[(i + n) % n]!;
         const s = (v: number) => Math.round(Math.min(255, 238 * v));
-        // One brick over the seam is drawn at both ends, in one tone.
         const x = (i + (j % 2) / 2) * w;
-        g.fillStyle = i < 0 ? "#cbc4ba" : `rgb(${s(k * (1 + warm))},${s(k)},${s(k * (1 - warm))})`;
-        g.fillRect(x + 2.6, j * h + 2.6, w - 5.2, h - 5.2);
+        g.fillStyle = `rgb(${s(k * (1 + warm))},${s(k)},${s(k * (1 - warm))})`;
+        g.fillRect(x + 1.5, j * h + 1.5, w - 3, h - 3);
         g.fillStyle = "rgba(0,0,0,.18)";
-        g.fillRect(x + 2.6, j * h + h - 4.4, w - 5.2, 2);
-        for (let q = 0; q < 14; q++) {
+        g.fillRect(x + 1.5, j * h + h - 2.6, w - 3, 1.1);
+        for (let q = 0; q < 5; q++) {
           g.fillStyle = `rgba(${r() < 0.5 ? "0,0,0" : "255,255,255"},${r() * 0.1})`;
-          g.fillRect(x + 4 + r() * (w - 20), j * h + 4 + r() * (h - 14), 3 + r() * 12, 2 + r() * 5);
+          g.fillRect(x + 3 + r() * (w - 14), j * h + 3 + r() * (h - 9), 2 + r() * 7, 1 + r() * 3);
         }
       }
+    }
   });
   map.repeat.set(1 / TILE, 1 / TILE);
   return map;
@@ -197,11 +199,33 @@ export function house(o: House, wall: Faces, plain: Faces, glass: Faces, kit: TH
     frame(s0, y1 - w, s1, y1);
     for (let i = 1; i < sashes; i++) frame(s0, lerp(y0, y1, i / sashes) - w / 2, s1, lerp(y0, y1, i / sashes) + w / 2);
   };
+  /** What a blank wall over a lower neighbor shows: windows bricked up long ago, a flue, and a drain with its hopper. */
+  const party = (f: (typeof sidesOf)[string]) => {
+    if (f.long < 9 || o.floors < 3) return;
+    const q = rng((o.seed ?? 1) * 7 + Math.round(f.long * 10));
+    const n = Math.floor((f.long - 3) / 3.4);
+    const flue = 1.5 + Math.floor(q() * n) * 3.4 + 2.2;
+    const newer = wallC.clone().lerp(new THREE.Color("#b9907a"), 0.5).multiplyScalar(1.2);
+    for (let i = 0; i < n; i++) {
+      if (q() < 0.3) continue;
+      for (let k = Math.max(2, o.floors - 2); k < o.floors; k++) {
+        const [s, y] = [1.8 + i * 3.4, ground + (k - 1) * storey + 0.85];
+        piece(skin, f, s, y, s + 1.05, y + 1.8, 0.03, newer);
+        bar(plain, f, s - 0.08, y - 0.13, s + 1.13, y, 0, 0.05, trimC);
+        bar(skin, f, s - 0.12, y + 1.8, s + 1.17, y + 2.02, 0, 0.04, darker);
+      }
+    }
+    if (flue + 0.8 < f.long) bar(skin, f, flue, 0, flue + 0.75, top + 2.1, 0, 0.24, wallC);
+    const pipe = f.long - 0.75;
+    bar(plain, f, pipe, 0, pipe + 0.11, top - 0.1, 0.02, 0.13, STEEL);
+    bar(plain, f, pipe - 0.13, top - 0.1, pipe + 0.24, top + 0.22, 0, 0.26, STEEL);
+  };
   for (const side of ["s", "n", "e", "w"]) {
     const f = sidesOf[side]!;
     const isFront = side === o.front;
     if (!isFront && !o.open?.includes(side)) {
       piece(skin, f, 0, 0, f.long, top + 0.9, 0, wallC);
+      party(f);
       continue;
     }
     const n = Math.max(1, Math.round(f.long / (o.bay ?? 2.7)));
@@ -281,6 +305,7 @@ export function house(o: House, wall: Faces, plain: Faces, glass: Faces, kit: TH
   roofscape(o, plain, wall, kit, top, r, fine, wallC, roof);
 }
 const BLIND = new THREE.Color("#b9b2a1");
+const STEEL = new THREE.Color("#7d807c");
 const CANVAS = new THREE.Color("#ded8c8");
 
 /** Air handlers, a stair head, vents, drains and sometimes a water tank. */
@@ -325,79 +350,3 @@ function roofscape(o: House, plain: Faces, wall: Faces, kit: THREE.Object3D, top
   cap.position.y = 7.1;
   n.add(cap);
 }
-
-/* ---------- The town further off ---------- */
-
-const HUES = ["#8a5a45", "#9a6b52", "#7c4a3a", "#a38a6e", "#b1a48e", "#8d8478", "#6f5548", "#94715a"];
-/** Of curtain walls: clear, blue, green and bronze glass. */
-const TINTS = ["#ffffff", "#c9dcf0", "#cfe3da", "#e6d3bd", "#f4f1ea"];
-/** Blocks of buildings between two distances from the site, on the same grid of streets. */
-export function town(parent: THREE.Object3D, lots: { x0: number; x1: number; z0: number; z1: number }[], skip: (x: number, z: number) => boolean, fine: boolean) {
-  const r = rng(77);
-  // One bay and one storey: a window in a wall, and a bay of curtain wall.
-  const punched = picture(128, 128, (g) => {
-    g.fillStyle = "#e9e6e0";
-    g.fillRect(0, 0, 128, 128);
-    g.fillStyle = "#c9c4ba";
-    g.fillRect(0, 122, 128, 6);
-    g.fillStyle = "#26313a";
-    g.fillRect(38, 30, 52, 70);
-    g.fillStyle = "#cfcabf";
-    g.fillRect(38, 63, 52, 4);
-    g.fillRect(32, 100, 64, 7);
-    g.fillRect(32, 21, 64, 9);
-  });
-  const curtain = picture(128, 128, (g) => {
-    g.fillStyle = "#42525e";
-    g.fillRect(0, 0, 128, 128);
-    g.fillStyle = "#5f7382";
-    g.fillRect(4, 6, 120, 86);
-    g.fillStyle = "#33404a";
-    g.fillRect(0, 92, 128, 36);
-    g.fillStyle = "#9aa3a8";
-    for (const x of [0, 62]) g.fillRect(x, 0, 4, 128);
-  });
-  const [low, high, tops] = [new Faces(), new Faces(), new Faces()];
-  const grey = ["#8f8d87", "#7b7a75", "#a19e96", "#69675f"].map((c) => new THREE.Color(c));
-  for (const lot of lots) {
-    // Two rows of buildings stand back to back in a lot.
-    for (const row of [0, 1]) {
-      let x = lot.x0;
-      while (x < lot.x1 - 6) {
-        const w = Math.min(lot.x1 - x, 9 + r() * 17);
-        const deep = (lot.z1 - lot.z0) / 2 - 3;
-        const [z0, z1] = row ? [lot.z1 - deep * lerp(0.75, 1, r()), lot.z1] : [lot.z0, lot.z0 + deep * lerp(0.75, 1, r())];
-        const [cx, cz] = [x + w / 2, (z0 + z1) / 2];
-        const from = x;
-        x += w + (r() < 0.25 ? 6 + r() * 9 : 0);
-        if (w < 6 || skip(cx, cz) || r() < 0.06) continue;
-        // Taller towards the northwest, where downtown stands.
-        const down = Math.exp(-(((cx + 300) / 120) ** 2 + ((cz + 230) / 120) ** 2));
-        const tower = r() < down * 0.55;
-        const storeys = tower ? 10 + Math.floor(r() * 17) : 2 + Math.floor(r() * (2.6 + down * 5));
-        const h = storeys * 3.7 + 0.9;
-        const hue = new THREE.Color(tower ? TINTS[Math.floor(r() * TINTS.length)]! : HUES[Math.floor(r() * HUES.length)]!).multiplyScalar(tower ? 0.8 + r() * 0.35 : 0.85 + r() * 0.35);
-        const f = tower ? high : low;
-        const face = (a: P, b: P) => {
-          const long = Math.hypot(b[0] - a[0], b[2] - a[2]);
-          f.quad([a[0], 0, a[2]], [b[0], 0, b[2]], [b[0], h, b[2]], [a[0], h, a[2]], hue, [0, 0, Math.max(1, Math.round(long / 3)), h / 3.7]);
-        };
-        face([from, 0, z1], [from + w, 0, z1]);
-        face([from + w, 0, z0], [from, 0, z0]);
-        face([from + w, 0, z1], [from + w, 0, z0]);
-        face([from, 0, z0], [from, 0, z1]);
-        const c = grey[Math.floor(r() * 4)]!;
-        tops.quad([from, h, z1], [from + w, h, z1], [from + w, h, z0], [from, h, z0], c);
-        if (fine) for (let i = 0; i < 2 + (w > 14 ? 2 : 0); i++) {
-          const [ux, uz, a] = [from + 1.5 + r() * (w - 3), lerp(z0, z1, 0.15 + r() * 0.7), 0.7 + r() * 1.3];
-          tops.block(ux - a, h, uz - a * 0.8, ux + a, h + 1 + r() * 1.6, uz + a * 0.8, grey[Math.floor(r() * 4)]!);
-        }
-      }
-    }
-  }
-  const wall = (map: THREE.Texture, rough: number, name: string) => new THREE.MeshStandardMaterial({ name, map, vertexColors: true, roughness: rough });
-  low.mesh(parent, wall(punched, 0.9, "town"), false);
-  high.mesh(parent, wall(curtain, 0.25, "towers"), false);
-  tops.mesh(parent, new THREE.MeshStandardMaterial({ name: "tops", vertexColors: true, roughness: 0.95 }), false);
-}
-

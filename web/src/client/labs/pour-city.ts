@@ -20,7 +20,8 @@ import { slowly } from "../../models/slowly";
 import { makeStanding, walking, type Standing } from "../../models/standing";
 import { makeForest, prepareTrees, type Placement } from "../../models/trees";
 import { carsInSteps, type Parked } from "../../models/cars";
-import { Faces, house, skins, town, type House } from "./pour-walls";
+import { town, type TownLot } from "./pour-town";
+import { Faces, house, skins, type House } from "./pour-walls";
 import { breathe } from "./stage";
 import { paper } from "../../models/paper";
 
@@ -81,11 +82,12 @@ export async function makeCity({ detail }: { detail: "full" | "light" }): Promis
   plain.mesh(group, skin.plain);
   glass.mesh(group, skin.glass, false);
   await breathe();
-  const lots: Parameters<typeof town>[1] = [];
-  const reach = fine ? 3 : 2;
-  for (let i = -reach; i <= reach; i++)
-    for (const [z0, z1] of [[-51.9, 9.2], [29.4, 94.9], [-132.9, -72.1], [115.1, 175], [-214, -153], [-295, -235]] as const) lots.push({ x0: -53 + 134 * i, x1: 67 + 134 * i, z0, z1 });
-  town(group, lots, (x, z) => x > -54 && x < 68 && z > -52 && z < (x > -10 && x < 44 ? 95 : 52), fine);
+  const lots: TownLot[] = [];
+  // Further out to the northwest, where most views look.
+  for (let i = fine ? -5 : -3; i <= 2; i++)
+    for (const [z0, z1] of [[-51.9, 9.2], [29.4, 94.9], [-132.9, -72.1], [115.1, 175], [-214, -153], [-295, -235], [-376, -316], [-457, -397]] as const) if (i > -4 || z0 < 0) lots.push({ x0: -53 + 134 * i, x1: 67 + 134 * i, z0, z1 });
+  const built = (x: number, z: number) => x > -54 && x < 68 && z > -52 && z < (x > -10 && x < 44 ? 95 : 52);
+  town(group, lots, built, fine);
   await breathe();
 
   /* What stands along the street, and in the yard. */
@@ -168,6 +170,17 @@ export async function makeCity({ detail }: { detail: "full" | "light" }): Promis
     if ((x < -20 || x > 34) && r() < 0.9) places.push({ species: "redmaple", x: x + 2, y: STREET.kerb, z: 11.4, height: 6.6 + r() * 2.2, crown: 2.3 + r() * 0.7 });
   }
   if (fine) for (const [x, z] of [[-14.5, 29.2], [33, 53], [38, 54], [27, 53.4], [22, 54], [2, 53.6], [-4, 54]] as const) places.push({ species: "hackberry", x, y: 0.05, z: z + (z > 40 ? 2 : 0), height: 11, crown: 4 });
+  // In the yards behind the houses further off, and along their streets.
+  const shade = rng(35);
+  for (const l of lots) {
+    if (Math.hypot((l.x0 + l.x1) / 2, (l.z0 + l.z1) / 2) > (fine ? 330 : 170)) continue;
+    for (const [z, gap] of [[(l.z0 + l.z1) / 2, 13], [l.z0 - 2.2, 17], [l.z1 + 2.2, 17]] as const)
+      for (let x = l.x0 + 4; x < l.x1; x += gap * (0.6 + shade() * 0.8) * (fine ? 1 : 2.4)) {
+        if (built(x, z) || (Math.abs(z) < 32 && x > -56 && x < 70)) continue;
+        const yard = gap === 13;
+        places.push({ species: yard ? "hackberry" : shade() < 0.5 ? "londonplane" : "redmaple", x, y: STREET.kerb, z: z + (yard ? shade() * 3 - 1.5 : 0), height: yard ? 9 + shade() * 5 : 7 + shade() * 3, crown: yard ? 3.4 + shade() * 1.4 : 2.6 + shade() * 0.8 });
+      }
+  }
   const o = { lod: "far", variants: 1, smooth: true, small: true, seed: 5 } as const;
   await prepareTrees(new Set(places.map((p) => p.species)), o);
   const trees = makeForest(places, o);
