@@ -79,10 +79,13 @@ function springs() {
 }
 
 /* ---------- The place ---------- */
+const BAY = { from: -44, to: 26, x0: -4.4, x1: ASIDE + 1.8 - 4.5 } as const;
+/** The place along the road, m. */
+const WENT = 140;
 /** A lay-by of level concrete with its culvert over the ditch, cones, and the inspectors' pickup. */
 function* layby(light: boolean): Generator<void, THREE.Group> {
   const g = new THREE.Group();
-  const [from, to, x0, x1] = [-44, 26, -4.4, ASIDE + 1.8 - 4.5];
+  const { from, to, x0, x1 } = BAY;
   const mid = (x0 + x1) / 2;
   // The road's own crown taken out again: a scale has to lie level.
   g.add(road([[mid, from], [mid, to]], { lanes: 1, width: x1 - x0, concrete: true, marks: false, lift: 0, height: (x) => Math.abs(x - mid) * 0.02 }));
@@ -146,9 +149,9 @@ export default async function (stage: Stage): Promise<Lab> {
   await breathe();
   r.scene.add(await slowly(layby(light)));
   await breathe();
-  const country = await makeDrive(light, air.sunward);
+  const country = await makeDrive(light, air.sunward, [BAY.x0 - ASIDE, BAY.from + WENT, BAY.x1 - ASIDE, BAY.to + WENT]);
   country.group.position.x = ASIDE;
-  country.at(140);
+  country.at(WENT);
   r.scene.add(country.group);
   await breathe();
   const reader = makeStanding({ pose: { look: [0.5, 0.1], bend: 0.16 }, vest: "#d8e24a", helmet: "#f2f2ee", detail: r.detail }).group;
@@ -247,6 +250,7 @@ export default async function (stage: Stage): Promise<Lab> {
     if (!scene) return;
     // Slow turning keeps the concrete from setting on the way: 2 to 6 rpm (ASTM C94).
     now.drum += (3 * Math.PI * s) / 30;
+    country.blow(s);
     const moved = advance(s);
     if (moved) point();
     show();

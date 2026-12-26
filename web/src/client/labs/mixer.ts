@@ -112,6 +112,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     if (light && !away && (shaded += s) > 0.5) [shaded, shadow.needsUpdate] = [0, true];
     if (!cast) shade();
     pose();
+    track?.blow(s);
     if (open > 0) mixer.load!.drift(s);
     since += s;
     if (since > 0.2) {

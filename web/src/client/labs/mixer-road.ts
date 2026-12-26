@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { bakeFree, bar, box, cyl, mats, paint, rng, v3 } from "../../models/kit";
-import { DISTANT, land, road } from "../../models/scenery";
+import { DISTANT, land, meadow, road } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { shadeInSteps } from "../../models/tree-shade";
 import { makeForest, prepareTrees, SPECIES, type ForestOptions, type Placement, type Species } from "../../models/trees";
@@ -33,9 +33,12 @@ export interface Drive {
   surface(kind: Surface): void;
   /** Lays a bump with its middle at `went`, on the scale of `at`. */
   bump(went: number, length: number, height: number): void;
+  /** Lets the wind through the grass of the verge for some seconds. */
+  blow(seconds: number): void;
 }
 
-export async function makeDrive(light: boolean, sunward: THREE.Vector3): Promise<Drive> {
+/** No grass grows on `paved`, a rectangle of the country itself. */
+export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: readonly [x0: number, z0: number, x1: number, z1: number]): Promise<Drive> {
   const group = new THREE.Group();
   const [country, lane] = [new THREE.Group(), new THREE.Group()];
   group.add(country, lane);
@@ -168,6 +171,31 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3): Promise
   country.add(ground);
   await breathe();
 
+  // Tall grass along the road, down into the ditch and up to the fence. Its patches fit a lap, so none jumps after one.
+  const [x0, z0, x1, z1] = (paved ?? []).map((v) => v.toFixed(2));
+  const verge = light
+    ? undefined
+    : meadow({
+        side: LAP / 9,
+        tufts: 26000,
+        tall: 0.24,
+        y: -0.06,
+        thick: `smoothstep(4.6, 5.3, abs(mP.x - ${MIDDLE.toFixed(1)}))${paved ? ` * smoothstep(0.02, 0.3, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1})))` : ""}`,
+        rise: `-0.25 * (1.0 - cos((clamp(abs(mP.x - ${MIDDLE.toFixed(1)}), 5.0, 8.0) - 5.0) * 2.0944)) + 12.0 * pow(max(0.0, abs(mP.x - ${MIDDLE.toFixed(1)}) - 14.0) / 130.0, 2.0)`,
+      });
+  let blown = 0;
+  if (verge) {
+    // It lies where the camera looks, and is laid there as it is drawn, so it is right in a single picture too.
+    const to = new THREE.Vector3();
+    verge.mesh.onBeforeRender = (_, __, camera) => {
+      camera.getWorldDirection(to);
+      const flat = Math.hypot(to.x, to.z) || 1;
+      verge.step(camera.position.x + (to.x / flat) * 24 - group.position.x, camera.position.z + (to.z / flat) * 24 - group.position.z - country.position.z, blown);
+      blown = 0;
+    };
+    country.add(verge.mesh);
+  }
+
   // Power line: poles of 11 m with a crossarm and a transformer here and there, wires that hang between them.
   const poles = new THREE.Group();
   const timber = paint("#6f5b45", { rough: 0.95, coat: 0 });
@@ -204,8 +232,8 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3): Promise
 
   /* ---------- Road ---------- */
   const straight: [number, number][] = [[MIDDLE, -REACH], [MIDDLE, REACH + GRAIN]];
-  const paved = road(straight, { lanes: 2, width: 9, lift: 0 });
-  lane.add(paved);
+  const asphalt = road(straight, { lanes: 2, width: 9, lift: 0 });
+  lane.add(asphalt);
   await breathe();
   const dirt = road(straight, { lanes: 2, width: 9, lift: 0, marks: false });
   const loose = land({ kind: "gravel", radius: 1 });
@@ -260,7 +288,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3): Promise
       }
     },
     surface(kind) {
-      paved.visible = kind !== "gravel";
+      asphalt.visible = kind !== "gravel";
       dirt.visible = kind === "gravel";
     },
     bump(went, length, high) {
@@ -273,5 +301,6 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3): Promise
       b.at = went;
       b.h.visible = true;
     },
+    blow: (seconds) => void (blown += seconds),
   };
 }

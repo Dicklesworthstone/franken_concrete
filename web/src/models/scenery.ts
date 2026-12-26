@@ -285,7 +285,7 @@ export interface Meadow {
  * Blades of grass on a square patch that goes along with the camera. Every tuft has its own place in the world: one that
  * falls out behind comes back in front, on the spot that is due there. None grow on `bare` ground.
  */
-export function meadow({ side = 64, tufts = 20000, tall = 0.17, y = 0, bare, wind = [0.8, 0.6] }: { side?: number; tufts?: number; /** Length of a blade, m. */ tall?: number; y?: number; bare?: Tracks; wind?: readonly [number, number] }): Meadow {
+export function meadow({ side = 64, tufts = 20000, tall = 0.17, y = 0, bare, wind = [0.8, 0.6], thick, rise }: { side?: number; tufts?: number; /** Length of a blade, m. */ tall?: number; y?: number; bare?: Tracks; wind?: readonly [number, number]; /** How well it grows at the place `mP`, 0 to 1, and how high the ground is there, m. In GLSL. */ thick?: string; rise?: string }): Meadow {
   const r = rng(83);
   const g = new THREE.InstancedBufferGeometry();
   const [at, colors, index]: [number[], number[], number[]] = [[], [], []];
@@ -329,18 +329,20 @@ export function meadow({ side = 64, tufts = 20000, tall = 0.17, y = 0, bare, win
 vec2 mP = mAt.xy + mOff;
 float mSize = (0.55 + 0.9 * spot.w) * (1.0 - smoothstep(0.34, 0.5, length(mOff) / mAt.z));
 ${bare ? "vec4 mGone = texture2D(mPlan, (mP - mArea.xy) / mArea.z + 0.5);\nmSize *= 1.0 - smoothstep(0.12, 0.4, max(mGone.r, mGone.g));" : ""}
+${thick ? `mSize *= ${thick};` : ""}
 float mTurn = spot.z * 6.2832;
 vec3 transformed = position * mSize;
 transformed.xz = mat2(cos(mTurn), sin(mTurn), -sin(mTurn), cos(mTurn)) * transformed.xz;
 float mGust = 0.5 + 0.5 * sin(mAt.w * 1.9 - dot(mP, mWind) * 0.42 + spot.z * 1.3) + 0.35 * sin(mAt.w * 5.1 + spot.w * 6.0);
 transformed.xz += mWind * mGust * transformed.y * transformed.y * 1.6;
-transformed.xz += mP;`,
+transformed.xz += mP;
+${rise ? `transformed.y += ${rise};` : ""}`,
       )
       .replace("#include <color_vertex>", "#include <color_vertex>\nvColor.rgb *= mix(vec3(0.82, 0.92, 0.8), vec3(1.22, 1.1, 0.92), spot.w);");
     // Lit from above on both sides, like the lawn it stands on.
     s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""));
   };
-  m.customProgramCacheKey = () => `meadow ${!!bare}`;
+  m.customProgramCacheKey = () => `meadow ${!!bare} ${thick} ${rise}`;
   const mesh = new THREE.Mesh(g, m);
   mesh.name = "meadow";
   mesh.position.y = y;
