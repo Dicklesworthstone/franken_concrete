@@ -6,11 +6,12 @@ import * as THREE from "three";
 import { mixerParts } from "../../models/mixer";
 import { batching, PLANT, plantInSteps } from "../../models/plant";
 import { feeding, yardInSteps } from "../../models/plant-yard";
-import { belt, DISTANT, land, road } from "../../models/scenery";
+import { land, road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding, type PoseName } from "../../models/standing";
 import { makeForest, prepareTrees, type ForestOptions, type Placement, type Species } from "../../models/trees";
-import { breathe, clamp } from "./stage";
+import { distant, hinterland } from "./hinterland";
+import { breathe } from "./stage";
 
 /** The chute, on the plant's own ground: the truck pulled out of the lane, turned left by this much, and stopped. */
 const CHUTE = { x: -12, z: -34 } as const;
@@ -18,9 +19,13 @@ const TURNED = (-55 * Math.PI) / 180;
 /** The same trees stand here and along the road, near and far, so that the way there needs no new ones. */
 export const WOODS: Species[] = ["whiteoak", "redmaple", "poplar", "sweetgum", "redcedar"];
 export const woodland = (light: boolean): { far: ForestOptions; close: ForestOptions } => ({
-  far: { ...DISTANT, variants: light ? 1 : 2, seed: 6 },
+  far: distant(light).edge,
   close: { lod: light ? "far" : "mid", variants: light ? 1 : 2, smooth: true, seed: 3 },
 });
+const KINDS: Record<"edge" | "deep" | "brush", Species[]> = { edge: WOODS, deep: ["whiteoak", "poplar", "sweetgum"], brush: ["redmaple", "sweetgum"] };
+/** The way from the chute past the truck and out to the county. */
+const WAY = [[CHUTE.x, CHUTE.z + PLANT.slab.z1 - 0.5], [CHUTE.x + 0.4, -10], [-6.6, -5], [0, 0], [12, 9.5], [40, 26], [110, 48], [240, 60], [520, 84], [1100, 70]] as [number, number][];
+const COUNTRY = hinterland({ seed: 47, level: -0.1, flat: 210, off: (x, z) => Math.hypot((x + 10) * 0.86, z + 16) - 88, way: WAY });
 const NEAR: Placement[] = [
   { species: "redmaple", x: 24, z: -34, height: 9 },
   { species: "whiteoak", x: 33, z: -47, height: 14 },
@@ -58,20 +63,38 @@ export async function makeSite(light: boolean): Promise<Site> {
   await breathe();
 
   /* ---------- Ground ---------- */
-  const { slab, pit } = PLANT;
-  const worn = (x: number, z: number) => clamp(1.7 - Math.max(Math.abs(x + 16) / 32, Math.abs(z + 26) / 30), 0, 1) ** 0.7;
-  const yardLand = land({ kind: "grass", radius: 1500, height: () => -0.1, cut: [[CHUTE.x - pit.x, CHUTE.z - pit.z, CHUTE.x + pit.x, CHUTE.z + pit.z]], worn: { kind: "gravel", at: worn } });
+  const { pit } = PLANT;
+  // Gravel that thins out towards the grass, and the ruts of the trucks that came before.
+  const gravel = tracks([CHUTE.x - 4, -20], 150, light ? 512 : 1024, (c) => {
+    c.fillStyle = "rgb(0 255 0 / 0.13)";
+    for (let i = 0; i < 12; i++) c.fillRect(-16 - 24 - i * 2.4, -26 - 22 - i * 2.2, 2 * (24 + i * 2.4), 2 * (22 + i * 2.2));
+    c.strokeStyle = "rgb(0 0 255 / 0.3)";
+    c.lineWidth = 0.7;
+    for (const d of [-1.6, -0.6, 0.5])
+      for (const s of [-0.98, 0.98]) {
+        c.beginPath();
+        for (const [x, z] of WAY.slice(0, 5)) c.lineTo(x + d + s * 0.8, z + d * 0.5 - s * 0.6);
+        c.stroke();
+      }
+  });
+  const yardLand = land({
+    kind: "grass",
+    radius: 1900,
+    height: COUNTRY.height,
+    cut: [[CHUTE.x - pit.x, CHUTE.z - pit.z, CHUTE.x + pit.x, CHUTE.z + pit.z]],
+    worn: { kind: "wood", at: COUNTRY.litter },
+    tracks: gravel,
+  });
   (yardLand.material as THREE.MeshStandardMaterial).normalScale.setScalar(0.28);
   ground.add(yardLand);
-  ground.add(road([[CHUTE.x, CHUTE.z + slab.z1 - 0.5], [CHUTE.x + 0.4, -10], [-6.6, -5], [0, 0], [12, 9.5], [40, 26], [110, 48], [240, 60]], { lanes: 1, width: 8, concrete: true, marks: false, lift: 0.03 }));
+  ground.add(road(WAY, { lanes: 1, width: 8, concrete: true, marks: false, lift: 0.03 }));
   await breathe();
 
   /* ---------- Trees ---------- */
-  const { far, close } = woodland(light);
-  await Promise.all([prepareTrees(WOODS, far), prepareTrees(WOODS, close)]);
-  const woods = makeForest(belt({ near: 105, far: 420, count: light ? 110 : 400, mix: WOODS, seed: 12, where: (x, z) => x < 90 || Math.abs(z - 45) > 16 }), far);
+  const { close } = woodland(light);
+  await prepareTrees(WOODS, close);
   const stand = makeForest(NEAR, { ...close, variants: 1, wind: { speed: 4, toward: [0.8, 0.6] } });
-  ground.add(woods.group, stand.group);
+  ground.add(await COUNTRY.grow(light, KINDS), stand.group);
   await breathe();
 
   /* ---------- People ---------- */

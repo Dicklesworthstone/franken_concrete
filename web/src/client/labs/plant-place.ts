@@ -7,18 +7,20 @@ import * as THREE from "three";
 import { breeze } from "../../models/breeze";
 import { gathering } from "../../models/gather";
 import { rng } from "../../models/kit";
-import { Noise3 } from "../../models/maths";
 import { PLANT } from "../../models/plant-size";
 import { YARD } from "../../models/plant-yard";
-import { belt, DISTANT, land, road, tracks } from "../../models/scenery";
+import { land, road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { makeForest, prepareTrees, type Placement, type Species } from "../../models/trees";
 import { carsInSteps, type Parked } from "../../models/cars";
+import { hinterland } from "./hinterland";
 import { ROAD, ROUTE, type Spot } from "./plant-trucks";
-import { breathe, clamp, smooth } from "./stage";
+import { breathe } from "./stage";
 
-const WOODS: Species[] = ["whiteoak", "shagbark", "redoak", "hackberry", "sycamore"];
+const WOODS: Record<"edge" | "deep" | "brush", Species[]> = { edge: ["whiteoak", "shagbark", "redoak", "hackberry", "sycamore"], deep: ["whiteoak", "redoak", "shagbark"], brush: ["hackberry", "whiteoak"] };
+/** The county road. */
+const COUNTY = [[-900, 118], [-420, 74], [-260, ROAD.z], [-100, ROAD.z], [100, ROAD.z], [300, ROAD.z], [460, 70], [900, 40]] as [number, number][];
 /** Trees that stand alone: along the fence, by the office, and behind the stockpiles. */
 const NEAR: Placement[] = [
   { species: "whiteoak", x: 41, z: -33, height: 15 },
@@ -44,7 +46,7 @@ export interface Place {
   /** Cars and leaves move on by some seconds. */
   step(seconds: number): void;
 }
-const hills = new Noise3(83);
+const COUNTRY = hinterland({ seed: 162, level: -0.1, flat: 260, off: (x, z) => Math.hypot(x + 4, z - 3) - 124, way: COUNTY });
 /** Gravel where wheels go, dirt where only some do, and ruts under every way, fraying out into the grass. */
 function worn(dots: number) {
   const { slab } = PLANT;
@@ -114,17 +116,15 @@ export async function makePlace(detail: "full" | "light"): Promise<Place> {
     land({
       kind: "grass",
       radius: 1900,
-      height: (x, z) => {
-        const far = Math.hypot(x, z);
-        return -0.1 + (far < 260 ? 0 : smooth(clamp((far - 260) / 800)) * (26 + 40 * hills.fbm(x / 480, 2, z / 480, 4)));
-      },
+      height: COUNTRY.height,
+      worn: { kind: "wood", at: COUNTRY.litter },
       cut: [[-pit.x, -pit.z, pit.x, pit.z]],
       tracks: wear,
     }),
   );
   await breathe();
-  const { z, lane } = ROAD;
-  group.add(road([[-900, 118], [-420, 74], [-260, z], [-100, z], [100, z], [300, z], [460, 70], [900, 40]], { lanes: 2, lift: -0.02 }));
+  const { lane } = ROAD;
+  group.add(road(COUNTY, { lanes: 2, lift: -0.02 }));
   await breathe();
 
   /* ---------- Cars ---------- */
@@ -159,12 +159,10 @@ export async function makePlace(detail: "full" | "light"): Promise<Place> {
   await breathe();
 
   /* ---------- Trees ---------- */
-  const far = { ...DISTANT, variants: light ? 1 : 2, seed: 6 };
   const close = { lod: light ? "far" : "mid", variants: 1, smooth: true, seed: 3 } as const;
-  await Promise.all([prepareTrees(WOODS, far), prepareTrees(NEAR.map((t) => t.species), close)]);
-  const woods = makeForest(belt({ near: 130, far: 520, count: light ? 90 : 460, mix: WOODS, seed: 21, where: (x, z) => Math.abs(z - ROAD.z) > 22 && (z < ROAD.z || Math.abs(x) > 90) }), far);
+  await prepareTrees(NEAR.map((t) => t.species), close);
   const stand = makeForest(light ? NEAR.slice(0, 8) : NEAR, close);
-  group.add(woods.group, stand.group);
+  group.add(await COUNTRY.grow(light, WOODS), stand.group);
   const wind = breeze(stand, { speed: 4, toward: [0.8, 0.6] });
 
   let gone = 130;

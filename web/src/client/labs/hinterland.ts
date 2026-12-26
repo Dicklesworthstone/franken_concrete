@@ -1,0 +1,89 @@
+/**
+ * The country round a yard: ground that rises to low hills, woods with a ragged edge and young growth in front of it, and
+ * fields between them out to the horizon. Nobody comes near its trees, so they are the coarse ones. Which species grow
+ * together is up to the scene; where they stand is made up.
+ */
+import * as THREE from "three";
+import { clamp01, Noise3, smoothstep } from "../../models/maths";
+import { DISTANT, wood } from "../../models/scenery";
+import { makeForest, prepareTrees, type ForestOptions, type Placement, type Species } from "../../models/trees";
+import { breathe } from "./stage";
+
+/** Trees for a wood's edge, for what stands behind it, and for bushes. Scenes on one stage share them if their seeds agree. */
+export const distant = (light: boolean): Record<"edge" | "deep" | "brush", ForestOptions> => ({
+  edge: { ...DISTANT, variants: light ? 1 : 2, seed: 6, shadows: false },
+  deep: { ...DISTANT, lod: "speck", variants: 1, seed: 21, shadows: false },
+  brush: { ...DISTANT, lod: "speck", variants: 1, seed: 33, shadows: false, open: true },
+});
+
+export interface Hinterland {
+  /** Height of the ground at a place, m. */
+  height(x: number, z: number): number;
+  /** How deep in the woods a place is, m. Below zero, how far from them. */
+  inWoods(x: number, z: number): number;
+  /** The same as a share, for the ground under the trees. */
+  litter(x: number, z: number): number;
+  /** Plants the woods, some at a time. */
+  grow(light: boolean, kinds: { edge: Species[]; deep: Species[]; brush: Species[] }): Promise<THREE.Group>;
+}
+
+export interface HinterlandOptions {
+  seed: number;
+  /** Height of the level ground in the middle, m, and how far out it stays level. */
+  level: number;
+  flat: number;
+  /** How far a place lies outside all that has to stay open, such as the yard and a view of it, m. */
+  off(x: number, z: number): number;
+  /** A road through it, if there is one. The hills keep off it, and so do the woods. */
+  way?: readonly (readonly [number, number])[];
+}
+
+export function hinterland({ seed, level, flat, off, way = [] }: HinterlandOptions): Hinterland {
+  const noise = new Noise3(seed);
+  const height = (x: number, z: number) => {
+    const far = Math.hypot(x, z);
+    return level + (far < flat ? 0 : smoothstep(flat, flat + 850, far) * smoothstep(24, 210, awayFrom(way, x, z)) * (34 + 46 * noise.fbm(x / 480, 2, z / 480, 4)));
+  };
+  const inWoods = (x: number, z: number) => {
+    const wave = 15 * noise.fbm(x / 46, 7, z / 46, 3);
+    const field = 170 * (0.08 - noise.fbm(x / 200 + 3, 5, z / 200, 2));
+    return Math.min(Math.min(off(x, z), field) + wave, awayFrom(way, x, z) - 13 + wave * 0.4);
+  };
+  return {
+    height,
+    inWoods,
+    litter: (x, z) => clamp01(inWoods(x, z) / 9 + 0.4),
+    async grow(light, kinds) {
+      const group = new THREE.Group();
+      const { edge, deep, brush } = distant(light);
+      await Promise.all([prepareTrees(kinds.edge, edge), prepareTrees(kinds.deep, deep), prepareTrees(kinds.brush, brush)]);
+      const [rim, near] = [14, 340];
+      const plant = async (trees: Placement[], options: ForestOptions) => {
+        if (!trees.length) return;
+        // The near ones first, and the depth of the wood after its edge: what they cover isn't painted then.
+        const stand = makeForest(trees.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)), options).group;
+        if (options === deep) stand.traverse((o) => void (o.renderOrder = 1));
+        group.add(stand);
+        await breathe();
+      };
+      await plant(wood({ apart: light ? 10.5 : 8, reach: near, mix: kinds.edge, seed: seed + 1, height, size: [0.62, 1], where: (x, z) => { const d = inWoods(x, z); return d > 1 && d < rim; } }), edge);
+      await plant(wood({ apart: light ? 21 : 15.5, reach: light ? 620 : 820, mix: kinds.deep, seed: seed + 2, height, size: [0.85, 1.12], where: (x, z) => inWoods(x, z) >= (Math.hypot(x, z) < near ? rim : 3) }), deep);
+      // Bushes in clumps: many stems from the ground, which a sapling sunk to its lowest limbs looks like.
+      const low = wood({ apart: light ? 6 : 3.8, reach: 260, mix: kinds.brush, seed: seed + 3, height, size: [0.09, 0.34], where: (x, z) => Math.abs(inWoods(x, z) - 0.5) < 3.4 + 9 * noise.fbm(x / 21, 11, z / 21, 2) });
+      await plant(low.map((t) => ({ ...t, y: t.y! - t.height! * 0.2, crown: t.height! * 0.45 })), brush);
+      return group;
+    },
+  };
+}
+
+/** How far a place lies from a line of points, m. */
+export function awayFrom(line: readonly (readonly [number, number])[], x: number, z: number): number {
+  let least = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [[ax, az], [bx, bz]] = [line[i - 1]!, line[i]!];
+    const [dx, dz] = [bx - ax, bz - az];
+    const t = clamp01(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1));
+    least = Math.min(least, Math.hypot(x - ax - t * dx, z - az - t * dz));
+  }
+  return least;
+}

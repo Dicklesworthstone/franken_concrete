@@ -5,12 +5,13 @@
  */
 import * as THREE from "three";
 import { bakeFree, bar, box, cyl, mats, paint, rng, v3 } from "../../models/kit";
-import { DISTANT, land, meadow, road } from "../../models/scenery";
+import { land, meadow, road } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { shadeInSteps } from "../../models/tree-shade";
 import { makeForest, prepareTrees, SPECIES, type ForestOptions, type Placement, type Species } from "../../models/trees";
 import { Noise3 } from "../../models/maths";
 import type { Surface } from "../../machines/mixer";
+import { distant } from "./hinterland";
 import { WOODS, woodland } from "./mixer-yard";
 import { breathe, mix } from "./stage";
 
@@ -130,9 +131,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
   }
   await breathe();
   const { close } = woodland(light);
-  const far: ForestOptions = { ...DISTANT, variants: light ? 1 : 2, seed: 6, shadows: false };
-  const back: ForestOptions = { ...DISTANT, lod: "speck", variants: 1, seed: 21, shadows: false };
-  const low: ForestOptions = { ...back, seed: 33, open: true };
+  const { edge: far, deep: back, brush: low } = distant(light);
   const lone: ForestOptions = { ...close, open: true };
   await Promise.all([prepareTrees(WOODS, far), prepareTrees(DEEP, back), prepareTrees(BRUSH, low), prepareTrees(FIELD, lone)]);
   // Half a lap at a time, so that what lies behind the camera isn't drawn.

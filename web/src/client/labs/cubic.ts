@@ -12,10 +12,10 @@ import { box, gravelNormal } from "../../models/kit";
 import { GOLDEN, type Weather } from "../../models/light";
 import { plantInSteps } from "../../models/plant";
 import { YARD, yardInSteps } from "../../models/plant-yard";
-import { belt, DISTANT, haze, land } from "../../models/scenery";
+import { haze, land, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
-import { makeForest, prepareTrees, type Species } from "../../models/trees";
+import { hinterland } from "./hinterland";
 import { breathe, clamp, mix, type Lab, type Look, type Pin, room, smooth, V, type Stage } from "./stage";
 
 /** The camera looks east along the stockpiles to the plant, with the sun low behind it on the right. */
@@ -86,7 +86,7 @@ export default async function (stage: Stage): Promise<Lab> {
       r.scene.add(cast);
     }
   const works = new THREE.Group();
-  const yard = await slowly(yardInSteps({ detail: r.detail }));
+  const yard = await slowly(yardInSteps({ detail: "full" }));
   // In an upright picture it stands further to the left, where it can be seen.
   yard.set({ loader: { x: 21, z: r.narrow() ? -17.6 : -13.5, heading: 2.2, steer: 0.25 } });
   works.add(yard.group);
@@ -104,9 +104,17 @@ export default async function (stage: Stage): Promise<Lab> {
   r.scene.add(works);
   gravelNormal();
   await breathe();
-  const ground = land({ kind: "grass", radius: 1200, worn: { kind: "gravel", at: (x, z) => clamp((78 - Math.hypot((x - 26) * 0.8, z - 8)) / 14) } });
-  ground.position.y = -SLAB.up - 0.03;
-  r.scene.add(ground);
+  const country = hinterland({ seed: 29, level: -SLAB.up - 0.03, flat: 200, off: (x, z) => Math.hypot((x - 26) * 0.8, z - 8) - 92 });
+  // Gravel that thins out towards the grass.
+  const gravel = tracks([26, 8], 240, light ? 512 : 1024, (c) => {
+    c.fillStyle = "rgb(0 255 0 / 0.14)";
+    for (let i = 0; i < 11; i++) {
+      c.beginPath();
+      c.ellipse(26, 8, (64 + i * 1.7) / 0.8, 64 + i * 1.7, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+  r.scene.add(land({ kind: "grass", radius: 1500, height: country.height, worn: { kind: "wood", at: country.litter }, tracks: gravel }));
   await breathe();
   // Someone looks the block over.
   const person = makeStanding({ pose: { look: [0.5, 0.12], bend: 0.1 }, vest: "#e2e64a", detail: r.detail }).group;
@@ -115,10 +123,7 @@ export default async function (stage: Stage): Promise<Lab> {
   person.rotation.y = Math.atan2(facing.x, facing.z);
   r.scene.add(person);
   await breathe();
-  const kinds: Species[] = ["whiteoak", "sycamore", "hackberry"];
-  const far = { ...DISTANT, variants: 1, seed: 4 };
-  await prepareTrees(kinds, far);
-  r.scene.add(makeForest(belt({ near: 95, far: 260, count: light ? 110 : 300, mix: kinds, seed: 12 }), far).group);
+  r.scene.add(await country.grow(light, { edge: ["whiteoak", "sycamore", "hackberry"], deep: ["whiteoak", "sycamore"], brush: ["hackberry"] }));
   haze(r.scene, air, 900, 200);
 
   /* ---------- How much of each ---------- */
