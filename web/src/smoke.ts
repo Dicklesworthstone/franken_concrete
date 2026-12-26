@@ -11,7 +11,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { chromium, firefox, webkit, type Browser, type BrowserContextOptions, type Locator, type Page } from "playwright-core";
+import { chromium, firefox, webkit, type Browser, type BrowserContext, type BrowserContextOptions, type Locator, type Page } from "playwright-core";
 import { fixtures } from "./data";
 import { serve } from "./serve";
 
@@ -959,18 +959,37 @@ for (const [name, starts] of [
 }
 
 const began = performance.now();
-const jobs: [string, () => Promise<void>][] = [];
+/** The name of a part, what it does in a browser, and which browser that is. */
+const jobs: [string, (b: Browser) => Promise<void>, Browser][] = [];
 for (const [name, b] of browsers) {
-  for (const k of [0, 1, 2]) for (const [on, size] of [["desk", DESK], ["phone", PHONE]] as const) jobs.push([`${name} figures ${k} ${on}`, () => figures(k, size)(b, `${name} ${on}`)]);
-  jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} hasty`, () => hasty(b, name)], [`${name} low`, () => low(b, name)], [`${name} lost`, () => lost(b, name)], [`${name} tired`, () => tired(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
-  for (const path of ["/", "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, () => shape(b, name, path, width, width < 800)]);
+  for (const k of [0, 1, 2]) for (const [on, size] of [["desk", DESK], ["phone", PHONE]] as const) jobs.push([`${name} figures ${k} ${on}`, (b) => figures(k, size)(b, `${name} ${on}`), b]);
+  jobs.push([`${name} morning`, (b) => morning(b, name), b], [`${name} labs`, (b) => labs(b, name), b], [`${name} hasty`, (b) => hasty(b, name), b], [`${name} low`, (b) => low(b, name), b], [`${name} lost`, (b) => lost(b, name), b], [`${name} tired`, (b) => tired(b, name), b], [`${name} terminal`, (b) => terminal(b, name), b], [`${name} quiet`, (b) => quiet(b, name), b], [`${name} ways`, (b) => ways(b, name), b]);
+  for (const path of ["/", "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, (b) => shape(b, name, path, width, width < 800), b]);
 }
 let over = false;
 for (const [name, b] of browsers) b.on("disconnected", () => over || faults.push(`${name}: the browser itself ended, which no page does`));
 if (part) jobs.splice(0, jobs.length, ...jobs.filter(([n]) => n.startsWith(part)));
 if (!jobs.length) faults.push(`no job's name begins with "${part}", so nothing was tried`);
-// A part that never ends would keep the whole test from saying anything.
-const LONGEST = 240;
+/** A part that never ends would keep the whole test from saying anything. Firefox takes twice as long on a busy computer. */
+const longest = (name: string) => (name.startsWith("Firefox") ? 480 : 240);
+/** The same browser, which also closes every page that was opened through it. A part that is given up would go on drawing. */
+function lent(b: Browser) {
+  const open: BrowserContext[] = [];
+  let over = false;
+  const kept = async (o?: BrowserContextOptions) => {
+    if (over) throw Error("This part was given up");
+    const c = await b.newContext(o);
+    open.push(c);
+    return c;
+  };
+  return {
+    b: new Proxy(b, { get: (b, key) => (key === "newContext" ? kept : typeof (b as any)[key] === "function" ? (b as any)[key].bind(b) : (b as any)[key]) }),
+    close() {
+      over = true;
+      return Promise.race([Promise.all(open.map((c) => c.close().catch(() => {}))), new Promise((go) => setTimeout(go, 10_000))]);
+    },
+  };
+}
 /**
  * How many parts run side by side. Firefox draws all its pages in one process, and is done sooner with two than with eight.
  * The others share one graphics card, and with six pages of moving scenes some had not started after 20 seconds.
@@ -982,10 +1001,15 @@ const lanes = pools.flatMap(([jobs, side]) => Array.from({ length: side }, async
     let late: ReturnType<typeof setTimeout> | undefined;
     const from = performance.now();
     if (process.env.TELL) console.log(`  > ${name}`);
-    const end = new Promise<void>((go) => (late = setTimeout(() => (faults.push(`${name}: not done after ${LONGEST} s`), go()), LONGEST * 1000)));
-    const work = j[1]().catch((e) => faults.push(`${name}: ${String(e.message).split("\n").slice(0, 3).join(" ")}${/smoke\.ts:\d+/.exec(String(e.stack))?.[0].replace("smoke.ts:", ", line ") ?? ""}`));
+    const end = new Promise<void>((go) => (late = setTimeout(() => (faults.push(`${name}: not done after ${longest(name)} s`), go()), longest(name) * 1000)));
+    const own = lent(j[2]);
+    let left = false;
+    // One that was left can only complain that its pages are gone.
+    const work = j[1](own.b).catch((e) => left || faults.push(`${name}: ${String(e.message).split("\n").slice(0, 3).join(" ")}${/smoke\.ts:\d+/.exec(String(e.stack))?.[0].replace("smoke.ts:", ", line ") ?? ""}`));
     await Promise.race([work, end]);
     clearTimeout(late);
+    left = true;
+    await own.close();
     if (process.env.TELL) console.log(`  < ${name}, ${((performance.now() - from) / 1000).toFixed(0)} s`);
   }
 }));
