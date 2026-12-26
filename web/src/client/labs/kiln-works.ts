@@ -11,7 +11,7 @@ import { litRooms } from "../../models/lit-rooms";
 import { lowSunInSteps } from "../../models/low-sun";
 import { Noise3 } from "../../models/maths";
 import { TOWER } from "../../models/preheater-dims";
-import { landInSteps, road, sunless, tracks } from "../../models/scenery";
+import { landInSteps, road, roadInSteps, sunless, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { DEPARTMENTS, LOADING, MASTS, pole, WEAR } from "../../models/works";
 import type { Lit } from "../../models/works-parts";
@@ -163,7 +163,7 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
   const quarrying = haulage(hill);
   group.add(sun.cast(await slowly(quarryInSteps(hill, light, quarrying.muck))));
   await breathe();
-  group.add(sunless(road(MAIN, { lanes: 2, height, lift: 0.016 })));
+  group.add(sunless(await slowly(roadInSteps(MAIN, { lanes: 2, height, lift: 0.016 }))));
   await breathe();
   group.add(sunless(road(LOOP, { lanes: 1, width: 7, marks: false, concrete: true, height, lift: 0.01 })));
   await breathe();

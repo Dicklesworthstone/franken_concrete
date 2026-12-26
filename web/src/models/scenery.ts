@@ -453,7 +453,8 @@ let paint: THREE.MeshStandardMaterial | undefined;
  * A road along a line of points, with a 2 % crown, wheel paths a little darker and smoother than the rest, and markings of
  * the MUTCD: 4 in lines, and dashes of 10 ft every 40.
  */
-export function road(points: XZ[], o: RoadOptions = {}): THREE.Group {
+export const road = (points: XZ[], o?: RoadOptions) => atOnce(roadInSteps(points, o));
+export function* roadInSteps(points: XZ[], o: RoadOptions = {}): Generator<void, THREE.Group> {
   const lanes = o.lanes ?? 2;
   const width = o.width ?? lanes * 3.6 + 1.2;
   const [lift, fall] = [o.lift ?? 0.01, o.fall ?? 0.02];
@@ -467,9 +468,10 @@ export function road(points: XZ[], o: RoadOptions = {}): THREE.Group {
   });
   const height = (x: number, z: number, across: number) => (o.height?.(x, z) ?? 0) + lift + (width / 2 - Math.abs(across)) * fall;
   /** A strip between two distances from the middle, from one share of the length to another. */
-  const strip = (from: number, to: number, cols: number, up: number, tone: (across: number, along: number) => number, a = 0, b = steps) => {
+  const strip = function* (from: number, to: number, cols: number, up: number, tone: (across: number, along: number) => number, a = 0, b = steps): Generator<void, THREE.BufferGeometry> {
     const [pos, uv, col, index]: number[][] = [[], [], [], []];
-    for (let i = a; i <= b; i++)
+    for (let i = a; i <= b; i++) {
+      if (i % 100 === 99) yield;
       for (let k = 0; k <= cols; k++) {
         const d = lerp(from, to, k / cols);
         const [x, z] = [at[i]!.x + side[i]!.x * d, at[i]!.z + side[i]!.z * d];
@@ -478,6 +480,8 @@ export function road(points: XZ[], o: RoadOptions = {}): THREE.Group {
         const v = tone(d, (i / steps) * long);
         col!.push(v, v, v);
       }
+    }
+    yield;
     // Where the road runs straight on, one long piece does for many short ones. Off by 4 mm is as good as straight.
     const row = cols + 1;
     const bent = (from: number, to: number) => {
@@ -511,15 +515,16 @@ export function road(points: XZ[], o: RoadOptions = {}): THREE.Group {
   group.name = "road";
   const wheels = Array.from({ length: lanes }, (_, i) => (i - (lanes - 1) / 2) * 3.6).flatMap((m) => [m - 0.95, m + 0.95]);
   const worn = (d: number) => 1 - 0.16 * Math.max(...wheels.map((w) => Math.exp(-(((d - w) / 0.35) ** 2))));
-  const surface = new THREE.Mesh(strip(-width / 2, width / 2, Math.ceil(width / 0.3), 0, worn), o.concrete ? slab : asphalt);
+  const surface = new THREE.Mesh(yield* strip(-width / 2, width / 2, Math.ceil(width / 0.3), 0, worn), o.concrete ? slab : asphalt);
   surface.receiveShadow = true;
   group.add(surface);
   if (o.marks !== false) {
     const [white, yellow] = [new THREE.Color("#d8d6cc"), new THREE.Color("#d39b1c")];
-    const mark = (d: number, color: THREE.Color, dashed: boolean) => {
+    const mark = function* (d: number, color: THREE.Color, dashed: boolean): Generator<void> {
+      yield;
       const [on, every] = [3.05 / (long / steps), 12.2 / (long / steps)];
       for (let i = 0; i < steps; i += dashed ? every : steps) {
-        const g = strip(d - 0.05, d + 0.05, 1, 0.004, () => 1, Math.round(i), Math.min(steps, Math.round(dashed ? i + on : steps)));
+        const g = yield* strip(d - 0.05, d + 0.05, 1, 0.004, () => 1, Math.round(i), Math.min(steps, Math.round(dashed ? i + on : steps)));
         const c = g.getAttribute("color");
         for (let k = 0; k < c.count; k++) c.setXYZ(k, color.r, color.g, color.b);
         const m = new THREE.Mesh(g, paint);
@@ -527,9 +532,9 @@ export function road(points: XZ[], o: RoadOptions = {}): THREE.Group {
         group.add(m);
       }
     };
-    for (const s of [-1, 1]) mark(s * lanes * 1.8, white, false);
-    if (lanes % 2 === 0) for (const s of [-1, 1]) mark(s * 0.11, yellow, false);
-    for (let i = 1; i < lanes; i++) if (lanes % 2 || i !== lanes / 2) mark((i - lanes / 2) * 3.6, white, true);
+    for (const s of [-1, 1]) yield* mark(s * lanes * 1.8, white, false);
+    if (lanes % 2 === 0) for (const s of [-1, 1]) yield* mark(s * 0.11, yellow, false);
+    for (let i = 1; i < lanes; i++) if (lanes % 2 || i !== lanes / 2) yield* mark((i - lanes / 2) * 3.6, white, true);
   }
   return group;
 }
