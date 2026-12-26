@@ -56,7 +56,7 @@ const SHOWS: Partial<Record<keyof typeof CARDS, Shot>> = {
   strength: { scene: "cubic", frame: "0.24 0.03 0.95" },
   kiln: { scene: "kiln", set: { view: "fire" }, frame: "0.2 0 1" },
   market: { scene: "country", frame: "0.235 0.05 0.98", pins: "Bloomsdale|Florida" },
-  proof: { scene: "mixer", set: { view: "gears" }, frame: "0.24 0 1.15" },
+  proof: { scene: "mixer", set: { view: "gears" }, frame: "0.29 0.02 1.1" },
 };
 const folder = mkdtempSync(join(tmpdir(), "fconc-art-"));
 const scenes = [...new Set([...Object.values(CHAPTERS), TRUCK, ...Object.values(SHOWS)].map((s) => s.scene))].filter((s) => s !== "opening");

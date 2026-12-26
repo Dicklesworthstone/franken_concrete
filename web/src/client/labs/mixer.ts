@@ -125,7 +125,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   const look = (view: View): Look => {
     const n = r.narrow();
     if (view === "drum") return { at: V(0, 2.22, -1.4), distance: n ? 10.5 : 7.2, turn: n ? 196 : 204, rise: 13 };
-    if (view === "gears") return { at: V(0.02, 1.95, 0.42), distance: n ? 3.2 : 2.35, turn: 82, rise: 50 };
+    if (view === "gears") return { at: V(0.02, 1.95, 0.4), distance: n ? 3 : 2.15, turn: 56, rise: 60 };
     if (view === "road") return { at: V(0, n ? 3.6 : 1.7, n ? -0.6 : -0.4), distance: n ? 32 : 24, turn: -62, rise: 6.5 };
     return { at: V(n ? 0 : -0.4, n ? 4.6 : 2.5, -1.4), distance: n ? 34 : 25, turn: -43, rise: 4.5 };
   };
