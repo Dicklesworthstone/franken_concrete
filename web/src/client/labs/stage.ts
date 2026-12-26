@@ -250,7 +250,8 @@ function pace(renderer: THREE.WebGLRenderer): Pace {
   return async (bytes = 0) => {
     if ((afloat += bytes) < AFLOAT) return rest();
     afloat = 0;
-    await done(renderer);
+    // A card that has much else to do gets a little time and no more: a scene has 40 such waits.
+    await done(renderer, 40);
   };
 }
 /** Points of a photograph that go to the graphics card in one piece. */
@@ -442,13 +443,14 @@ async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D, scen
   for (const g of shapes) for (const a of numbersOf(g)) await underway.get(a instanceof THREE.InterleavedBufferAttribute ? a.data.array : a.array);
 }
 
-/** Waits until the graphics card has done what it was asked so far, without holding anything up. */
-async function done(renderer: THREE.WebGLRenderer) {
+/** Waits until the graphics card has done what it was asked so far, or for `most` milliseconds, without holding anything up. */
+async function done(renderer: THREE.WebGLRenderer, most = 1000) {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (!mark) return;
   gl.flush();
-  for (let i = 0; i < 200 && gl.clientWaitSync(mark, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED; i++) await new Promise((go) => setTimeout(go, 1));
+  const until = performance.now() + most;
+  while (performance.now() < until && gl.clientWaitSync(mark, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) await new Promise((go) => setTimeout(go, 1));
   gl.deleteSync(mark);
 }
 let hall: THREE.WebGLRenderTarget | undefined;

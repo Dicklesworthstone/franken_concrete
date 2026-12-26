@@ -4,12 +4,18 @@
 let [asked, began, drawn] = [0, 0, 0];
 /** The jobs that let such a picture go first. */
 let held = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
+/** How long they do before they borrow some time, how much, and the pause until they borrow again: a picture that is ready comes in it. */
+const [PATIENCE, LOAN, PAUSE] = [24, 10, 4];
+/** Until when they have the time, and whether they have waited in vain since the last picture. */
+let [lent, vain] = [0, false];
 let free = () => {};
 /** `requestAnimationFrame`, but long jobs know of it and make room for the picture. */
 export function nextFrame(draw: (now: number) => void): number {
   asked++;
   return requestAnimationFrame((now) => {
     asked--;
+    vain = false;
     began = performance.now();
     draw(now);
     drawn = performance.now();
@@ -18,9 +24,11 @@ export function nextFrame(draw: (now: number) => void): number {
 }
 /**
  * Whether a picture is waiting that should come now. A screen shows one every 16.7 ms, so a job may work until 12 ms
- * after the last one began. Where drawing itself takes that long the job still gets 8 ms, or it would never end.
+ * after the last one began. Where drawing itself takes that long the job still gets 8 ms, or it would never end. On a weak
+ * graphics card or a busy computer pictures come ten times a second and not sixty. A job that has waited for one in vain
+ * borrows 10 ms, for with a single short step for each wait a scene took twenty seconds to open.
  */
-export const due = () => asked > 0 && performance.now() > Math.max(began + 12, drawn + 8);
+export const due = () => asked > 0 && performance.now() > Math.max(began + 12, drawn + 8, lent);
 
 /**
  * Lets whatever else is waiting run first. On the page a timer does it. In a worker a message does, since browsers hold
@@ -33,14 +41,20 @@ export const breathe: () => Promise<void> = (() => {
   const waiting: (() => void)[] = [];
   port1.onmessage = () => waiting.shift()?.();
   free = () => {
+    clearTimeout(timer);
     for (; held; held--) port2.postMessage(0);
+  };
+  const borrow = () => {
+    lent = performance.now() + LOAN;
+    vain = true;
+    free();
   };
   return () =>
     new Promise<void>((go) => {
       waiting.push(go);
       if (!due()) return port2.postMessage(0);
       // In a hidden window no picture comes.
-      if (!held++) setTimeout(free, 40);
+      if (!held++) timer = setTimeout(borrow, vain ? PAUSE : PATIENCE);
     });
 })();
 
