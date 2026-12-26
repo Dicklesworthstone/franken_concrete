@@ -69,7 +69,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   kiln.setHeat(from(bedC));
   kiln.setScan(0, from(shellC));
   let scanned = 0;
-  const works = await makeWorks(light, breathe);
+  const works = await makeWorks(light, air.sunward, breathe);
   r.scene.add(works.group, glows(works.lamps, "#ffce8a", 1900), glows(works.beacons, "#ff2412", 3400));
 
   /* ---------- People ---------- */

@@ -8,6 +8,7 @@ import { smoothstep, v3, type V3 } from "../../models/kit";
 import { carsInSteps, type Parked } from "../../models/cars";
 import { coarse, fromAfar, settle } from "../../models/kiln-parts";
 import { litRooms } from "../../models/lit-rooms";
+import { lowSunInSteps } from "../../models/low-sun";
 import { Noise3 } from "../../models/maths";
 import { TOWER } from "../../models/preheater-dims";
 import { land, road, sunless, tracks } from "../../models/scenery";
@@ -76,8 +77,8 @@ export interface Works {
   /** Moves the tankers on the road to where they are `seconds` in. */
   drive(seconds: number): void;
 }
-/** Builds a step at a time. Wait between them, and the page goes on breathing. */
-export async function makeWorks(light: boolean, breathe: () => Promise<void>): Promise<Works> {
+/** Builds a step at a time, for the sun where it stands now. Wait between them, and the page goes on breathing. */
+export async function makeWorks(light: boolean, sunward: V3, breathe: () => Promise<void>): Promise<Works> {
   const group = new THREE.Group();
   const lit: Lit = { lamps: [], beacons: [], walls: [], windows: [] };
   const low: Works["low"] = [];
@@ -141,7 +142,10 @@ export async function makeWorks(light: boolean, breathe: () => Promise<void>): P
   // With the sun five degrees up, a wood of 20 m on the hill to the west shades all of it.
   group.add(sunless(land({ kind: "grass", radius: 2600, height: under(hill), worn: { kind: "wood", at: country.litter }, tracks: gravel })));
   await breathe();
-  group.add(await slowly(quarryInSteps(hill, light)));
+  // It stands behind the hills, so the slopes on this side lie in the shade, and only the tops along the ridges catch it.
+  const sun = await slowly(lowSunInSteps(sunward, (x, z) => height(x, z) + (country.inWoods(x, z) > 2 ? 19 : 0), 1700, 20));
+  await breathe();
+  group.add(sun.cast(await slowly(quarryInSteps(hill, light))));
   await breathe();
   group.add(sunless(road(MAIN, { lanes: 2, height, lift: 0.016 })));
   group.add(sunless(road(LOOP, { lanes: 1, width: 7, marks: false, concrete: true, height, lift: 0.01 })));
@@ -167,7 +171,7 @@ export async function makeWorks(light: boolean, breathe: () => Promise<void>): P
   await breathe();
 
   /* ---------- Woods ---------- */
-  group.add(await country.grow(light, TREES));
+  group.add(sun.cast(await country.grow(light, TREES)));
 
   /* ---------- Where lamps hang ---------- */
   const { lamps, beacons } = lit;

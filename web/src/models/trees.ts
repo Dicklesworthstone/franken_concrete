@@ -1347,6 +1347,8 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     leaf: THREE.InstancedMesh;
     /** What the cards show with the leaves on, and once they are down. */
     skins(): Leaves;
+    /** What it has on. A scene may have put a material of its own over that, which stays until the leaves change. */
+    skin?: Leaves;
     sway: THREE.InstancedBufferAttribute;
     n: number;
   }
@@ -1421,7 +1423,8 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     }
     for (const b of batches.values()) {
       const skin = b.skins();
-      [b.leaf.material, b.leaf.customDepthMaterial] = [skin.lit, skin.depth];
+      if (b.skin !== skin) [b.leaf.material, b.leaf.customDepthMaterial] = [skin.lit, skin.depth];
+      b.skin = skin;
       for (const m of [b.wood, b.leaf]) {
         m.count = b.n;
         m.visible = b.n > 0;
