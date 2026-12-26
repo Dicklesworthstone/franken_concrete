@@ -210,6 +210,21 @@
   font-weight: 500;
   color: var(--sky);
 }
+/* In one column nothing has to line up with a neighbor, so each picture takes the height it needs. */
+@media (max-width: 719px) {
+  .why a {
+    grid-template-rows: auto auto 1fr;
+  }
+  .w-art {
+    padding: 1.4rem 1.4rem 0;
+  }
+  .why h3 {
+    padding: 1.1rem 1.4rem 0;
+  }
+  .why a > p {
+    padding: 0.4rem 3.2rem 1.2rem 1.4rem;
+  }
+}
 @media (min-width: 720px) {
   .why {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -2,7 +2,7 @@
  * The built engine behind its wrapper, as the page and the worker use it: `bun test physics` after `bun run physics`.
  * The physics itself is tested in Rust, beside each module.
  */
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { AXLES, type Axle, axlesOf, boomSpec, mix, mixerCut, open, type Order, packSlumps, type Physics, Playback, type Report, runPose, slumpAt, unpackSlumps } from "../src/client/physics";
@@ -14,6 +14,9 @@ import { SPAN, trussLine } from "../src/models/bridge-smithfield";
 import { BOOM_MAKE, HANDS, reachFor } from "../src/models/jobsite";
 import { CELL, RATES, WORKING } from "../src/models/pump";
 import * as pumpBoom from "../src/models/pump-boom";
+
+// A busy Mac may take ten times as long; the tests ask what comes out, and `timed` says how fast.
+setDefaultTimeout(60_000);
 
 const [script, wasm] = ["motion.js", "motion.wasm"].map((f) => join(import.meta.dir, "out", f)) as [string, string];
 const built = existsSync(wasm);
