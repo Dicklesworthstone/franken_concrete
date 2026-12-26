@@ -6,7 +6,9 @@ import { unpack } from "./sheets";
 
 interface Lane {
   worker: Worker;
-  waiting: Map<number, { done(made: any): void; fail(why: Error): void }>;
+  waiting: Map<number, { done(made: any): void; fail(why: Error): void; work: number }>;
+  /** The trees whose skeletons it has. */
+  known: Set<string>;
   /** Ends it, unless it is asked for something before. */
   rest?: ReturnType<typeof setTimeout>;
 }
@@ -16,8 +18,7 @@ const lanes: Lane[] = [];
 let broken = !page.grower || typeof Worker === "undefined";
 let count = 0;
 
-function lane(i: number): Lane {
-  if (lanes[i]) return lanes[i];
+function hire(): Lane {
   const waiting: Lane["waiting"] = new Map();
   const worker = new Worker(page.grower!, { type: "module", name: "grower" });
   worker.onmessage = ({ data }: MessageEvent<{ id: number; made?: unknown; error?: string }>) => {
@@ -28,7 +29,7 @@ function lane(i: number): Lane {
     clearTimeout(own.rest);
     own.rest = setTimeout(() => {
       worker.terminate();
-      delete lanes[i];
+      lanes.splice(lanes.indexOf(own), 1);
     }, REST);
   };
   // It never came up. What it was asked for is then made here, and so is everything after.
@@ -37,19 +38,28 @@ function lane(i: number): Lane {
     for (const w of waiting.values()) w.fail(Error("No helper"));
     waiting.clear();
   };
-  const own: Lane = { worker, waiting };
-  return (lanes[i] = own);
+  const own: Lane = { worker, waiting, known: new Set() };
+  lanes.push(own);
+  return own;
 }
-/** What goes by the same key goes to the same helper, which keeps the tree's skeleton for its next level of detail. */
-function ask<T>(key: string, what: Asked): Promise<T> {
-  let n = 0;
-  for (const c of key) n = (n * 31 + c.charCodeAt(0)) >>> 0;
-  const { worker, waiting, rest } = lane(n % ((navigator.hardwareConcurrency ?? 4) > 4 ? 2 : 1));
+const left = (l: Lane) => [...l.waiting.values()].reduce((sum, w) => sum + w.work, 0);
+/** The helper for a tree is the one that has its skeleton. A new one goes to whoever has the least left to do. */
+function helper(tree?: string): Lane {
+  const has = tree && lanes.find((l) => l.known.has(tree));
+  if (has) return has;
+  const least = lanes.toSorted((a, b) => left(a) - left(b))[0];
+  return least && (!least.waiting.size || lanes.length >= ((navigator.hardwareConcurrency ?? 4) > 4 ? 2 : 1)) ? least : hire();
+}
+function ask<T>(what: Asked, tree?: string): Promise<T> {
+  const { worker, waiting, known, rest } = helper(tree);
   clearTimeout(rest);
+  // A skeleton takes 20 to 40 ms, and each level of detail made from it 3 to 8.
+  const work = !tree ? 2 : known.has(tree) ? 1 : 5;
+  if (tree) known.add(tree);
   return new Promise((done, fail) => {
-    waiting.set(++count, { done, fail });
+    waiting.set(++count, { done, fail, work });
     worker.postMessage({ id: count, ...what });
   });
 }
-painters.paint = (species, fine) => (broken ? unpack(species, fine) : ask(species, { paint: [species, fine] }));
-painters.grow = (species, seed, lod, open) => (broken ? Promise.reject() : ask(`${species}${seed}`, { grow: [species, seed, lod, open] }));
+painters.paint = (species, fine) => (broken ? unpack(species, fine) : ask({ paint: [species, fine] }));
+painters.grow = (species, seed, lod, open) => (broken ? Promise.reject() : ask({ grow: [species, seed, lod, open] }, `${species} ${seed} ${open}`));

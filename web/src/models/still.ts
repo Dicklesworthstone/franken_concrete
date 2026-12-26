@@ -47,28 +47,34 @@ async function pack(name: string, a: THREE.BufferAttribute, rest: Rest): Promise
 
 const arrayOf = (a: Numbers): THREE.TypedArray => (a instanceof THREE.InterleavedBufferAttribute ? a.data.array : a.array);
 const wordsOf = (a: THREE.TypedArray) => new Uint32Array(a.buffer, a.byteOffset, a.byteLength >> 2);
-/** The first of its kind, by a sum over all of its numbers. */
-const first = new Map<string, WeakRef<Numbers>>();
+/** Those met so far, by what `sketch` says of them. */
+const met = new Map<string, WeakRef<Numbers>[]>();
+/** A thousand of the numbers, from all over. Adding up every one took longer than all the comparing it saved. */
+const sketch = (words: Uint32Array) => {
+  let sum = 2166136261;
+  for (let i = 0, step = (words.length >> 10) | 1; i < words.length; i += step) sum = Math.imul(sum ^ words[i]!, 16777619);
+  return sum >>> 0;
+};
 /** The same numbers where another shape has them already, or `a` itself. */
-async function twin(a: Numbers, rest: Rest): Promise<Numbers> {
+function twin(a: Numbers): Numbers {
   const array = arrayOf(a);
   if (array.byteLength < 4096 || array.byteOffset % 4 || a instanceof THREE.InstancedBufferAttribute) return a;
   const words = wordsOf(array);
-  let sum = 2166136261;
-  for (let i = 0; i < words.length; i++) {
-    sum = Math.imul(sum ^ words[i]!, 16777619);
-    if (i % 400_000 === 399_999) await rest();
+  const key = [sketch(words), array.constructor.name, array.length, a.itemSize, a.normalized].join();
+  const like = (met.get(key) ?? []).filter((r) => r.deref());
+  met.set(key, like);
+  const last = array.length - 1;
+  for (const r of like) {
+    const other = r.deref();
+    if (!other) continue;
+    const theirs = arrayOf(other);
+    const same = wordsOf(theirs);
+    let i = 0;
+    while (i < words.length && words[i] === same[i]) i++;
+    if (i === words.length && theirs[last] === array[last]) return other;
   }
-  const key = [sum >>> 0, array.constructor.name, array.length, a.itemSize, a.normalized].join();
-  const other = first.get(key)?.deref();
-  if (!other) {
-    first.set(key, new WeakRef(a));
-    return a;
-  }
-  const [theirs, last] = [arrayOf(other), array.length - 1];
-  const same = wordsOf(theirs);
-  for (let i = 0; i < words.length; i++) if (words[i] !== same[i]) return a;
-  return theirs[last] === array[last] ? other : a;
+  like.push(new WeakRef(a));
+  return a;
 }
 
 /** Tells in the console, which the browser test reads, when somebody changes what was said to be still. */
@@ -83,7 +89,7 @@ export function slim(g: THREE.BufferGeometry, rest: Rest): Promise<void> | undef
   const one = (name: string, a: Numbers) => {
     let to = small.get(a);
     if (!to) {
-      to = (a instanceof THREE.BufferAttribute ? pack(name, a, rest) : Promise.resolve(a)).then((b) => twin(b, rest));
+      to = (a instanceof THREE.BufferAttribute ? pack(name, a, rest) : Promise.resolve(a)).then(twin);
       small.set(a, to);
       void to.then((b) => (guarded(a), guarded(b), small.set(b, to!)));
     }

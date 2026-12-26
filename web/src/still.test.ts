@@ -36,6 +36,21 @@ test("shapes share what they have alike, and only that", async () => {
   expect(c.getAttribute("color")).not.toBe(a.getAttribute("color"));
 });
 
+test("shapes that differ in a single number, wherever it is, stay apart, and each finds its own twin", async () => {
+  const moved = (i: number) => {
+    const g = still(ball());
+    const p = g.getAttribute("position") as THREE.BufferAttribute;
+    if (i >= 0) p.array[i] = p.array[i]! + 0.25;
+    return g;
+  };
+  const places = [-1, 0, 1, 2, 3, 100, 1000, 1001, 1002, 3811, 3812];
+  const shapes = [...places, ...places].map(moved);
+  for (const g of shapes) await slim(g, rest);
+  const had = shapes.map((g) => g.getAttribute("position"));
+  expect(new Set(had).size).toBe(places.length);
+  places.forEach((_, k) => expect(had[k + places.length]).toBe(had[k]!));
+});
+
 test("a shape that may still change is left alone, and one that may not says so", async () => {
   const [free, fixed] = [ball(), still(ball())];
   const was = free.getAttribute("normal");

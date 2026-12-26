@@ -76,6 +76,36 @@ function heed(stage: (typeof awake)[number], near: boolean) {
   }
 }
 
+/** Stages whose scenes wait to be built, each with what starts it, and how many are being built. */
+const queue = new Map<HTMLElement, () => void>();
+let building = 0;
+/**
+ * One thread builds all scenes, a few milliseconds of each in turn, so every further one holds up the others. A scene in
+ * view is built at once. The rest wait until no other is being built, and then the nearest comes first.
+ */
+const turn = (stage: HTMLElement) =>
+  new Promise<void>((go) => {
+    const start = () => {
+      if (!queue.delete(stage)) return;
+      seen.disconnect();
+      building++;
+      go();
+    };
+    const seen = new IntersectionObserver((changes) => void (changes.at(-1)!.isIntersecting && start()));
+    queue.set(stage, start);
+    seen.observe(stage);
+    if (!building) start();
+  });
+function built() {
+  if (--building) return;
+  const off = (el: HTMLElement) => {
+    const { top, bottom } = el.getBoundingClientRect();
+    return Math.max(top - innerHeight, -bottom, 0);
+  };
+  const next = [...queue.keys()].sort((a, b) => off(a) - off(b))[0];
+  if (next) queue.get(next)!();
+}
+
 export interface Opened {
   update(scene: unknown): void;
 }
@@ -203,6 +233,11 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   );
   canvas.addEventListener("dblclick", () => send({ home: true }));
 
+  // In Firefox each has a thread of its own.
+  if (!page.alone) {
+    await turn(stage);
+    void opened.catch(() => {}).then(built);
+  }
   if (worker) {
     const away = canvas.transferControlToOffscreen();
     worker.postMessage({ open: name, canvas: away, port: far }, [away, far]);

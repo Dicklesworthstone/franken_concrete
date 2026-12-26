@@ -9,6 +9,7 @@ import { morning } from "./morning";
 import { field, fields, LATE, layOut } from "./later";
 import { comeBack } from "./place";
 import { keepSeat } from "./seat";
+import { warmStages } from "./stages";
 import { sure } from "./sure";
 
 declare const REFUSALS: string;
@@ -66,22 +67,22 @@ addEventListener(
   },
   { capture: true },
 );
-const near = new IntersectionObserver(
-  (entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      near.unobserve(e.target);
-      fields(e.target as HTMLElement);
-      const el = e.target as HTMLElement;
-      const { fig, machine } = el.dataset;
-      (machine ? sure(machines[machine]!).then((m) => startMachine(el, m.default)) : sure(figures[fig!]!).then((m) => start(el, m.default)))
-        .then(() => pressed.get(el)?.click())
-        .catch((error) => console.error(`${machine ?? fig} did not start`, error));
-    }
-  },
-  { rootMargin: "800px 0px" },
-);
-for (const el of document.querySelectorAll("[data-fig], [data-machine]")) near.observe(el);
+const wake: IntersectionObserverCallback = (entries, eye) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    eye.unobserve(e.target);
+    fields(e.target as HTMLElement);
+    const el = e.target as HTMLElement;
+    const { fig, machine } = el.dataset;
+    (machine ? sure(machines[machine]!).then((m) => startMachine(el, m.default)) : sure(figures[fig!]!).then((m) => start(el, m.default)))
+      .then(() => pressed.get(el)?.click())
+      .catch((error) => console.error(`${machine ?? fig} did not start`, error));
+  }
+};
+const near = new IntersectionObserver(wake, { rootMargin: "800px 0px" });
+/** A scene takes a second or three to build, so it begins two screens ahead. Only one is built at a time (see `turn`). */
+const ahead = new IntersectionObserver(wake, { rootMargin: "200% 0px" });
+for (const el of document.querySelectorAll("[data-fig], [data-machine]")) (el.querySelector("[data-stage3]") ? ahead : near).observe(el);
 
 /* ---------- Every refusal: the squares and the search over them ---------- */
 const box = field<HTMLInputElement>("[data-refusal-search]");
@@ -196,3 +197,9 @@ chrome();
 keepSeat();
 const hero = document.querySelector<HTMLElement>(".hero");
 if (hero) morning(hero);
+// The first scene of a chapter opens sooner when the worker has its scripts and its hold on the graphics card by then. It
+// gets them after everything that the page itself needs.
+else if (document.querySelector("[data-stage3]")) {
+  if (document.readyState === "complete") warmStages();
+  else addEventListener("load", warmStages, { once: true });
+}
