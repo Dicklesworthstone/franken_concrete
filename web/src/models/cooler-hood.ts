@@ -48,7 +48,7 @@ function sheet(g: THREE.Object3D, x0: number, x1: number, y0: (x: number) => num
   for (let x = x0; x <= x1 + 0.01; x += pitch) box(g, skin, 0.1, y1(x) - y0(x), 0.13, x, (y1(x) + y0(x)) / 2, z + out * 0.07, { r: 0 });
 }
 
-export function makeHousing(o: Housing): THREE.Group {
+export function* housing(o: Housing): Generator<void, THREE.Group> {
   const g = new THREE.Group();
   const light = isCoarse();
   const { hood: H, half, wall, roof } = C;
@@ -68,7 +68,8 @@ export function makeHousing(o: Housing): THREE.Group {
   box(g, skin, ends - H.x1, 0.08, 2 * outer, (ends + H.x1) / 2, roof + 0.04, 0, { r: 0 });
   if (!light) for (let x = H.x1 + 0.4; x < ends; x += 1.5) box(g, skin, 0.12, 0.16, 2 * outer, x, roof + 0.14, 0, { r: 0 });
   let x = C.inlet as number;
-  C.compartments.forEach((long, i) => {
+  for (const [i, long] of C.compartments.entries()) {
+    yield;
     const [a, b] = [x, x + long];
     x = b;
     const m = (a + b) / 2;
@@ -100,7 +101,7 @@ export function makeHousing(o: Housing): THREE.Group {
     hopperPiece(g, casing, v3(ox, oy, oz), v3(ox, oy + 0.45, oz), v3(1, 0, 0), v3(0, 0, 1), 0.5, r * 0.72, 0.3);
     const to = grateY(m) - 1.05;
     duct(g, casing, [v3(ox, oy + 0.4, oz), v3(ox, Math.max(to, oy + 0.95), oz), v3(ox, to, s * outer)], 0.3, { seg: light ? 6 : 18, bend: 0.5, steps: 3, flange: light ? 0 : 2.4 });
-    if (light) return;
+    if (light) continue;
     // Inlet silencer and vane control on the suction side.
     turn(f, skin, [[0.36, 0.4], [0.46, 0.42], [0.46, 1.1], [0.36, 1.12]], 0.25, 0, 0, { axis: "x", seg: 20 });
     for (const k of [0.1, 0.2, 0.3]) hoop(f, mats.galv(), k, k + 0.012, 1.4, 1.41, 20);
@@ -113,7 +114,8 @@ export function makeHousing(o: Housing): THREE.Group {
         for (const e of [-1, 1]) for (const u of [-0.3, 0.3]) box(g, forged, 0.14, 0.05, 0.07, dx + (e * w) / 2, dy + u, outer + 0.12, { r: 0 });
       }
     }
-  });
+  }
+  yield;
   const near = o.open ? 1.05 : outer;
   box(g, skin, 0.05, 2.9, near + outer, C.inlet - 0.22, 6.65, (near - outer) / 2, { r: 0 });
   box(g, skin, ends - 35.4, 0.62, 0.72, (ends + 35.4) / 2, 0.72, 0, { r: 0.01 });
@@ -136,6 +138,7 @@ export function makeHousing(o: Housing): THREE.Group {
   }
 
   /* ---------- Crusher ---------- */
+  yield;
   const K = C.crusher;
   for (const s of o.open ? [-1] : [-1, 1]) box(g, skin, 3.0, 3.4, 0.05, 69.9, 4.1, s * (outer - 0.03), { r: 0 });
   box(g, skin, 0.06, roof - 2.6, 2 * outer, 71.35, (roof + 2.6) / 2, 0, { r: 0 });
@@ -156,6 +159,7 @@ export function makeHousing(o: Housing): THREE.Group {
   loft(g, skin, [[v3(68.4, 2.9, -1.9), v3(70.8, 2.9, -1.9), v3(70.8, 2.9, 1.9), v3(68.4, 2.9, 1.9)], [v3(69.0, 1.45, -0.55), v3(70.4, 1.45, -0.55), v3(70.4, 1.45, 0.55), v3(69.0, 1.45, 0.55)]], { flat: true });
 
   /* ---------- Pan conveyor frame ---------- */
+  yield;
   const [p, q] = [new THREE.Vector3(), new THREE.Vector3()];
   for (let s = 0; s < 22; s += 1.6) {
     beltAt(s, p);

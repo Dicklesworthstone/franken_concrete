@@ -15,7 +15,7 @@ import { bar, box, cyl, gravelNormal, grime, mats, node, paint, rng, tube, v3 } 
 import { gathering } from "../../models/gather";
 import { FEEDER, PICK, PLACES } from "../../models/jobsite";
 import { lerp, Noise3, smoothstep } from "../../models/maths";
-import { YARD, makeBarrier, makeCement, makeCone, makeFence, makeRebar, makeToilet } from "../../models/pallet";
+import { YARD, makeBarrier, makeCement, makeCone, makeFence, makeRebar, makeToilet, yardPaints } from "../../models/pallet";
 import { slowly } from "../../models/slowly";
 import { makeStanding, walking, type Standing } from "../../models/standing";
 import { makeForest, prepareTrees, type Placement } from "../../models/trees";
@@ -91,12 +91,13 @@ export async function makeCity({ detail }: { detail: "full" | "light" }): Promis
   for (let i = fine ? -5 : -3; i <= 2; i++)
     for (const [z0, z1] of [[-51.9, 9.2], [29.4, 94.9], [-132.9, -72.1], [115.1, 175], [-214, -153], [-295, -235], [-376, -316], [-457, -397]] as const) if (i > -4 || z0 < 0) lots.push({ x0: -53 + 134 * i, x1: 67 + 134 * i, z0, z1 });
   const built = (x: number, z: number) => x > -54 && x < 68 && z > -52 && z < (x > -10 && x < 44 ? 95 : 52);
-  town(group, lots, built, fine);
+  await slowly(town(group, lots, built, fine));
   await breathe();
 
   /* What stands along the street, and in the yard. */
   furniture(kit, fine, r);
   await breathe();
+  await slowly(yardPaints());
   await slowly(yard(kit));
   await breathe();
   const things = await slowly(welding(kit, { mudTop: -1, mudBottom: -2, mud: 0, dust: 0.5 }));

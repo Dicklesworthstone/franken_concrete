@@ -7,7 +7,7 @@ import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.j
 import { mats, node, paint, v3, type PartWear, type V3 } from "./kit";
 import { bar, bolt, box, cyl, grating, isCoarse, plain, round, sides, turn } from "./kiln-fuse";
 
-export { bar, bolt, box, cyl, settle, coarse, fromAfar, plain, turn } from "./kiln-fuse";
+export { bar, bolt, box, cyl, settle, settling, coarse, fromAfar, plain, turn } from "./kiln-fuse";
 
 export const TAU = Math.PI * 2;
 export const RAD = Math.PI / 180;

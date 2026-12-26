@@ -7,10 +7,11 @@ import * as THREE from "three";
 import { v3 } from "./kit";
 import { COOLER, COOLER_AREA, COOLER_MASS, LAYER_SPEED, grateY } from "./cooler-dims";
 import { makeGrate } from "./cooler-grate";
-import { FANS_Z, liner, makeHousing } from "./cooler-hood";
+import { FANS_Z, housing, liner } from "./cooler-hood";
 import { isCoarse } from "./kiln-fuse";
 import { makeHeat } from "./kiln-heat";
-import { TAU, add, bolt, coarse, cyl, forged, machine, revolve, settle } from "./kiln-parts";
+import { TAU, add, bolt, coarse, cyl, forged, machine, revolve, settle, settling } from "./kiln-parts";
+import { atOnce } from "./slowly";
 
 export { COOLER, COOLER_AREA, COOLER_MASS, LAYER_SPEED, grateY };
 
@@ -41,15 +42,25 @@ export interface Cooler {
   setGlow(strength: number): void;
 }
 
-export const makeCooler = (options: CoolerOptions = {}): Cooler => coarse(options.detail === "light", () => build(options));
-function build({ open = false }: CoolerOptions): Cooler {
+export const makeCooler = (options: CoolerOptions = {}): Cooler => atOnce(coolerInSteps(options));
+export function* coolerInSteps(options: CoolerOptions): Generator<void, Cooler> {
+  const parts = build(options);
+  for (;;) {
+    // Something else may be built between two parts, so the setting for detail holds for one part only.
+    const part = coarse(options.detail === "light", () => parts.next());
+    if (part.done) return part.value;
+    yield;
+  }
+}
+function* build({ open = false }: CoolerOptions): Generator<void, Cooler> {
   const group = new THREE.Group();
   const light = isCoarse();
   const heat = makeHeat();
   const fans = open ? -1 : 1;
-  group.add(settle(makeHousing({ open, fans }), { mudTop: 1.4, mudBottom: 0, mud: 0.5, dust: 0.9 }));
+  group.add(yield* settling(yield* housing({ open, fans }), { mudTop: 1.4, mudBottom: 0, mud: 0.5, dust: 0.9 }));
   const grate = makeGrate(heat, { open });
   group.add(grate.group);
+  yield;
 
   if (open) {
     // Lining on the inside of what is left: far walls, roof, and the hood round the kiln's nose.

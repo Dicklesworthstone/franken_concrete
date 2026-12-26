@@ -5,7 +5,8 @@
  */
 import * as THREE from "three";
 import { clamp01, Noise3, smoothstep } from "../../models/maths";
-import { DISTANT, wood } from "../../models/scenery";
+import { DISTANT, woodInSteps } from "../../models/scenery";
+import { slowly } from "../../models/slowly";
 import { makeForest, prepareTrees, type ForestOptions, type Placement, type Species } from "../../models/trees";
 import { breathe } from "./stage";
 
@@ -91,15 +92,15 @@ export function hinterland({ seed, level, flat, off, way = [], height: own, clos
         group.add(stand);
         await breathe();
       };
-      await plant(wood({ apart: light ? 10.5 : 8, reach: near, mix: kinds.edge, seed: seed + 1, height, size: [0.62, 1], where: (x, z) => { const d = inWoods(x, z); return d > 1 && d < rim; } }), edge);
+      await plant(await slowly(woodInSteps({ apart: light ? 10.5 : 8, reach: near, mix: kinds.edge, seed: seed + 1, height, size: [0.62, 1], where: (x, z) => { const d = inWoods(x, z); return d > 1 && d < rim; } })), edge);
       const behind = (x: number, z: number) => inWoods(x, z) >= (Math.hypot(x, z) < near ? rim : 3);
       if (afar) {
         // Beyond 800 m fewer and wider ones do.
-        await plant(wood({ apart: light ? 21 : 13.5, reach: 800, mix: kinds.deep, seed: seed + 2, height, size: [0.85, 1.12], where: behind }), deep);
-        await plant(wood({ apart: light ? 34 : 22, reach: light ? 1300 : 1700, mix: kinds.deep, seed: seed + 4, height, size: [1, 1.2], where: (x, z) => Math.hypot(x, z) > 800 && behind(x, z) }).map((q) => ({ ...q, crown: q.height! * 0.42 })), deep);
-      } else await plant(wood({ apart: light ? 21 : 15.5, reach: light ? 620 : 820, mix: kinds.deep, seed: seed + 2, height, size: [0.85, 1.12], where: behind }), deep);
+        await plant(await slowly(woodInSteps({ apart: light ? 21 : 13.5, reach: 800, mix: kinds.deep, seed: seed + 2, height, size: [0.85, 1.12], where: behind })), deep);
+        await plant((await slowly(woodInSteps({ apart: light ? 34 : 22, reach: light ? 1300 : 1700, mix: kinds.deep, seed: seed + 4, height, size: [1, 1.2], where: (x, z) => Math.hypot(x, z) > 800 && behind(x, z) }))).map((q) => ({ ...q, crown: q.height! * 0.42 })), deep);
+      } else await plant(await slowly(woodInSteps({ apart: light ? 21 : 15.5, reach: light ? 620 : 820, mix: kinds.deep, seed: seed + 2, height, size: [0.85, 1.12], where: behind })), deep);
       // Bushes in clumps: many stems from the ground, which a sapling sunk to its lowest limbs looks like.
-      const low = wood({ apart: light ? 6 : 3.8, reach: afar ? 420 : 260, mix: kinds.brush, seed: seed + 3, height, size: [0.09, 0.34], where: (x, z) => Math.abs(inWoods(x, z) - 0.5) < 3.4 + 9 * noise.fbm(x / 21, 11, z / 21, 2) });
+      const low = await slowly(woodInSteps({ apart: light ? 6 : 3.8, reach: afar ? 420 : 260, mix: kinds.brush, seed: seed + 3, height, size: [0.09, 0.34], where: (x, z) => Math.abs(inWoods(x, z) - 0.5) < 3.4 + 9 * noise.fbm(x / 21, 11, z / 21, 2) }));
       await plant(low.map((t) => ({ ...t, y: t.y! - t.height! * 0.2, crown: t.height! * 0.45 })), brush);
       return group;
     },

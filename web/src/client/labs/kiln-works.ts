@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { smoothstep, v3, type V3 } from "../../models/kit";
 import { carsInSteps, type Parked } from "../../models/cars";
-import { coarse, fromAfar, settle } from "../../models/kiln-parts";
+import { coarse, fromAfar, settling } from "../../models/kiln-parts";
 import { litRooms } from "../../models/lit-rooms";
 import { lowSunInSteps } from "../../models/low-sun";
 import { Noise3 } from "../../models/maths";
@@ -104,7 +104,8 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
     }
     for (const [x, z, ry] of [[-10, -73.5, Math.PI], [-70, -73, Math.PI], [104, -73.5, Math.PI], [-148, 6, -1.6], [30, -20, 0.6], [112, 20, -0.4]] as const) low.push([pole(g, x, 0, z, ry), 17]);
   });
-  group.add(settle(g, WEAR));
+  await breathe();
+  group.add(await slowly(settling(g, WEAR)));
   await breathe();
   for (const w of lit.walls) if (w.drop < 9) low.push([v3(Math.sin(w.ry), 0, Math.cos(w.ry)).multiplyScalar(1.6).add(w.at), 8]);
 
@@ -138,6 +139,7 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
       c.stroke();
     }
   });
+  await breathe();
   const country = hinterland({
     seed: 11,
     level: 0,
@@ -152,7 +154,7 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
     afar: true,
   });
   // With the sun five degrees up, a wood of 20 m on the hill to the west shades all of it.
-  const field = hayfield({ outline: FIELD, way: 0.12, height, fenced: [0, 5], seed: 4, light });
+  const field = await slowly(hayfield({ outline: FIELD, way: 0.12, height, fenced: [0, 5], seed: 4, light }));
   group.add(sunless(await slowly(landInSteps({ kind: "grass", radius: 2600, height: under(hill), worn: { kind: "wood", at: country.litter }, tracks: gravel, hay: field.picture }))), sunless(field.group));
   await breathe();
   // It stands behind the hills, so the slopes on this side lie in the shade, and only the tops along the ridges catch it.
@@ -162,7 +164,9 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
   group.add(sun.cast(await slowly(quarryInSteps(hill, light, quarrying.muck))));
   await breathe();
   group.add(sunless(road(MAIN, { lanes: 2, height, lift: 0.016 })));
+  await breathe();
   group.add(sunless(road(LOOP, { lanes: 1, width: 7, marks: false, concrete: true, height, lift: 0.01 })));
+  await breathe();
   group.add(sunless(road(LANES, { lanes: 1, width: 12, marks: false, concrete: true, height, lift: 0.04, fall: 0.01 })));
   await breathe();
 

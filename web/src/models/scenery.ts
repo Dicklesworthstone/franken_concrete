@@ -549,20 +549,33 @@ export function belt(o: { near: number; far: number; count: number; mix: Species
   }
   return out;
 }
+export interface WoodOptions {
+  apart: number;
+  reach: number;
+  mix: Species[];
+  seed?: number;
+  where(x: number, z: number): boolean;
+  height?(x: number, z: number): number;
+  /** Size of the trees against their usual one, least and most. */
+  size?: readonly [number, number];
+}
 /** A wood: trees on a loose grid with `apart` metres between them, wherever `where` lets them stand. */
-export function wood(o: { apart: number; reach: number; mix: Species[]; seed?: number; where(x: number, z: number): boolean; height?(x: number, z: number): number; /** Size of the trees against their usual one, least and most. */ size?: readonly [number, number] }): Placement[] {
+export function* woodInSteps(o: WoodOptions): Generator<void, Placement[]> {
   const r = rng(o.seed ?? 3);
   const out: Placement[] = [];
   const [least, most] = o.size ?? [0.72, 1.08];
-  for (let i = -Math.ceil(o.reach / o.apart); i * o.apart <= o.reach; i++)
+  for (let i = -Math.ceil(o.reach / o.apart); i * o.apart <= o.reach; i++) {
     for (let k = -Math.ceil(o.reach / o.apart); k * o.apart <= o.reach; k++) {
       const [x, z] = [(i + (r() - 0.5) * 0.9) * o.apart, (k + (r() - 0.5) * 0.9) * o.apart];
       const species = o.mix[Math.floor(r() * o.mix.length)]!;
       const height = SPECIES[species].height * lerp(least, most, r());
       if (Math.hypot(x, z) < o.reach && o.where(x, z)) out.push({ species, x, z, y: o.height?.(x, z), height, yaw: r() * 6.28 });
     }
+    yield;
+  }
   return out;
 }
+export const wood = (o: WoodOptions) => atOnce(woodInSteps(o));
 /** What to ask of `makeForest` for a belt nobody comes near. */
 export const DISTANT: ForestOptions = { small: true, lod: "far", variants: 2, smooth: true };
 

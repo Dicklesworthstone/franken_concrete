@@ -187,6 +187,13 @@ export function press(canvas: OffscreenCanvas | HTMLCanvasElement = paper(1, 1))
     if (room) vacated.add(room);
     deleteBuffer.call(gl, room);
   };
+  // The answer waits until the graphics card has done all it was asked. Now that is nothing, later a tenth of a second.
+  shared.capabilities.getMaxAnisotropy();
+  // The driver has the shader that shapes are sent with ready by the time the first come.
+  tray = new THREE.WebGLRenderTarget(1, 1);
+  shared.setRenderTarget(tray);
+  shared.compile(new THREE.Mesh(new THREE.BufferGeometry(), plain), benchEye, bench);
+  shared.setRenderTarget(null);
   return shared;
 }
 
@@ -381,7 +388,6 @@ async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D, scen
     shapes.add(m.geometry);
     for (const kind of [m.material, m.customDepthMaterial ?? []].flat()) for (const t of picturesOf(kind)) pictures.add(t);
   });
-  tray ??= new THREE.WebGLRenderTarget(1, 1);
   const rest = pace(renderer);
   for (const t of pictures) {
     let scenes = shownBy.get(t);
@@ -418,6 +424,11 @@ async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D, scen
   };
   for (const g of shapes) {
     await slim(g, rest);
+    // Else the first picture works it out, for all of a batch at once.
+    if (!g.boundingSphere) {
+      g.computeBoundingSphere();
+      await rest();
+    }
     batch.push(g);
     for (const a of numbersOf(g)) {
       let scenes = drawnBy.get(a);
@@ -489,6 +500,15 @@ async function rehearse(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
   type Drawn = THREE.Mesh & { isPoints?: true; isLine?: true; isSprite?: true; isInstancedMesh?: true; instanceColor?: unknown; count?: number };
   const lights: THREE.Object3D[] = [];
   scene.traverse((o) => (o as THREE.Light).isLight && lights.push(o));
+  // How far a figure with bones reaches is worked out from every point of its skin, for each figure anew.
+  const skins: THREE.SkinnedMesh[] = [];
+  model.traverse((o) => void (o instanceof THREE.SkinnedMesh && !o.boundingSphere && skins.push(o)));
+  if (skins.length) scene.updateMatrixWorld();
+  const rest = turns();
+  for (const s of skins) {
+    s.computeBoundingSphere();
+    await rest();
+  }
   let some = 2;
   /** Everything that `eye` could see of the model, once into its picture. */
   const go = async (eye: THREE.Camera, target: THREE.WebGLRenderTarget | null) => {

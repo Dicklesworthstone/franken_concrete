@@ -83,7 +83,7 @@ function bale(fine: boolean): THREE.BufferGeometry {
  * `outline` is the fence round the field, corner by corner; `way` the bearing of the swaths in radians, from +x towards +z;
  * `fenced` the part of the outline whose posts are drawn, as the numbers of its first and last corner.
  */
-export function hayfield(o: { outline: readonly XZ[]; way: number; height(x: number, z: number): number; fenced: [number, number]; seed: number; light: boolean }): Hayfield {
+export function* hayfield(o: { outline: readonly XZ[]; way: number; height(x: number, z: number): number; fenced: [number, number]; seed: number; light: boolean }): Generator<void, Hayfield> {
   const { outline, way, light } = o;
   const r = rng(o.seed);
   const closed = [...outline, outline[0]!];
@@ -101,7 +101,8 @@ export function hayfield(o: { outline: readonly XZ[]; way: number; height(x: num
   const bales: { at: XZ; turn: number }[] = [];
   const row = SWATH * ROWS;
   let gone = EVERY * r();
-  for (let across = -reach; across < reach; across += row)
+  for (let across = -reach; across < reach; across += row) {
+    yield;
     for (let along = -reach; along < reach; along += 2) {
       const [x, z] = place(along, across);
       if (edge(x, z) < MARGIN + 2 * SWATH + 3) continue;
@@ -110,6 +111,8 @@ export function hayfield(o: { outline: readonly XZ[]; way: number; height(x: num
       // It rolls a little as it leaves the chamber, and comes to lie across the swath.
       bales.push({ at: [x + r() - 0.5, z + r() - 0.5], turn: -way + Math.PI / 2 + (r() - 0.5) * 0.5 });
     }
+  }
+  yield;
 
   const picture = tracks(mid, side, light ? 512 : 1536, (c) => {
     const path = () => {
@@ -155,6 +158,7 @@ export function hayfield(o: { outline: readonly XZ[]; way: number; height(x: num
   });
 
   /* ---------- Bales and posts ---------- */
+  yield;
   const group = new THREE.Group();
   group.name = "hayfield";
   const m = new THREE.Matrix4();

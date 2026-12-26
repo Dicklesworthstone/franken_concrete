@@ -17,6 +17,7 @@ import { mergeVertices, toCreasedNormals } from "three/examples/jsm/utils/Buffer
 import { Noise3, bakeFree, box, clamp01, cyl, grime, mats, node, paint, prism, rng, smoothstep, v3, type V3, type Wear } from "./kit";
 import { ink, letters, plainer } from "./press";
 import { sides, turn } from "./running";
+import { atOnce } from "./slowly";
 
 const TAU = Math.PI * 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -146,9 +147,12 @@ function text(parent: THREE.Object3D, line: string, size: number, colour: string
 
 /* ---------- Textures ---------- */
 
-function picture(W: number, H: number, at: (x: number, y: number) => readonly [number, number, number, number], colour: boolean): THREE.DataTexture {
+function* picture(W: number, H: number, at: (x: number, y: number) => readonly [number, number, number, number], colour: boolean): Generator<void, THREE.DataTexture> {
   const px = new Uint8Array(W * H * 4);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) px.set(at(x, y).map((c) => clamp01(c) * 255), (y * W + x) * 4);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) px.set(at(x, y).map((c) => clamp01(c) * 255), (y * W + x) * 4);
+    if (y % 16 === 15) yield;
+  }
   const t = new THREE.DataTexture(px, W, H);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
@@ -166,14 +170,21 @@ const relief = (W: number, H: number, h: (x: number, y: number) => number) =>
     const l = Math.hypot(dx, dy, 2);
     return [0.5 - dx / l / 2, 0.5 - dy / l / 2, 0.5 + 1 / l, 1];
   }, false);
-const once = <T>(make: () => T) => {
+/** Made when it is first asked for, or before that in steps. */
+const once = <T>(make: () => Generator<void, T>) => {
   let made: T | undefined;
-  return () => (made ??= make());
+  return Object.assign(() => (made ??= atOnce(make())), {
+    *early() {
+      if (made) return;
+      const own = yield* make();
+      made ??= own;
+    },
+  });
 };
 
-const wood = once(() => {
+const wood = once(function* () {
   const n = new Noise3(17);
-  const map = picture(256, 128, (x, y) => {
+  const map = yield* picture(256, 128, (x, y) => {
     // Growth rings cut nearly along the grain, one repeat to 1.2 m by 150 mm.
     const [u, v] = [Math.abs(x / 128 - 1), Math.abs(y / 64 - 1)];
     const rings = 0.5 + 0.5 * Math.sin(v * 46 + n.noise(u * 2.2, v * 3, 1) * 7);
@@ -182,7 +193,7 @@ const wood = once(() => {
   }, true);
   return grime(new THREE.MeshStandardMaterial({ name: "wood", map, roughness: 0.88 }), { mudAmount: 0.8, dustAmount: 0.6 });
 });
-const film = once(() => {
+const film = once(function* () {
   const n = new Noise3(29);
   // Folds run a little uphill, as the film goes on from a roll. One repeat to 1.2 by 0.6 m.
   const fold = (x: number, y: number) => {
@@ -191,15 +202,15 @@ const film = once(() => {
     return Math.abs(n.noise(u * 0.9 + 3, v * 0.9, Math.sin(w) * 5 + 8)) ** 0.6 + 0.5 * Math.abs(n.noise(u * 1.7, v * 1.7 + 5, Math.cos(w) * 9)) ** 0.7;
   };
   const crest = (x: number, y: number) => 1 - smoothstep(0, 0.42, fold(x, y));
-  const map = picture(256, 128, (x, y) => [1, 1, 1, 0.13 + 0.5 * crest(x, y) + 0.07 * (y % 64 < 5 ? 1 : 0)], true);
+  const map = yield* picture(256, 128, (x, y) => [1, 1, 1, 0.13 + 0.5 * crest(x, y) + 0.07 * (y % 64 < 5 ? 1 : 0)], true);
   map.repeat.set(1 / 1.2, 1 / 0.6);
-  const normalMap = relief(256, 128, (x, y) => 2.4 * crest(x, y));
+  const normalMap = yield* relief(256, 128, (x, y) => 2.4 * crest(x, y));
   normalMap.repeat.copy(map.repeat);
   return new THREE.MeshPhysicalMaterial({ name: "film", color: "#eef2f4", map, normalMap, transparent: true, depthWrite: false, roughness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.12 });
 });
 /** Deformed bar: slanted ribs, and one along either side. */
-const steel = once(() => {
-  const normalMap = relief(64, 24, (x, y) => {
+const steel = once(function* () {
+  const normalMap = yield* relief(64, 24, (x, y) => {
     const side = Math.abs(((x / 32) % 1) - 0.5) * 2;
     const rib = Math.abs((((y / 24 + (x / 64) * 2) % 1) + 1) % 1 - 0.5) * 2;
     return 3.2 * Math.max(smoothstep(0.62, 0.85, rib) * smoothstep(0.98, 0.7, side), smoothstep(0.86, 0.96, side));
@@ -209,9 +220,9 @@ const steel = once(() => {
   );
 });
 /** Woven wire from too far off to count: one diamond to a repeat. */
-const lattice = once(() => {
+const lattice = once(function* () {
   const thick = YARD.fence.wire / YARD.fence.opening;
-  const map = picture(64, 64, (x, y) => {
+  const map = yield* picture(64, 64, (x, y) => {
     const [u, v] = [(x + 0.5) / 64, (y + 0.5) / 64];
     const d = Math.min(...[u + v, u - v + 1].map((s) => Math.abs((((s % 1) + 1.5) % 1) - 0.5)));
     return [1, 1, 1, clamp01((thick / 2 - d) * 64 + 0.5)];
@@ -220,7 +231,7 @@ const lattice = once(() => {
 });
 
 /** Precast concrete out of a steel form: pale, faintly clouded, with small air holes. One repeat to 0.8 m. */
-const precast = once(() => {
+const precast = once(function* () {
   const n = new Noise3(53);
   const r = rng(53);
   const S = 512;
@@ -232,7 +243,7 @@ const precast = once(() => {
       pit[k] = Math.max(pit[k]!, clamp01(q + 0.5 - Math.hypot(a, b)));
     }
   }
-  const map = picture(S, S, (x, y) => {
+  const map = yield* picture(S, S, (x, y) => {
     const [a, b] = [(x / S) * TAU, (y / S) * TAU];
     const cloud = n.noise(Math.cos(a) * 0.9, Math.sin(a) * 0.9 + Math.cos(b) * 0.9, Math.sin(b) * 0.9);
     const fine = n.noise(x * 0.16, y * 0.16, 7);
@@ -242,6 +253,10 @@ const precast = once(() => {
   map.repeat.set(1.25, 1.25);
   return grime(new THREE.MeshStandardMaterial({ name: "precast", map, roughness: 0.92 }), { mudAmount: 0.7, dustAmount: 0.5 });
 });
+/** Paints what rebar, bags, fences and barriers are made of, for a scene that has them all. */
+export function* yardPaints(): Generator<void> {
+  for (const one of [wood, film, steel, lattice, precast]) yield* one.early();
+}
 
 const kraft = () => paint("#b79b72", { rough: 0.86, coat: 0, dust: "#a9aaa6", dustAmount: 0.9 });
 const print = () => paint("#2f5d50", { rough: 0.8, coat: 0, dust: "#a9aaa6", dustAmount: 0.7 });

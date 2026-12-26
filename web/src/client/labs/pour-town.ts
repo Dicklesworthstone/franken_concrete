@@ -170,7 +170,7 @@ const STOREY = 3.7;
 const STREET = 4.4;
 
 /** Blocks of buildings on the grid of streets. `skip` leaves room for what is built in full; `fine` adds what small screens can't show. */
-export function town(parent: THREE.Object3D, lots: TownLot[], skip: (x: number, z: number) => boolean, fine: boolean) {
+export function* town(parent: THREE.Object3D, lots: TownLot[], skip: (x: number, z: number) => boolean, fine: boolean): Generator<void> {
   const r = rng(77);
   const pick = <T>(list: readonly T[]) => list[Math.floor(r() * list.length)]!;
   const walls = FACES.map(() => new Faces());
@@ -234,6 +234,7 @@ export function town(parent: THREE.Object3D, lots: TownLot[], skip: (x: number, 
   };
 
   for (const lot of lots) for (const row of [0, 1]) {
+    yield;
     let x = lot.x0;
     while (x < lot.x1 - 6) {
       const w = Math.min(lot.x1 - x, 9 + r() * 17);

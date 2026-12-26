@@ -4,7 +4,7 @@
  */
 import * as THREE from "three";
 import { bedC, FOOT, gasC, pace, shellC, type Now, type State, type View } from "../../machines/kiln";
-import { COOLER, coolerAt, makeCooler } from "../../models/cooler";
+import { COOLER, coolerAt, coolerInSteps } from "../../models/cooler";
 import { CUT, KILN, axisY, insideRadius, kilnInSteps, lineX } from "../../models/kiln";
 import { FEET } from "../../models/kiln-dims";
 import { coarse, fromAfar, settle } from "../../models/kiln-parts";
@@ -61,7 +61,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   await breathe();
   const tower = fromAfar(() => makePreheater(options));
   await breathe();
-  const cooler = makeCooler(options);
+  const cooler = await slowly(coolerInSteps(options));
   await breathe();
   const air3 = coarse(light, () => settle(makeTertiary(), { mudTop: 1.4, mudBottom: 0, mud: 0.5, dust: 0.8 }));
   r.scene.add(kiln.group, tower.group, cooler.group, air3);

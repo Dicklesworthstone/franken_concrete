@@ -4,9 +4,10 @@
  * builds the light version from the same code with fewer sides.
  */
 import * as THREE from "three";
-import { bakeFree, grime, mats, node as kitNode, type PartWear, type Place, type V3, type Wear } from "./kit";
+import { bakingFree, grime, mats, node as kitNode, type PartWear, type Place, type V3, type Wear } from "./kit";
 import * as kit from "./kit";
 import { turn as kitTurn } from "./running";
+import { atOnce } from "./slowly";
 
 /* ---------- One material for all metal ---------- */
 
@@ -36,19 +37,25 @@ export function plain<M extends THREE.Material>(mat: M): M {
   return mat;
 }
 /** Bakes a tree of parts to one mesh a material, with all plain metal in a single mesh. Frees the parts. */
-export function settle(root: THREE.Object3D, wear?: Wear): THREE.Group {
+export const settle = (root: THREE.Object3D, wear?: Wear) => atOnce(settling(root, wear));
+export function* settling(root: THREE.Object3D, wear?: Wear): Generator<void, THREE.Group> {
   const [colour, look]: [number[], number[]] = [[], []];
+  const parts: THREE.Mesh[] = [];
   root.traverse((o) => {
     const m = o as THREE.Mesh;
+    if (m.isMesh && !(o as THREE.InstancedMesh).isInstancedMesh && fusible.has(m.material as THREE.Material)) parts.push(m);
+  });
+  for (const [n, m] of parts.entries()) {
     const mat = m.material as THREE.MeshPhysicalMaterial;
-    if (!m.isMesh || (o as THREE.InstancedMesh).isInstancedMesh || !fusible.has(mat)) return;
+    if (n % 100 === 99) yield;
     for (let i = m.geometry.getAttribute("position").count; i > 0; i--) {
       colour.push(mat.color.r, mat.color.g, mat.color.b);
       look.push(mat.roughness, mat.metalness, mat.clearcoat ?? 0);
     }
     m.material = metal;
-  });
-  const out = bakeFree(root, wear);
+  }
+  yield;
+  const out = yield* bakingFree(root, wear);
   for (const c of out.children as THREE.Mesh[])
     if (c.material === metal) {
       c.geometry.setAttribute("color", new THREE.Float32BufferAttribute(colour, 3));
