@@ -2,6 +2,8 @@
 
 /** How many pictures the scenes have asked for that haven't come yet, and when the last one began and was done. */
 let [asked, began, drawn] = [0, 0, 0];
+/** Whether no scene draws, so that a job has nobody to be considerate of. */
+export const quiet = () => asked === 0;
 /** The jobs that let such a picture go first. */
 let held = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;

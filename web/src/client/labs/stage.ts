@@ -15,7 +15,7 @@ import { cull, type Mirror, mirrors } from "../../models/culled";
 import * as THREE from "three";
 import { outdoors, type Outdoors, type Weather } from "../../models/light";
 import { paper } from "../../models/paper";
-import { breathe, due, nextFrame } from "../../models/slowly";
+import { breathe, due, nextFrame, quiet } from "../../models/slowly";
 import { slim } from "../../models/still";
 import type { Box, Layout, ToPage, ToRoom } from "../link";
 import { page } from "../page";
@@ -250,6 +250,8 @@ function pace(renderer: THREE.WebGLRenderer): Pace {
   return async (bytes = 0) => {
     if ((afloat += bytes) < AFLOAT) return rest();
     afloat = 0;
+    // While no scene draws, as before the first of a page, waiting would only make this one later.
+    if (quiet()) return rest();
     // A card that has much else to do gets a little time and no more: a scene has 40 such waits.
     await done(renderer, 40);
   };
@@ -549,17 +551,20 @@ async function rehearse(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
       renderer.setViewport(0, 0, 8, 8);
       renderer.setScissor(0, 0, 8, 8);
       renderer.setScissorTest(true);
+      // Beside a scene that draws, its pictures are in the queue before this one. Only what comes after them is this one's time.
+      const before = done(renderer).then(() => performance.now());
       const from = performance.now();
       // Shadows that are drawn only when asked for would be used up here, with nothing but these few things to throw them.
       const owed = lights.flatMap((l) => (l as THREE.DirectionalLight).shadow ?? []).filter((shadow) => shadow.needsUpdate);
       renderer.render(scene, camera);
+      const asked = performance.now();
       for (const shadow of owed) shadow.needsUpdate = true;
       renderer.setRenderTarget(null);
       camera.layers.mask = seen;
       for (const l of lit) l.layers.disable(STAGED);
       undo.reverse().forEach((f) => f());
       await done(renderer);
-      const took = performance.now() - from;
+      const took = asked - from + performance.now() - Math.max(asked, await before);
       if (took < 10) some = Math.min(16, some + 1);
       else if (took > 20) some = Math.max(1, some >> 1);
     }
