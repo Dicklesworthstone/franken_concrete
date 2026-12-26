@@ -671,7 +671,7 @@
 /* On a phone the two scores and the way to check them stand on one line. */
 @media (max-width: 699px) {
   .landed section {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.6rem 1rem;
     padding-block: 1.1rem 0.9rem;
   }
@@ -679,10 +679,11 @@
     grid-column: 1 / -1;
   }
   .landed .duel {
-    grid-template-columns: auto auto 1fr;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0 1.1rem;
     margin: 0;
-    align-items: center;
+    align-content: center;
   }
   .landed .duel li {
     display: flex;

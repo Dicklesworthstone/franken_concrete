@@ -39,16 +39,22 @@
   #fig-country .ranges {
     gap: 0;
   }
-  #fig-country .ranges li {
-    position: relative;
-    align-content: center;
-    min-height: 2.75rem;
-  }
-  #fig-country .ranges button::after {
-    content: "";
-    position: absolute;
-    inset: 0;
+  #fig-country .ranges button {
     z-index: 1;
+    grid-area: 1 / 1 / 3 / 3;
+    align-self: stretch;
+    display: flex;
+    align-items: flex-start;
+    min-height: 2.75rem;
+    padding-top: 0.2rem;
+  }
+  #fig-country .ranges em {
+    grid-area: 1 / 2;
+    padding-top: 0.42rem;
+  }
+  #fig-country .ranges li > div {
+    grid-row: 2;
+    margin-bottom: 0.42rem;
   }
 }
 #fig-country .ranges button[aria-current] {
