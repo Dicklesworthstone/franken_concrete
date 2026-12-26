@@ -482,7 +482,7 @@ export default async function (stage: Stage): Promise<Lab> {
     }
     if (s.kind === "site" && s.site === "tower") return () => ({ at: V(TOWER_AT.x + 9, n ? 10 : 5.3, TOWER_AT.z + 8), distance: n ? 72 : 58, turn: 38, rise: 7 });
     if (s.kind === "site" && s.site === "footing") return () => ({ at: V(FOOTING_AT.x + (n ? 4 : 5.5), 0.9, FOOTING_AT.z + 1), distance: n ? 31 : 29, turn: 24, rise: 17 }); // The woods begin right behind.
-    if (s.kind === "site") return () => ({ at: V(FLOOR.strip + 2.4, 1 + up, FLOOR.from + 0.5 - placed().slab * PER_YARD), distance: 25 * far, turn: 14, rise: 12 });
+    if (s.kind === "site") return () => ({ at: V(FLOOR.strip + 2.4, 1 + up, FLOOR.from + 0.5 - placed().slab * PER_YARD), distance: 25 * far, turn: n ? 2 : 14, rise: 12 }); // Further round, a phone has one column after the other in front of the crew.
     if (s.kind === "plant") return () => ({ at: V(n ? -1.4 : -1.2, n ? 5 : 3.1, 2.4), distance: n ? 41 : 32, turn: 21, rise: 4.8 });
     return () => ({ at: V(0, 4, 6), distance: 225 * (n ? 1.3 : 1), turn: 34, rise: 21 });
   };
