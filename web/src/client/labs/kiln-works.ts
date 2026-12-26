@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { smoothstep, v3, type V3 } from "../../models/kit";
 import { carsInSteps, type Parked } from "../../models/cars";
 import { coarse, fromAfar, settle } from "../../models/kiln-parts";
+import { litRooms } from "../../models/lit-rooms";
 import { Noise3 } from "../../models/maths";
 import { TOWER } from "../../models/preheater-dims";
 import { belt, DISTANT, land, road } from "../../models/scenery";
@@ -105,13 +106,11 @@ export async function makeWorks(light: boolean, breathe: () => Promise<void>): P
   /* ---------- Lit windows, and the light of lamps on walls ---------- */
   const m = new THREE.Matrix4();
   const lay = (mesh: THREE.InstancedMesh, i: number, at: V3, ry: number, w: number, h: number) => mesh.setMatrixAt(i, m.makeRotationY(ry).scale(v3(w, h, 1)).setPosition(at));
-  const panes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffb95c").multiplyScalar(1.15) }), lit.windows.length);
-  lit.windows.forEach((w, i) => lay(panes, i, w.at, w.ry, w.w, w.h));
   const washed = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0), washing(), lit.walls.length);
   lit.walls.forEach((w, i) => lay(washed, i, w.at, w.ry, 13, Math.min(w.drop, 16)));
   washed.renderOrder = 5;
-  panes.frustumCulled = washed.frustumCulled = false;
-  group.add(panes, washed);
+  washed.frustumCulled = false;
+  group.add(litRooms(lit.windows, "#ffb95c", 1.15), washed);
 
   /* ---------- Ground and roads ---------- */
   group.add(land({ kind: "grass", radius: 2600, height, worn: { kind: "gravel", at: (x, z) => Math.max(yard(x, z), dug(x, z)) } }));

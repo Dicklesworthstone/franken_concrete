@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { node, paint, v3, type V3 } from "./kit";
 import { BELT, beltAt } from "./cooler-grate";
 import { coarse, fromAfar, isCoarse, settle } from "./kiln-fuse";
+import { litRooms } from "./lit-rooms";
 import {
   bagFilter, bar, blower, blows, blueSheet, box, casing, chimney, concrete, cyl, dark, drum, duct, elevator, frame, gallery, girder, hall, hbeam, ladder, type Lit, machine, paleSheet, pier,
   placed, plain, rack, rail, roofing, silo, sock, stairs, turn, TAU, wallLamp, windowAt,
@@ -403,12 +404,6 @@ export function exhibit(option: string) {
   const flat = () => 0;
   coarse(detail === "light", () => fromAfar(() => DEPARTMENTS.filter((d) => !name || name === "all" || d.name === name).forEach((d) => d(g, lit, flat))));
   const object = settle(g, WEAR);
-  const glow = new THREE.MeshBasicMaterial({ color: "#ffc873" });
-  for (const w of lit.windows) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w.w, w.h), glow);
-    m.position.copy(w.at);
-    m.rotation.y = w.ry;
-    object.add(m);
-  }
+  if (lit.windows.length) object.add(litRooms(lit.windows, "#ffb95c", 1.15));
   return { object, reach: 170 };
 }

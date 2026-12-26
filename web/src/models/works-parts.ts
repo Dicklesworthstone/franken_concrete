@@ -6,6 +6,7 @@
  */
 import * as THREE from "three";
 import { grime, mats, node, paint, v3, type V3 } from "./kit";
+import type { Window } from "./lit-rooms";
 import { also, isCoarse, round } from "./kiln-fuse";
 import { add, bar, box, casing, concrete, cyl, duct, forged, frame, girder, hbeam, machine, plain, railing, TAU, turn } from "./kiln-parts";
 
@@ -99,8 +100,8 @@ export interface Lit {
   walls: { at: V3; drop: number; ry: number }[];
   /** Red lamps that warn aircraft of what stands over 200 ft high. */
   beacons: V3[];
-  /** Lighted windows: the middle, width, height and the way they face. */
-  windows: { at: V3; w: number; h: number; ry: number }[];
+  /** Windows, with the light on or off. */
+  windows: Window[];
 }
 /** A place given in the frame of `g`, in the frame of the whole works. */
 export const placed = (g: THREE.Object3D, p: V3) => {
@@ -123,7 +124,7 @@ export function wallLamp(g: THREE.Object3D, lit: Lit, x: number, y: number, z: n
 export function windowAt(g: THREE.Object3D, lit: Lit, x: number, y: number, z: number, w: number, h: number, on = true, ry = 0) {
   const out = v3(Math.sin(ry), 0, Math.cos(ry));
   if (!isCoarse()) box(g, dark, w + 0.24, h + 0.24, 0.24, x, y, z, { ry });
-  if (on) lit.windows.push({ at: placed(g, v3(x, y, z).addScaledVector(out, 0.24)), w, h, ry: facing(g, ry) });
+  lit.windows.push({ at: placed(g, v3(x, y, z).addScaledVector(out, 0.24)), w, h, ry: facing(g, ry), on });
 }
 /** Rail along points at walking height, with posts: thinner than the kiln's own, which stands nearer. */
 export function rail(g: THREE.Object3D, points: V3[], closed = false) {
