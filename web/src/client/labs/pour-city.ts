@@ -56,6 +56,10 @@ const NEAR: House[] = [
   { x: [44, 67], z: [30, 50], front: "n", open: "sw", floors: 2, wall: "#8a5340", trim: "#d6cbb5", shop: "#2c3d31", cornice: 0.6, seed: 60 },
 ];
 
+const PLANTED = { lod: "far", variants: 1, smooth: true, small: true, seed: 5 } as const;
+/** Has the street trees grown by the helpers. To be called first of all, so that they do it while the rest is built. */
+export const orderTrees = () => void prepareTrees(["londonplane", "redmaple", "hackberry"], PLANTED);
+
 export interface City {
   group: THREE.Group;
   /** Sets the street trees swaying in a wind, m/s, that blows to `toward`. */
@@ -181,9 +185,8 @@ export async function makeCity({ detail }: { detail: "full" | "light" }): Promis
         places.push({ species: yard ? "hackberry" : shade() < 0.5 ? "londonplane" : "redmaple", x, y: STREET.kerb, z: z + (yard ? shade() * 3 - 1.5 : 0), height: yard ? 9 + shade() * 5 : 7 + shade() * 3, crown: yard ? 3.4 + shade() * 1.4 : 2.6 + shade() * 0.8 });
       }
   }
-  const o = { lod: "far", variants: 1, smooth: true, small: true, seed: 5 } as const;
-  await prepareTrees(new Set(places.map((p) => p.species)), o);
-  const trees = makeForest(places, o);
+  await prepareTrees(new Set(places.map((p) => p.species)), PLANTED);
+  const trees = makeForest(places, PLANTED);
   group.add(trees.group);
   let air: ReturnType<typeof breeze>;
   return {

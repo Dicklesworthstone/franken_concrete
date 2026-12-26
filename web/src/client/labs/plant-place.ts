@@ -12,13 +12,13 @@ import { YARD } from "../../models/plant-yard";
 import { land, road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
-import { makeForest, prepareTrees, type Placement, type Species } from "../../models/trees";
+import { type ForestOptions, makeForest, prepareTrees, type Placement } from "../../models/trees";
 import { carsInSteps, type Parked } from "../../models/cars";
-import { hinterland } from "./hinterland";
+import { hinterland, type Kinds, orderWoods } from "./hinterland";
 import { ROAD, ROUTE, type Spot } from "./plant-trucks";
 import { breathe } from "./stage";
 
-const WOODS: Record<"edge" | "deep" | "brush", Species[]> = { edge: ["whiteoak", "shagbark", "redoak", "hackberry", "sycamore"], deep: ["whiteoak", "redoak", "shagbark"], brush: ["hackberry", "whiteoak"] };
+const WOODS: Kinds = { edge: ["whiteoak", "shagbark", "redoak", "hackberry", "sycamore"], deep: ["whiteoak", "redoak", "shagbark"], brush: ["hackberry", "whiteoak"] };
 /** The county road. */
 const COUNTY = [[-900, 118], [-420, 74], [-260, ROAD.z], [-100, ROAD.z], [100, ROAD.z], [300, ROAD.z], [460, 70], [900, 40]] as [number, number][];
 /** Trees that stand alone: along the fence, by the office, and behind the stockpiles. */
@@ -45,6 +45,12 @@ export interface Place {
   group: THREE.Group;
   /** Cars and leaves move on by some seconds. */
   step(seconds: number): void;
+}
+const close = (light: boolean): ForestOptions => ({ lod: light ? "far" : "mid", variants: 1, smooth: true, seed: 3 });
+/** To be called first of all: see `orderWoods`. */
+export function orderTrees(light: boolean) {
+  void prepareTrees(NEAR.map((t) => t.species), close(light));
+  void orderWoods(light, WOODS);
 }
 const COUNTRY = hinterland({ seed: 162, level: -0.1, flat: 260, off: (x, z) => Math.hypot(x + 4, z - 3) - 124, way: COUNTY });
 /** Gravel where wheels go, dirt where only some do, and ruts under every way, fraying out into the grass. */
@@ -160,9 +166,8 @@ export async function makePlace(detail: "full" | "light"): Promise<Place> {
   await breathe();
 
   /* ---------- Trees ---------- */
-  const close = { lod: light ? "far" : "mid", variants: 1, smooth: true, seed: 3 } as const;
-  await prepareTrees(NEAR.map((t) => t.species), close);
-  const stand = makeForest(light ? NEAR.slice(0, 8) : NEAR, close);
+  await prepareTrees(NEAR.map((t) => t.species), close(light));
+  const stand = makeForest(light ? NEAR.slice(0, 8) : NEAR, close(light));
   group.add(await COUNTRY.grow(light, WOODS), stand.group);
   const wind = breeze(stand, { speed: 4, toward: [0.8, 0.6] });
 

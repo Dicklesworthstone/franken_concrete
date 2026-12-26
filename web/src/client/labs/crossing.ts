@@ -41,6 +41,10 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   const light = r.detail === "light";
   const air = r.air!;
   openAir(r);
+  // The helpers grow the trees on the south bank while the city is built.
+  const kinds = light ? BANK.slice(0, 3) : BANK;
+  const near = { lod: light ? "far" : "mid", variants: 1, smooth: true, seed: 8, wind: { speed: 3.5, toward: [0.9, -0.4] } } as const;
+  void prepareTrees(kinds, near);
   const state: State = { view: "bridge", yards: 10, mph: 25, lane: "right", two: false, colors: false, scale: 100 };
 
   /* ---------- The city, and the other bridges ---------- */
@@ -114,7 +118,6 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
 
   /* ---------- Trees on the south bank ---------- */
   const rows: Placement[] = [];
-  const kinds = light ? BANK.slice(0, 3) : BANK;
   for (let k = 0; k < 7; k++) {
     // Five upstream, where the camera stands, and two below.
     const side = k % 4 === 1 ? -1 : 1;
@@ -122,7 +125,6 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     const p = world(x, 0, z);
     rows.push({ species: kinds[(k * 2) % kinds.length]!, x: p.x, y: landAt(x, z) - 0.1, z: p.z, height: 11 + ((k * 13) % 9), yaw: k });
   }
-  const near = { lod: light ? "far" : "mid", variants: 1, smooth: true, seed: 8, wind: { speed: 3.5, toward: [0.9, -0.4] } } as const;
   await prepareTrees(kinds, near);
   const trees = makeForest(rows, near);
   r.scene.add(trees.group);

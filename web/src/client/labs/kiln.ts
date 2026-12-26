@@ -15,7 +15,7 @@ import { haze } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding, type PoseName } from "../../models/standing";
 import { away, type Away, type Slice } from "../physics";
-import { clouds, glows, makeWorks, pools } from "./kiln-works";
+import { clouds, glows, makeWorks, orderTrees, pools } from "./kiln-works";
 import { breathe, clamp, type Lab, type Look, type Pin, room, V, type Stage } from "./stage";
 
 const DUSK: Weather = { elevation: 5, azimuth: 303, turbidity: 8, rayleigh: 3.8, mie: 0.005, mieG: 0.8, sun: 6, sunColor: "#ff9450", sky: 1.05, exposure: 0.6, dome: 0.34 };
@@ -38,6 +38,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const r = room(stage, { fov: 24, sway: 1.6, rise: [1.5, 60], weather: DUSK, zoom: [0.35, 1.4], offset: (narrow) => (narrow ? [0, 0] : [0, 0.02]) });
   const air = r.air!;
   const light = r.detail === "light";
+  orderTrees(light);
   const ahead = new THREE.Vector3();
   let toward = NaN;
   r.scene.onBeforeRender = (_, __, camera) => {

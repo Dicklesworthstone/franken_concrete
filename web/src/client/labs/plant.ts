@@ -14,7 +14,7 @@ import { batchOf, carry, read, volumeOf, type Batch, type Load } from "../../mod
 import { feeding, yardInSteps } from "../../models/plant-yard";
 import { slowly } from "../../models/slowly";
 import { tumbling } from "./mixer-live";
-import { WAITING, makePlace } from "./plant-place";
+import { WAITING, makePlace, orderTrees } from "./plant-place";
 import { makeTrucks, placeOf } from "./plant-trucks";
 import { breathe, clamp, mix, type Lab, type Look, type Pin, room, smooth, V, type Stage } from "./stage";
 
@@ -34,6 +34,7 @@ export default async function (stage: Stage, _choose: (values: Record<string, un
   const r = room(stage, { fov: 30, sway: 1.4, rise: [1.5, 65], depth: 3000, weather: MORNING, zoom: [0.35, 1.4], offset: (narrow) => (narrow ? [0, 0] : [0, 0.02]) });
   const air = r.air!;
   const light = r.detail === "light";
+  orderTrees(light);
 
   /* ---------- What stands there ---------- */
   const plant = await slowly(plantInSteps({ detail: r.detail, open: true, noWash: true }));

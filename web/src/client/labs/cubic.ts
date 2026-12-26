@@ -16,12 +16,13 @@ import { YARD, yardInSteps } from "../../models/plant-yard";
 import { land, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
-import { hinterland } from "./hinterland";
+import { hinterland, type Kinds, orderWoods } from "./hinterland";
 import { breathe, clamp, mix, type Lab, type Look, type Pin, room, smooth, V, type Stage } from "./stage";
 
 /** The camera looks east along the stockpiles to the plant, with the sun low behind it on the right. */
 const EVENING: Weather = { ...GOLDEN, elevation: 22, azimuth: 226, turbidity: 3.5, exposure: GOLDEN.exposure * 1.12 };
 const TURN = -84;
+const WOODS: Kinds = { edge: ["whiteoak", "sycamore", "hackberry"], deep: ["whiteoak", "sycamore"], brush: ["hackberry"] };
 /** Where the cube stands in the yard's own frame, a few steps in front of the bays. */
 const SPOT = [-0.5, -17.6] as const;
 
@@ -43,6 +44,7 @@ export default async function (stage: Stage): Promise<Lab> {
   const r = room(stage, { fov: 28, sway: 1.6, rise: [2, 62], depth: 1400, weather: EVENING, zoom: [0.35, 1.2], turn: [-26, 150], offset: (narrow) => (narrow ? [0, 0] : [0, 0.02]) });
   const air = r.air!;
   const light = r.detail === "light";
+  void orderWoods(light, WOODS);
   /** To the right and towards the camera, as a place on the ground. */
   const [sin, cos] = [Math.sin((TURN * Math.PI) / 180), Math.cos((TURN * Math.PI) / 180)];
   const at = (right: number, near: number, up = 0) => V(right * cos + near * sin, up, near * cos - right * sin);
@@ -124,7 +126,7 @@ export default async function (stage: Stage): Promise<Lab> {
   person.rotation.y = Math.atan2(facing.x, facing.z);
   r.scene.add(person);
   await breathe();
-  r.scene.add(await country.grow(light, { edge: ["whiteoak", "sycamore", "hackberry"], deep: ["whiteoak", "sycamore"], brush: ["hackberry"] }));
+  r.scene.add(await country.grow(light, WOODS));
   const sky = fair(r.scene, air, 900, { seed: 6 });
 
   /* ---------- How much of each ---------- */

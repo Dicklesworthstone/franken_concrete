@@ -10,7 +10,7 @@ import { land, road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding, type PoseName } from "../../models/standing";
 import { makeForest, prepareTrees, type ForestOptions, type Placement, type Species } from "../../models/trees";
-import { distant, hinterland } from "./hinterland";
+import { distant, hinterland, type Kinds, orderWoods } from "./hinterland";
 import { breathe } from "./stage";
 
 /** The chute, on the plant's own ground: the truck pulled out of the lane, turned left by this much, and stopped. */
@@ -22,7 +22,12 @@ export const woodland = (light: boolean): { far: ForestOptions; close: ForestOpt
   far: distant(light).edge,
   close: { lod: light ? "far" : "mid", variants: light ? 1 : 2, smooth: true, seed: 3 },
 });
-const KINDS: Record<"edge" | "deep" | "brush", Species[]> = { edge: WOODS, deep: ["whiteoak", "poplar", "sweetgum"], brush: ["redmaple", "sweetgum"] };
+const KINDS: Kinds = { edge: WOODS, deep: ["whiteoak", "poplar", "sweetgum"], brush: ["redmaple", "sweetgum"] };
+/** To be called first of all: see `orderWoods`. */
+export function orderTrees(light: boolean) {
+  void prepareTrees(WOODS, woodland(light).close);
+  void orderWoods(light, KINDS);
+}
 /** The way from the chute past the truck and out to the county. */
 const WAY = [[CHUTE.x, CHUTE.z + PLANT.slab.z1 - 0.5], [CHUTE.x + 0.4, -10], [-6.6, -5], [0, 0], [12, 9.5], [40, 26], [110, 48], [240, 60], [520, 84], [1100, 70]] as [number, number][];
 const COUNTRY = hinterland({ seed: 47, level: -0.1, flat: 210, off: (x, z) => Math.hypot((x + 10) * 0.86, z + 16) - 88, way: WAY });

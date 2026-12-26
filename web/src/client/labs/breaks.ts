@@ -79,6 +79,11 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   const light = r.detail === "light";
   const state: State = { view: "press", slump: 4, fc: 4000, mean: 4700, scatter: 500, again: false };
 
+  // The helpers grow these while the hall is built.
+  const kinds: Species[] = ["whiteoak", "redmaple", "poplar"];
+  const far = { ...DISTANT, variants: 1, seed: 6 };
+  void prepareTrees(kinds, far);
+
   /* ---------- What there is ---------- */
   const bay = await slowly(bayInSteps(light));
   r.scene.add(bay.group);
@@ -133,8 +138,6 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   truck.group.rotation.y = -2.3;
   r.scene.add(truck.group);
   await breathe();
-  const kinds: Species[] = ["whiteoak", "redmaple", "poplar"];
-  const far = { ...DISTANT, variants: 1, seed: 6 };
   await prepareTrees(kinds, far);
   r.scene.add(makeForest(belt({ near: 85, far: 230, count: light ? 70 : 170, mix: kinds, seed: 8, where: (x, z) => x > 20 && z < 60 }), far).group);
   const sky = fair(r.scene, air, 900, { seed: 3 });

@@ -16,6 +16,23 @@ export const distant = (light: boolean): Record<"edge" | "deep" | "brush", Fores
   brush: { ...DISTANT, lod: "speck", variants: 1, seed: 33, shadows: false, open: true },
 });
 
+/** Which species stand where. */
+export type Kinds = Record<"edge" | "deep" | "brush", Species[]>;
+const woods = (light: boolean, afar = false): ReturnType<typeof distant> => {
+  const usual = distant(light);
+  if (!afar) return usual;
+  const variants = light ? 1 : 2;
+  return { edge: { ...usual.deep, variants, seed: 5 }, deep: { ...usual.deep, lod: "mote", variants }, brush: { ...usual.brush, lod: "mote" } };
+};
+/**
+ * Has the trees for a country painted and grown. `grow` waits for that too, but a scene that asks for it first of all has
+ * the helpers do it while it builds the rest.
+ */
+export function orderWoods(light: boolean, kinds: Kinds, afar?: boolean) {
+  const { edge, deep, brush } = woods(light, afar);
+  return Promise.all([prepareTrees(kinds.edge, edge), prepareTrees(kinds.deep, deep), prepareTrees(kinds.brush, brush)]);
+}
+
 export interface Hinterland {
   /** Height of the ground at a place, m. */
   height(x: number, z: number): number;
@@ -24,7 +41,7 @@ export interface Hinterland {
   /** The same as a share, for the ground under the trees. */
   litter(x: number, z: number): number;
   /** Plants the woods, some at a time. */
-  grow(light: boolean, kinds: { edge: Species[]; deep: Species[]; brush: Species[] }): Promise<THREE.Group>;
+  grow(light: boolean, kinds: Kinds): Promise<THREE.Group>;
 }
 
 export interface HinterlandOptions {
@@ -63,10 +80,8 @@ export function hinterland({ seed, level, flat, off, way = [], height: own, clos
     litter: (x, z) => clamp01(inWoods(x, z) / 9 + 0.4),
     async grow(light, kinds) {
       const group = new THREE.Group();
-      const usual = distant(light);
-      const { deep, brush } = afar ? { deep: { ...usual.deep, lod: "mote" as const, variants: light ? 1 : 2 }, brush: { ...usual.brush, lod: "mote" as const } } : usual;
-      const edge = afar ? { ...usual.deep, variants: light ? 1 : 2, seed: 5 } : usual.edge;
-      await Promise.all([prepareTrees(kinds.edge, edge), prepareTrees(kinds.deep, deep), prepareTrees(kinds.brush, brush)]);
+      const { edge, deep, brush } = woods(light, afar);
+      await orderWoods(light, kinds, afar);
       const [rim, near] = [14, afar ? 480 : 340];
       const plant = async (trees: Placement[], options: ForestOptions) => {
         if (!trees.length) return;

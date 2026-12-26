@@ -13,16 +13,18 @@ import { Noise3 } from "../../models/maths";
 import { TOWER } from "../../models/preheater-dims";
 import { land, road, sunless, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
-import type { Species } from "../../models/trees";
 import { DEPARTMENTS, LOADING, MASTS, pole, WEAR } from "../../models/works";
 import type { Lit } from "../../models/works-parts";
 import { makeConvoy } from "../../models/works-tanker";
 import { hayfield } from "./hayfield";
-import { awayFrom, hinterland } from "./hinterland";
+import { awayFrom, hinterland, type Kinds, orderWoods } from "./hinterland";
 import { HAUL, hauled, outside, quarried, quarryInSteps, under } from "./quarry";
 import { haulage } from "./quarry-trucks";
 
-const TREES: Record<"edge" | "deep" | "brush", Species[]> = { edge: ["whiteoak", "redoak", "shagbark", "redcedar", "sweetgum"], deep: ["whiteoak", "redoak", "shagbark"], brush: ["sweetgum", "whiteoak"] };
+const TREES: Kinds = { edge: ["whiteoak", "redoak", "shagbark", "redcedar", "sweetgum"], deep: ["whiteoak", "redoak", "shagbark"], brush: ["sweetgum", "whiteoak"] };
+
+/** To be called first of all: see `orderWoods`. */
+export const orderTrees = (light: boolean) => void orderWoods(light, TREES, true);
 
 const noise = new Noise3(11);
 /** Level where the plant stands, then hills. The highest one holds the quarry, and the haul road from there is cut into its foot. */

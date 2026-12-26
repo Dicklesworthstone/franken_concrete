@@ -17,7 +17,7 @@ import { mixerParts, type Mixer } from "../../models/mixer";
 import { BOOM, RATES, STROKE } from "../../models/pump";
 import { slowly } from "../../models/slowly";
 import { away, mixerCut, type Hook } from "../physics";
-import { makeCity } from "./pour-city";
+import { makeCity, orderTrees } from "./pour-city";
 import { makeSlide, makeStream, type Fall } from "./pour-flow";
 import { breathe, clamp, mix, smooth, type Lab, type Look, type Pin, room, V, type Stage } from "./stage";
 
@@ -39,6 +39,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const r = room(stage, { fov: 30, sway: 1.4, rise: [2, 75], depth: 3000, weather: MORNING, zoom: [0.3, 1.5], offset: (narrow) => (narrow ? [0, 0] : [0, 0.02]) });
   const air = r.air!;
   const light = r.detail === "light";
+  orderTrees();
 
   /* ---------- What stands there ---------- */
   const site = await slowly(jobsiteInSteps({ detail: r.detail, closer: true, open: true }));

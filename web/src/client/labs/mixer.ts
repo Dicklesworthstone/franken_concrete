@@ -12,7 +12,7 @@ import { GOLDEN, type Weather } from "../../models/light";
 import { slowly } from "../../models/slowly";
 import { drive, ridden, riding, tumbling } from "./mixer-live";
 import { makeDrive, type Drive } from "./mixer-road";
-import { makeSite } from "./mixer-yard";
+import { makeSite, orderTrees } from "./mixer-yard";
 import { breathe, clamp, mix, type Lab, type Look, type Pin, room, smooth, V, type Stage } from "./stage";
 
 /** The sun low behind the truck's right shoulder: it rakes the sawn face and lights the side the camera drives along. */
@@ -26,6 +26,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   const r = room(stage, { fov: 26, sway: 1.4, rise: [2, 70], weather: EVENING, depth: 2600, zoom: [0.35, 1.5], offset: (narrow) => (narrow ? [0, 0] : [0, 0.03]) });
   const air = r.air!;
   const light = r.detail === "light";
+  orderTrees(light);
   const state: State = { view: "work", yards: 10, slump: 4, rpm: 12, slow: true, mph: 35, surface: "county", bump: 2, thrown: false, third: true };
 
   /* ---------- What there is ---------- */
