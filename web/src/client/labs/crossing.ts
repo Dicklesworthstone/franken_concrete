@@ -61,17 +61,27 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   /** Height of the ground and of the river's bed by the bridge's own measure. */
   const landAt = (x: number, z: number, of = survey.land) => of(PIER[0] + ALONG[0] * x + ALONG[1] * z, PIER[1] + ALONG[1] * x - ALONG[0] * z) - POOL;
   const banks = { south: SOUTH, north: NORTH, ground: (x: number) => landAt(x, 0, survey.bed) };
-  const hero = await slowly(smithfielding({ detail: r.detail, water: false, banks }));
+  const hero = await slowly(smithfielding({ water: false, banks }));
   const frame = hero.group;
   frame.rotation.y = Math.atan2(ALONG[1], ALONG[0]);
   r.scene.add(frame);
-  // The river mirrors a plainer bridge, which only it sees. The ripples would hide the rest.
-  const image = light ? undefined : await slowly(smithfielding({ detail: "light", water: false, banks }));
-  image?.group.traverse((o) => o.layers.set(MIRRORED));
-  if (image) frame.add(image.group);
+  const rivets = [...frame.children];
+  // The river mirrors a plainer bridge, which only it sees. The ripples would hide the rest. A phone has no such mirror and
+  // shows the plain one only if the other is too much for it.
+  const image = await slowly(smithfielding({ detail: "light", water: false, banks }));
+  if (light) image.group.visible = false;
+  else image.group.traverse((o) => o.layers.set(MIRRORED));
+  frame.add(image.group);
   const bend = () => {
     hero.set(bent);
-    image?.set(bent);
+    if (image.group.visible) image.set(bent);
+  };
+  let eased = !light;
+  const ease = async () => {
+    eased = true;
+    await r.prepare(image.group);
+    for (const o of rivets) o.visible = false;
+    image.group.visible = true;
   };
   frame.updateMatrixWorld(true);
   const { from, to, height } = hero.roadway;
@@ -252,7 +262,8 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
       if (state.view === "truss") place("truss", false);
     }
   };
-  let since = 0;
+  const { shadow } = air.sun;
+  let [since, rounds] = [0, 0];
   r.always((s) => {
     pgh.flow(s);
     sky.drift(s);
@@ -264,10 +275,14 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     drive();
     turnTo();
     shade();
+    if (r.gliding() < 1) shadow.needsUpdate = true;
     since += s;
     if (since < 0.2) return;
     since = 0;
     pins();
+    if (!eased && r.strained()) void ease();
+    // From across the river nothing on a phone throws a shadow that moves, except as the bridge bends.
+    if (!shadow.autoUpdate && ++rounds % 3 === 0) shadow.needsUpdate = true;
   });
 
   const lacing = frame.children.filter((o) => o.name.startsWith("lacing"));
@@ -278,6 +293,8 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     // From across the river the shadows of its bars are finer than a dot.
     for (const o of lacing) o.castShadow = view === "truck" || view === "walk";
     for (const o of specks) o.castShadow = view !== "bridge";
+    shadow.autoUpdate = !light || view !== "bridge";
+    shadow.needsUpdate = true;
     [boxed[0], boxed[1]] = [box[0]!, box[1]!];
     shown = view;
     r.go(look(view), jump, 2200);

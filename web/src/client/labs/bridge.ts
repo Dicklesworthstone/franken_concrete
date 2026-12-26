@@ -270,7 +270,7 @@ export default async function (stage: Stage): Promise<Lab> {
     const n = r.narrow();
     if (view === "booster") return n ? { at: V(-0.3, 1.5, -7), distance: 14.5, turn: -122, rise: 11 } : { at: V(-0.3, 1.25, -7.1), distance: 12.8, turn: -112, rise: 11 };
     // Upright on a phone the truck is seen from behind its booster, so that its length runs up the picture.
-    return n ? { at: V(-0.7, 1.7, -3.35), distance: 36.5, turn: -143, rise: 16 } : { at: V(0, 1.75, -2.35), distance: 32.5, turn: -72, rise: 9 };
+    return n ? { at: V(-0.7, 2.3, -3.2), distance: 36.5, turn: -139, rise: 8 } : { at: V(0, 1.75, -2.35), distance: 32.5, turn: -72, rise: 9 };
   };
   air.shadowAt(-0.5, 0, -3, 12, 5, 0.1);
 

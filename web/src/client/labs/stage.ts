@@ -114,6 +114,8 @@ export interface Room {
   narrow(): boolean;
   /** How finely to build machines: "light" on a phone or a small computer. */
   detail: "full" | "light";
+  /** Whether the device stays behind although the picture already has far fewer dots. */
+  strained(): boolean;
   /** Whether anything may move by itself. */
   still: boolean;
   /** Glides to a view, or jumps there. A function is asked again for every frame, so that the camera can follow something. */
@@ -822,6 +824,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     air,
     narrow,
     detail,
+    strained: () => sharp < 0.6 && usual > 1 / 36,
     still,
     gliding: () => (moves.has("look") ? smooth(clamp((performance.now() - glideFrom) / glideFor)) : 1),
     go(wanted, jump, ms = 1500) {

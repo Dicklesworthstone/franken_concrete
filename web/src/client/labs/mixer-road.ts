@@ -173,28 +173,24 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
 
   // Tall grass along the road, down into the ditch and up to the fence. Its patches fit a lap, so none jumps after one.
   const [x0, z0, x1, z1] = (paved ?? []).map((v) => v.toFixed(2));
-  const verge = light
-    ? undefined
-    : meadow({
-        side: LAP / 9,
-        tufts: 26000,
-        tall: 0.24,
-        y: -0.06,
-        thick: `smoothstep(4.6, 5.3, abs(mP.x - ${MIDDLE.toFixed(1)}))${paved ? ` * smoothstep(0.02, 0.3, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1})))` : ""}`,
-        rise: `-0.25 * (1.0 - cos((clamp(abs(mP.x - ${MIDDLE.toFixed(1)}), 5.0, 8.0) - 5.0) * 2.0944)) + 12.0 * pow(max(0.0, abs(mP.x - ${MIDDLE.toFixed(1)}) - 14.0) / 130.0, 2.0)`,
-      });
+  const verge = meadow({
+    side: LAP / 9,
+    tufts: light ? 5000 : 26000,
+    tall: 0.24,
+    y: -0.06,
+    thick: `smoothstep(4.6, 5.3, abs(mP.x - ${MIDDLE.toFixed(1)}))${paved ? ` * smoothstep(0.02, 0.3, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1})))` : ""}`,
+    rise: `-0.25 * (1.0 - cos((clamp(abs(mP.x - ${MIDDLE.toFixed(1)}), 5.0, 8.0) - 5.0) * 2.0944)) + 12.0 * pow(max(0.0, abs(mP.x - ${MIDDLE.toFixed(1)}) - 14.0) / 130.0, 2.0)`,
+  });
   let blown = 0;
-  if (verge) {
-    // It lies where the camera looks, and is laid there as it is drawn, so it is right in a single picture too.
-    const to = new THREE.Vector3();
-    verge.mesh.onBeforeRender = (_, __, camera) => {
-      camera.getWorldDirection(to);
-      const flat = Math.hypot(to.x, to.z) || 1;
-      verge.step(camera.position.x + (to.x / flat) * 24 - group.position.x, camera.position.z + (to.z / flat) * 24 - group.position.z - country.position.z, blown);
-      blown = 0;
-    };
-    country.add(verge.mesh);
-  }
+  // It lies where the camera looks, and is laid there as it is drawn, so it is right in a single picture too.
+  const to = new THREE.Vector3();
+  verge.mesh.onBeforeRender = (_, __, camera) => {
+    camera.getWorldDirection(to);
+    const flat = Math.hypot(to.x, to.z) || 1;
+    verge.step(camera.position.x + (to.x / flat) * 24 - group.position.x, camera.position.z + (to.z / flat) * 24 - group.position.z - country.position.z, blown);
+    blown = 0;
+  };
+  country.add(verge.mesh);
 
   // Power line: poles of 11 m with a crossarm and a transformer here and there, wires that hang between them.
   const poles = new THREE.Group();
