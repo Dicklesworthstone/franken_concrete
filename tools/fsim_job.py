@@ -135,7 +135,7 @@ def on_worker(pins):
     out.mkdir(exist_ok=True)
     build = ROOT.parent / "build"
     env = {**os.environ, "CARGO_TARGET_DIR": str(build), "CARGO_BUILD_BUILD_DIR": str(build),
-           "CARGO_PROFILE_DEV_DEBUG": "line-tables-only", "CARGO_PROFILE_TEST_DEBUG": "line-tables-only"}
+           "CARGO_PROFILE_DEV_DEBUG": "0", "CARGO_PROFILE_TEST_DEBUG": "0", "CARGO_INCREMENTAL": "0"}
     bad = []
 
     def run(name, argv, keep=None):

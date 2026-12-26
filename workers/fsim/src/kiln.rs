@@ -25,11 +25,13 @@ const ZERO: f64 = 273.15;
 const M_GAS: [f64; 4] = [0.044_01, 0.018_015, 0.028_014, 0.031_998];
 const CO2_KG_MOL: f64 = 0.044_009_5; // as in fconc-core
 /// Conductivity, W/(m K), and viscosity, Pa s, of CO2, nitrogen and oxygen at 300 and 1000 K. Steam is left out.
-const CARRY: [(usize, [f64; 2], [f64; 2]); 3] = [
+const CARRY: [Carrier; 3] = [
     (0, [16.77e-3, 70.78e-3], [15.0e-6, 41.18e-6]),
     (2, [25.97e-3, 65.36e-3], [17.89e-6, 41.54e-6]),
     (3, [26.49e-3, 71.55e-3], [20.65e-6, 49.12e-6]),
 ];
+/// A gas by its place among the four, then its conductivity and its viscosity.
+type Carrier = (usize, [f64; 2], [f64; 2]);
 /// Molar masses of the solids, kg/mol.
 mod molar {
     pub const CAO: f64 = 0.056_077_4;
@@ -494,7 +496,7 @@ impl Kiln {
         let total: f64 = flow.iter().sum();
         let share = flow.map(|f| f / total);
         let dry = 1.0 - share[1];
-        let mix = |pick: fn(&(usize, [f64; 2], [f64; 2])) -> [f64; 2]| {
+        let mix = |pick: fn(&Carrier) -> [f64; 2]| {
             CARRY.iter().map(|gas| share[gas.0] / dry * power(pick(gas), tg)).sum::<f64>()
         };
         let (k_g, mu) = (mix(|g| g.1), mix(|g| g.2));

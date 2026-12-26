@@ -219,9 +219,9 @@ pub fn solve(p: &Problem<'_>, s: &Settings, hours: usize) -> Result<Run, Conduct
         run.heat.worst_step = run.heat.worst_step.max(solved.energy_residual_j.abs());
         before = std::mem::replace(&mut kelvin, solved.temperature);
         (age, alpha) = (new_age, new_alpha);
-        if (step + 1) % per_hour == 0 {
+        if (step + 1).is_multiple_of(per_hour) {
             // The two ends of the layer differ only by how the cells are cut: keep their mean.
-            let mean = |v: &[f64]| v.chunks_exact(2).map(|pair| 0.5 * (pair[0] + pair[1])).collect();
+            let mean = |v: &[f64]| v.as_chunks::<2>().0.iter().map(|[one, other]| 0.5 * (one + other)).collect();
             let t_h = ((step + 1) / per_hour) as f64;
             run.hours.push(State { t_h, kelvin: mean(&kelvin), age_h: mean(&age) });
         }

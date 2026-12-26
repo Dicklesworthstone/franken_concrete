@@ -167,7 +167,8 @@ impl Lining {
             let config = SolveConfig {
                 nonlinearity: Nonlinearity::FixedPoint { relaxation: 1.0, max_backtracks: 10 },
                 stop: StopRule { residual_rtol: 1e-9, max_iterations: 60, ..StopRule::default() },
-                linear: LinearConfig { tolerance: 1e-11, ..LinearConfig::default() },
+                // The solver fails if the residual that it works out afresh at the end is above this, however little.
+                linear: LinearConfig { tolerance: 1e-10, ..LinearConfig::default() },
                 initial: InitialGuess::Free(kelvin.clone()),
             };
             let key = StreamKey { seed: 0, kernel_id: 0, tile: 0, iteration: turn as u64 };
@@ -198,6 +199,10 @@ mod tests {
     const RADII: [f64; 3] = [1.75, 1.975, 2.0];
 
     /// With one heat flow all along the wall, the drop through the brick follows from the integral of its conductivity.
+    ///
+    /// Every cell of the mesh is cut into tetrahedra the same way round, so at the two ends of the wall the corners
+    /// carry unequal shares of the heat. Two other programs, which share no code with this one, are off by 0.21% and
+    /// 0.11% there and by 0.04% in between.
     #[test]
     fn an_even_wall_matches_the_exact_radial_answer() {
         let wall = Lining::new(RADII, 10.0, 5).unwrap();
@@ -208,10 +213,11 @@ mod tests {
         let shell = 300.0 + watts / (around * RADII[2] * 40.0);
         let back = shell + watts * (RADII[2] / RADII[1]).ln() / (around * STEEL);
         let table = Table::integral(|t| between(&BRICK.0, &BRICK.1, t - 273.15));
-        for (hot, outer) in warm.hot.iter().zip(&warm.shell) {
+        for (cell, (hot, outer)) in warm.hot.iter().zip(&warm.shell).enumerate() {
             assert!((outer - shell).abs() < 0.05, "shell {outer} K, not {shell}");
             let carried = around * (table.at(*hot) - table.at(back)) / (RADII[1] / RADII[0]).ln();
-            assert!((carried / watts - 1.0).abs() < 1e-3, "a hot face of {hot} K carries {carried} W/m, not {watts}");
+            let limit = if cell == 0 || cell == 4 { 2.5e-3 } else { 5e-4 };
+            assert!((carried / watts - 1.0).abs() < limit, "cell {cell}: {hot} K carries {carried} W/m, not {watts}");
         }
         assert!((warm.out_w / (watts * 10.0) - 1.0).abs() < 1e-7, "{} W leave", warm.out_w);
     }
@@ -227,11 +233,13 @@ mod tests {
         let cold: Vec<f64> = into.iter().map(|&w| shell(w)).collect();
         let warm = wall.solve(&into, [&hot, &cold], &film).unwrap();
         assert!((warm.out_w / (into.iter().sum::<f64>() * 0.1) - 1.0).abs() < 1e-7, "{} W leave", warm.out_w);
-        assert!(warm.shell.windows(2).all(|w| w[1] > w[0] - 1e-3), "{:?}", warm.shell);
+        // It rises from cell to cell. Only the last one lies a little lower, because of how the end of the mesh is cut.
+        let rises: Vec<f64> = warm.shell.windows(2).map(|w| w[1] - w[0]).collect();
+        assert!(rises[..38].iter().all(|&rise| rise > 0.0) && rises[38].abs() < 0.1, "{rises:?}");
         // At the step the shell is half-way up; two metres away it is as if there were no step.
         let middle = 0.5 * (warm.shell[19] + warm.shell[20]);
-        assert!((middle - 0.5 * (shell(5e4) + shell(1.5e5))).abs() < 5.0, "{middle} K at the step");
-        assert!(warm.shell[19] - shell(5e4) > 20.0 && (warm.shell[0] - shell(5e4)).abs() < 0.5, "{:?}", warm.shell);
+        assert!((middle - 0.5 * (shell(5e4) + shell(1.5e5))).abs() < 0.2, "{middle} K at the step");
+        assert!(warm.shell[19] - shell(5e4) > 20.0 && (warm.shell[0] - shell(5e4)).abs() < 0.2, "{:?}", warm.shell);
     }
 
     #[test]

@@ -70,7 +70,7 @@ fn args() -> Result<Args, String> {
             "--cells" => a.settings.cells = whole(2, 200)?,
             "--step-min" => {
                 let minutes = whole(1, 60)?;
-                if 60 % minutes != 0 {
+                if !60_usize.is_multiple_of(minutes) {
                     return Err(bad());
                 }
                 a.settings.step_h = minutes as f64 / 60.0;

@@ -41,10 +41,10 @@ fn both_columns_agree_with_the_numpy_model_and_the_contract_prints_their_errors(
         let run = solve_case(&case, "LOD1", &Settings::default(), case.weather.end_h() as usize).unwrap();
         let worst = worst_against_numpy(&case, &run, reference);
         assert!(worst < 0.5, "{}: {worst} F rms from the numpy model", case.name);
-        let table = table(&case, &run);
-        assert!(contract.contains(&table), "CONTRACT.md should hold this table for {}:\n{table}", case.name);
         let h = run.heat;
         assert!((h.released - h.stored - h.lost).abs() < 1e-6 * h.released, "{h:?}");
+        let table = table(&case, &run);
+        assert!(contract.contains(&table), "CONTRACT.md should hold this table for {}:\n{table}", case.name);
     });
 }
 
