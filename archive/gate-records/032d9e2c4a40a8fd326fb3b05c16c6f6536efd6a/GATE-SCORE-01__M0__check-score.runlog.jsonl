@@ -1,0 +1,53 @@
+{"seq":0,"ev":"start","gate":"GATE-SCORE-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-score"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:crates/fconc-ledger/src/forecast_registry.rs","blake3":"2222a738222af50026fc11e8b41c13da3eac4c43ae130653b69144e09b89943d","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:crates/fconc-ledger/src/log_score.rs","blake3":"ec5f79aba79cbd6414783ba5581159c4fb60109fb4017306c7b1052287d22436","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:crates/fconc-core/src/units/rational.rs","blake3":"2b0420718fdd87ef4c2a79469cd49fb9f30a78f14b3feb15047e58b42bf10003","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":20,"ev":"step","name":"proper","detail":"the Brier score's expected-score minimizers on the step-0.02 grids"}
+{"seq":21,"ev":"step","name":"fuzz","detail":"10000 seeded quantile grids, WIS forecasts and categorical forecasts"}
+{"seq":22,"ev":"step","name":"known answers","detail":"2 fixture lines"}
+{"seq":23,"ev":"arith","name":"proper 3","text":"1326 truths on the 1326-point 3-outcome grid, minimum elsewhere or tied 0"}
+{"seq":24,"ev":"arith","name":"proper 2","text":"51 truths on the 51-point 2-outcome grid, minimum elsewhere or tied 0"}
+{"seq":25,"ev":"arith","name":"proper","text":"FX-SCORE-PROPER-01, Brier half: every truth on the 1326-point 3-outcome and 51-point binary step-0.02 grids (nums.py's four registered truths among them) is the unique minimizer of its expected Brier score; truths failing 0, Brier values differing from xtask's integers 0; pass rule: 0"}
+{"seq":26,"ev":"arith","name":"fuzz","text":"10000 quantile grids, 10000 WIS forecasts (each interval's Winkler score too) and 10000 categorical forecasts, seed 0x5c0e00015eed0001: scores differing from xtask's arithmetic, from WIS = 2/(2K+1) × its pinball sum, or from twice the binary Brier score 0; valid forecasts refused 0; pass rule: all 0"}
+{"seq":27,"ev":"arith","name":"planted","text":"20 improper registrations of 20 kinds: registered 0, refused with another code 0; pass rule: all 0"}
+{"seq":28,"ev":"arith","name":"planted WIS intervals not nested","text":"WIS intervals not nested: refused 244 1 of 1"}
+{"seq":29,"ev":"arith","name":"planted WIS α not increasing","text":"WIS α not increasing: refused 244 1 of 1"}
+{"seq":30,"ev":"arith","name":"planted a WIS median outside its interval","text":"a WIS median outside its interval: refused 244 1 of 1"}
+{"seq":31,"ev":"arith","name":"planted a WIS with no interval (no α)","text":"a WIS with no interval (no α): refused 244 1 of 1"}
+{"seq":32,"ev":"arith","name":"planted a binary probability above 1","text":"a binary probability above 1: refused 244 1 of 1"}
+{"seq":33,"ev":"arith","name":"planted a binary probability below 0","text":"a binary probability below 0: refused 244 1 of 1"}
+{"seq":34,"ev":"arith","name":"planted a grid with no positive weight","text":"a grid with no positive weight: refused 244 1 of 1"}
+{"seq":35,"ev":"arith","name":"planted a negative categorical probability","text":"a negative categorical probability: refused 244 1 of 1"}
+{"seq":36,"ev":"arith","name":"planted a negative quantile weight","text":"a negative quantile weight: refused 244 1 of 1"}
+{"seq":37,"ev":"arith","name":"planted a one-outcome categorical","text":"a one-outcome categorical: refused 244 1 of 1"}
+{"seq":38,"ev":"arith","name":"planted a quantile at level 0","text":"a quantile at level 0: refused 244 1 of 1"}
+{"seq":39,"ev":"arith","name":"planted a quantile at level 1","text":"a quantile at level 1: refused 244 1 of 1"}
+{"seq":40,"ev":"arith","name":"planted an empty quantile grid","text":"an empty quantile grid: refused 244 1 of 1"}
+{"seq":41,"ev":"arith","name":"planted an interval upside down","text":"an interval upside down: refused 244 1 of 1"}
+{"seq":42,"ev":"arith","name":"planted an interval with α 0 (no α)","text":"an interval with α 0 (no α): refused 244 1 of 1"}
+{"seq":43,"ev":"arith","name":"planted an interval with α 1","text":"an interval with α 1: refused 244 1 of 1"}
+{"seq":44,"ev":"arith","name":"planted an outcome outside the declared categories","text":"an outcome outside the declared categories: refused 244 1 of 1"}
+{"seq":45,"ev":"arith","name":"planted categorical probabilities not summing to 1","text":"categorical probabilities not summing to 1: refused 244 1 of 1"}
+{"seq":46,"ev":"arith","name":"planted crossed quantiles","text":"crossed quantiles: refused 244 1 of 1"}
+{"seq":47,"ev":"arith","name":"planted quantile levels not increasing","text":"quantile levels not increasing: refused 244 1 of 1"}
+{"seq":48,"ev":"arith","name":"known 1","text":"FX-SCORE-CRPS-01: N(0,1) at levels k/(K+1), unit weights: 2 × mean pinball at y = 0 is 0.2467282, 0.2359120, 0.2339273 for K = 9, 99, 999, falling to the analytic CRPS 0.2336950; at y = 1 0.6646462, 0.6084045, 0.6030434 falling to 0.6024414; the unfactored mean at K = 999 is 0.5005 of the CRPS"}
+{"seq":49,"ev":"arith","name":"known 2","text":"FX-SCORE-CRPS-01 ranking, on xtask's five forecasters: y = 0: N(0, 0.5) < N(0, 1) < N(0.5, 1) < N(0, 2) < N(1, 1.5); y = 1: N(0.5, 1) < N(1, 1.5) < N(0, 1) < N(0, 2) < N(0, 0.5); the same at K = 99, K = 999 and analytic"}
+{"seq":50,"ev":"arith","name":"FX-SCORE-FLOOR-01","text":"floored rule (0.05) gives truth 0.0399072 vs lie q=1 0.0299573 and refuses 244 at registration; genuine unclipped log score gives truth 0.0560015, q=0.999 0.0700680, q=1 +inf"}
+{"seq":51,"ev":"arith","name":"proper log","text":"FX-SCORE-PROPER-01 log & clipped halves: 1326 truths on the 1326-point 3-outcome grid, unique minimum failures 0; clipped (0.05) truth (0.98,0,0.02) 0.0797133 loses to (1,0,0) 0.0599146"}
+{"seq":52,"ev":"verdict","verdict":{"kind":"Pass"}}

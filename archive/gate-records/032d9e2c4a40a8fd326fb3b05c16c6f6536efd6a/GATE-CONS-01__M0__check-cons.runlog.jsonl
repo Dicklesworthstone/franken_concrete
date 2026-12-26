@@ -1,0 +1,48 @@
+{"seq":0,"ev":"start","gate":"GATE-CONS-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-cons"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:crates/fconc-ledger/src/conservation.rs","blake3":"818304cd42d8846c6b575362b230820555ebba374797a2895da1c8602eb42a94","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:crates/fconc-ledger/src/conservation/carbon.rs","blake3":"3fcd8bbc9b1a243a49175ba8d53a53e71a1b56756fef53a51e30cc36e5508d1f","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:crates/fconc-ledger/src/conservation/checks.rs","blake3":"8f08ce3e4bab6c4818f5ad6d4040eb20518ec76a0c690c360bc58f4b6084568e","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:crates/fconc-ledger/src/conservation/chemistry.rs","blake3":"05c3bebcc8792b2c284e57ba08a993a406dd2098dbad2ff2951cc1457e8e80c3","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:crates/fconc-ledger/src/conservation/model.rs","blake3":"992ca276b3d29d7903b737176f25dea73dce5b3590fc08c1ee2a9de7708e77bd","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:crates/fconc-ledger/src/conservation/observations.rs","blake3":"44398249be2946f418ca37f404ca7e4dafa02df89656df089162563380bf6622","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-ledger/src/conservation/replay.rs","blake3":"897cf2df31b62502cc3b75a81ff6cf781ca18f1dfb3a7b22bc67333022445249","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-core/src/kiln.rs","blake3":"b54c032270b3a2d2544924ca924907661ba8522b99c2244948fa29f6588a0589","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-core/src/water.rs","blake3":"4d8a53c8c5061df9104c6831a1f6d9b9cfbe1da166e4d19eeece5a904d6d6613","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-core/src/units/measure.rs","blake3":"57872afb07ec84cc7f9929209a5a03cb1f97cb46e260119edc5117583bed8381","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-core/src/units/rational.rs","blake3":"2b0420718fdd87ef4c2a79469cd49fb9f30a78f14b3feb15047e58b42bf10003","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":20,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":21,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":22,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":23,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":24,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":25,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":26,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":27,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":28,"ev":"step","name":"fuzz","detail":"1000000 seeded commits against fconc_ledger::conservation::ConservedLedger"}
+{"seq":29,"ev":"step","name":"known answers","detail":"7 fixture lines"}
+{"seq":30,"ev":"arith","name":"fuzz","text":"1000000 commits, seed 0xc0a500015eed0001, 1830 ledgers: the oracle finds 364280 balanced, 635720 not; unbalanced accepted 0, balanced refused 0; pass rule: 0 and 0, every refusal 226, inventory unchanged after each refusal, 0 audit differences"}
+{"seq":31,"ev":"arith","name":"fuzz Balanced","text":"Balanced: built 364279, accepted 364279, refused 0"}
+{"seq":32,"ev":"arith","name":"fuzz Overdrawn","text":"Overdrawn: built 107793, accepted 0, refused 107793"}
+{"seq":33,"ev":"arith","name":"fuzz Moved","text":"Moved: built 167101, accepted 0, refused 167101"}
+{"seq":34,"ev":"arith","name":"fuzz Parked","text":"Parked: built 76533, accepted 0, refused 76533"}
+{"seq":35,"ev":"arith","name":"fuzz PlugTransfer","text":"PlugTransfer: built 83100, accepted 0, refused 83100"}
+{"seq":36,"ev":"arith","name":"fuzz Dropped","text":"Dropped: built 82913, accepted 0, refused 82913"}
+{"seq":37,"ev":"arith","name":"fuzz Duplicated","text":"Duplicated: built 83519, accepted 0, refused 83519"}
+{"seq":38,"ev":"arith","name":"fuzz ProductKept","text":"ProductKept: built 34762, accepted 1, refused 34761"}
+{"seq":39,"ev":"arith","name":"known 1","text":"9991.318 mol CaCO₃ calcined at extent 1: C, Ca and O close in the ledger's audit"}
+{"seq":40,"ev":"arith","name":"known 2","text":"FX-CONS-CALC-01: 560.29 kg CaO + 439.71 kg CO₂ = 1000 kg; carbon 120.003 kg before and after; CO₂/CaO 0.784799, 0.785 to three places as in Eq. H-3; kiln.rs agrees exactly; the second table gives 120.007 kg carbon and fails"}
+{"seq":41,"ev":"arith","name":"known 3","text":"FX-CONS-CAPTURE-01: kiln → Gas → Captured → Stored, carbon 9991.318 mol at every step; stack 87.94 kg + stored 351.77 kg CO₂ (capture 0.8, kiln.rs exact); ElementalCarbon 120.003 kg in the gas, then 96.002 kg of it captured, then stored; planted deletion refused 226"}
+{"seq":42,"ev":"arith","name":"known 4","text":"plug account: a residual parked in a plug stock and a draw on an empty plug both refused 226"}
+{"seq":43,"ev":"arith","name":"known 5","text":"FX-CONS-SCALE-01: 1007 in, 1000 out kept raw, physical residual 7 (0.7%), attribution refused 213; the same bias booked as a transition refused 226"}
+{"seq":44,"ev":"arith","name":"known 6","text":"FX-WATER-01..03: drying lowers free water 150 → 130 kg at dosage 0.375; binding 10 kg keeps 180 kg; recycled solids and a dry lightweight lot give dosages 0.375 and 0.325; no physical residual in any; FX-CONS-WATERDIM-01 runtime: 150 kg ≤ 0.375 × 400 kg true, ≤ 0.37 × 400 kg false"}
+{"seq":45,"ev":"arith","name":"known 7","text":"FX-QTY-ALLOC-01 parts [1, 0, 0] close with no physical residual; FX-QTY-MOIST-01 dry 943396226415 µg (−5/53) + water 56603773585 µg (+5/53) = 10¹² µg, no physical residual; the water receipt unlinked refuses 227"}
+{"seq":46,"ev":"arith","name":"not built","text":"the M1 kernel leg (BD-085). FX-CONS-WATERDIM-01's compile-time half is a pair of doc tests of xtask/src/cons_gate.rs, not part of this record"}
+{"seq":47,"ev":"verdict","verdict":{"kind":"Pass"}}

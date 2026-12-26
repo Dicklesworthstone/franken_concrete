@@ -1,0 +1,57 @@
+{"seq":0,"ev":"start","gate":"GATE-POST-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-post"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:crates/fconc-core/src/econ.rs","blake3":"9221de0a2224040a9a221634c2ff55b6f19812fedb207cc3b27fb5859b848624","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:crates/fconc-core/src/money.rs","blake3":"af1a5fde87b4f416f9aa51ea184db7f51a12827be07a1c4ef457771e0286eb67","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:crates/fconc-core/src/time.rs","blake3":"490e49d6a3d4e624d821c460d1e0929b3d1721126a2af65d64ddc597731567d7","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:crates/fconc-core/src/units/rational.rs","blake3":"2b0420718fdd87ef4c2a79469cd49fb9f30a78f14b3feb15047e58b42bf10003","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:crates/fconc-ledger/src/forecast_registry/calibration.rs","blake3":"fc5e8919ef819e28e69d4758deb3e5fc81efdcef5c60fc8305138b7e48c6560d","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":20,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":21,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":22,"ev":"step","name":"fuzz","detail":"10000 seeded paths per outcome family against fconc_core::econ::ExposureBook"}
+{"seq":23,"ev":"step","name":"known answers","detail":"4 fixture lines"}
+{"seq":24,"ev":"arith","name":"fuzz","text":"4 families × 10000 paths, seed 0x905700015eed0001: 140154 exposures (77124 settled, 35072 released, 27958 open), 480321 events, 227971 remeasurements, 138308 payments; valid events refused 0, postings or totals differing from the oracle 0, pathwise identity breaks 0; pass rule: all 0"}
+{"seq":25,"ev":"arith","name":"fuzz twins","text":"39956 paths rerun with one exposure recognized later at its value carried by d(t₀)/d(t₁); totals changed 0; 44 paths had no later day to move to; pass rule: 0"}
+{"seq":26,"ev":"arith","name":"fuzz planted","text":"40000 planted invalid events of 16 kinds: accepted 0, refused with another code 0, book changed 0; pass rule: all 0"}
+{"seq":27,"ev":"arith","name":"planted Overlap","text":"Overlap: 3069 planted, 3069 refused as expected"}
+{"seq":28,"ev":"arith","name":"planted SettleClosed","text":"SettleClosed: 1918 planted, 1918 refused as expected"}
+{"seq":29,"ev":"arith","name":"planted CashReused","text":"CashReused: 931 planted, 931 refused as expected"}
+{"seq":30,"ev":"arith","name":"planted CashTwice","text":"CashTwice: 2367 planted, 2367 refused as expected"}
+{"seq":31,"ev":"arith","name":"planted ForeignCash","text":"ForeignCash: 1818 planted, 1818 refused as expected"}
+{"seq":32,"ev":"arith","name":"planted PaidAfterClose","text":"PaidAfterClose: 2445 planted, 2445 refused as expected"}
+{"seq":33,"ev":"arith","name":"planted PaidBeforeValuation","text":"PaidBeforeValuation: 2190 planted, 2190 refused as expected"}
+{"seq":34,"ev":"arith","name":"planted Backdated","text":"Backdated: 2311 planted, 2311 refused as expected"}
+{"seq":35,"ev":"arith","name":"planted FutureCause","text":"FutureCause: 2418 planted, 2418 refused as expected"}
+{"seq":36,"ev":"arith","name":"planted CauseRedated","text":"CauseRedated: 2303 planted, 2303 refused as expected"}
+{"seq":37,"ev":"arith","name":"planted NegativeValue","text":"NegativeValue: 2362 planted, 2362 refused as expected"}
+{"seq":38,"ev":"arith","name":"planted FactorConflict","text":"FactorConflict: 2387 planted, 2387 refused as expected"}
+{"seq":39,"ev":"arith","name":"planted ClosedRemeasure","text":"ClosedRemeasure: 1894 planted, 1894 refused as expected"}
+{"seq":40,"ev":"arith","name":"planted EmptySettle","text":"EmptySettle: 2422 planted, 2422 refused as expected"}
+{"seq":41,"ev":"arith","name":"planted UnknownExposure","text":"UnknownExposure: 6777 planted, 6777 refused as expected"}
+{"seq":42,"ev":"arith","name":"planted OtherCurrency","text":"OtherCurrency: 2388 planted, 2388 refused as expected"}
+{"seq":43,"ev":"arith","name":"fuzz Requirement","text":"Requirement: 10000 paths, 34992 exposures (20947 settled, 10558 released, 3487 open), 136075 events"}
+{"seq":44,"ev":"arith","name":"fuzz ContractEconomic","text":"ContractEconomic: 10000 paths, 35078 exposures (24674 settled, 3458 released, 6946 open), 116002 events"}
+{"seq":45,"ev":"arith","name":"fuzz Physical","text":"Physical: 10000 paths, 34967 exposures (13979 settled, 6983 released, 14005 open), 126475 events"}
+{"seq":46,"ev":"arith","name":"fuzz Credit","text":"Credit: 10000 paths, 35117 exposures (17524 settled, 14073 released, 3520 open), 101769 events"}
+{"seq":47,"ev":"arith","name":"known 1","text":"FX-DISC-01: $100 recognized now and $200 paid in one year at 10% book NPV $181.8182 = recognized $100.0000 + settlement residual $81.8182, equal to the cash PV; cash $200 undiscounted, its PV kept as 2000000000/11 quanta (off the cash lattice); the split convention 100 + 100/1.1 would give $190.9091, $9.0909 too much ([d(t₀) − d(t₁)]·m)"}
+{"seq":48,"ev":"arith","name":"known 2","text":"FX-DISC-01, recognition date: $100 recognized on day 0, 182 (d = 0.953463, 1/√1.1 to six places) or 365 at its value carried to that day, then $200 paid on day 365: NPV $181.8182 each time"}
+{"seq":49,"ev":"arith","name":"known 3","text":"FX-DISC-01, journal: settling $200 directly on day 365 and the full journal ($100 on day 0, $150 on day 182, $200 paid on day 365) both book $181.8182 with the same cash PV"}
+{"seq":50,"ev":"arith","name":"known 4","text":"FX-POST-IDENT-01: posting $100, remeasuring to $160 and settling for $200 at d = 1 posts 100 + 60 + 40 = 200, the realized loss: m + (L − m) = L, so the settled score has the realized distribution"}
+{"seq":51,"ev":"arith","name":"not built","text":"GATE-POST-01's other legs (BD-025): the truncation detector (PX-GYM-03) and the M1 leg on Micro-Drum-01; the kernel has no outcome-family field, so the families are this gate's profiles"}
+{"seq":52,"ev":"arith","name":"monitor strata","text":"FX-MON-STRATA-01: 400 clusters valued at 500000 millionths of their caps, losing 350000 and 650000 in the two strata: whole Calibrated (391100 to 535700 millionths), strata Miscalibrated (224100 to 391800 millionths) and Miscalibrated (518100 to 712300 millionths), report Miscalibrated; pass rule: the whole alone is Calibrated, the report Miscalibrated"}
+{"seq":53,"ev":"arith","name":"monitor delay","text":"FX-MON-DELAY-01: right valuations whose losses settle last: 38 of 1000 campaigns set off an alarm with a budget of 5%; pass rule: at most 50"}
+{"seq":54,"ev":"arith","name":"monitor delay controls","text":"controls: 1000 of 1000 when the same campaigns are read as their outcomes come in, which must be more than 50; 198 of 200 with losses at 75% of the caps and a budget of 1%, which must be at least 150"}
+{"seq":55,"ev":"arith","name":"monitor multi","text":"FX-MON-MULTI-01: 100 right families share a budget of 5%: an alarm in 0 of 100 programs; pass rule: at most 5. Control, 5% for each family: 89 of 100, which must be more"}
+{"seq":56,"ev":"verdict","verdict":{"kind":"Pass"}}

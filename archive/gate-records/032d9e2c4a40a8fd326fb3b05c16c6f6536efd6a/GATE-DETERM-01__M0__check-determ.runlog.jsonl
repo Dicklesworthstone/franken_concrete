@@ -1,0 +1,24 @@
+{"seq":0,"ev":"start","gate":"GATE-DETERM-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-determ"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:crates/fconc-core/src/determ.rs","blake3":"42861b9f5197caafb3ebd07a45e07150d177d09878a52bd70a3cb7685655df99","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:crates/fconc-core/src/noclaim.rs","blake3":"f99213b2dd3991f938c0bd89902b22363f3b34fcf85a893a55e134b129eedd71","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":19,"ev":"step","name":"determination","detail":"FX-DETERM-01 on a signed DOT source approval"}
+{"seq":20,"ev":"arith","name":"record","text":"FX-DETERM-01: a signed DOT source approval recorded and rendered with its exact scope as the issuer's act: true; it applies to its own scope, subject and conditions: true; a mix, another source version, a missed condition, an EPD verification, a dispatch and the expired approval refused 234: 6/6; an agent's or service's suggestion and an unverified source refused 233: 3/3"}
+{"seq":21,"ev":"arith","name":"revocation","text":"a revocation effective 2026-07-01, recorded 2026-06-15: applies before 2026-07-01 (the historical record survives), not after it once recorded, and still as known before the record time: 3/3; the eight flags verified false in every rendering: 2/2"}
+{"seq":22,"ev":"arith","name":"known","text":"mismatches 0; pass rule: 0"}
+{"seq":23,"ev":"verdict","verdict":{"kind":"Pass"}}

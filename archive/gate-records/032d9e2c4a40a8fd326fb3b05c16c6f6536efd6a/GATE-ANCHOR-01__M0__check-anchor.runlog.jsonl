@@ -1,0 +1,57 @@
+{"seq":0,"ev":"start","gate":"GATE-ANCHOR-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-anchor"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:tools/week1/anchor_gate.py","blake3":"3be31a711fda83224982fa432ea3fbc85ce9276d391f7db7df9d46f88208b4c5","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:tools/week1/witness.py","blake3":"2b869f52ab6efb00170f09b8ebab855f2fa6327e65c41d28f50a421b9d4b1e55","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:tools/week1/fixture_pki.py","blake3":"9ccf0c8cd64be06f13a2bfb5802809327e70ab1b63ec478ef3d8787cdfb92498","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:archive/forecasts/lanes.json","blake3":"845a2302d93276da62ac4427d2a744fad1419bd54b6c498c8d45bd42f6c43b8a","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:archive/forecasts/day1-iw11.jsonl","blake3":"a24beebe456fddf7076498e471777d2145a4c730c58586092e14dca37de915c6","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:archive/forecasts/day1-iw11.witness.jsonl","blake3":"c143e4c9947ef9f5bb05909d7296488467004966f8e54f3510bf547d93bb44dd","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:archive/forecasts/day1-wx.jsonl","blake3":"a9671c5192bb0b2b950426ddaadf6ad34e68b3a22a925497822cef4a62df5adb","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:archive/forecasts/day1-wx.witness.jsonl","blake3":"169ba35caf69a66dc5386b8fe614c00bc717aff1a7a14dda2abc14ea79317e00","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:archive/forecasts/day1.jsonl","blake3":"4d1bb78cd9d6c8585bfd72eff7b83acf24d1b8e560662ee54d1aad7146ffeb3d","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:archive/forecasts/day1.witness.jsonl","blake3":"95241293c99f99d7f0e4827e27488fdbb7ab81fae7df706c8b0dc5ddd41323b5","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:archive/forecasts/rl-con-01-wx.jsonl","blake3":"b41179729fdbd35b8c49a2b6982120be7fc553446acd4501aa80cbe630a76733","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:archive/forecasts/rl-con-01-wx.witness.jsonl","blake3":"c35f10e0f23c0810295f47491c9775a0db1c622468367945b38df42f2439b3cf","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:archive/forecasts/rl-con-01.jsonl","blake3":"4487ec877c1a67aa4f131c4f9ffa5f1d0790f81f2a3c10c8a1958d89f1dc56c9","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:archive/forecasts/rl-con-01.witness.jsonl","blake3":"21a27702390bc442f27d820b07a4a9aa61171aa3f25bca1fc78acd34ac48bad5","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:archive/forecasts/rl-con-02-wx.jsonl","blake3":"41782c92bedd3a28c33bba8aba10e673cd40663e1ba2e470411b2bef1d366afd","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:archive/forecasts/rl-con-02-wx.witness.jsonl","blake3":"7f06426549694a7dae43c4f8564aebfae63ff73a5d97fd60fc7fab19cfb0ec0e","captured_unix_us":0}
+{"seq":20,"ev":"input","name":"repo:archive/forecasts/rl-con-02.jsonl","blake3":"c3e492b4b933d7f0a435d6ec9bc9c97bc7aab9f7a028543083afd0155755a558","captured_unix_us":0}
+{"seq":21,"ev":"input","name":"repo:archive/forecasts/rl-con-02.witness.jsonl","blake3":"ffed27b5a2c10b161eaf867a61fce9679ff642c5feb37bf009b86e0f7fdeceab","captured_unix_us":0}
+{"seq":22,"ev":"input","name":"repo:archive/forecasts/rl-con-03.jsonl","blake3":"7646fa1135e96068efebbf99618a059a3c3c68c0aa2e3ab44c902d2d6cae4776","captured_unix_us":0}
+{"seq":23,"ev":"input","name":"repo:archive/forecasts/rl-con-03.witness.jsonl","blake3":"ef076f9bf71a15a4b47e046103fdd5ce0a82cf85b7c20d44a6f368df73192957","captured_unix_us":0}
+{"seq":24,"ev":"input","name":"repo:archive/forecasts/rl-con-04.jsonl","blake3":"07c9fefff8043aa7a396d716f7da8a94be1736d058a3d9008725ca975434f8bb","captured_unix_us":0}
+{"seq":25,"ev":"input","name":"repo:archive/forecasts/rl-con-04.witness.jsonl","blake3":"103211c74bed874492db5a39494ff1f1ec34eb8569c747a41637639c878f1c17","captured_unix_us":0}
+{"seq":26,"ev":"input","name":"repo:archive/forecasts/rl-con-07-rmx.jsonl","blake3":"b71a64d4007adad6d6280b0167e5dfdd1720862d6edaaa526eec9c80daab044e","captured_unix_us":0}
+{"seq":27,"ev":"input","name":"repo:archive/forecasts/rl-con-07-rmx.witness.jsonl","blake3":"b8f8af96294e52cc66021664496f46c110981812e0d4e210f511c1203c5cc0a9","captured_unix_us":0}
+{"seq":28,"ev":"input","name":"repo:archive/forecasts/rl-con-08.jsonl","blake3":"74ffe3771101d3fcdc6b6dbff71ca121fbe2c8c2f34b4339e42f0e4d8ec99f53","captured_unix_us":0}
+{"seq":29,"ev":"input","name":"repo:archive/forecasts/rl-con-08.witness.jsonl","blake3":"6804f592f53be7b3eb62f53ce4c91102223de8875bfd935ec56beea54521db6a","captured_unix_us":0}
+{"seq":30,"ev":"input","name":"repo:archive/forecasts/rl-con-bid-01.jsonl","blake3":"5752b7106b21cead1e40c3fb6ac74e443744d6dfb84ae3a49fd51d0e12dbae71","captured_unix_us":0}
+{"seq":31,"ev":"input","name":"repo:archive/forecasts/rl-con-bid-01.witness.jsonl","blake3":"41c08d39a8d75bf16ad82f276c41635cef874ed6ae8d8c93f0f86fcb3e19f302","captured_unix_us":0}
+{"seq":32,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":33,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":34,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":35,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":36,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":37,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":38,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":39,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":40,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":41,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":42,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":43,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":44,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":45,"ev":"step","name":"counted","detail":"RL-CON-01 152/152, RL-CON-01-WX 74/74, RL-CON-02 236/236, RL-CON-02-WX 118/118, RL-CON-03 24/24, RL-CON-04 14/14, RL-CON-07 12/12, RL-CON-08 166/166, RL-CON-BID-01 12/12"}
+{"seq":46,"ev":"step","name":"planted","detail":"45/45 uncounted (18 Unwitnessed, 27 Refused)"}
+{"seq":47,"ev":"step","name":"controls","detail":"18/18 counted"}
+{"seq":48,"ev":"step","name":"recounted","detail":"808/808 by the Rust verifier"}
+{"seq":49,"ev":"step","name":"published","detail":"386/580 older than a listing without their month"}
+{"seq":50,"ev":"arith","name":"counted","text":"808 of 808 registrations over 9 lanes witnessed before their cutoffs (recorded_at < t_hi + 1 s <= information_cutoff), every token re-verified under python3 3.14.4 -I -S; archive/forecasts/lanes.json agrees lane by lane: RL-CON-01 152/152, RL-CON-01-WX 74/74, RL-CON-02 236/236, RL-CON-02-WX 118/118, RL-CON-03 24/24, RL-CON-04 14/14, RL-CON-07 12/12, RL-CON-08 166/166, RL-CON-BID-01 12/12; pass rule: equal"}
+{"seq":51,"ev":"arith","name":"planted","text":"45 of 45 planted backdates uncounted (9 registration tapes x 5 vectors: no-witness -> Unwitnessed, late-token -> Unwitnessed, edited-times -> Refused, borrowed-token -> Refused, forged-cutoff -> Refused); 18 Unwitnessed, 27 Refused; pass rule: all, each with its vector's verdict, and at least the plan's 30"}
+{"seq":52,"ev":"arith","name":"controls","text":"18 of 18 controls counted (own token; on-time fixture token)"}
+{"seq":53,"ev":"arith","name":"not built","text":"revocation and the ESS signing-certificate attribute; a second TSA; skill (every lane counts 0)"}
+{"seq":54,"ev":"arith","name":"recounted","text":"808 of 808 registrations count for fconc_ledger::preledger, which reads the tapes and checks every token without the script; pass rule: archive/forecasts/lanes.json's numbers, lane by lane"}
+{"seq":55,"ev":"arith","name":"published","text":"386 of 580 registrations for RL-CON-01, RL-CON-02, RL-CON-01-WX, RL-CON-02-WX were timestamped before an archived USGS listing that lacked their month, 194 wait for such a listing, 0 have none; pass rule: 0 have none, and all are sorted"}
+{"seq":56,"ev":"verdict","verdict":{"kind":"Pass"}}

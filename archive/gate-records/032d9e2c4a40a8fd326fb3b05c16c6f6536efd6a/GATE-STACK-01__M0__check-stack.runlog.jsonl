@@ -1,0 +1,37 @@
+{"seq":0,"ev":"start","gate":"GATE-STACK-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-stack"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:crates/fconc-wire/src/agg.rs","blake3":"0c4d7f55cd077d56a4d2113936ad93e2420a57f0a5d6d71c63dd6f6e7b030130","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:crates/fconc-wire/src/core_assessment.rs","blake3":"ca0e3c35521e518a1b4202c7d8248e9b5bd37fea42fe566ea550852fa0fa2234","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:crates/fconc-wire/src/decode.rs","blake3":"888b467afaac921afb8860e358d420772d86ecdebc23856eea4cc15911535041","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:crates/fconc-wire/src/envelope.rs","blake3":"e78f31ca13578bc63bf9f1d627d1603c508a8982e48ecdaba4e7378c1707efb4","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:crates/fconc-wire/src/evidence.rs","blake3":"f472220ac0ecbded785e762d937a637157f9419d055443ac6c1d6364d540e9d7","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:crates/fconc-wire/src/exchange.rs","blake3":"a49e407951d7d951e74cfff4bc9d7c8c5e51a5bbb4704520d649f8f715acd0ab","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-wire/src/fa_intent.rs","blake3":"f247f1ea87f0cc27d1118d8681b825f9522b5b598dc1dbe59db957791aea1e82","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-wire/src/forecast.rs","blake3":"52afd3d133eef2c3614a7ffc17e2a85f5037efa19d2ca65323236942eeca002c","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-wire/src/lib.rs","blake3":"f09ffaab793eed0a309941c823615c65474bcc7532661ccd85d8a45c9a4abb6e","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-wire/src/output.rs","blake3":"050c931b2ce1ce1c702d2686794a3703a998d6c5138901f7d64faba2d5585ef1","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-wire/src/quality.rs","blake3":"9f2be4b456e2c4c59f21b0fad84eb8e94755229865d9cdc2a6b02d1563978bb5","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:crates/fconc-wire/src/records.rs","blake3":"82d42f295facd8c648d8374c361027a1228327bb9113c1731555f389ec48bb46","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:crates/fconc-wire/src/tickets.rs","blake3":"be6727d0aa1c77c55f5247206550d8fee2ca0a075ab009983fda8b90498638db","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:crates/fconc-wire/src/verbs.rs","blake3":"448c07839c0289959a2d1130f9becf94c702e2085df12fcc69c74f0c033bdaa8","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":20,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":21,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":22,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":23,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":24,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":25,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":26,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":27,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":28,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":29,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":30,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":31,"ev":"step","name":"scan","detail":"14 files under crates/fconc-wire/src"}
+{"seq":32,"ev":"step","name":"sim_only","detail":"Sim ok=true; Shadow/Real/Replay refused 401=3/3"}
+{"seq":33,"ev":"step","name":"fx_determ_01","detail":"scoped rendering + 8 false flags ok=true"}
+{"seq":34,"ev":"arith","name":"scan","text":"14 files, 19811 identifiers outside comments and literals, 649 declared enum, struct, variant and field names; names stating a verdict (25 words): 0"}
+{"seq":35,"ev":"arith","name":"sim_only_and_determ","text":"SimOnly<SimGateState>: Sim ok=true, Shadow/Real/Replay refused code 401=3/3; FX-DETERM-01 issuer+scope+8-false-flags ok=true; pass rule: all true and 3/3"}
+{"seq":36,"ev":"verdict","verdict":{"kind":"Pass"}}

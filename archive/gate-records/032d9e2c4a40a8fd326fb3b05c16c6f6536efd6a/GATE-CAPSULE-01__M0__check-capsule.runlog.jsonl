@@ -1,0 +1,53 @@
+{"seq":0,"ev":"start","gate":"GATE-CAPSULE-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-capsule"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:planning/integrate/gpr/scripts/RUN_INDEX.md","blake3":"ed9e5021a40ee142614522837d458ca6c726908bb03fce88a5abb302ca02b95d","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:registries/capsule/manifest.toml","blake3":"e6008ad44175f26c2fb48c516b408f9066dbdec81f71f917eda9f61b1d8728ce","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:registries/capsule/conclusions.toml","blake3":"4823313e7ba4c858aafa51e5b5d7c9772cdc734336a95de93a6686a1467f3a82","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:planning/integrate/gpr/scripts/P2/nums.py","blake3":"4e211f13445aae26581ad7915b096dccc00859754268765eba8a5709173f5962","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:planning/integrate/gpr/scripts/P3A/recompute.py","blake3":"b0d30e3fada4d71d7c3473fa5ed26905836396991619e053b19edbe35de3c4b0","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:planning/integrate/gpr/scripts/P3B/recompute.py","blake3":"9adc9ca26c0a41f24c2358a5874144cdf993ac33ec0385ccea304e8d8e46d329","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:planning/integrate/gpr/scripts/P3C/capnums.py","blake3":"116b743c5dd75b00f02c24e1648fb7a2af4c0e96fe3b87f352818e70b2c752af","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:planning/integrate/gpr/scripts/P3C/numbers.py","blake3":"7116318a50cf252eecd1bca64fff3e044a2eb915a3fd0150eeca96ece6370b8d","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:planning/integrate/gpr/scripts/P3C/ghgrp_label.py","blake3":"ac5d92ab1057cc3756fe6148d92bd65c474627541f96b9fed3f84ca533e87e10","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:planning/integrate/gpr/scripts/P4/checks.py","blake3":"ce1baa930603a66f2a4db1a22e3f13a4fbe1629b3c4278bcd8d46d2d67853a04","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:planning/integrate/gpr/scripts/P5A/nums.py","blake3":"dbcb357f6880150f7fba477734dd1d73dbb03ec7231990fe8eb652252f98fddd","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:planning/integrate/gpr/scripts/P5B/nums.py","blake3":"6694b108f7171625080445347f3c39d992d756d9b9e2d77bc6d202eafc6cda2d","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:planning/integrate/gpr/scripts/lead/app_d_check.py","blake3":"1e64c21a7ac6a06c8fb787d5df6ec1b2260060dbb104ff46c2a40cab9dd5ef94","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:planning/integrate/gpr/DISPOSITION_LEAD.md","blake3":"d9c4d55cec5ea06ddc6795b309d0c62e0bee48e91903b490f20010d861bca959","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:planning/integrate/gpr/DISPOSITION_P2.md","blake3":"63b1e21e4ab942d2504a0fea6e25b9ae0dcf25a02ce57ba53eb7ee993bc7cd18","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:planning/integrate/gpr/DISPOSITION_P3A.md","blake3":"c7fb6f3532da56b14621475321aa2db45133ae7961af29fdf53ecacefb90e2c7","captured_unix_us":0}
+{"seq":20,"ev":"input","name":"repo:planning/integrate/gpr/DISPOSITION_P3B.md","blake3":"265ec24af1c46a19e38eef5bdb0e9ed710ced128f18b790e07f7f8ae629e6e98","captured_unix_us":0}
+{"seq":21,"ev":"input","name":"repo:planning/integrate/gpr/DISPOSITION_P3C.md","blake3":"d3919312912475b65b0df0e49316dfa880f2f263e9fa245aba5036d089715fdd","captured_unix_us":0}
+{"seq":22,"ev":"input","name":"repo:planning/integrate/gpr/DISPOSITION_P4.md","blake3":"9aea731e735356a502105ae4a3de06dfb076cec42ed3cd64db36f2fae2c1a231","captured_unix_us":0}
+{"seq":23,"ev":"input","name":"repo:planning/integrate/gpr/DISPOSITION_P5A.md","blake3":"79c1db7eb3893ec99374ef651e7755bd2e447b4d76bb813e2f82a8c9b718e700","captured_unix_us":0}
+{"seq":24,"ev":"input","name":"repo:planning/integrate/gpr/DISPOSITION_P5B.md","blake3":"53296802b2e2a85d24b46e85cfce3a2ecd9756bba6e5af44cf0876bdc4a9c3b5","captured_unix_us":0}
+{"seq":25,"ev":"input","name":"repo:tools/recomp/qc_recomp.py","blake3":"c5927c02ffa6faa6cfd5ad5c800796a08112939e7214ebf6dbf8124ffd09ab18","captured_unix_us":0}
+{"seq":26,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":27,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":28,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":29,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":30,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":31,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":32,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":33,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":34,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":35,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":36,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":37,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":38,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":39,"ev":"step","name":"P2/nums.py","detail":"5811 stdout bytes; exact 4ebe9d1eb52df880, at 12 digits 16b194defe278484"}
+{"seq":40,"ev":"step","name":"P3A/recompute.py","detail":"3033 stdout bytes; exact 9375a74d3ead6bf8, at 12 digits e629b88adf542b44"}
+{"seq":41,"ev":"step","name":"P3B/recompute.py","detail":"2507 stdout bytes; exact 6e6f389e0a8400a1, at 12 digits 09bd658a3cf5c7b2"}
+{"seq":42,"ev":"step","name":"P3C/capnums.py","detail":"1334 stdout bytes; exact f464c619c820403b, at 12 digits 2b5a781399c669f1"}
+{"seq":43,"ev":"step","name":"P3C/numbers.py","detail":"3813 stdout bytes; exact d55eea7130099f14, at 12 digits e06d6bb6306ecd64"}
+{"seq":44,"ev":"step","name":"P3C/ghgrp_label.py","detail":"420 stdout bytes; exact 9c17dbc20e72717c, at 12 digits 8897026fbcbd48e8"}
+{"seq":45,"ev":"step","name":"P4/checks.py","detail":"4996 stdout bytes; exact a9372b7123c53e69, at 12 digits f032faafc6a11d01"}
+{"seq":46,"ev":"step","name":"P5A/nums.py","detail":"1983 stdout bytes; exact 9394f49772f1a723, at 12 digits 40f18b6ed5d9dffd"}
+{"seq":47,"ev":"step","name":"P5B/nums.py","detail":"1850 stdout bytes; exact bb4c5bdcabfff3af, at 12 digits 7ebf4344687b733b"}
+{"seq":48,"ev":"step","name":"lead/app_d_check.py","detail":"1638 stdout bytes; exact 399d492fe48293f7, at 12 digits 60603ded80b9f1f9"}
+{"seq":49,"ev":"step","name":"capsule-ledger","detail":"22 conclusions verified (15 changed, 3 survived, 4 unsupported); 12/12 §36.5 fixtures; 10/10 RUN_INDEX scripts; 8/8 dispositions"}
+{"seq":50,"ev":"arith","name":"reproduce","text":"10 of 10 recompute-set scripts in planning/integrate/gpr/scripts/RUN_INDEX.md reproduce their pinned stdout digest at 12 significant digits under python3 3.14.4 -I -S (8 also match the reference host's exact digest); pass rule: all"}
+{"seq":51,"ev":"arith","name":"ledger","text":"FMT-CAPSULE-1 ledger: 22 conclusions (15 changed, 3 survived, 4 unsupported), 22/22 required conclusions listed, 12/12 §36.5 fixtures covered, 10/10 RUN_INDEX scripts covered, 8/8 GPR dispositions pinned; violations: 0; pass rule: 0"}
+{"seq":52,"ev":"verdict","verdict":{"kind":"Pass"}}

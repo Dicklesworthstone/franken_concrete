@@ -1,0 +1,42 @@
+{"seq":0,"ev":"start","gate":"GATE-LIFT-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-lifts"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:registries/lifts.toml","blake3":"00ac29874e804d58a6d788a248bd72c232d868aeb384928b663616add9d0d29a","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:crates/fconc-core/src/blake3.rs","blake3":"43b0bf0900e94e6069798af486daba23821c066e8c951304dc43929994c58e0a","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:crates/fconc-core/src/sha256.rs","blake3":"f72951302b9f51dfad0b016fa5222a3b484e7cc6ecadd20954109afcb658efaa","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:registries/lift-proofs/frankensim/cef6f9fae8fccabb554d310c5e917de257092e9b","blake3":"99eff17a195e7cd208b18d0cad04498059235cacbd4f4d24b7ddc634a03d2738","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:registries/lift-proofs/frankensim/3cf0ffeed0bc2487c4ecf0c85c653fa65c7cbc36","blake3":"2350ea8d1e7b719265b8cd1e642098fc08d829c08b68b38ef2e030a8b980e3ab","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:registries/lift-proofs/frankensim/f352e55afcaba19cfdbed4a96535b522cb574517","blake3":"bc1ebf96459027ae7158c3bea84f4e961a7a9834b364c96dafb45f899fc3a9a2","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:registries/lift-proofs/frankensim/1ea77309c8029523de55588253483fc15167846a","blake3":"d163c0187d28da00435aa5671907455baf22730d18dc88099b2cc96b9c745dd9","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:registries/lift-proofs/frankensim/a3c5f81516bf03ef52454d47b31e947d59b12ff7","blake3":"ee687f2df7c32ff68ec40911137f1ebd0f8aed0482a6a8e9a3e6a794d0965b29","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:registries/lift-proofs/frankensim/5cf0614a86d6ec7cf17a43b0e345ef74a6575a50","blake3":"9c323f2c77f811047181b73afbb276be2f5b8c2d5d2ad6f0e090976a123ef232","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:registries/lift-proofs/frankensim/3d414da6ff83defe084707be6030866e8a7fb794","blake3":"1a54e7681c481b4eeeb3f5c324ff4229036e9480b6822ed3b3f310602ece6d7d","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:registries/lift-proofs/franken_mining/4d621350fdad4ddc1722f755f440d0965e58df00","blake3":"f5a03ebb4f5b74cf5ae19f15ab46574eaee2cc70656a40b1abb90d790338aa85","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:registries/lift-proofs/franken_mining/88e67cf0f9ae51005273a28b9b2ca319047207fe","blake3":"68894e155ed29f03addb508a501dae9c1fbdeac81cf6afd043d42cbf09b50313","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:registries/lift-proofs/franken_mining/2d5ceced73a0726b348060efc6f6222ce6e70a67","blake3":"7020ab8473189b3d716728b63a22021683ef9944bbe3995c327de4c6583ac3a5","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:registries/lift-proofs/franken_mining/0f97a5567ec21665b1ef240b5f5bf101b471f586","blake3":"82f1dcf83b11a935ace7ed702b03f1c8653df6bd6cb00563e9f670de06e68363","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:registries/lift-proofs/franken_mining/2f0889936732296d634cdb5e8f751f95c7da2921","blake3":"9b7e1ff6fd5e8ac09aa064094a2784f88545ad1e90b7e5c01c19d66e10a8aa89","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:registries/lift-proofs/franken_mining/ca57816a5b2d9ef82683647da2f03a5027f560ef","blake3":"69dcf7f43278af20131d77f5f2d39e09857fc8c698f9ede14fe003a3dfe263cb","captured_unix_us":0}
+{"seq":20,"ev":"input","name":"repo:registries/lift-proofs/franken_mining/3d414da6ff83defe084707be6030866e8a7fb794","blake3":"1a54e7681c481b4eeeb3f5c324ff4229036e9480b6822ed3b3f310602ece6d7d","captured_unix_us":0}
+{"seq":21,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":22,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":23,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":24,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":25,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":26,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":27,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":28,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":29,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":30,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":31,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":32,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":33,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":34,"ev":"step","name":"lift","detail":"crates/fconc-core/src/blake3.rs <- frankensim crates/fs-blake3/src/lib.rs @ cef6f9fae8fc"}
+{"seq":35,"ev":"step","name":"lift","detail":"crates/fconc-core/src/sha256.rs <- franken_mining crates/fmine-core/src/hash.rs @ 4d621350fdad"}
+{"seq":36,"ev":"arith","name":"headers","text":"2 of 2 lifted files carry their row's header; pass rule: all"}
+{"seq":37,"ev":"arith","name":"guards","text":"2 of 2 rows name guard tests that exist; pass rule: all"}
+{"seq":38,"ev":"arith","name":"upstream","text":"2 of 2 upstream SHA-256 equal the row at its commit; pass rule: all"}
+{"seq":39,"ev":"arith","name":"licence","text":"2 of 2 licence SHA-256 equal the row; pass rule: all"}
+{"seq":40,"ev":"arith","name":"unrecorded","text":"0 of 331 source files carry a provenance header without a row; pass rule: 0"}
+{"seq":41,"ev":"verdict","verdict":{"kind":"Pass"}}

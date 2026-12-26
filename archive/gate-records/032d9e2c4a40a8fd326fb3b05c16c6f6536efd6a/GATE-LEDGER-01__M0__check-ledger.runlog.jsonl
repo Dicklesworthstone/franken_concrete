@@ -1,0 +1,37 @@
+{"seq":0,"ev":"start","gate":"GATE-LEDGER-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-ledger"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:crates/fconc-ledger/CONTRACT.md","blake3":"6d15e5080199b608c2a4fc8f3ae450034df6667b78d0dd630fdaed030e7121e8","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:crates/fconc-verify/src/ledger.rs","blake3":"3ca674abc5c9988df7e4f86ce15fabf756703251d431809a8bfeca7e958582f8","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:crates/fconc-ledger/src/journal.rs","blake3":"5364e8d7bf674ce8b13409a96ae1819e2a3b10028ceadd3b8c6ac3ab3a2c3f52","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:crates/fconc-ledger/src/cas.rs","blake3":"93f7aefc982b483819802f4ca72566641f238dd58322b033ee5552a4021dfa83","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:crates/fconc-ledger/src/mmr.rs","blake3":"e07197553753b91a60f12168c6b314ea5749ee89a6443734ff3f8b30732898d2","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:crates/fconc-ledger/src/archive.rs","blake3":"fa240c1854344006cf006805217be043e4f881083c3b1646b818c12bf5faa460","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-ledger/src/durable/mod.rs","blake3":"5858b5a53bffaf7c55a7c4615e85a58f22815922c34b00fcb98e5e48e38fbb07","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-ledger/src/durable/format.rs","blake3":"0998793fa684f6248a1e0c0f6a91cfcc1a277b962c0c9a1f1df9039b57192bde","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-ledger/src/durable/recovery.rs","blake3":"71a5f1f27a6c296200a993d1a59738109a77bd6b61e63c63fc8a241dbe16b521","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-ledger/src/conservation/persistence.rs","blake3":"4a6956c66d7f2bfa6a951c01e8c413967df8a8901bbdd11397f30265e45bbecf","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-ledger/src/conservation/persistence/encode.rs","blake3":"1898f32c08ca9c5b4852a139229a00496af8f5e8dbd726c9d861e4956f5a43d9","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:crates/fconc-ledger/src/conservation/persistence/decode.rs","blake3":"7959cef80acaccaac3ba5028b27276c21a73e0652d010426821062b55a391a99","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":20,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":21,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":22,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":23,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":24,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":25,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":26,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":27,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":28,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":29,"ev":"step","name":"fuzz","detail":"2000 seeded journals against fconc-verify"}
+{"seq":30,"ev":"step","name":"conserved","detail":"GATE-CONS-01's commits through a durable conserved journal"}
+{"seq":31,"ev":"arith","name":"fuzz","text":"2000 journals, seed 0x1ed6e0015eed0001: 31974 rows (at most 32 in one), 21364747 body bytes in 29901 objects, 3 bodies of 4 MiB or more, 2690 writer rotations: checkpoints differing from fconc-verify's 0, bodies 0, indexes 0, rows not canonical 0, valid journals or stores refused 0; pass rule: all 0"}
+{"seq":32,"ev":"arith","name":"planted","text":"planted breaks refused 222 (exit 8) by the module, of planted: a dropped row 1870/1870; a flipped bit in a row 1870/1870; a forged break in the previous-digest links 1870/1870; a forged row from another cell 1870/1870; a forged row with a lower epoch 1870/1870; a forged sequence gap 1870/1870; a missing body object 1870/1870; a stale checkpoint 1870/1870; a tampered object at import 1870/1870; a trailing byte on a row 1870/1870; another cell's checkpoint 1870/1870; two adjacent rows swapped 1870/1870; fenced writer appends refused 224 (exit 6) before any object is stored: 2690; accepted 0, wrong code 0, accepted by fconc-verify 0; pass rule: all 0"}
+{"seq":33,"ev":"arith","name":"storage","text":"every 100th journal stored: 20 durable stores with checkpoints equal to the in-memory journal's after every append, a clean verify, restore_verify and reopen; 20 archives published twice and restored; rebuilds differing from the live journal 0; on disk: a flipped bit in a durable object 20/20; a flipped bit in a durable row 20/20; a flipped bit in an archive file 20/20; a rolled-back durable checkpoint 18/18; pass rule: 0 differing, every plant refused"}
+{"seq":34,"ev":"arith","name":"conserved","text":"4 conserved journals, 600 GATE-CONS-01 commits (150 accepted, by journal [14, 37, 42, 57], and 450 refused by both the store and the live ledger), 12 reopens rebuilt twice: rebuilt ledgers, audits, records or xtask's tracked inventory differing 0; planted stores and records refused 222 (exit 8): 7/7; pass rule: 0 differing, 7/7"}
+{"seq":35,"ev":"arith","name":"known","text":"an empty journal checkpoints seq 0, an all-zero last digest and the frontier hash of count 0; empty content is one empty leaf, the object 0x00 under org.frankenconcrete.cas.object.v1; mismatches 0; pass rule: 0"}
+{"seq":36,"ev":"verdict","verdict":{"kind":"Pass"}}

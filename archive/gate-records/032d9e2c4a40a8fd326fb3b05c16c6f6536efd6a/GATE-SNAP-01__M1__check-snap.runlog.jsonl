@@ -1,0 +1,69 @@
+{"seq":0,"ev":"start","gate":"GATE-SNAP-01","leg":"M1","command":["cargo","run","-p","xtask","--","check-snap"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:archive/twin/market.json","blake3":"a3c62657c34710c0617509ecf3b36599c7c478aa171e7e89f86708c025c854a4","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:archive/twin/trends.json","blake3":"f2f079d8641b4e9340c49fb37006258cb362d63d55e3896346d0a65966a21e81","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:archive/twin/bids.json","blake3":"f29e54245fd1b77d345ba9304249e318e995e36379ae37076768c5a718c7103e","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:archive/twin/air.json","blake3":"da6a0b24315baf093f90a91ee8ab5f79f06fac759a20691fdd7200f24423f240","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:tools/twin/ash_table.py","blake3":"f4ce441196a026c3eb12d122b730c7eaf084ccea05347a639faad6d78c2babd1","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:tools/twin/test_ash_table.py","blake3":"ad8e64176b60e4d7063ff7ac1a0ea7c19bdc5bf48d1ee40f54462ecb84b5c2a0","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:tools/twin/market_table.py","blake3":"f8d8e3ea5942b9a098a992723f854d344d7707df01c0825c0455b9a41d01e1a0","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:tools/twin/test_market_table.py","blake3":"179b6bfa5b3f1f760499162030d2e3d5293249b45f7335c8b6a8cc8a3df7c100","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:tools/twin/trends_table.py","blake3":"c043600e7ad5558eb0083655cfed3ba7bb1b547f94284cbb48e519681a44968f","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:tools/twin/test_trends_table.py","blake3":"bd45f4fecc9f2b17d9c8547f8105cf7f3a2e8f9f97518d1c1c31032044c50c23","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:tools/twin/bids_table.py","blake3":"ce708fbe2134994308eb129a1dbb6de9ab9b2626fefe6fb67bd6e72e494d59c7","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:tools/twin/test_bids_table.py","blake3":"b65d3a31aad716492684f1c66d7019320d732c3f923b90eacaa89557dc94fcbd","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:tools/twin/air_table.py","blake3":"76c1ca9330f7308a60bee8f77b18c25d8acbbbbdabcc969bf91e0dd105dd9f36","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:tools/twin/test_air_table.py","blake3":"abeb38562bab1ea438314bf7cf50977b70748f8a84fc7b516d9ab2af56605385","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:tools/twin/plant_table.py","blake3":"f7d856fc432fb55d36da4c990a6c0c24842533c65e0a61a9bf48111af39913db","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:archive/twin/plants.json","blake3":"7021762a172763b750d236fe2b16f71517954da798b8bb9efebd7393bcbfc036","captured_unix_us":0}
+{"seq":20,"ev":"input","name":"repo:archive/first-print/2026-11-30/USGS-14/mis-202608-cemen.xlsx","blake3":"f8d0021e9f2db17f8fb612109349c2d4383f838147b44512fcb369141ccfcd95","captured_unix_us":0}
+{"seq":21,"ev":"input","name":"repo:archive/twin/extract-ash/eia923_fly_ash.csv","blake3":"9638a2b9308d550c34b0ce3fb5556f90261fd1a8a1ac861fb375d4c18a88628e","captured_unix_us":0}
+{"seq":22,"ev":"input","name":"repo:archive/twin/extract-ash/eia923_fuel.csv","blake3":"7c2cf4e6fb1b8d4d45cf9bdeaae6c4887824852b2c580d6c8c3b61879188fd5d","captured_unix_us":0}
+{"seq":23,"ev":"input","name":"repo:archive/twin/extract-ash/frs_power_facility.csv","blake3":"5917adae3e6367ecdd05e0dcb41df308b7a49e2987d155d495b7693b8532ec99","captured_unix_us":0}
+{"seq":24,"ev":"input","name":"repo:archive/twin/extract-ash/frs_power_program.csv","blake3":"770e45b68b05284513d90f4210572267ae2f345407fdd4dfd3e6dc6dfae330f0","captured_unix_us":0}
+{"seq":25,"ev":"input","name":"repo:archive/twin/extract-ash/nei_power.csv","blake3":"c46ccbcc904b499855fd71182314d15ef88cd3c98b0bde69c213115b63b78a63","captured_unix_us":0}
+{"seq":26,"ev":"input","name":"repo:archive/twin/extract-bids/pages.json","blake3":"d1ed2da529d689e01e902ec466250dd54339c7003e012e99b16ff094c5dee879","captured_unix_us":0}
+{"seq":27,"ev":"input","name":"repo:archive/twin/extract-bids/rows.csv","blake3":"cafbc85ce9ba848b8685f348d2f17d08d08ac1713e5b13a2b5f98d0efb45e670","captured_unix_us":0}
+{"seq":28,"ev":"input","name":"repo:archive/twin/extract-air/actions.csv","blake3":"315cf279f1b989d8dcccc7dbcd255350ac11ffc68acabf75e2abe429d2835968","captured_unix_us":0}
+{"seq":29,"ev":"input","name":"repo:archive/twin/extract-air/evaluations.csv","blake3":"a614d28d4a072d503a0351e317a39afbffae4a2c5ecb9d10da388901300b7a69","captured_unix_us":0}
+{"seq":30,"ev":"input","name":"repo:archive/twin/extract-air/facilities.csv","blake3":"dfdfa55eadfa655ee4972dde7b1e572c589829d164353053c5de3a8d9ae94e5e","captured_unix_us":0}
+{"seq":31,"ev":"input","name":"repo:archive/twin/extract-air/rules.csv","blake3":"4dd942eac707beeb1ded4be64e44a8c71498b51f5839c393ea21613b4784b043","captured_unix_us":0}
+{"seq":32,"ev":"input","name":"repo:archive/twin/extract-air/tests.csv","blake3":"6926aabfbebcebf20fe29ebcbd2bd52e1b9036c5966bebcbc7cf481c37e8770b","captured_unix_us":0}
+{"seq":33,"ev":"input","name":"repo:archive/twin/extract-air/violations.csv","blake3":"705d8b28e1c43e9f9d3d6542a02936766a7c3062db761239de80b7f357c35e39","captured_unix_us":0}
+{"seq":34,"ev":"input","name":"repo:archive/twin/ash.json","blake3":"a3a3c79eaea13b9cc23213d4cecd4dda45aee1666eebba136e9056f067e809e3","captured_unix_us":0}
+{"seq":35,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":36,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":37,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":38,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":39,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":40,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":41,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":42,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":43,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":44,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":45,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":46,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":47,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":48,"ev":"step","name":"rebuild","detail":"archive/twin/ash.json: 206 power plants, sha256 b1fadf98b33065edceac593375cf9b785f6a560192b6ec3fc89a502fe04ee4e1"}
+{"seq":49,"ev":"step","name":"rebuild","detail":"archive/twin/market.json: 52 states, 20 months, sha256 da93b00fcdc43a0df29bd779478594748435587a6ca54cc19b12e6b376a6a455"}
+{"seq":50,"ev":"step","name":"rebuild","detail":"archive/twin/trends.json: 8 price series, 50 lines of construction, sha256 18e155c0a4e8823b344dbabc378435067aa3f4145fd565959a24ca73eb889ae4"}
+{"seq":51,"ev":"step","name":"rebuild","detail":"archive/twin/bids.json: 23805 bids for 57 items, the pages are not on this machine, sha256 c2e30c478182744a548663d3b78d6730f1f3a44e7f2a7d32152249695fa40cef"}
+{"seq":52,"ev":"step","name":"rebuild","detail":"archive/twin/air.json: 97 records of 100 plants, sha256 4843fd8dfe713319ce6894f1a13da389e0ad8520698d749dc4030467c86eb2d8"}
+{"seq":53,"ev":"arith","name":"ash tests","text":"14 passed, 2 skipped; pass rule: at least 14 pass"}
+{"seq":54,"ev":"arith","name":"rows","text":"206 plants, 206 distinct EIA ids; pass rule: each id once, each amount cited"}
+{"seq":55,"ev":"arith","name":"sums","text":"plants, states and nation agree on every amount, in tenths"}
+{"seq":56,"ev":"arith","name":"market tests","text":"23 passed, 0 skipped; pass rule: at least 23 pass"}
+{"seq":57,"ev":"arith","name":"market rows","text":"59 destinations in 52 states, 20 months; pass rule: each month a number or withheld"}
+{"seq":58,"ev":"arith","name":"market sums","text":"64 sums agree, the widest gap 494 t"}
+{"seq":59,"ev":"arith","name":"trends tests","text":"15 passed, 0 skipped; pass rule: at least 15 pass"}
+{"seq":60,"ev":"arith","name":"trends rows","text":"8 price indexes, 50 lines of construction, 8 Canadian series of sales; pass rule: each month a number or a reason"}
+{"seq":61,"ev":"arith","name":"trends sums","text":"7 sums agree in every month"}
+{"seq":62,"ev":"arith","name":"bids tests","text":"10 passed, 1 skipped; pass rule: at least 10 pass"}
+{"seq":63,"ev":"arith","name":"bids rows","text":"204 groups by year, 57 items; pass rule: whole counts, prices in order"}
+{"seq":64,"ev":"arith","name":"bids sums","text":"613 sums agree"}
+{"seq":65,"ev":"arith","name":"air tests","text":"9 passed, 1 skipped; pass rule: at least 9 pass"}
+{"seq":66,"ev":"arith","name":"air rows","text":"100 plants, 97 records; pass rule: each plant's lists agree with its counts"}
+{"seq":67,"ev":"arith","name":"air sums","text":"tests, violations and 925 settlements agree"}
+{"seq":68,"ev":"verdict","verdict":{"kind":"Pass"}}

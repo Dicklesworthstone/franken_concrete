@@ -1,0 +1,25 @@
+{"seq":0,"ev":"start","gate":"GATE-ID-CONF-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-id-conf"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:crates/fconc-core/src/identity.rs","blake3":"a6c9872640eb2caa5605cb4166152fd6c51de19f2cb4f1169991586801a0cfc4","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":18,"ev":"step","name":"sets","detail":"100000 seeded evidence sets"}
+{"seq":19,"ev":"arith","name":"sets","text":"100000 seeded evidence sets, seed 0x1dc000015eed0001: scores or states differing from xtask's formula 0; FX-ID-CONF-01 aging that raised a score and FX-ID-CONF-05 a stronger supporting item that lowered one 0; pass rule: 0, 0"}
+{"seq":20,"ev":"arith","name":"ex02","text":"FX-ID-CONF-01/02: no evidence scores 0.000; MSHA id + NEI ≤ 1 km name 0.78, + DOT id 0.89, + GHGRP id 0.956; an ECHO copy in the GHGRP cluster leaves 0.956"}
+{"seq":21,"ev":"arith","name":"ex03","text":"FX-ID-CONF-03: a 0.42 contradiction gives Conflicted at 0.5545; FX-ID-CONF-06: aged 10 y with no disposition Conflicted, c_against 0.42, score 0.5413 ≤ 0.5545; a reviewer's disposition lifts it to Known"}
+{"seq":22,"ev":"arith","name":"ex04","text":"FX-ID-CONF-04: Link at 10 y 0.933 and at 50 y 0.920 (≥ 0.90); a lone MSHA status record 0.60 at 0 y and 0.22 at 1 y, Known at 0.68 y and Stale ln 2 y after its observation: true"}
+{"seq":23,"ev":"arith","name":"known","text":"fixture mismatches 0; pass rule: 0"}
+{"seq":24,"ev":"verdict","verdict":{"kind":"Pass"}}

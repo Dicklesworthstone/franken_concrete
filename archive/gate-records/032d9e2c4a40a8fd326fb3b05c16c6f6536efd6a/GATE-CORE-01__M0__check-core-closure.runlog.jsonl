@@ -1,0 +1,63 @@
+{"seq":0,"ev":"start","gate":"GATE-CORE-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-core-closure"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:registries/closure.toml","blake3":"0e5d40145b8e492d336fdc95df0d420ed3c6dbcf04b5e62f260f80f0d68dfb0f","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:Cargo.lock","blake3":"a9d56a24b20b1eb77aba16e968604f5590b186bf9585b366071a49d6d4ab6cb9","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:registries/closure_table.md","blake3":"c3197d1ebf18b3113f4777017b8e061c40158768cf3281c38ebae5545abef24b","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":20,"ev":"step","name":"x86_64-unknown-linux-gnu Production fconc-core","detail":"0 workspace and 0 external packages"}
+{"seq":21,"ev":"step","name":"x86_64-unknown-linux-gnu Test fconc-core","detail":"0 workspace and 0 external packages"}
+{"seq":22,"ev":"step","name":"x86_64-unknown-linux-gnu Production fconc-wire","detail":"1 workspace and 0 external packages"}
+{"seq":23,"ev":"step","name":"x86_64-unknown-linux-gnu Test fconc-wire","detail":"1 workspace and 0 external packages"}
+{"seq":24,"ev":"step","name":"x86_64-unknown-linux-gnu Production fconc-ledger","detail":"1 workspace and 0 external packages"}
+{"seq":25,"ev":"step","name":"x86_64-unknown-linux-gnu Test fconc-ledger","detail":"1 workspace and 0 external packages"}
+{"seq":26,"ev":"step","name":"x86_64-unknown-linux-gnu Production fconc-solve","detail":"1 workspace and 0 external packages"}
+{"seq":27,"ev":"step","name":"x86_64-unknown-linux-gnu Test fconc-solve","detail":"1 workspace and 0 external packages"}
+{"seq":28,"ev":"step","name":"x86_64-unknown-linux-gnu Production fconc-world","detail":"1 workspace and 0 external packages"}
+{"seq":29,"ev":"step","name":"x86_64-unknown-linux-gnu Test fconc-world","detail":"1 workspace and 0 external packages"}
+{"seq":30,"ev":"step","name":"x86_64-unknown-linux-gnu Production fconc-sealer","detail":"3 workspace and 0 external packages"}
+{"seq":31,"ev":"step","name":"x86_64-unknown-linux-gnu Test fconc-sealer","detail":"3 workspace and 0 external packages"}
+{"seq":32,"ev":"step","name":"x86_64-unknown-linux-gnu Production fconc-verify","detail":"3 workspace and 0 external packages"}
+{"seq":33,"ev":"step","name":"x86_64-unknown-linux-gnu Test fconc-verify","detail":"3 workspace and 0 external packages"}
+{"seq":34,"ev":"step","name":"aarch64-apple-darwin Production fconc-core","detail":"0 workspace and 0 external packages"}
+{"seq":35,"ev":"step","name":"aarch64-apple-darwin Test fconc-core","detail":"0 workspace and 0 external packages"}
+{"seq":36,"ev":"step","name":"aarch64-apple-darwin Production fconc-wire","detail":"1 workspace and 0 external packages"}
+{"seq":37,"ev":"step","name":"aarch64-apple-darwin Test fconc-wire","detail":"1 workspace and 0 external packages"}
+{"seq":38,"ev":"step","name":"aarch64-apple-darwin Production fconc-ledger","detail":"1 workspace and 0 external packages"}
+{"seq":39,"ev":"step","name":"aarch64-apple-darwin Test fconc-ledger","detail":"1 workspace and 0 external packages"}
+{"seq":40,"ev":"step","name":"aarch64-apple-darwin Production fconc-solve","detail":"1 workspace and 0 external packages"}
+{"seq":41,"ev":"step","name":"aarch64-apple-darwin Test fconc-solve","detail":"1 workspace and 0 external packages"}
+{"seq":42,"ev":"step","name":"aarch64-apple-darwin Production fconc-world","detail":"1 workspace and 0 external packages"}
+{"seq":43,"ev":"step","name":"aarch64-apple-darwin Test fconc-world","detail":"1 workspace and 0 external packages"}
+{"seq":44,"ev":"step","name":"aarch64-apple-darwin Production fconc-sealer","detail":"3 workspace and 0 external packages"}
+{"seq":45,"ev":"step","name":"aarch64-apple-darwin Test fconc-sealer","detail":"3 workspace and 0 external packages"}
+{"seq":46,"ev":"step","name":"aarch64-apple-darwin Production fconc-verify","detail":"3 workspace and 0 external packages"}
+{"seq":47,"ev":"step","name":"aarch64-apple-darwin Test fconc-verify","detail":"3 workspace and 0 external packages"}
+{"seq":48,"ev":"step","name":"x86_64-unknown-linux-gnu Ingest/Production fconc-mirror","detail":"0 external packages"}
+{"seq":49,"ev":"step","name":"x86_64-unknown-linux-gnu Ingest/Test fconc-mirror","detail":"0 external packages"}
+{"seq":50,"ev":"step","name":"x86_64-unknown-linux-gnu Ingest/Production fconc-ingest","detail":"0 external packages"}
+{"seq":51,"ev":"step","name":"x86_64-unknown-linux-gnu Ingest/Test fconc-ingest","detail":"0 external packages"}
+{"seq":52,"ev":"step","name":"aarch64-apple-darwin Ingest/Production fconc-mirror","detail":"0 external packages"}
+{"seq":53,"ev":"step","name":"aarch64-apple-darwin Ingest/Test fconc-mirror","detail":"0 external packages"}
+{"seq":54,"ev":"step","name":"aarch64-apple-darwin Ingest/Production fconc-ingest","detail":"0 external packages"}
+{"seq":55,"ev":"step","name":"aarch64-apple-darwin Ingest/Test fconc-ingest","detail":"0 external packages"}
+{"seq":56,"ev":"step","name":"closure-boundaries","detail":"fs-* leaks=0, closure crossings=0, sealer links=0"}
+{"seq":57,"ev":"step","name":"closure-table","detail":"registries/closure_table.md byte-identical=true"}
+{"seq":58,"ev":"arith","name":"closures","text":"2 targets x 7 core crates present (fconc-core, fconc-wire, fconc-ledger, fconc-solve, fconc-world, fconc-sealer, fconc-verify) x 2 closures; 0 external packages reached; 0 reviewed rows, 0 unreached; pass rule: every package on a matching row and every row reached"}
+{"seq":59,"ev":"arith","name":"forbidden","text":"0 never-admitted, links-key or native-build packages in a core closure; pass rule: 0"}
+{"seq":60,"ev":"arith","name":"boundaries","text":"FCONC-REF-518 fs-* links: 0; FCONC-REF-522 main->ingest/mcp/worker/oracle crossings: 0; FCONC-REF-523 non-sealer->fconc-sealer links: 0; pass rule: 0 each"}
+{"seq":61,"ev":"arith","name":"ingest_release_lab","text":"ingest crate-closures checked: 8 (0 external, 0 forbidden); release roots checked: 6; lab-only leaks: 0; closure table byte-identical: true; pass rule: 0 violations and table exact"}
+{"seq":62,"ev":"verdict","verdict":{"kind":"Pass"}}

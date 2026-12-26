@@ -1,0 +1,39 @@
+{"seq":0,"ev":"start","gate":"GATE-ATLAS-DAG-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-atlas-dag"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"e0a3e510fcff62773005b72634391297e7e0e6f17802ff2ee3730c8f1539dd69","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0ec2de983f0a29517f6ffe2c5b28da83ae431061c26955c4c0bbe1f0ba978bad","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:registries/solvers.toml","blake3":"3405a280984e16e2aeacfdeac61dea40fb506aa812dcbb2c865982b1601d6764","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":18,"ev":"step","name":"fconc-core","detail":"from M0; M0-M4: AP AP AP AP AP"}
+{"seq":19,"ev":"step","name":"fconc-wire","detail":"from M0; M0-M4: AP AP AP AP AP"}
+{"seq":20,"ev":"step","name":"fconc-ledger","detail":"from M0; M0-M4: AP AP AP AP AP"}
+{"seq":21,"ev":"step","name":"fconc-materials","detail":"from M0; M0-M4: AP AP AP AP AP"}
+{"seq":22,"ev":"step","name":"fconc-solve","detail":"from M1; M0-M4: none AP AP AP AP"}
+{"seq":23,"ev":"step","name":"fconc-world","detail":"from M0; M0-M4: TF AP AP AP AP"}
+{"seq":24,"ev":"step","name":"fconc-gym","detail":"from M1; M0-M4: none AP AP AP AP"}
+{"seq":25,"ev":"step","name":"fconc-sealer","detail":"from M0; M0-M4: AP AP AP AP AP"}
+{"seq":26,"ev":"step","name":"fconc-verify","detail":"from M0; M0-M4: IV IV IV IV IV"}
+{"seq":27,"ev":"step","name":"fconc-runtime","detail":"from M0; M0-M4: AP AP AP AP AP"}
+{"seq":28,"ev":"step","name":"fconc-cli","detail":"from M0; M0-M4: AP AP AP AP AP"}
+{"seq":29,"ev":"step","name":"fconc-projection","detail":"from M1; M0-M4: none AP AP AP AP"}
+{"seq":30,"ev":"step","name":"fconc-mirror","detail":"from M0; M0-M4: AP AP AP AP AP"}
+{"seq":31,"ev":"step","name":"fconc-ingest","detail":"from M0; M0-M4: AP AP AP AP AP"}
+{"seq":32,"ev":"step","name":"xtask","detail":"from M0; M0-M4: AP AP AP AP AP"}
+{"seq":33,"ev":"step","name":"fconc-labtests","detail":"from M0; M0-M4: DI AP AP AP AP"}
+{"seq":34,"ev":"step","name":"solvers","detail":"5 problem families validated against ADR-ATLAS-04 (3 oracle-only solvers segregated)"}
+{"seq":35,"ev":"arith","name":"edges","text":"45 atlas edges over 16 crates; 0 unsatisfiable (the target is below DeclaredInterface where the edge opens); pass rule: 0"}
+{"seq":36,"ev":"arith","name":"maturity","text":"16 of 16 rows state contract maturity; crates with a contract by milestone: M0 13, M1 16, M2 16, M3 16, M4 16; the plan table's module-level entries (such as fconc-wire's fa_intent at DI) are not encoded"}
+{"seq":37,"ev":"arith","name":"solvers","text":"ADR-ATLAS-04 registries/solvers.toml: 5/5 required families registered; 1 with a built solver, run here on a known problem (raw-mix-and-mix-proportioning by exact-rational-two-phase-simplex); the rest planned; 3 oracle-only solvers kept out of production; violations: 0; pass rule: 0"}
+{"seq":38,"ev":"verdict","verdict":{"kind":"Pass"}}
