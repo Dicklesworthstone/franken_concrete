@@ -1,0 +1,138 @@
+/* What the kilns burned, year by year, and what a tonne of clinker gives off before and after a swap. */
+.burns {
+  display: grid;
+  gap: 1.8rem 2.2rem;
+}
+@media (min-width: 1180px) {
+  .burns {
+    grid-template-columns: minmax(0, 1.3fr) minmax(18rem, 1fr);
+    align-items: center;
+  }
+}
+.burns .plot {
+  height: clamp(12rem, 24vw, 17rem);
+}
+.burns .coal {
+  --f: #5b6470;
+}
+.burns .petcoke {
+  --f: #3b424d;
+}
+.burns .tires {
+  --f: #8c6b4f;
+}
+.burns .solid {
+  --f: #b58a55;
+}
+.burns .liquid {
+  --f: #d9b478;
+}
+.burns .oil {
+  --f: #f3e2bd;
+}
+.burns .gas {
+  --f: #5cb8f2;
+}
+.burns svg path[class] {
+  fill: var(--f);
+}
+.burns svg .at {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.burns .stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: 0.35rem 1.4rem;
+  margin-top: 1rem;
+  padding-left: 3rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.burns .stack li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.burns .stack i {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 0.2rem;
+  background: var(--f);
+}
+.burns .stack b {
+  margin-left: auto;
+  font: 600 0.8rem/1.4 var(--mono);
+  color: var(--text);
+}
+.burns .stack em {
+  font-style: normal;
+  color: var(--c);
+}
+@media (max-width: 700px) {
+  .burns .stack {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 0;
+  }
+}
+.co2 {
+  display: grid;
+  gap: 1.1rem;
+}
+.co2 .yl {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.co2 .gives > p {
+  margin-bottom: 0.35rem;
+  font-size: 0.86rem;
+}
+.co2 .gives > div {
+  position: relative;
+  display: flex;
+  height: 2.5rem;
+  border-radius: 0.4rem;
+  background: rgb(206 218 234 / 0.06);
+}
+.co2 .gives i {
+  display: flex;
+  align-items: center;
+  transition: width 0.45s var(--ease);
+}
+.co2 .gives b {
+  padding-left: 0.6rem;
+  font: 600 0.8rem/1 var(--mono);
+  white-space: nowrap;
+  color: #0b0d11;
+}
+.co2 .stone {
+  background: #b9b4a8;
+}
+.co2 .gives .stone {
+  border-radius: 0.4rem 0 0 0.4rem;
+}
+.co2 .fire {
+  background: var(--c);
+}
+.co2 .gives .fire {
+  margin-left: 2px;
+}
+.co2 .may {
+  background: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--c) 70%, transparent) 0 3px, color-mix(in srgb, var(--c) 22%, transparent) 3px 7px);
+}
+.co2 .gives u {
+  position: absolute;
+  inset: -0.35rem auto -0.35rem;
+  width: 0;
+  border-left: 2.5px solid #fff;
+}
+.co2 .key .told {
+  width: 0;
+  height: 0.95rem;
+  border-left: 2.5px solid #fff;
+  border-radius: 0;
+  background: none;
+}

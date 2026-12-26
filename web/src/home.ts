@@ -26,6 +26,7 @@ import kilnPanel from "./panels/kiln";
 import mixerPanel from "./panels/mixer";
 import plantPanel from "./panels/plant";
 import pourPanel from "./panels/pour";
+import fuelPanel from "./panels/fuel";
 import rerunPanel from "./panels/rerun";
 import shockPanel from "./panels/shock";
 import stopsPanel from "./panels/stops";
@@ -56,6 +57,7 @@ const hauls = knows.has("twin haul");
 /** Whether it can follow a change in one state back to the kilns yet. */
 const shocks = knows.has("twin shock");
 const reruns = knows.has("twin run");
+const burns = knows.has("twin energy");
 /** Whether it knows which coal plants are due to stop yet. */
 const ashes = knows.has("twin closings");
 /** Whether it holds the hours of two kilns yet. */
@@ -434,6 +436,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             note: "Fuel comes on top, and at most plants it adds less than the rock does.",
           }),
         },
+        burns &&
+          {
+            id: "fuel",
+            verb: "twin energy",
+            title: "Swap the coal for gas, and *see what the stone keeps giving off*.",
+            text: "In 2003 coal gave US cement kilns 67% of their heat, and gas 3.5%. By 2023 coal was down to 35% and gas up to 28%. Take any year, let one fuel do the work of another, and the engine tells how much less CO₂ the country’s cement would have given off, and how much gas that takes.",
+            to: tryIt("twin energy"),
+            body: fuelPanel(),
+          },
       ],
     },
     {

@@ -16,6 +16,7 @@ import country from "./figures/country";
 import bids, { ITEMS, quarters } from "./figures/bids";
 import drying, { PLACES } from "./figures/drying";
 import closings, { CITIES } from "./figures/closings";
+import fuel, { FUELS } from "./figures/fuel";
 import rerun from "./figures/rerun";
 import cubic from "./figures/cubic";
 import dependence from "./figures/dependence";
@@ -499,6 +500,23 @@ test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix
         if (temp === 50 && !d.expected.most) expect(d.expected.days / d.lab, name).toBeGreaterThan(2);
       }
     }
+}, 60_000);
+
+test.skipIf(!knows.has("twin energy"))("a swap of fuels reads well for every pair, and the shares in the copy are the engine's", async () => {
+  const start = fuel.state;
+  const { years }: any = await fuel.run(ask, start);
+  const share = (year: number, key: string) => {
+    const v = years.find((y: any) => y.year === year).shares[FUELS.findIndex(([k]) => k === key)];
+    return `${v.toFixed(v < 9.95 ? 1 : 0)}%`;
+  };
+  says(`In 2003 coal gave US cement kilns ${share(2003, "coal")} of their heat, and gas ${share(2003, "gas")}. By 2023 coal was down to ${share(2023, "coal")} and gas up to ${share(2023, "gas")}.`);
+  for (const [old] of FUELS)
+    for (const [next] of FUELS)
+      for (const [year, part] of [[2003, 5], [2011, 0], [2023, 100]] as const) {
+        const s = { year, old, new: next, part };
+        const d: any = await fuel.run(ask, s);
+        expect(`${fuel.say(s, d)}${fuel.view(s, d)}`, `${year} ${old} ${next} ${part}`).not.toMatch(/NaN|undefined|null|Infinity|−0(\.0)?(?![.\d])/);
+      }
 }, 60_000);
 
 test.skipIf(!knows.has("twin run"))("a rerun reads well from every start, and imports fall faster than what US kilns ship", async () => {

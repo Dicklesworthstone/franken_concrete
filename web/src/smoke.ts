@@ -191,7 +191,7 @@ async function reach(page: Page, id: string) {
   await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
 }
 /** Those that wait for the compiled engine to know their command. */
-const LATER = ["fleet", "trucks", "haul", "shock", "rerun", "closings", "stops", "bids", "drying", "swap", "heat", "wait"].filter(pageOf);
+const LATER = ["fleet", "trucks", "haul", "shock", "rerun", "fuel", "closings", "stops", "bids", "drying", "swap", "heat", "wait"].filter(pageOf);
 const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
 const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
@@ -318,7 +318,7 @@ async function labs(browser: Browser, name: string) {
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
-    ...([["swap", /^With 20% fly ash, 4\d\d lb of cement do the work of 4\d\d\./], ["rerun", /^Told only what 55 areas wanted from January 2008 on, the run has US kilns ship 7\d\.\d million tonnes that year\. USGS counted 83\.2\./], ["closings", /^40% of the fly ash sold near Denver comes from units that run past 2030\./], ["trucks", /^48 trucks earn the most in Minnesota\./], ["wait", /^At 50\s°F, wait 14 days for 3,500 psi\./], ["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/], ["drying", /On August 17, 2023, \d+ hours near San Antonio dried 90\s°F concrete fast enough to make cracks likelier/], ["heat", /The middle peaks at 157 °F, 61 hours after the pour\. The thermometer in it read 153\.5 °F/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
+    ...([["swap", /^With 20% fly ash, 4\d\d lb of cement do the work of 4\d\d\./], ["rerun", /^Told only what 55 areas wanted from January 2008 on, the run has US kilns ship 7\d\.\d million tonnes that year\. USGS counted 83\.2\./], ["fuel", /^Let natural gas give 50% of the heat that coal gave in 2023, and US cement gives off 2\.3 million tonnes less CO₂\. Whatever burns, 59 to 62% of it all comes out of the stone\./], ["closings", /^40% of the fly ash sold near Denver comes from units that run past 2030\./], ["trucks", /^48 trucks earn the most in Minnesota\./], ["wait", /^At 50\s°F, wait 14 days for 3,500 psi\./], ["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/], ["drying", /On August 17, 2023, \d+ hours near San Antonio dried 90\s°F concrete fast enough to make cracks likelier/], ["heat", /The middle peaks at 157 °F, 61 hours after the pour\. The thermometer in it read 153\.5 °F/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
   ];
   // Chapter by chapter.
   opens.sort(([a], [b]) => CHAPTERS.indexOf(pageOf(a)!) - CHAPTERS.indexOf(pageOf(b)!));
