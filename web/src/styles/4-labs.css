@@ -735,6 +735,11 @@
 .twice .micro {
   margin-bottom: 0.4rem;
 }
+@media (max-width: 699px) {
+  [data-fig="rescue"] .choose {
+    grid-auto-flow: row;
+  }
+}
 [data-fig="rescue"] .fine {
   max-width: none;
   margin-top: 1rem;

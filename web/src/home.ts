@@ -128,7 +128,7 @@ ${chapter({
         name: "rescue",
         across: true,
         todo: "Choose what goes wrong, and the search runs again",
-        controls: choose("what", "What goes wrong", [["bridge", "Bridge posted"], ["plant", "And the plant down 20\u00a0min"], ["driver", "And a driver near 14\u00a0hours"]], "bridge"),
+        controls: choose("what", "What goes wrong", [["bridge", "Bridge posted"], ["plant", "+ plant down 20\u00a0min"], ["driver", "+ driver near 14\u00a0hours"]], "bridge"),
         note: "Priced under an example contract: $3 a minute late, $900 for a load that never comes, and $40 plus $60 a yard for concrete brought back. Load in your own terms and it prices those.",
       }),
     }),
@@ -173,7 +173,7 @@ ${chapter({
       body: figure({
         name: "repair",
         todo: "Switch between the two schedules",
-        controls: choose("stage", "Schedule", [["booked", "Booked in order"], ["repaired", "After one exchange"]], "booked"),
+        controls: choose("stage", "Schedule", [["booked", "Booked in order"], ["repaired", "After one swap"]], "booked"),
         note: "The engine also tried every combination on this board. The quick repair found the best one there is.",
       }),
     }),

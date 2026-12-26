@@ -5,7 +5,7 @@
 }
 #fig-kiln .choose button {
   flex: 1 1 auto;
-  padding-inline: 0.45rem;
+  padding-inline: 0.28rem;
   text-align: center;
 }
 /* The kiln's heat profile: gas, bed and shell from the feed end to the outlet. */

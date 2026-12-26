@@ -4,7 +4,7 @@ import { choose, machineLab, slide, when } from "../parts";
 
 /** The slumping cone is played back from a recorded run of the physics (`bun run physics`). Without the recording the panel leaves it out. */
 const slumps = existsSync(join(import.meta.dir, "../../physics/out/slump.bin"));
-const views: [string, string][] = [["press", "Press"], ...(slumps ? ([["slump", "Slump"]] as [string, string][]) : []), ["curing", "Curing"], ["room", "The lab"]];
+const views: [string, string][] = [["press", "Press"], ...(slumps ? ([["slump", "Slump"]] as [string, string][]) : []), ["curing", "Curing"], ["room", "Lab"]];
 
 export default () =>
   machineLab({
