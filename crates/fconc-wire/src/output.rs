@@ -778,6 +778,14 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "share_of_the_way", "second_worse_on", "lines", "each_day", "rules", "limitation",
         ],
         "FMT-GYM-ENV-OUT-1" => &["scope", "ground", "days", "alarm", "rules", "limitation"],
+        "FMT-GYM-DAY-IN-1" => &[
+            "schema", "truck_holds_yd3", "closes", "load_minutes", "yard_minutes", "wash_minutes", "plants", "trucks",
+            "orders", "stops",
+        ],
+        "FMT-GYM-DAY-OUT-1" => &[
+            "scope", "input_digest", "dispatcher", "days", "late_sites", "means", "day", "orders", "timetable",
+            "fleets", "limitation",
+        ],
         "FMT-GYM-FLEET-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "survey", "costs", "days", "usual_yards_a_day",
             "years", "working_days", "told", "areas", "seasons", "columns", "grid", "checks", "limitation",

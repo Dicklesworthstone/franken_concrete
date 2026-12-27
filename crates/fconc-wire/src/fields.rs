@@ -4406,4 +4406,75 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
         ],
     ),
+    (
+        &["FMT-GYM-DAY-IN-1"],
+        &[
+            (
+                "numbers, times",
+                "All in quotes. Numbers are whole (`\"40\"`); volumes may end in .5. A number without quotes is refused (175). Times are `\"07:30\"` of the plant's own clock; a pour that goes past midnight counts on, so `\"25:30\"` is half past one of the next day. An unknown field is an error (exit 2). A day has at most 20 plants, 200 trucks, 250 orders and 800 loads.",
+            ),
+            (
+                "schema, truck_holds_yd3, closes",
+                "`schema` is `fconc.gym.day.v1`. Every truck carries at most `truck_holds_yd3`; give what you really load, not the drum's size, because no weight limit is checked. From `closes` on no truck is loaded; concrete that is still missing then is never poured.",
+            ),
+            (
+                "load_minutes, yard_minutes, wash_minutes",
+                "Average minutes under the plant, in the yard after it (washing down, checking the load), and washing at the site. Without them 6, 11 and 8, the averages of US producers. A plant loads one truck at a time.",
+            ),
+            (
+                "plants[], trucks[]",
+                "`id` is your own name for the plant. A row of `trucks` is `count` trucks that start their shift at `plant` at `on_duty`. Later a truck may be sent home to another plant.",
+            ),
+            (
+                "orders[]",
+                "`start` is when the crew wants the first concrete, `yd3` how much in all. `yd3_an_hour` is how fast the crew takes it; without it 8.5 cubic yards take 16 minutes. `longest_gap_minutes` is the longest pause that the pour stands; leave it out where a pause does no harm. `called` is when the dispatcher hears of the order; without it, before the day begins.",
+            ),
+            (
+                "orders[].begin_within_minutes",
+                "The site refuses a load if its discharge has not begun so many minutes after its loading began. It has no default, because it is the purchaser's to say (102). If your limit counts to the end of discharge, take off the minutes that a load takes to pour. A plant whose average way leaves less than 6 minutes of it never loads for this order; if that is every plant, the day is refused (101).",
+            ),
+            (
+                "orders[].drive_minutes",
+                "Average minutes from each plant to the site with a full truck, by the plant's `id`, one for every plant: `{\"north\": \"22\", \"south\": \"35\"}`. The way back takes 16% longer, as it does on average in the US.",
+            ),
+            (
+                "stops[]",
+                "A plant that loads nothing from `from` to `to`: `{\"plant\": \"north\", \"from\": \"10:00\", \"to\": \"11:30\"}`. The dispatcher learns of it when it happens. One for each plant at most.",
+            ),
+            (
+                "--days, --dispatcher",
+                "How many times the day is played, 100 without it. `punctual` plans all loads of the next three hours together; `rolling` does so with simpler guesses; `nearest` serves each order from its nearest plant, first come first served.",
+            ),
+            (
+                "--late-sites yes, --fleets yes",
+                "`--late-sites yes`: a site is ready some time after its `start`, 10 minutes on average and an hour at most, and nobody knows when before it is. `--fleets yes`: the same days are also played with 60 to 120 percent of the trucks, which takes seven times as long.",
+            ),
+        ],
+    ),
+    (
+        &["FMT-GYM-DAY-OUT-1"],
+        &[
+            (
+                "half_of_days, nine_in_ten_days",
+                "What the figure does not exceed on at least half of the days, and on at least nine in ten. Null means never: on more than half, or more than one in ten, of the days nothing was poured there.",
+            ),
+            ("means", "The average minutes that were played: yours, or the usual ones where the file has none."),
+            (
+                "day",
+                "The whole day. `crews_wait_hours_a_day` is the time of all crews together, from being ready to the first pour and between loads. `days_gap_too_long`, `days_load_refused` and `days_not_all_poured` are how many of the days had an order with a pause above its `longest_gap_minutes`, a load that came too late for its limit, or concrete left over at `closes`. `truck_hours_a_day` counts from the start of loading until the truck stands empty at a plant. `most_trucks_out` and `last_truck_home` hold for nine days in ten.",
+            ),
+            (
+                "orders[]",
+                "`with_mean_times` is the day on which everything takes exactly its average. The rest is over all days. `first_pour_late_minutes` counts from when the crew is ready. `days_gap_too_long` is null where the order names no longest gap. `plants_too_far` never load for this order.",
+            ),
+            (
+                "timetable",
+                "The loads of the day on which everything takes its average, in the order of their loading. `truck` is named by the plant where its shift starts. `loads_from` and `loads_to`: the same load of the order began to load at or before the first on at least one day in ten, and at or before the second on at least nine in ten. It is what the dispatcher did, not a schedule to follow: on other days it sends other trucks.",
+            ),
+            (
+                "fleets",
+                "Null without `--fleets yes`. Each row is the same days with so many trucks, spread over the rows of `trucks` in their proportions (`of_each_row`). The other fields are those of `day`.",
+            ),
+        ],
+    ),
 ];

@@ -101,6 +101,8 @@ const FILES: &[(&str, &str)] = compiled![
     "fixtures/env/fx-env-ex-01.json",
     "fixtures/forecast/paired_replay.json",
     "fixtures/forecast/round_guess.json",
+    "fixtures/gym/day.json",
+    "fixtures/gym/day_stop.json",
     "fixtures/hos/driver_clocks_ordinary.json",
     "fixtures/hos/driver_clocks_short_haul.json",
     "fixtures/kiln/ash.json",

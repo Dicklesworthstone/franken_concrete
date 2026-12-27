@@ -228,7 +228,7 @@ pub fn play_and_check(clock: &dyn Fn() -> f64) -> CheckRun {
 /// The tests of `crates/fconc-world/tests/rules.rs` that GATE-DSP-INVAR-01 needs: the five properties on 10,000 random
 /// days, every small case under four dispatchers, the four limits of the finite engines, and the checks of the
 /// checkers.
-pub const RULES: [&str; 20] = [
+pub const RULES: [&str; 21] = [
     "conservation_and_every_rule_the_log_shows",
     "progress",
     "time_shift",
@@ -237,6 +237,7 @@ pub const RULES: [&str; 20] = [
     "every_rule_holds_where_sites_test_the_slump",
     "every_rule_holds_with_larger_trucks",
     "every_rule_holds_where_sites_are_late",
+    "every_rule_holds_on_supplied_days",
     "full_days_keep_the_rules",
     "every_small_case_nearest",
     "every_small_case_rolling",

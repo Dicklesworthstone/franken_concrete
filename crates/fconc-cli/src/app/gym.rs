@@ -112,7 +112,7 @@ impl Map {
     }
 }
 
-fn dispatcher(name: &str) -> Result<Make, CliError> {
+pub(super) fn dispatcher(name: &str) -> Result<Make, CliError> {
     BUILT_IN.iter().find(|(known, _)| *known == name).map(|(_, make)| *make).ok_or_else(|| {
         let known = BUILT_IN.map(|(known, _)| known).join(", ");
         CliError::usage(format!("There is no dispatcher {name:?}; this build has {known}"))
@@ -126,7 +126,7 @@ fn whole(source: &str, what: &str) -> Result<u64, CliError> {
 }
 
 /// An option that is yes or no, and no when it is absent.
-fn yes(value: Option<&str>, what: &str) -> Result<bool, CliError> {
+pub(super) fn yes(value: Option<&str>, what: &str) -> Result<bool, CliError> {
     match value {
         None | Some("no") => Ok(false),
         Some("yes") => Ok(true),

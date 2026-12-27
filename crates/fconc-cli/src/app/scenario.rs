@@ -42,7 +42,12 @@ pub(super) fn bytes(option: &str, path: &str) -> Result<Vec<u8>, CliError> {
 
 pub(super) fn load(args: &[String]) -> Result<ScenarioInput, CliError> {
     let parsed = options(args, &["input"], &[])?;
-    let bytes = bytes("input", parsed.required("input")?)?;
+    read(parsed.required("input")?)
+}
+
+/// The scenario in the file that `--input` names.
+pub(super) fn read(path: &str) -> Result<ScenarioInput, CliError> {
+    let bytes = bytes("input", path)?;
     let source = std::str::from_utf8(&bytes).map_err(|_| CliError::usage("--input must contain UTF-8 JSON"))?;
     let value = Json::parse(source).map_err(|error| {
         CliError::domain(RefusalCode::NonCanonicalExactInteger, format!("Invalid scenario JSON: {error}"))

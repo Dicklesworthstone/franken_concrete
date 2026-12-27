@@ -583,6 +583,49 @@ If every crew is ready on time, that last row is only 19%, 5% and 8%. The compar
 `rolling` $37,736 and `punctual` $42,662. How the delays spread is assumed, and no US source was found that says why
 trucks wait.
 
+## Try out a dispatch day of your own
+
+The days above are drawn by the program. `gym day` takes one of yours from a file: your plants, trucks and orders, and
+how many minutes each drive takes. It plays that day 100 times, each time with other times for loading, driving, pouring
+and washing, and tells what became of each order.
+
+```sh
+fconc gym day --input fixtures/gym/day.json
+fconc gym day --input fixtures/gym/day.json --dispatcher nearest
+fconc gym day --input fixtures/gym/day.json --days 40 --fleets yes
+fconc gym day --input fixtures/gym/day_stop.json
+fconc robot-docs gym day
+```
+
+The first file is a made-up day: two plants, 15 trucks and 12 orders with 62 loads, 582 cubic yards in all.
+
+- **Each order.** When its first concrete comes, how long its crew waits and when it is done, on half of the days and on
+  nine in ten; and on how many days a limit is broken. The mat at pier 4 starts on time. Then its crew waits up to 19
+  minutes in all on half of the days, and up to 33 on nine in ten. On four of the 100 days a pause is longer than the
+  30 minutes that the order allows, and on one a load comes too late and is refused.
+- **A timetable.** Which truck takes which load from which plant, and when, on the day on which everything takes its
+  average. Beside each load stands between what times its loading began on eight days of ten.
+- **Plan, or first come first served?** `punctual`, which plans all loads of the next hours together, lets the crews
+  wait 1.4 hours a day in all. `nearest` serves each order from its nearest plant as it comes: 2.5 hours, and the mat
+  has too long a pause on 14 days.
+- **How many trucks?** `--fleets yes` plays the same days with fewer and more of them. With nine trucks the crews wait
+  20.2 hours a day, with twelve 4.6, with fifteen 1.3 and with seventeen 0.9. The eighteenth changes nothing.
+- **What if?** In the second file the south plant stands still from 10:00 to 11:30, and at ten somebody calls for 30
+  cubic yards at 13:00. The dispatcher hears of either when it happens. The mat pays for it: on half of the days it
+  starts 23 minutes late or more, and on 41 of the 100 days a pause is too long.
+
+Write your own file from the example; the last command explains every field. A day may have up to 20 plants, 200 trucks,
+250 orders and 800 loads. Two things it never guesses: how long a drive takes, and within how many minutes of loading
+the discharge must begin, which is the purchaser's to say. A plant that is too far for that limit never loads for the
+order, and if no plant is near enough the day is refused. For a few loads whose best plan you want proven, use
+`dispatch plan` further below; it refuses days as large as this one.
+
+It has never been held against a real day of a US producer. How much a load, a drive or a pour varies was measured in
+Hong Kong and Colombia, and is the same at every hour, so a rush hour has to be in your `drive_minutes`. Trucks do not
+break down, drivers' hours are not counted and no legal weight is checked. Nothing is sent to anybody.
+
+A second program, `crates/fconc-world/reference/day.py own FILE 100 punctual`, works out the same figures.
+
 ## Find how many trucks are worth having
 
 A mixer truck costs money all year, and in the north it has little to do in winter. `gym fleet` tells how many trucks
@@ -3401,18 +3444,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 516 beads: 515 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 517 beads: 516 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 144 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 145 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 811 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 813 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

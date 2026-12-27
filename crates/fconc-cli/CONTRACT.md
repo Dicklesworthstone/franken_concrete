@@ -1890,6 +1890,27 @@ plays no day. `tools/twin/fleet_table.py` builds the table from the days that
 - `tests/fleet.rs` holds the command to the answers in `fixtures/twin/fleet_answers.json`, which `fleet_table.py
   --write` works out in another language from the same table.
 
+## A dispatch day from a file (BD-140)
+
+`gym day --input PATH` reads `fconc.gym.day.v1`, plays it `--days` times (10 to 1,000, 100 without it) with one of the
+gym's dispatchers, and emits `FMT-GYM-DAY-OUT-1`. `scope` is `Sim`. It writes nothing and sends nothing.
+
+- The file has the plants, the trucks by shift, the orders and the minutes of every drive. All numbers are strings. At
+  most 20 plants, 200 trucks, 250 orders and 800 loads; volumes in steps of half a cubic yard; one stop for a plant.
+- `begin_within_minutes` of an order has no default: without it `FCONC-REF-102` (exit 3). An order that no plant can
+  reach with 6 minutes to spare is refused with `FCONC-REF-101`, a doubled id with `FCONC-REF-231`, a JSON number with
+  `FCONC-REF-175`. An unknown field or a time that is none is a usage error (exit 2), an unreadable file exits 5.
+- The seeds of the plays are 0, 1, 2 and so on. The same file, options and build give the same bytes, and two files or
+  fleets meet the same chances. `input_digest` is the file's.
+- Of each order it tells the first pour, the crew's waiting and the end on half of the days and on nine in ten (`null`
+  is never), and on how many days a pause was longer than the order allows, a load was refused or concrete was left
+  over. `timetable` is the day on which everything takes its average. `--fleets yes` adds the same days with 60 to 120%
+  of the trucks.
+- `limitation` is always there: where the spread of the times comes from, what is left out, and that no real day has
+  been held against it. It gives no advice on what a purchaser accepts.
+- `tests/gym_day.rs` holds every figure to `crates/fconc-world/reference/day.py own`, which reads the file and plays the
+  day with other code, and one load to a sum done by hand.
+
 ## What a fuel's ash does to the clinker (BD-132)
 
 `kiln ash --input PATH` reads `fconc.kiln.ash.v1` and emits `FMT-KILN-ASH-OUT-1`. The averages of U.S. coals and the

@@ -1,0 +1,26 @@
+{
+  "schema": "fconc.gym.day.v1",
+  "truck_holds_yd3": "10",
+  "closes": "18:00",
+  "plants": [{"id": "north"}, {"id": "south"}],
+  "trucks": [
+    {"plant": "north", "count": "4", "on_duty": "05:30"},
+    {"plant": "south", "count": "4", "on_duty": "05:30"},
+    {"plant": "north", "count": "4", "on_duty": "06:30"},
+    {"plant": "south", "count": "3", "on_duty": "06:30"}
+  ],
+  "orders": [
+    {"id": "warehouse slab", "start": "07:00", "yd3": "120", "yd3_an_hour": "40", "begin_within_minutes": "90", "longest_gap_minutes": "30", "drive_minutes": {"north": "22", "south": "35"}},
+    {"id": "Elm St footing", "start": "07:00", "yd3": "18", "begin_within_minutes": "90", "drive_minutes": {"north": "31", "south": "12"}},
+    {"id": "bridge deck", "start": "07:30", "yd3": "90", "yd3_an_hour": "45", "begin_within_minutes": "60", "longest_gap_minutes": "20", "drive_minutes": {"north": "38", "south": "18"}},
+    {"id": "driveway A", "start": "08:00", "yd3": "7.5", "yd3_an_hour": "20", "begin_within_minutes": "90", "drive_minutes": {"north": "15", "south": "40"}},
+    {"id": "driveway B", "start": "08:30", "yd3": "9", "yd3_an_hour": "20", "begin_within_minutes": "90", "drive_minutes": {"north": "18", "south": "33"}},
+    {"id": "school wall", "start": "09:00", "yd3": "44", "yd3_an_hour": "25", "begin_within_minutes": "90", "longest_gap_minutes": "45", "drive_minutes": {"north": "27", "south": "24"}},
+    {"id": "tilt-up panels", "start": "10:00", "yd3": "75", "yd3_an_hour": "50", "begin_within_minutes": "90", "longest_gap_minutes": "30", "drive_minutes": {"north": "20", "south": "37"}},
+    {"id": "sidewalk", "start": "10:30", "yd3": "12.5", "yd3_an_hour": "15", "begin_within_minutes": "90", "drive_minutes": {"north": "25", "south": "16"}},
+    {"id": "mat, pier 4", "start": "11:00", "yd3": "110", "yd3_an_hour": "55", "begin_within_minutes": "75", "longest_gap_minutes": "30", "drive_minutes": {"north": "44", "south": "21"}},
+    {"id": "pool deck", "start": "13:00", "yd3": "16", "yd3_an_hour": "20", "begin_within_minutes": "90", "drive_minutes": {"north": "12", "south": "41"}},
+    {"id": "curb", "start": "13:30", "yd3": "28", "yd3_an_hour": "20", "begin_within_minutes": "90", "drive_minutes": {"north": "30", "south": "19"}},
+    {"id": "loading dock", "start": "14:00", "yd3": "52", "yd3_an_hour": "35", "begin_within_minutes": "90", "longest_gap_minutes": "30", "drive_minutes": {"north": "24", "south": "28"}}
+  ]
+}

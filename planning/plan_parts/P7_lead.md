@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-139 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-140 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -397,20 +397,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-137 | When concrete sets that is colder or warmer than in the laboratory | BD-129 | every time names its document, digest and pages, and what was worked back or read from a drawing is told apart; the rule is judged on each document by a number that the others give, beside the trade's rule of thumb, the usual number for strength and no change; temperatures that change by the hour are among the tests; the paving jobs are told apart from the laboratories; the answer has a range and says how often tests fell outside it; the command gives the program's answers (§44.50) |
 | BD-138 | What average a mix should aim at, by what real tests did after a record of the same mix | BD-127 | every list names its address and digest, and the file of tests names no person; the usual rule stands beside what the tests did, what independent tests would do and what the same tests do in random order; the season is told apart if the months are known; what is told is held against what even and uneven records saw; margins of earlier years are tried on later ones; the aim is never told below the rule's; prices are the asker's; the command gives the program's answers and refuses records that the tests do not know (§44.51) |
 | BD-139 | What an early break of a concrete says about its 28-day test | BD-138 | each pair is two tests of one sample; each year is told from what was known before it began, and contracts by numbers fitted without them; the rule stands beside the two printed curves at each age; told chances are held against what came, by year and age and at the strength really required; early breaks without a later test are counted; the drift over the years, the season and the weight of own pairs are told; concretes of other places are told without a new fit; the command gives the program's answers, refuses what the samples did not have, and accepts no concrete (§44.52) |
+| BD-140 | A dispatch day of one's own plants, trucks and orders, played many times over | BD-099 | the file gives every drive and every discharge limit, and a missing limit is refused; no planned load leaves a plant that is too far for its order; every figure of an order is told for half of the days and for nine in ten, with the days on which a limit was broken; the same days are played with other fleets; days that the gym draws are played as before; random supplied days keep the rules of the engine; the command and a second program give the same figures; its scope is `Sim`, it says where the spread comes from and that no real day was held against it, and it sends nothing (§44.53) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-139 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-139 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-140 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-140 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-139 in §43. Apart from BD-108…BD-139 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-140 in §43. Apart from BD-108…BD-140 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -2599,6 +2600,35 @@ their samples were broken early and again at 28 days.
   uses nothing that was not known when its year began, holds the whole numbers to fractions, checks that every early
   break is paired or counted as left out, and rebuilds the table. The command is held to the program's answers
   (`crates/fconc-cli/tests/quality_early.rs`).
+
+### 44.53 A dispatch day of one's own (BD-140)
+
+The gym plays days that a seed draws. `fconc dispatch plan` takes a day from a file and proves its best plan, but only
+for a few loads: 18 with free batching times are already too many. Nobody could take a list of tomorrow's orders
+and see how the day would go. `fconc gym day` does, with the engine and the dispatchers that the gym already has.
+
+- **What the file gives.** Plants, trucks by shift, orders with volume, pace and start, and the minutes of each drive.
+  Without other means the US averages of §44.10 hold: 6 minutes of loading, 11 in the yard, 8 of washing. The way back
+  takes 29/25 of the way out, as in those averages.
+- **The discharge limit has no default** (§19). An order without one is refused. The dispatchers that plan never
+  load for an order at a plant whose average way leaves less than 6 minutes of the limit, and a day with an order that
+  no plant can reach is refused.
+- **What it tells.** Everything is told for half of the days and for nine in ten, because a mean hides the bad days: the
+  first pour, the crew's waiting, the end. Beside it stand the days on which a pause was longer than the order allows
+  or a load was refused, a timetable, and the same days with fewer and more trucks.
+- **The example.** Two plants, 15 trucks, 12 orders, 62 loads. Over 100 plays the crews wait 1.4 hours a day in all with
+  `punctual` and 2.5 with `nearest`. The largest pour has too long a pause on 4 and on 14 of the days. With nine
+  trucks they wait 20.2 hours, with twelve 4.6, with 17 0.9.
+- **Size.** Up to 800 loads. The dispatchers look about three hours ahead, so the work grows with the busiest hours. No
+  plan is proven to be the best one; that stays with `dispatch plan`.
+- **What it does not claim.** Its scope is `Sim`. The spread of the times comes from Hong Kong and Colombia, is uniform
+  and the same at every hour. No real day has been held against it: that would take a producer's own tickets and
+  clocks, and belongs to M2. It sends nothing to a plant or a truck, and no figure is a promise to a customer.
+- **How it is held.** `crates/fconc-world/reference/day.py` reads the same file and plays it with its own engine; the
+  figures of four settings, a timetable load by load and seven fleets must be equal
+  (`crates/fconc-cli/tests/gym_day.rs`). 10,000 random supplied days keep the rules of the engine
+  (`crates/fconc-world/tests/rules.rs`), and the outcomes are worked out by hand (`tests/own.rs`). The reference
+  gives the same logs of 45 drawn days, 56,604 lines, as before it learned of supplied ones.
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

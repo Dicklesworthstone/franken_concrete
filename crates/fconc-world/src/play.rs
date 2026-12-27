@@ -1,6 +1,6 @@
 //! The day engine. It stops whenever the dispatcher could do something, and shows it only what has happened.
 
-use crate::day::{BATCH, DISPOSE, Day, LIMIT, Leg, Plant, Point, SWEEP, WASH, YARD, pour_mean};
+use crate::day::{DISPOSE, Day, Leg, Plant, Point, SWEEP};
 use crate::slump;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
@@ -355,6 +355,24 @@ impl<'a> Seen<'a> {
         &self.0.day.plants
     }
 
+    /// Mean seconds that a load spends in the loading bay, in the yard after it, and washing at the site.
+    #[must_use]
+    pub fn means(self) -> [i64; 3] {
+        [self.0.day.batch(), self.0.day.yard(), self.0.day.wash()]
+    }
+
+    /// Mean seconds to discharge `volume` half cubic yards at the site of an order.
+    #[must_use]
+    pub fn pours(self, order: usize, volume: i64) -> i64 {
+        self.0.day.pours(order, volume)
+    }
+
+    /// Whether a plant may load for an order ([`Day::serves`]).
+    #[must_use]
+    pub fn serves(self, plant: usize, order: usize) -> bool {
+        self.0.day.serves(plant, order)
+    }
+
     /// Whether a plant has stopped loading.
     #[must_use]
     pub fn stopped(self, plant: usize) -> bool {
@@ -632,7 +650,7 @@ impl Game {
             self.trucks[truck].full = true;
             self.set(truck, Phase::Loading);
             self.note(What::Loading, truck, Some(plant));
-            self.ends(truck, Due::Loaded, self.takes(truck, Leg::Batch, BATCH));
+            self.ends(truck, Due::Loaded, self.takes(truck, Leg::Batch, self.day.batch()));
         }
         for order in 0..self.sites.len() {
             self.pour(order);
@@ -654,7 +672,7 @@ impl Game {
             self.sites[order].pouring = Some(truck);
             self.set(truck, Phase::Pouring);
             self.note(What::Pouring, truck, None);
-            self.ends(truck, Due::Poured, self.takes(truck, Leg::Pour, pour_mean(load.volume)));
+            self.ends(truck, Due::Poured, self.takes(truck, Leg::Pour, self.day.pours(order, load.volume)));
         }
     }
 
@@ -667,7 +685,7 @@ impl Game {
         if mixed.is_some_and(|at| self.now < at) {
             return None;
         }
-        if load.batched.is_some_and(|began| self.now - began > LIMIT) {
+        if load.batched.is_some_and(|began| self.now - began > self.day.limit(load.order)) {
             return Some(false);
         }
         if !self.day.tests {
@@ -719,7 +737,7 @@ impl Game {
                 if self.day.tests {
                     self.trucks[who].first = slump::first(&self.day, plant, load.order, load.number);
                 }
-                self.ends(who, Due::Left, self.takes(who, Leg::Yard, YARD));
+                self.ends(who, Due::Left, self.takes(who, Leg::Yard, self.day.yard()));
             }
             Due::Left => self.leave(who),
             Due::Arrived => {
@@ -735,7 +753,7 @@ impl Game {
                 self.trucks[who].full = false;
                 self.set(who, Phase::Washing);
                 self.note(What::Poured, who, None);
-                self.ends(who, Due::Washed, self.takes(who, Leg::Wash, WASH));
+                self.ends(who, Due::Washed, self.takes(who, Leg::Wash, self.day.wash()));
             }
             Due::Washed => {
                 self.set(who, Phase::Leaving);

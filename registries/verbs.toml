@@ -2955,6 +2955,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "GymDay"
+name = "gym day"
+cluster = "gym"
+summary = "Play a ready-mix day of your own plants, trucks and orders many times over, and tell how late each order may start, how long its crew may wait, which pours are at risk, and what fewer or more trucks would change."
+input_schema = "FMT-GYM-DAY-IN-1"
+output_schema = "FMT-GYM-DAY-OUT-1"
+arguments = ["--input PATH (regular UTF-8 fconc.gym.day.v1 JSON, at most 4 MiB)", "--days COUNT (10 to 1000, default 100; how often the day is played)", "--dispatcher nearest|rolling|punctual (default punctual)", "--late-sites yes|no (default no; yes: a site is ready about 10 minutes after the ordered time, on average)", "--fleets yes|no (default no; yes: also with 60 to 120 percent of the trucks)"]
+examples = ["fconc gym day --input fixtures/gym/day.json", "fconc gym day --input fixtures/gym/day.json --days 40 --fleets yes", "fconc gym day --input fixtures/gym/day_stop.json"]
+mistakes = ["Reading the timetable as a promise: it is the day on which everything takes its average, and `orders` tells what other days do to it.", "Leaving out begin_within_minutes: no limit is assumed, because the purchaser sets it.", "Giving the drum's size as truck_holds_yd3; it is what you really load, and no legal weight is checked.", "Giving the drive of an empty truck, or of a quiet hour, as drive_minutes.", "Comparing two fleets or two files on different --days; with the same number they meet the same chances."]
+refusals = ["101", "102", "172", "175", "231", "320"]
+exits = ["0", "2", "3", "5"]
+release_contract = "None: a simulated day; nothing is sent to a plant or a truck"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-GYM-DAY-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "batch"
+consequence_clock = "Simulated time of the day in the file"
+id_discovery = "your own names for the plants and the orders; nothing is looked up"
+default_timeout_s = "300"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure replay: the same file, arguments and build give the same bytes"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "GymEnv"
 name = "gym env"
 cluster = "gym"

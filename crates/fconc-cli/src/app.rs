@@ -13,6 +13,7 @@ mod fleet;
 mod forecast;
 mod guide;
 mod gym;
+mod gym_day;
 mod investigation;
 mod quality_season;
 mod kiln;
@@ -556,6 +557,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::GymLoads => gym::loads(args)?,
         Verb::GymCompare => gym::compare(args)?,
         Verb::GymFleet => fleet::fleet(args)?,
+        Verb::GymDay => gym_day::run(args)?,
         Verb::GymEnv => gym::env(args, &mut std::io::stdin().lock(), &mut std::io::stdout().lock())?,
         Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MixSolve => return mix::solve(args),

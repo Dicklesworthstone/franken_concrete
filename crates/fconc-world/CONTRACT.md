@@ -19,6 +19,11 @@ two dispatchers are compared on the same days.
 - `day::Day::busy` makes a day with some percent of the usual orders, and `day::Day::staffed` gives a day another number
   of trucks (plan §44.43, BD-130). `fleet::row` plays one day of `archive/twin/fleet/days.csv`: what it earns before
   drivers and trucks are paid, how long the drivers are paid, and what was poured.
+- `day::Day::own` holds what a supplied day says itself (plan §44.53, BD-140): its mean times for loading, the yard and
+  washing, and for each order how fast its crew pours and within how many seconds of loading its discharge must begin.
+  Its plants carry the way to every site. `Day::serves` tells whether a plant's average way leaves `SPARE`, 6 minutes,
+  of an order's limit; `rolling` and `punctual` never load for an order at another plant. Without `own` nothing
+  changes. `fconc gym day` makes such a day from a file.
 - A `policy::Dispatcher` is asked for actions whenever it could do something, and at least every 5 minutes. It gets a
   `play::Seen`, which has no way to reach an order that has not come in, a later cancellation, a later plant stop, or
   how long a phase will take.
@@ -75,6 +80,10 @@ Days with late sites and US-sized orders, set against the 118 pours of more than
 - `haul::least_haul`: who ships how much where, for the fewest ton-metres, and what one more ton at each origin saves.
   `haul::Plan::proven` checks a plan against the floor that these values give (BD-113). It is `None` when the two
   sides do not add up to the same tons.
+- `own::outcomes`: from the log, for each order how late its first pour was, how long its crew waited, the longest pause
+  in the pour, the loads refused, what was never poured and when it ended. `own::trucks_out`: how long the trucks were
+  out in all, the most at once and when the last was home. `own::rank` is the least value that so many percent of the
+  days do not exceed. `own::shared` spreads another number of trucks over the same shifts.
 - `compare::paired`: the mean difference between two dispatchers on the same days, its standard deviation, an
   approximate 95% interval from 30 days on, and how much the pairing reduced the variance.
 - `ceiling::ceiling` and `ceiling::bad_luck`, in twelfths of a cent: the most that anybody can earn on a day with every
@@ -107,6 +116,11 @@ So are 10,000 random days and all the small ones with sites that test the slump;
 cents, tickets and readings from the Python reference on such days. And so are 10,000 random days with late sites, with
 12 full ones. `tests/reference.rs` requires equal logs and cents on 15 full days with late sites, on 15 that have
 US-sized orders too, on 15 that test the slump too, and on three with another future.
+
+10,000 random supplied days, each with its own times, paces and limits, are held to the same rules, except for the
+ceiling, which is not worked out for them. On 2,000 of them the test requires that neither planning dispatcher ever loads for an order
+at a plant that is too far. `tests/own.rs` works the outcomes out by hand, and `crates/fconc-cli/tests/gym_day.rs`
+requires the figures of whole supplied days, and one timetable load by load, to equal `reference/day.py own`.
 
 Every random number is the BLAKE3 hash of its seed, stream, entity and index. A dispatcher that chooses differently
 meets the same orders, traffic and pours. `reference/day.py` is a second implementation of the same rules, and

@@ -5,9 +5,7 @@ use fconc_core::dispatch::{Commitment, Instance, Kind, Load, Pour, Trip, plan};
 use fconc_core::gaterec::json::Json;
 use fconc_core::time::{ConcreteTime, Interval};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
-use fconc_world::day::{
-    BATCH, CAPACITY, DISPOSE, Day, HOUR, LIMIT, Order, Plant, Point, Shift, Sizes, Stop, WASH, YARD, pour_mean,
-};
+use fconc_world::day::{BATCH, CAPACITY, DISPOSE, Day, HOUR, Job, Order, Own, Plant, Point, SPARE, Shift, Sizes, Stop};
 use fconc_world::ground::Ground;
 use fconc_world::play::{Action, Event, Game, Phase, Seen, What};
 use fconc_world::policy::{Dispatcher, Nearest, Punctual, Rolling, play};
@@ -68,7 +66,21 @@ fn scenario(seed: u64) -> Day {
     let closes = at(&mut rng, opens + HOUR, 7 * HOUR);
     let plants = plants.into_iter().map(Plant::from).collect();
     let holds = CAPACITY;
-    Day { seed, fork: None, varies, opens, closes, plants, trucks, orders, stops, tests: false, late: false, holds }
+    Day {
+        seed,
+        fork: None,
+        varies,
+        opens,
+        closes,
+        plants,
+        trucks,
+        orders,
+        stops,
+        tests: false,
+        late: false,
+        holds,
+        own: None,
+    }
 }
 
 // ------------------------------------------------------------------------------------------- dispatchers for tests
@@ -181,11 +193,11 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
             }
             What::Unsent | What::Loading => previous == Some(What::Sent),
             What::Loaded => {
-                mean = Some(BATCH);
+                mean = Some(day.batch());
                 previous == Some(What::Loading)
             }
             What::Left => {
-                mean = Some(YARD);
+                mean = Some(day.yard());
                 previous == Some(What::Loaded)
             }
             What::Arrived => {
@@ -195,11 +207,11 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
             What::Watered => previous == Some(What::Arrived),
             What::Pouring => matches!(previous, Some(What::Arrived | What::Watered)),
             What::Poured => {
-                mean = Some(pour_mean(event.volume));
+                mean = Some(day.pours(order, event.volume));
                 previous == Some(What::Pouring)
             }
             What::Washed => {
-                mean = Some(WASH);
+                mean = Some(day.wash());
                 previous == Some(What::Poured)
             }
             What::Refused => {
@@ -268,7 +280,7 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
                 if event.at != turn {
                     return wrong(&format!("the site could test this load at {turn}"));
                 }
-                let old = event.at - batched[truck] > LIMIT;
+                let old = event.at - batched[truck] > day.limit(order);
                 if !day.tests || old || cancelled[order].is_some() || !slump::stiff(first[truck], turning) {
                     return wrong("this load wanted no water");
                 }
@@ -280,7 +292,7 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
                     return wrong(&format!("the site could take this truck at {turn}"));
                 }
                 let off = day.tests && !slump::fits(first[truck], turning);
-                if event.at - batched[truck] > LIMIT || cancelled[order].is_some() || off {
+                if event.at - batched[truck] > day.limit(order) || cancelled[order].is_some() || off {
                     return wrong("this load had to be refused");
                 }
                 site_free[order] = i64::MAX;
@@ -296,7 +308,7 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
                 if cancelled[order].is_none() {
                     let wants_water = previous == Some(What::Arrived) && slump::stiff(first[truck], turning);
                     let off = day.tests && !wants_water && !slump::fits(first[truck], turning);
-                    if event.at - batched[truck] <= LIMIT && !off {
+                    if event.at - batched[truck] <= day.limit(order) && !off {
                         return wrong("this load was good");
                     }
                     if event.at != turn {
@@ -424,6 +436,9 @@ fn shrink(mut day: Day, fails: &dyn Fn(&Day) -> bool) -> Day {
         for n in 0..day.orders.len() {
             let mut less = day.clone();
             less.orders.remove(n);
+            if let Some(own) = &mut less.own {
+                own.jobs.remove(n);
+            }
             smaller.push(less);
             if day.orders[n].volume > CAPACITY {
                 let mut less = day.clone();
@@ -551,6 +566,9 @@ fn renames(day: &Day) -> Result<(), String> {
     let mut renamed = day.clone();
     renamed.trucks.reverse();
     renamed.orders.reverse();
+    if let Some(own) = &mut renamed.own {
+        own.jobs.reverse();
+    }
     let (mut game, mut twin) = (Game::new(day.clone()), Game::new(renamed));
     let mut dispatcher = dispatcher(day.seed);
     while game.advance() {
@@ -716,6 +734,44 @@ fn every_rule_holds_with_larger_trucks() {
     }
 }
 
+/// The same day with times, pours and limits of its own, as a supplied day has them.
+fn supplied(day: Day) -> Day {
+    let mut rng = Rng(day.seed ^ 0x0B);
+    let grid = if day.varies { 1 } else { 600 };
+    let mut time = |most: i64| grid * (1 + rng.below(most / grid));
+    let [batch, yard, wash] = [time(1_200), time(1_800), time(1_200)];
+    let jobs =
+        day.orders.iter().map(|_| Job { limit: time(9_000), pace: [HOUR / 2, time(120 * grid) / grid] }).collect();
+    Day { own: Some(Own { batch, yard, wash, jobs }), ..day }
+}
+
+/// A supplied day has its own times, paces and limits (plan §44.53), under the same rules. The two dispatchers that plan
+/// load for no order at a plant whose way leaves too little of its limit, and others may.
+#[test]
+fn every_rule_holds_on_supplied_days() {
+    let days = || (0..SCENARIOS).map(|seed| supplied(scenario(seed)));
+    for property in [lawful, progresses, shifts, renames] {
+        holds(days(), &property);
+    }
+    holds(varying().map(supplied), &|day| no_foresight(day, &|day| dispatcher(day.seed)).map(|_| ()));
+    let (mut ruled_out, mut old) = (0, 0);
+    for day in days().take(2_000) {
+        for mut plans in [Box::new(Rolling::default()) as Box<dyn Dispatcher>, Box::new(Punctual::default())] {
+            let game = play(day.clone(), plans.as_mut()).expect("it keeps the rules");
+            for event in game.log().iter().filter(|event| event.what == What::Loading) {
+                let (plant, order) = (event.plant.expect("a plant"), event.order.expect("an order"));
+                let way = day.batch() + day.yard() + day.plants[plant].out_mean(day.orders[order].site);
+                assert!(way + SPARE <= day.limit(order), "{event} takes {way} s on average: {day:#?}");
+            }
+            old += usize::from(game.log().iter().any(|event| event.what == What::Refused));
+        }
+        let far = |order: usize| (0..day.plants.len()).any(|plant| !day.serves(plant, order));
+        ruled_out += usize::from((0..day.orders.len()).any(far));
+    }
+    assert!(ruled_out > 1_000, "on only {ruled_out} of 2,000 days a plant is too far for an order");
+    assert!(old > 100, "only {old} of 4,000 plays have a refused load, so the limits test little");
+}
+
 /// Sites that are not always ready at the ordered time (plan §44.10) change when is poured, and none of the rules.
 #[test]
 fn every_rule_holds_where_sites_are_late() {
@@ -836,6 +892,7 @@ fn small_days() -> impl Iterator<Item = Day> {
                     tests: false,
                     late: false,
                     holds: CAPACITY,
+                    own: None,
                 });
             }
         }
@@ -901,6 +958,7 @@ fn one_plant(trucks: usize, orders: Vec<Order>, stops: Vec<Stop>) -> Day {
         tests: false,
         late: false,
         holds: CAPACITY,
+        own: None,
     }
 }
 

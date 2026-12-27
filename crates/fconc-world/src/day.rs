@@ -27,6 +27,8 @@ pub const DISPOSE: i64 = 15 * 60;
 pub const LIMIT: i64 = 90 * 60;
 /// A longer pause than this inside a pour makes a cold joint.
 pub const MAX_GAP: i64 = 45 * 60;
+/// On a supplied day, seconds that must be left on average before the site refuses a load ([`Day::serves`]).
+pub const SPARE: i64 = 6 * 60;
 /// Seconds between two calls to the dispatcher while it could act.
 pub const SWEEP: i64 = 300;
 
@@ -217,6 +219,28 @@ pub struct Order {
     pub cancelled: Option<i64>,
 }
 
+/// What a supplied day says of itself and its orders, in place of the usual times and rules ([`Day::own`]).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Own {
+    /// Mean seconds in the loading bay.
+    pub batch: i64,
+    /// Mean seconds in the yard after loading.
+    pub yard: i64,
+    /// Mean seconds to wash at the site.
+    pub wash: i64,
+    /// What each order says, by its number.
+    pub jobs: Vec<Job>,
+}
+
+/// What a supplied order says of its pour.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Job {
+    /// How fast it pours on average: so many seconds for so many half cubic yards.
+    pub pace: [i64; 2],
+    /// The site refuses a load when its discharge has not begun this many seconds after its loading began.
+    pub limit: i64,
+}
+
 /// One truck's shift. The truck's number is its position in [`Day::trucks`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Shift {
@@ -301,6 +325,8 @@ pub struct Day {
     pub tests: bool,
     /// Whether a site may be ready only some time after the ordered one ([`Day::ready`]).
     pub late: bool,
+    /// The times and rules of a supplied day. None on a day that is drawn from a seed.
+    pub own: Option<Own>,
 }
 
 impl Day {
@@ -389,7 +415,50 @@ impl Day {
             stops: (0..count).filter_map(|plant| stop(seed, fork, plant)).collect(),
             tests: false,
             late: false,
+            own: None,
         }
+    }
+
+    fn job(&self, order: usize) -> Option<&Job> {
+        self.own.as_ref().map(|own| &own.jobs[order])
+    }
+
+    /// Mean seconds in the loading bay.
+    #[must_use]
+    pub fn batch(&self) -> i64 {
+        self.own.as_ref().map_or(BATCH, |own| own.batch)
+    }
+
+    /// Mean seconds in the yard after loading.
+    #[must_use]
+    pub fn yard(&self) -> i64 {
+        self.own.as_ref().map_or(YARD, |own| own.yard)
+    }
+
+    /// Mean seconds to wash at the site.
+    #[must_use]
+    pub fn wash(&self) -> i64 {
+        self.own.as_ref().map_or(WASH, |own| own.wash)
+    }
+
+    /// Mean seconds to discharge `volume` half cubic yards at the site of an order.
+    #[must_use]
+    pub fn pours(&self, order: usize, volume: i64) -> i64 {
+        self.job(order).map_or_else(|| pour_mean(volume), |job| job.pace[0] * volume / job.pace[1])
+    }
+
+    /// Seconds from the start of loading after which the site of an order refuses a load whose discharge has not begun.
+    #[must_use]
+    pub fn limit(&self, order: usize) -> i64 {
+        self.job(order).map_or(LIMIT, |job| job.limit)
+    }
+
+    /// Whether a plant may load for an order. On a supplied day its mean way to the site has to end [`SPARE`] before
+    /// the site refuses the load. A drawn day rules no plant out.
+    #[must_use]
+    pub fn serves(&self, plant: usize, order: usize) -> bool {
+        let way = self.batch() + self.yard() + self.plants[plant].out_mean(self.orders[order].site);
+        self.own.is_none() || way + SPARE <= self.limit(order)
     }
 
     /// Seconds that one phase takes. The order, the load's number and the leg fix it, not the truck.

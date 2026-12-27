@@ -15,6 +15,9 @@
 //! Everything about the day is a toy: the costs are assumptions, and no result is evidence about a real plant. With
 //! [`ground`] its plants, sites and roads are real, and nothing else.
 //!
+//! [`own`] is about a supplied day: a file says what there is to do and the seed draws only how long it takes. `fconc
+//! gym day` reads such a file.
+//!
 //! [`fleet`] plays the same days with fewer and with more trucks; `fconc gym fleet` reads what it found.
 //!
 //! [`haul`] is not about a day. It works out the least that goods must travel between two sides whose totals are
@@ -33,6 +36,7 @@ pub mod ground;
 pub mod haul;
 pub mod kiln_line;
 pub mod load;
+pub mod own;
 pub mod play;
 pub mod policy;
 pub mod score;
