@@ -52,7 +52,7 @@ function day(s: State, d: Data) {
   // On a phone every second hour is left out.
   const step = end > 24 ? 6 : 3;
   const ticks = [];
-  for (let h = Math.ceil(s.hour / step) * step; h <= s.hour + 0.95 * end; h += step) ticks.push(`<span${(h / step) % 2 ? ' class="odd"' : ""} style="left:${x(h - s.hour)}">${clock(h)}</span>`);
+  for (let h = Math.ceil(s.hour / step) * step; h <= s.hour + 0.95 * end; h += step) ticks.push(`<span${(h / step) % 2 || h - s.hour > 0.8 * end ? ' class="odd"' : ""} style="left:${x(h - s.hour)}">${clock(h)}</span>`);
   const row = (name: string, [a, b]: Sets, cls: string, room?: Sets) =>
     `<li class="${cls}"><b>${name}</b><div>${room ? `<s style="left:${x(room[0])};width:${pct(Math.min(room[1], end) - room[0], 0, end)}"></s>` : ""}<i style="left:${x(a)};width:${pct(Math.min(b, end) - Math.min(a, end), 0, end)}"></i></div></li>`;
   return `<div class="setday" aria-hidden="true"><div class="sky">${nights.join("")}${ticks.join("")}</div><ol>${row(`Your concrete, ${s.temp}\u202f°F`, d.expected, "mine", [d.earliest[0], d.latest[1]])}${row("In the laboratory", [lab[0], lab[1]], "tested")}${s.temp < 73 ? row("By the rule of thumb", d.thumb, "thumb") : ""}</ol></div>`;
