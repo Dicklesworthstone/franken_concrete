@@ -139,7 +139,10 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   r.scene.add(truck.group);
   await breathe();
   await prepareTrees(kinds, far);
-  r.scene.add(makeForest(belt({ near: 85, far: 230, count: light ? 70 : 170, mix: kinds, seed: 8, where: (x, z) => x > 20 && z < 60 }), far).group);
+  // Young trees close the edge of the wood. Under the door one sees below the crowns of the old ones, between their trunks.
+  const outside = { mix: kinds, where: (x: number, z: number) => x > 20 && z < 60 };
+  const young = belt({ ...outside, near: 76, far: 92, count: light ? 34 : 90, seed: 31 }).map((tree) => ({ ...tree, height: tree.height! * 0.3 }));
+  r.scene.add(makeForest([...young, ...belt({ ...outside, near: 85, far: 230, count: light ? 70 : 170, seed: 8 })], far).group);
   const sky = fair(r.scene, air, 900, { seed: 3 });
 
   /** One lamp over the press, whose shadows give the machine its depth. The strips' light is in the room's. */

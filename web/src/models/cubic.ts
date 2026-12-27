@@ -701,18 +701,22 @@ vec3 cPowder(vec3 p, float px, float edge) {
   return vec3(0.86 + 0.28 * n) * (1.0 - 0.1 * cake);
 }
 // Concrete an hour old at most: wet mortar over every stone.
-vec3 cFresh(vec3 p, float px) {
-  vec3 c = mix(cMortar(p, px, 0.5, 0.35, cBump, cRough), cPaste, 0.45) * 0.52;
+// Stones ride along with it, from p, but sand rolls over sand and is as fine after it has slumped, so its grain is taken
+// from where the concrete is now.
+vec3 cFresh(vec3 p, vec3 now, float px) {
+  vec3 c = mix(cMortar(now, px, 0.5, 0.35, cBump, cRough), cPaste, 0.6) * vec3(0.69, 0.72, 0.755);
+  cBump *= 0.6;
   for (int i = 0; i < 2; i++) {
     Grain g = cGrain(p, i == 0 ? 0.021 : 0.012, 13 + i);
     float near = smoothstep(0.0012, -0.0012, g.d) * step(g.id.x, 0.55);
-    cBump += g.o * near * 0.3;
-    c *= 1.0 + 0.1 * near;
+    cBump += g.o * near * 0.24;
+    c *= 1.0 + 0.07 * near;
   }
-  cBump += cRough3(p, 190.0) * 0.5 + cRough3(p, 620.0) * 0.35;
-  float wet = smoothstep(0.4, 0.65, cNoise(p * 60.0));
-  cRough = mix(0.62, 0.3, wet);
-  return c * (1.0 - 0.14 * wet);
+  cBump += cRough3(now, 190.0) * 0.24 + cRough3(now, 620.0) * 0.2;
+  // Bleed water shines in wide patches, and the sand under it dulls the shine.
+  float wet = smoothstep(0.35, 0.7, cNoise(now * 34.0));
+  cRough = mix(0.68, 0.44, wet);
+  return c * (1.0 - 0.12 * wet);
 }
 `;
 const cache = new Map<string, THREE.MeshStandardMaterial>();
@@ -738,7 +742,7 @@ export function concrete(face: Face, o: { map?: THREE.Texture; relief?: THREE.Te
       .replace("#include <common>", `#include <common>
 attribute vec4 stone;
 attribute float rim;
-${face === "fresh" ? "attribute vec3 rest;" : ""}
+${face === "fresh" ? "attribute vec3 rest;\nvarying vec3 vNow;" : ""}
 varying vec4 vStone;
 varying float vRim;
 varying vec3 vRest;
@@ -748,7 +752,7 @@ varying vec2 vAt;`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 vStone = stone;
 vRim = rim;
-vRest = ${face === "fresh" ? "rest" : "position"};
+vRest = ${face === "fresh" ? "rest;\nvNow = position" : "position"};
 vFlat = normal;
 vAt = uv;
 vFrame = normalMatrix;
@@ -766,6 +770,7 @@ vFrame = normalMatrix * mat3(getBatchingMatrix(getIndirectIndex(gl_DrawID)));
 varying vec4 vStone;
 varying float vRim;
 varying vec3 vRest;
+${face === "fresh" ? "varying vec3 vNow;" : ""}
 varying vec3 vFlat;
 varying mat3 vFrame;
 varying vec2 vAt;
@@ -793,7 +798,7 @@ ${LOOK}`)
     rubble: "vec3 c = cRubble(p, px);",
     pile: "vec3 c = cPile(p, px);",
     powder: "vec3 c = cPowder(p, px, vRim);",
-    fresh: "vec3 c = cFresh(p, px);",
+    fresh: "vec3 c = cFresh(p, vNow, px);",
   }[face]}
   diffuseColor.rgb *= c;
 }`)
@@ -1624,7 +1629,7 @@ export function* slumpInSteps(o: { detail?: "full" | "light"; seed?: number } = 
       for (let i = 0; i < na; i++) {
         const a = (i / na) * TAU;
         const d = Math.hypot(here.q * Math.sin(a) - c.q * Math.sin(l.a), here.q * Math.cos(a) - c.q * Math.cos(l.a), here.up - c.up);
-        if (d < l.size) push[j * na + i] = Math.max(push[j * na + i]!, Math.sqrt(l.size * l.size - d * d) * l.high * (v > 1 ? 0.2 : 0.62));
+        if (d < l.size) push[j * na + i] = Math.max(push[j * na + i]!, Math.sqrt(l.size * l.size - d * d) * l.high * (v > 1 ? 0.2 : 0.46));
       }
     }
   }
