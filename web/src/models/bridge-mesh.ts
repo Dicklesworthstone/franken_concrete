@@ -789,11 +789,56 @@ totalEmissiveRadiance += bRamp * .1 * bShow * vLoad.y;`,
 }
 
 /** Road, kerbs, sidewalks and paint lines. */
-export function paving(l: Live) {
+/**
+ * What years of traffic leave on a road, laid out in metres. Wheels polish two paths in each lane, and oil drips between
+ * them. Frost cracks the asphalt across and along the seam where two lanes were laid, and crews seal that with tar and cut
+ * out what broke. Where each crack and patch lies is made up. `rOff` is the way from the middle of the carriageway.
+ */
+const wornRoad = (ways: readonly (readonly [number, number])[]) => `
+float rWheel = 0.0, rTar = 0.0, rPatch = 0.0;
+{
+  float rMid = 0.0, rHalf = 0.0;
+  ${ways.map(([a, b]) => `if (vGPos.z > ${a.toFixed(3)} && vGPos.z < ${b.toFixed(3)}) { rMid = ${((a + b) / 2).toFixed(4)}; rHalf = ${((b - a) / 2).toFixed(4)}; }`).join("\n  ")}
+  if (rHalf > 0.0 && gN.y > 0.5 && vRust < 0.1) {
+    float x = vGPos.x, rOff = vGPos.z - rMid, side = rOff > 0.0 ? 1.0 : -1.0, way = side * 3.0 + rMid;
+    float px = length(vec2(dFdx(x), dFdy(x))), pz = length(vec2(dFdx(rOff), dFdy(rOff)));
+    float lane = abs(rOff) - (rHalf * 0.5 - 0.16) + (textureLod(gNoise, vec2(x * 0.0041, way * 0.13), 0.0).r - 0.5) * 0.5;
+    float patchy = texture2D(gNoise, vec2(x * 0.031, vGPos.z * 0.19)).g;
+    rWheel = exp(-pow((abs(lane) - 0.92) / 0.3, 2.0)) * (0.55 + 0.9 * patchy);
+    float oil = exp(-pow(lane / 0.27, 2.0)) * (0.35 + 1.1 * texture2D(gNoise, vec2(x * 0.017, way * 0.31)).r) * (0.45 + 1.1 * texture2D(gNoise, vec2(x * 0.23, vGPos.z * 0.9)).g);
+    // Patches first, since the cracks beside them stop at their edge.
+    float at = x / 21.0 + way * 0.173, cell = floor(at);
+    vec4 r = vec4(rHash(vec2(cell, way)), rHash(vec2(cell, way + 7.0)), rHash(vec2(cell, way + 13.0)), rHash(vec2(cell, way + 29.0)));
+    vec2 big = vec2(0.55 + 1.9 * r.y * r.y, 0.45 + 0.75 * r.z);
+    vec2 box = abs(vec2((at - cell - 0.25 - 0.5 * r.w) * 21.0, lane - (r.y - 0.5) * 0.9)) - big;
+    float rim = max(box.x, box.y), pp = max(px, pz);
+    if (r.x < 0.42) {
+      rPatch = 1.0 - smoothstep(-pp, pp, rim);
+      rTar = (1.0 - smoothstep(0.02, 0.02 + pp, abs(rim))) * min(1.0, 0.03 / pp);
+    }
+    // Cracks across: some over both lanes, some over one.
+    float across = x / 9.5 + rMid * 0.31, no = floor(across);
+    float both = rHash(vec2(no, rMid)), one = rHash(vec2(no, way + 3.0));
+    float bend = (textureLod(gNoise, vec2(vGPos.z * 0.045, no * 0.37), 0.0).r - 0.5) * 1.5 + (textureLod(gNoise, vec2(vGPos.z * 0.33, no * 0.61), 0.0).g - 0.5) * 0.22;
+    float gap = abs((across - no - 0.3 - 0.4 * both) * 9.5 + bend);
+    float seal = both < 0.3 || one < 0.28 ? (1.0 - smoothstep(0.022, 0.022 + px, gap)) * min(1.0, 0.04 / px) : 0.0;
+    // Along the seam, where it has opened.
+    float run = rOff - 0.24 + (textureLod(gNoise, vec2(x * 0.013, rMid), 0.0).r - 0.5) * 0.3 + (textureLod(gNoise, vec2(x * 0.17, rMid), 0.0).g - 0.5) * 0.09;
+    seal = max(seal, (1.0 - smoothstep(0.018, 0.018 + pz, abs(run))) * min(1.0, 0.034 / pz) * smoothstep(0.44, 0.5, texture2D(gNoise, vec2(x * 0.0093, rMid * 0.7)).b));
+    rTar = max(rTar, seal * (1.0 - rPatch));
+    diffuseColor.rgb *= (1.0 + 0.2 * rWheel) * (1.0 - 0.34 * min(1.0, oil));
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.56 + 0.62 * r.w), rPatch);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.022, 0.024), rTar * 0.92);
+  }
+}`;
+/** `ways` are the carriageways: from which z to which, m. */
+export function paving(l: Live, ways: readonly (readonly [number, number])[]) {
   const m = grime(new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.93 }), { scale: 0.33, mudAmount: 0.9, dustAmount: 0.45, variation: 1 });
-  also(m, "bridge-paving", (s) => {
+  also(m, "bridge-paving-2", (s) => {
     bytes(s);
     s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", "#include <common>\nfloat rHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }")
+      .replace("roughnessFactor = mix(roughnessFactor, 0.96, gDirt);", "roughnessFactor = mix(roughnessFactor, 0.96, gDirt) - 0.2 * rWheel;\nroughnessFactor = mix(roughnessFactor, 0.5, rTar);")
       .replace(
         "float gDirt = max(gMud, gDust);",
         `float gDirt = max(gMud, gDust);
@@ -802,7 +847,8 @@ vec4 pG = gTri(vGPos * 2.9, gN);
 float pNear = 1.0 - smoothstep(.004, .05, length(fwidth(vGPos)));
 diffuseColor.rgb *= 1.0 + (pG.b - .5) * .55 * pNear + (texture2D(gNoise, vGPos.xz * vec2(.021, .19)).r - .5) * .28;
 // Worn paint lines show the road through them.
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09), vRust * smoothstep(.5, .62, pG.r * .5 + gA.g * .5));`,
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09), vRust * smoothstep(.5, .62, pG.r * .5 + gA.g * .5));
+${wornRoad(ways)}`,
       )
       .replace(
         "#include <normal_fragment_maps>",

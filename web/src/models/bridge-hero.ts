@@ -69,7 +69,7 @@ export function* smithfielding(o: { detail?: "full" | "light"; water?: boolean; 
   const g = grips(lines, l);
   const group = new THREE.Group();
   group.name = "Smithfield Street Bridge";
-  const [painted, thin, paved, stone] = [steel(l), steel(l, true), paving(l), masonry(0)];
+  const [painted, thin, paved, stone] = [steel(l), steel(l, true), paving(l, [0, 1].map((p) => [S.lines[p]! + S.kerb, S.lines[p + 1]! - S.kerb] as const)), masonry(0)];
   const lamp = l.dress(new THREE.MeshStandardMaterial({ color: "#f4f1e8", roughness: 0.22, emissive: "#fff0cf", emissiveIntensity: 0.12 }));
 
   const add = (f: Fab, m: THREE.Material, name: string, moves = true) => {
