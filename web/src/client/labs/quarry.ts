@@ -131,16 +131,40 @@ export const driven = (hill: Height): Height => (x, z) => {
   return Math.min(y, hill(x, z));
 };
 
-function rock(): THREE.MeshStandardMaterial {
+/** Where trucks have driven, seen from above, over so many metres round the middle of the pit. */
+const SEEN = [420, 320] as const;
+function trodden(ways: readonly (readonly { x: number; z: number }[])[]): THREE.DataTexture {
+  const n = 256;
+  const dark = new Uint8Array(n * n);
+  const [across, down] = [n / SEEN[0], n / SEEN[1]];
+  for (const way of ways)
+    for (const p of way) {
+      const [u, v] = [((p.x - AT.x) / SEEN[0] + 0.5) * n, ((p.z - AT.z) / SEEN[1] + 0.5) * n];
+      for (let j = Math.max(0, Math.floor(v - 4)); j < Math.min(n, v + 4); j++)
+        for (let i = Math.max(0, Math.floor(u - 4)); i < Math.min(n, u + 4); i++) {
+          const far = Math.hypot((i + 0.5 - u) / across, (j + 0.5 - v) / down);
+          dark[j * n + i] = Math.max(dark[j * n + i]!, 255 * smoothstep(3.6, 1.4, far));
+        }
+    }
+  const map = new THREE.DataTexture(dark, n, n, THREE.RedFormat);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
+function rock(ways: readonly (readonly { x: number; z: number }[])[]): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ name: "quarry", color: "#fff", roughness: 0.96, metalness: 0 });
-  m.customProgramCacheKey = () => "quarry";
+  m.customProgramCacheKey = () => "quarry-2";
+  const lanes = trodden(ways);
+  m.addEventListener("dispose", () => lanes.dispose());
   m.onBeforeCompile = (s) => {
     s.uniforms.uNoise = { value: noiseTexture() };
+    s.uniforms.uLanes = { value: lanes };
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 rock;\nattribute vec2 bed;\nvarying vec4 vRock;\nvarying vec2 vBed;\nvarying vec3 vAt;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRock = rock;\nvBed = bed;\nvAt = position;");
+      .replace("#include <common>", "#include <common>\nattribute vec4 rock;\nattribute vec2 bed;\nvarying vec4 vRock;\nvarying vec2 vBed;\nvarying vec3 vAt;\nvarying float vUp;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRock = rock;\nvBed = bed;\nvAt = position;\nvUp = normal.y;");
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec4 vRock;\nvarying vec2 vBed;\nvarying vec3 vAt;\nuniform sampler2D uNoise;")
+      .replace("#include <common>", "#include <common>\nvarying vec4 vRock;\nvarying vec2 vBed;\nvarying vec3 vAt;\nvarying float vUp;\nuniform sampler2D uNoise;\nuniform sampler2D uLanes;")
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -153,18 +177,28 @@ function rock(): THREE.MeshStandardMaterial {
   float thin = texture2D(uNoise, vec2(along * 0.006, up * 0.19)).b;
   // Joints and the marks of the drill run down the face, and water has stained it below the crest.
   float joint = smoothstep(0.5, 0.36, texture2D(uNoise, vec2(along * 0.034, vAt.y * 0.021)).a);
+  // It parts along its joints, in buttresses some metres wide, and between two beds runs a dark seam of shale.
+  float block = texture2D(uNoise, vec2(along * 0.019, vAt.y * 0.004 + vBed.y)).b;
+  float seam = smoothstep(0.045, 0.0, abs(texture2D(uNoise, vec2(along * 0.0007 + vBed.y, up * 0.021)).r - 0.5));
   // Each bench was opened in its own year, in its own bed.
   float stain = texture2D(uNoise, vec2(along * 0.031, vAt.y * 0.011 + 0.4)).r;
   vec3 wall = mix(vec3(0.21, 0.18, 0.145), vec3(0.62, 0.55, 0.44), smoothstep(0.32, 0.66, thick * 0.65 + thin * 0.35));
   wall *= (0.72 + 0.5 * thin) * mix(1.0, 0.7, joint) * mix(vec3(0.84, 0.86, 0.9), vec3(1.16, 1.08, 0.96), vBed.y);
+  wall *= mix(0.62, 1.3, smoothstep(0.34, 0.66, block)) * mix(1.0, 0.62, seam);
   // Dust and small rock lie on the foot of a face, and its crest is broken.
   float high = vBed.x;
   wall = mix(wall, vec3(0.5, 0.45, 0.365), 0.55 * smoothstep(0.3, 0.02, high + (thin - 0.5) * 0.3));
   wall *= mix(1.0, 0.66, smoothstep(0.9, 0.99, high + (thin - 0.5) * 0.08));
   wall = mix(wall, vec3(0.3, 0.19, 0.1), 0.45 * smoothstep(0.5, 0.75, stain));
-  vec2 at = vAt.xz;
+  vec2 at = vAt.xz, mid = vec2(${AT.x.toFixed(1)}, ${AT.z.toFixed(1)});
   float broad = texture2D(uNoise, at * 0.011).r, grain = texture2D(uNoise, at * 0.13).b, lumps = texture2D(uNoise, (at + vec2(0.0, vAt.y * 2.0)) * 0.043).a;
   vec3 dust = vec3(0.5, 0.45, 0.365) * (0.42 + 0.35 * broad + 0.5 * grain + 0.4 * lumps);
+  // What the blasts threw down lies steeper than any floor: blocks with dark between them.
+  vec2 slope = vec2(along, vAt.y + length(at - mid));
+  float blocks = texture2D(uNoise, slope * 0.031).b * 0.55 + texture2D(uNoise, slope * 0.093 + 0.3).a * 0.45;
+  dust = mix(dust, vec3(0.56, 0.48, 0.37) * mix(0.42, 1.08, smoothstep(0.36, 0.64, blocks)), smoothstep(0.985, 0.9, vUp));
+  // The haul road is watered against the dust, and driven dark.
+  dust *= 1.0 - 0.34 * texture2D(uLanes, (at - mid) / vec2(${SEEN[0].toFixed(1)}, ${SEEN[1].toFixed(1)}) + 0.5).r;
   vec3 soil = vec3(0.2, 0.115, 0.06) * (0.7 + 0.6 * thin);
   vec3 turf = mix(vec3(0.05, 0.062, 0.022), vec3(0.1, 0.105, 0.036), broad * grain * 2.0);
   vec3 cut = mix(dust, wall, vRock.z);
@@ -193,9 +227,9 @@ export interface Muck {
 export const MUCK = { long: 34, wide: 17, high: 3.2, steep: 0.84 } as const;
 /**
  * Builds the pit in the hill `hill`, in rows round its middle: every face and every bench has points of its own, so their
- * edges stay sharp. A pile of blasted rock lies at `muck`.
+ * edges stay sharp. A pile of blasted rock lies at `muck`, and trucks drive along `ways`.
  */
-export function* quarryInSteps(hill: Height, light: boolean, muck?: Muck): Generator<void, THREE.Mesh> {
+export function* quarryInSteps(hill: Height, light: boolean, muck?: Muck, ways: readonly (readonly { x: number; z: number }[])[] = []): Generator<void, THREE.Mesh> {
   const around = light ? 200 : 460;
   const [at, info, bed, index]: [number[], number[], number[], number[]] = [[], [], [], []];
   /** The strip between some rows, on a bench or up the face over it. */
@@ -274,7 +308,7 @@ export function* quarryInSteps(hill: Height, light: boolean, muck?: Muck): Gener
   g.setIndex(index);
   g.computeVertexNormals();
   yield;
-  const mesh = new THREE.Mesh(g, rock());
+  const mesh = new THREE.Mesh(g, rock(ways));
   mesh.name = "quarry";
   mesh.receiveShadow = true;
   return mesh;

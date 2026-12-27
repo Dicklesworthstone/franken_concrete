@@ -161,7 +161,7 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
   const sun = await slowly(lowSunInSteps(sunward, (x, z) => height(x, z) + (country.inWoods(x, z) > 2 ? 19 : 0), 1700, 20));
   await breathe();
   const quarrying = haulage(hill);
-  group.add(sun.cast(await slowly(quarryInSteps(hill, light, quarrying.muck))));
+  group.add(sun.cast(await slowly(quarryInSteps(hill, light, quarrying.muck, quarrying.legs.map((l) => l.at)))));
   await breathe();
   group.add(sunless(await slowly(roadInSteps(MAIN, { lanes: 2, height, lift: 0.016 }))));
   await breathe();

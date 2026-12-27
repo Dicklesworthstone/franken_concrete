@@ -61,8 +61,10 @@ function bale(fine: boolean): THREE.BufferGeometry {
       // Half a ton sinks into its own foot.
       at.push(x, Math.max(y + r, 0) * 0.97, q * Math.sin(a));
       c.copy(hay).lerp(dry, clamp01(0.5 + 1.4 * noise.noise(x * 3, y * 4, q * Math.sin(a) * 4)) * 0.7 + 0.3 * clamp01(y / r));
-      // Its foot is where the least sky gets to.
-      c.multiplyScalar(shade * (0.5 + 0.5 * clamp01((y + r) / (0.7 * r))));
+      // Its foot is where the least sky gets to, and what light there is comes off the stubble.
+      const lit = clamp01((y + r) / (1.3 * r));
+      c.multiplyScalar(shade * (0.36 + 0.64 * lit));
+      c.setRGB(c.r, c.g * (0.88 + 0.12 * lit), c.b * (0.55 + 0.45 * lit));
       colors.push(c.r, c.g, c.b);
     }
   }
