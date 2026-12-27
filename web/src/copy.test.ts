@@ -34,6 +34,8 @@ import shock from "./figures/shock";
 import trucks from "./figures/trucks";
 import swap from "./figures/swap";
 import billed from "./figures/bills";
+import joules from "./figures/joules";
+import setting, { clock } from "./figures/setting";
 import wait from "./figures/wait";
 import stops from "./figures/stops";
 import { site, stateName } from "./names";
@@ -41,6 +43,7 @@ import { points, records, skies } from "./records";
 import { allowed, groups, limitOf, most, weigh } from "./scenarios/axles";
 import { calm, play, type Day } from "./scenarios/day";
 import { TESTED } from "./scenarios/swap";
+import { fahrenheit, MORTARS } from "./scenarios/setting";
 import { ALL, bills, FIXES, flip, trips } from "./scenarios/bills";
 import { MIXES } from "./scenarios/wait";
 import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
@@ -483,6 +486,62 @@ test.skipIf(!knows.has("mix change"))("ash brings the strength down and the ceme
       expect(broken.psi, id).toBeGreaterThan(range[0]);
       expect(broken.psi, id).toBeLessThan(range[1]);
     }
+}, 60_000);
+
+test.skipIf(!knows.has("kiln line"))("the heat of a kiln line adds up, and a taller tower always takes less of it", async () => {
+  const at = (more: Partial<typeof joules.state>) => joules.run(ask, { stages: "5", fuel: "coal", leak: 0, oxygen: 0, hotter: 0, ...more });
+  const built = (await at({})).built;
+  const part = (100 * Number(built.heat_out_mj.clinker_making)) / Number(built.heat_in_mj.fuel);
+  says(`About ${Math.round(part)}% of this plant’s fuel turns meal into clinker`);
+  // The European reference document's 60, against what the engine works out.
+  says(`arrives at ${-Number((await at({ stages: "6" })).now!.more_than_the_line_mj)}.`);
+  for (const fuel of ["coal", "gas"] as const)
+    for (const [leak, oxygen, hotter] of [[0, 0, 0], [200, -1, -50], [200, 3, 100], [0, 3, -50], [75, 0.5, 25]] as const) {
+      let before = Infinity;
+      for (const stages of ["3", "4", "5", "6"]) {
+        const s = { stages, fuel, leak, oxygen, hotter };
+        const d = await joules.run(ask, s);
+        const name = JSON.stringify(s);
+        expect(`${joules.say(s, d)}${joules.view(s, d)}`, name).not.toMatch(/NaN|undefined|null/);
+        // A gas flame that leaves so much oxygen takes more air than the plant's cooler blows.
+        expect(!d.now, name).toBe(fuel === "gas" && oxygen === 3);
+        if (!d.now) continue;
+        const [into, out] = [d.now.heat_in_mj, d.now.heat_out_mj].map((side) => Object.values(side).reduce((a, v) => a + Number(v), 0));
+        expect(Math.abs(into! - out!), name).toBeLessThan(1);
+        expect(d.now.stages_c.length, name).toBe(Number(stages));
+        expect(Number(d.now.fuel_gj_per_t), name).toBeLessThan(before);
+        before = Number(d.now.fuel_gj_per_t);
+      }
+    }
+}, 60_000);
+
+test("the mortars of the setting figure are the ones in the archive, and the clock reads right", async () => {
+  const rows = (await Bun.file(new URL("../../archive/twin/setting/tests.csv", import.meta.url)).text()).split("\n").map((l) => l.split(","));
+  for (const m of MORTARS) {
+    const told = rows.filter((r) => r[0] === "NRMCA-2008" && r[1] === m.id).map((r) => [Number(r[3]), Number(r[4]), Number(r[5])]);
+    expect(told, m.id).toEqual([m.lab, ...m.tests]);
+  }
+  expect([0, 12, 13.1, 21.3, 24, 28.1].map(clock)).toEqual(["midnight", "noon", "1 pm", "9:15 pm", "midnight", "4 am"]);
+});
+
+test.skipIf(!knows.has("mix setting"))("colder concrete sets later, and the mortars lie in the range that is told", async () => {
+  says("A mix that sets in five hours in the laboratory takes eight at 50 °F");
+  for (const m of MORTARS) {
+    let before = Infinity;
+    for (const temp of [41, 50, 73, 95, 121]) {
+      const s = { mix: m.id, temp, hour: 13 };
+      const d = await setting.run(ask, s);
+      expect(d.expected[0], `${m.id} ${temp}`).toBeLessThan(before);
+      before = d.expected[0];
+      expect(`${setting.say(s, d)}${setting.view(s, d)}`, `${m.id} ${temp}`).not.toMatch(/NaN|undefined|null/);
+    }
+    for (const [initial, final, celsius] of m.tests) {
+      const temp = Math.min(121, Math.round(fahrenheit(celsius)));
+      const d = await setting.run(ask, { mix: m.id, temp, hour: 13 });
+      expect(initial, `${m.id} ${temp}`).toBeGreaterThan(d.earliest[0]);
+      expect(final, `${m.id} ${temp}`).toBeLessThan(d.latest[1]);
+    }
+  }
 }, 60_000);
 
 test("the bills that are put right add up line by line", () => {

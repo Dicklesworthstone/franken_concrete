@@ -95,14 +95,14 @@ export const startFrom = (name: string, key: string, label: string, points: [val
 export const when = (name: string, test: string, html: string) => `<div class="when" data-when="${escape(test)}"${applies(test, specOf(name).state) ? "" : " hidden"}>${html}</div>`;
 
 /** A live panel. Its controls stand beside the drawing, or across the top when the drawing needs the width. */
-export function figure(o: { name: string; todo: string; controls: string; note?: string; across?: boolean }) {
+export function figure(o: { name: string; todo: string; controls: string; note?: string; sources?: string; across?: boolean }) {
   const s = stills.get(o.name);
   if (!s) throw Error(`No figure called ${o.name}`);
   return `<figure class="fig reveal${o.across ? " across" : ""}" id="fig-${o.name}" data-fig="${o.name}">
 <header><p class="todo">${escape(o.todo)}</p><span class="chip on">Live engine</span></header>
 <div class="deck"><div class="side"><div class="controls">${o.controls}</div><p class="say" data-say aria-live="polite">${s.say}</p></div>
 <div class="view" data-view>${s.view}</div></div>
-${footer(s, o.note)}</figure>`;
+${footer(s, o.note, o.sources)}</figure>`;
 }
 /** What goes into a page as data for its scripts. */
 export const embedded = (data: unknown) => JSON.stringify(data).replaceAll("<", "\\u003c");

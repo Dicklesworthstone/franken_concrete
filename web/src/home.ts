@@ -33,6 +33,8 @@ import shockPanel from "./panels/shock";
 import stockPanel from "./panels/stock";
 import stopsPanel from "./panels/stops";
 import billsPanel from "./panels/bills";
+import settingPanel from "./panels/setting";
+import joulesPanel from "./panels/joules";
 import swapPanel from "./panels/swap";
 import trucksPanel from "./panels/trucks";
 import waitPanel from "./panels/wait";
@@ -77,6 +79,10 @@ const dries = knows.has("twin weather");
 const plays = knows.has("gym play");
 /** Whether it can size a fleet of trucks yet. */
 const sizes = knows.has("gym fleet");
+/** Whether it can work out the heat of a whole kiln line yet. */
+const traces = knows.has("kiln line");
+/** Whether it can tell when cold and hot concrete sets yet. */
+const sets = knows.has("mix setting");
 /** Whether it can hold bills against tickets and contracts yet. */
 const bills = knows.has("recon run");
 /** Whether it can tell how long cold concrete needs yet. */
@@ -348,6 +354,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
           to: tryIt("quality evaluate"),
           body: breaksPanel(),
         },
+        sets &&
+          {
+            id: "setting",
+            verb: "mix setting",
+            title: "Know *when the slab will be ready to finish*.",
+            text: "Cement reacts slowly in the cold. A mix that sets in five hours in the laboratory takes eight at 50 °F, and the crew that placed it after lunch is still there at midnight. Give the engine the laboratory’s two times and how warm the concrete is, and read the evening off the clock. The dots are mortars that NRMCA kept in cold and hot baths.",
+            to: tryIt("mix setting"),
+            body: settingPanel(),
+          },
         waits &&
           {
             id: "wait",
@@ -405,7 +420,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: kiln.label,
       title: kiln.headline,
       lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Then follow the carbon from the rock to the stack.",
-      jumps: [moves && ["kiln-line", "Inside a kiln"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], burns && ["fuel", "Swap the fuel"]],
+      jumps: [moves && ["kiln-line", "Inside a kiln"], traces && ["joules", "Where the heat goes"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], burns && ["fuel", "Swap the fuel"]],
       sections: [
         moves &&
           {
@@ -416,6 +431,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             title: "Open a kiln *and follow the heat*.",
             text: "Raw meal drops through the tower, burns in a turning steel tube and leaves as clinker. Walk along the bed and read how hot it gets at every foot. Look at the drive, where a 21-tooth pinion turns a 172-tooth ring gear, or at the nodules, where a grain solver works out every one as it tumbles.",
             body: kilnPanel(),
+          },
+        traces &&
+          {
+            id: "joules",
+            verb: "kiln line",
+            title: "Trace every megajoule *through a kiln line*.",
+            text: "About 55% of this plant’s fuel turns meal into clinker, and the rest leaves with the gas, the cooler’s air and the warm steel. Change the tower, a leak or the cooler, and the engine works out the whole line again, from the heat in each cyclone to the fuel at the burners. The European Union’s reference document puts a sixth stage at about 60 MJ a tonne. The engine never saw that number and arrives at 56.",
+            to: tryIt("kiln line"),
+            body: joulesPanel(),
           },
         stands &&
           {

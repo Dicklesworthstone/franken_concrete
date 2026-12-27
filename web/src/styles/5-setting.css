@@ -1,0 +1,150 @@
+/* When concrete sets: the day from the mixing on with its nights, and the hours for every temperature. */
+.setday {
+  position: relative;
+  padding: 2.1rem 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: linear-gradient(#24405c, #1a2c40);
+}
+.setday .sky {
+  position: absolute;
+  inset: 0;
+}
+.setday .night {
+  position: absolute;
+  inset-block: 0;
+  background:
+    radial-gradient(1px 1px at 21% 14%, #fff, transparent),
+    radial-gradient(1px 1px at 67% 9%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 44% 21%, #dbe6ff, transparent),
+    radial-gradient(1px 1px at 85% 25%, #fff, transparent),
+    #070b14;
+}
+.setday .sky span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0.55rem 0 0 0.4rem;
+  border-left: 1px solid rgb(255 255 255 / 0.13);
+  font: 500 0.72rem / 1.2 var(--mono);
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.72);
+}
+.setday ol {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.4rem 0 0;
+  list-style: none;
+}
+.setday li > b {
+  display: block;
+  margin: 0 0 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--soft);
+  text-shadow: 0 1px 5px #000;
+}
+.setday li > div {
+  position: relative;
+  height: 1rem;
+}
+.setday li :is(i, s) {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 0.3rem;
+  transition:
+    left 0.25s var(--ease),
+    width 0.25s var(--ease);
+}
+.setday .mine > div {
+  height: 1.7rem;
+}
+.setday .mine b {
+  font-size: 0.92rem;
+  color: #fff;
+}
+.setday .mine s {
+  background: color-mix(in srgb, var(--c) 32%, transparent);
+}
+.setday .mine i {
+  background: var(--c);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--c) 55%, transparent);
+}
+.setday .tested i {
+  background: #98a2b1;
+}
+.setday .thumb i {
+  border: 1.5px dashed #dfe6ef;
+}
+.setmore {
+  display: grid;
+  gap: 1rem 2rem;
+  margin-top: 1.4rem;
+}
+.setmore .reads {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  margin: 0;
+}
+@media (min-width: 900px) {
+  .setmore {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+.sets .plot {
+  height: 15rem;
+}
+.sets .between {
+  fill: color-mix(in srgb, var(--c) 24%, transparent);
+}
+.sets :is(.a, .b) {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.sets .plot > i {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+}
+.sets .plot > .first {
+  background: #fff;
+}
+.sets .plot > .last {
+  background: #0b0d11;
+  border: 2.5px solid #fff;
+}
+.sets .plot > b {
+  position: absolute;
+  inset-block: 0;
+  border-left: 2px solid var(--paint);
+}
+.set-key .between {
+  background: color-mix(in srgb, var(--c) 45%, transparent);
+}
+.set-key :is(.first, .last) {
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 50%;
+}
+.set-key .first {
+  background: #fff;
+}
+.set-key .last {
+  border: 2.5px solid #fff;
+}
+@media (max-width: 560px) {
+  .setday .sky span {
+    font-size: 0.66rem;
+    padding-left: 0.25rem;
+  }
+  .setday .sky .odd {
+    display: none;
+  }
+}
