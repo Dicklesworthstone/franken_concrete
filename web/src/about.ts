@@ -18,7 +18,8 @@ export const ABOUT: Record<string, string> = {
   "yield causes": "Give it a month of silo readings and batches, and learn whether the scale, the deliveries, the dosing or stray water is off.",
   // Strength and mixes
   "quality fcr": "Turn your test scatter into the average strength the ACI formula asks for.",
-  "quality target": "Set a mix’s target strength by what 36,031 real tests did after their records, with your own price for a low one.",
+  "quality target": "Set a mix’s target strength by what 36,015 real tests did after their records, with your own price for a low one.",
+  "quality early": "Tell a sample’s 28-day strength from a break after 1 to 14 days, by what 3,202 real early breaks came to.",
   "quality evaluate": "Run a set of cylinder breaks through the ACI strength rules.",
   "quality cores": "Judge three cores against the 85% average and 75% minimum rules.",
   "quality approvals": "Ask whether an approval on file covers a mix, a source or a product on a given day, and why not if it doesn’t.",

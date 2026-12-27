@@ -407,7 +407,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
           {
             id: "aim",
             verb: "quality target",
-            title: "Set your target by *36,031 real tests*.",
+            title: "Set your target by *36,015 real tests*.",
             text: "The usual rule picks an average that should leave one result in a hundred low. After the records of Tennessee’s road and bridge mixes it would have left nearly seven in a hundred low, because a good record is partly luck and summer concrete comes out weaker. The engine counts what really followed, and finds where stronger concrete and low tests cost least together.",
             to: tryIt("quality target"),
             body: aimPanel(),
