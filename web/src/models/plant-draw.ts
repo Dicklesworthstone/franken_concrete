@@ -178,7 +178,8 @@ export function lamp(parent: THREE.Object3D, housing: THREE.Material, lens: THRE
 
 /**
  * What years outdoors leave on the coarse plant, in four looks at the noise: paint that has faded unevenly, runs of rain down
- * whatever stands upright, dark on pale paint and pale on dark, and the splashes of the yard on what is near the ground.
+ * whatever stands upright, dark on pale paint and pale on dark, and the splashes of the yard on what is near the ground. What
+ * rolls has no lower end, so it is dusty all the way round.
  */
 const WORN = /* glsl */ `
 #include <color_fragment>
@@ -186,10 +187,11 @@ vec3 pN = normalize(vPNrm);
 float pTurn = smoothstep(0.3, 0.7, pN.x * pN.x / (pN.x * pN.x + pN.z * pN.z + 1e-4));
 vec4 pA = texture2D(pNoise, vPAt.xz * 0.11 + vPAt.y * vec2(0.083, 0.061));
 vec4 pB = texture2D(pNoise, vPAt.zx * 0.53 + vPAt.y * vec2(0.47, 0.39) + 0.37);
+float pRolls = step(0.75, vGloss.z);
 float pLines = mix(texture2D(pNoise, vec2(vPAt.x, vPAt.y * 0.05)).g, texture2D(pNoise, vec2(vPAt.z, vPAt.y * 0.05)).g, pTurn);
-float pRun = smoothstep(0.46, 0.78, pLines + (pA.g - 0.5) * 0.5 + (pB.g - 0.5) * 0.2) * (1.0 - abs(pN.y)) * vGloss.z;
+float pRun = smoothstep(0.46, 0.78, pLines + (pA.g - 0.5) * 0.5 + (pB.g - 0.5) * 0.2) * (1.0 - abs(pN.y)) * vGloss.z * 2.0 * (1.0 - pRolls);
 float pPale = smoothstep(0.1, 0.3, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
-float pSplash = smoothstep(1.1, 0.0, vPAt.y + (pB.r - 0.5) * 1.2) * 0.5;
+float pSplash = mix(smoothstep(1.1, 0.0, vPAt.y + (pB.r - 0.5) * 1.2) * 0.5, 0.18 + 0.3 * pA.b, pRolls);
 diffuseColor.rgb *= 0.8 + 0.28 * pA.r + 0.12 * pB.b;
 diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.5, 0.47, 0.41), vec3(0.15, 0.14, 0.11), pPale), pRun * mix(0.2, 0.46, pPale));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.28, 0.24), pSplash);
@@ -213,7 +215,7 @@ export function plainPaint(worn = false) {
       .replace("#include <roughnessmap_fragment>", worn ? "float roughnessFactor = mix(vGloss.x, 0.95, pDull);" : "float roughnessFactor = vGloss.x;")
       .replace("#include <metalnessmap_fragment>", worn ? "float metalnessFactor = vGloss.y * (1.0 - pDull);" : "float metalnessFactor = vGloss.y;");
   };
-  m.customProgramCacheKey = () => (worn ? "plant-worn-1" : "plant-plain-1");
+  m.customProgramCacheKey = () => (worn ? "plant-worn-2" : "plant-plain-1");
   return m;
 }
 /** Whether a material can give up its colour to {@link plainPaint}. With `all`, one with dirt on it can too. */
@@ -224,13 +226,13 @@ export function isPlain(mat: THREE.Material, all: boolean): mat is THREE.MeshSta
 }
 /**
  * Colour and gloss for `count` vertices of a plain material. Dirty paint is taken as it looks from a distance, and says how
- * much rain has run down it.
+ * much rain has run down it, from 0 to a half, or that it rolls, with 1.
  */
 export function tones(mat: THREE.MeshStandardMaterial, count: number, dulled: boolean) {
   const c = mat.color.clone();
   if (dulled) c.lerp(new THREE.Color("#a19d93"), 0.14).multiplyScalar(1 - 0.35 * mat.metalness);
   const size = dulled ? 3 : 2;
-  const runs = Math.min(1, (mat.userData.runs as number | undefined) ?? 0);
+  const runs = mat.userData.rolls ? 1 : Math.min(1, (mat.userData.runs as number | undefined) ?? 0) / 2;
   const [color, gloss] = [new Float32Array(count * 3), new Float32Array(count * size)];
   const [rough, metal] = [dulled ? Math.max(0.5, mat.roughness) : mat.roughness, mat.metalness * (dulled ? 0.25 : 1)];
   for (let i = 0; i < count; i++) {

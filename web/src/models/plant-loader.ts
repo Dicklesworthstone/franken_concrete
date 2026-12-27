@@ -19,7 +19,7 @@ import { makePerson } from "./person";
 import type { Aggregate } from "./plant-size";
 import { massMaterial, pour, tile, tint } from "./plant-stone";
 import { atOnce } from "./slowly";
-import { tape } from "./running";
+import { tape, turn as lathe } from "./running";
 
 type P2 = [z: number, y: number];
 
@@ -138,6 +138,7 @@ export function tiltFor(lift: number, bucket: number) {
 const enamel = weathered(new THREE.MeshPhysicalMaterial({ color: "#d9980f", roughness: 0.46, clearcoat: 0.3, clearcoatRoughness: 0.35 }), { rust: 0.45, runs: 0.25, mud: "#8d8371", dust: "#bdb4a2", scale: 0.4 });
 const black = weathered(new THREE.MeshPhysicalMaterial({ color: "#1e1f20", roughness: 0.6, clearcoat: 0.12 }), { rust: 0.15, runs: 0.2, mud: "#8d8371", dust: "#a9a293", scale: 0.4 });
 const tread = weathered(new THREE.MeshStandardMaterial({ color: "#1b1b1b", roughness: 0.9 }), { rust: 0, runs: 0, mud: "#8f8676", dust: "#a49b8a", mudAmount: 1.1, scale: 0.7 });
+tread.userData.rolls = true;
 const pane = new THREE.MeshPhysicalMaterial({ color: "#1c3230", roughness: 0.03, transparent: true, opacity: 0.24, envMapIntensity: 1.7, side: THREE.DoubleSide, depthWrite: false });
 
 /* ---------- Shapes ---------- */
@@ -310,18 +311,23 @@ function heaped(parent: THREE.Object3D, kind: Aggregate) {
 /** A wheel about the x axis, its outer face towards `s`. */
 function wheel(g: THREE.Object3D, s: number) {
   const { od, width, rim } = LOADER.tyre;
-  const fine = !isCoarse();
-  if (fine) g.add(new THREE.Mesh(tyreGeometry({ od, width, rim, lugs: 24, depth: 0.036, pattern: "rock", segments: 60 }), tread));
-  else turn(g, tread, [[rim / 2, -width / 2], [od / 2 - 0.12, -width / 2], [od / 2, -width / 2 + 0.1], [od / 2, width / 2 - 0.1], [od / 2 - 0.12, width / 2], [rim / 2, width / 2]], 0, 0, 0, { axis: "x", seg: 18 });
   const o = node(g, 0, 0, 0, { ry: s < 0 ? Math.PI : 0 });
   const R = rim / 2;
+  if (isCoarse()) {
+    // Tire and rim as closed shapes with the same number of sides, so that nothing gapes between them.
+    const [T, W] = [od / 2, width / 2];
+    lathe(o, tread, [[R, -0.24], [T - 0.22, -W], [T - 0.04, 0.05 - W], [T, 0.14 - W], [T, W - 0.14], [T - 0.04, W - 0.05], [T - 0.22, W], [R, 0.24]], 0, 0, 0, { axis: "x", seg: 20 });
+    lathe(o, enamel, [[0.001, -0.2], [R + 0.03, -0.24], [R + 0.03, 0.252], [R - 0.012, 0.22], [R - 0.05, 0.1], [0.262, 0.05], [0.17, 0.09], [0.15, 0.185], [0.001, 0.2]], 0, 0, 0, { axis: "x", seg: 20 });
+    return;
+  }
+  g.add(new THREE.Mesh(tyreGeometry({ od, width, rim, lugs: 24, depth: 0.036, pattern: "rock", segments: 60 }), tread));
   // Five-piece rim: flange, lock ring, gutter, then the disc bolted to the planetary hub.
   turn(o, enamel, [[R - 0.05, -0.24], [R + 0.05, -0.25], [R + 0.05, -0.235], [R - 0.012, -0.22], [R - 0.012, 0.2], [R + 0.05, 0.235], [R + 0.05, 0.252], [R + 0.02, 0.262], [R - 0.012, 0.262], [R - 0.02, 0.246], [R - 0.042, 0.246], [R - 0.05, 0.1], [0.262, 0.05], [0.235, 0.05]], 0, 0, 0, { axis: "x", seg: 48 });
   turn(o, enamel, [[0.24, 0.05], [0.24, 0.085], [0.17, 0.09], [0.165, 0.16], [0.15, 0.185], [0.06, 0.19], [0.055, 0.2], [0.001, 0.2]], 0, 0, 0, { axis: "x", seg: 36 });
   turn(o, enamel, [[0.12, -0.32], [0.2, -0.3], [0.235, -0.12], [0.235, 0.05]], 0, 0, 0, { axis: "x", seg: 24 });
   for (let i = 0; i < 20; i++) bolt(o, v3(0.087, Math.cos((i / 20) * TAU) * 0.207, Math.sin((i / 20) * TAU) * 0.207), v3(1, 0, 0), 0.016);
   for (let i = 0; i < 3; i++) bolt(o, v3(0.187, Math.cos((i / 3) * TAU) * 0.11, Math.sin((i / 3) * TAU) * 0.11), v3(1, 0, 0), 0.013);
-  if (fine) pipe(o, COAT.steel, [v3(0.12, R - 0.06, 0), v3(0.2, R - 0.075, 0), v3(0.275, R - 0.07, 0)], 0.008, { seg: 6 });
+  pipe(o, COAT.steel, [v3(0.12, R - 0.06, 0), v3(0.2, R - 0.075, 0), v3(0.275, R - 0.07, 0)], 0.008, { seg: 6 });
 }
 /** Axle housing across x with its differential. */
 function axle(g: THREE.Object3D, nose: number) {
@@ -434,10 +440,11 @@ function* cabin(g: THREE.Object3D, glass: THREE.Object3D, lens: ReturnType<typeo
     lamp(g, black, lens.white, s * 0.56, 3.36, 0.47, { w: 0.2, h: 0.13, d: 0.1, pitch: 0.3 });
     lamp(g, black, lens.white, s * 0.56, 3.34, -1.34, { w: 0.18, h: 0.12, d: 0.1, yaw: Math.PI, pitch: 0.35 });
   }
-  if (!fine) return;
-  cyl(g, black, 0.07, 0.03, -0.5, 3.47, -1.0, { seg: 18 });
-  turn(g, lens.amber, [[0.055, 3.48], [0.055, 3.58], [0.04, 3.61], [0.001, 3.615]], -0.5, 0, -1.0, { seg: 18 });
-  bar(g, black, v3(0, 3.27, 0.31), v3(-0.36, 2.35, 0.51), 0.008, 6);
+  if (fine) {
+    cyl(g, black, 0.07, 0.03, -0.5, 3.47, -1.0, { seg: 18 });
+    turn(g, lens.amber, [[0.055, 3.48], [0.055, 3.58], [0.04, 3.61], [0.001, 3.615]], -0.5, 0, -1.0, { seg: 18 });
+    bar(g, black, v3(0, 3.27, 0.31), v3(-0.36, 2.35, 0.51), 0.008, 6);
+  }
   yield;
   // Seat, wheel, levers and the driver.
   box(g, PLAIN.ink, 0.5, 0.13, 0.5, 0, 2.18, -0.52, { r: 0.04 });
@@ -446,7 +453,7 @@ function* cabin(g: THREE.Object3D, glass: THREE.Object3D, lens: ReturnType<typeo
   for (const s of [1, -1]) box(g, PLAIN.ink, 0.1, 0.07, 0.42, s * 0.33, 2.42, -0.44, { r: 0.02 });
   bar(g, PLAIN.ink, v3(0, 1.78, 0.2), v3(0, 2.42, 0.02), 0.035, 12);
   const w0 = node(g, 0, 2.44, 0.01, { rx: 0.42 });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.014, 6, 28).rotateX(Math.PI / 2), PLAIN.ink);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.014, fine ? 6 : 4, fine ? 28 : 14).rotateX(Math.PI / 2), PLAIN.ink);
   w0.add(ring);
   for (let i = 0; i < 3; i++) bar(w0, PLAIN.ink, v3(), v3(Math.sin((i * TAU) / 3) * 0.19, 0, Math.cos((i * TAU) / 3) * 0.19), 0.01, 6);
   for (let i = 0; i < 2; i++) bar(g, PLAIN.ink, v3(-0.33 + i * 0.05, 2.45, -0.3), v3(-0.33 + i * 0.05, 2.56, -0.29), 0.012, 8);
