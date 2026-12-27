@@ -24,6 +24,10 @@ const kinds: { [K in Kind]: (engine: Physics, make: Jobs[K]["make"]) => Running<
   },
   truck(engine, { road, start }) {
     const truck = engine.truck(road, start);
+    // One that starts on the move gets there unseen and then settles for three seconds, since the solver pulls away as hard
+    // as the tires grip, and no real truck does.
+    const straight = { ...start, steer: 0 };
+    for (let left = start.speed > 0 ? 90 : 0, k = 0; left > 0 && k < 600; k++) if (truck.step(1 / 30, straight).speed > start.speed - 0.01) left--;
     return { step: (seconds, drive) => truck.step(seconds, drive), once: ({ bump }) => void truck.bump(bump) };
   },
   bridge(engine, { plane, damping }) {

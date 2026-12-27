@@ -348,10 +348,13 @@ export interface Riding {
   run(on: boolean): void;
   free(): void;
 }
-export function riding(): Riding {
+/** With `ahead` the road goes by at the speed asked for even before the engine has the truck there. */
+export function riding(ahead = false): Riding {
   let sim: Away<"truck"> | undefined;
   let [now, was]: (TruckGauges | undefined)[] = [];
-  let [went, last, glide, on] = [0, 0, 1, true];
+  let [went, glide, on] = [0, 1, true];
+  /** What the engine's scale of distance last said. It starts anywhere. */
+  let last: number | undefined;
   let [way, asked]: [Road?, TruckDrive?] = [];
   /** A truck that the engine gives up is put back on its wheels, but not without end. */
   let again = 3;
@@ -367,7 +370,7 @@ export function riding(): Riding {
       [way, asked] = [road, drive];
       sim = away("truck", { road, start: drive }, drive);
       sim?.run(on);
-      [was, glide, last] = [now, now ? 0 : 1, 0];
+      [was, glide, last] = [now, now ? 0 : 1, undefined];
     },
     steer(drive) {
       asked = drive;
@@ -381,8 +384,11 @@ export function riding(): Riding {
     step(seconds) {
       if (sim?.stopped && again-- > 0) this.onto(way!, asked!);
       const next = sim?.read();
-      if (!next) return;
-      went += Math.max(0, next.distance - last);
+      if (!next) {
+        if (ahead) went += (asked?.speed ?? 0) * seconds;
+        return;
+      }
+      went += Math.max(0, next.distance - (last ?? next.distance));
       last = next.distance;
       glide = Math.min(1, glide + seconds / 0.5);
       now = glide < 1 && was ? { ...mix(was, next, smooth(glide)), distance: next.distance, speed: next.speed } : next;
@@ -404,6 +410,17 @@ export function ridden(g: TruckGauges, into: Partial<MixerPose>) {
   into.roll = g.roll;
   into.hubs = g.hubs as [number, number, number, number];
   into.pusher = g.loads[2]! + g.loads[3]! === 0 && g.hubs[1]! > 0.25 * MIXER.pusherLift ? 0.021 : 0;
+}
+/**
+ * The speed a driver has after some seconds of making for another, m/s. Kenworth's own 10.5-yard T880 mixer has an engine
+ * of 425 hp (https://www.kenworth.com/about-us/news/woc-advance-1). Assumptions: four fifths of that reach the road, past
+ * the drum, the fan and the gears; low gear gives 1.2 m/s² at most; and the tires' and the air's drag are usual ones.
+ */
+export function gaining(speed: number, wish: number, mass: number, seconds: number): number {
+  if (speed >= wish) return Math.max(wish, speed - 1.5 * seconds);
+  const push = Math.min(1.2, (0.8 * 425 * 745.7) / (mass * Math.max(speed, 1)));
+  const drag = 0.0065 * 9.81 + (0.5 * 1.2 * 0.8 * 9 * speed * speed) / mass;
+  return Math.min(wish, speed + Math.max(0.02, push - drag) * seconds);
 }
 /** What the truck is told: its speed, and the load as the drum holds it. */
 export const drive = (speed: number, volume: number, offset: number, third: boolean): TruckDrive => ({ speed, steer: 0, braking: 0.3, load: Math.min(22_000, volume * DENSITY), loadX: offset, lift: third ? 0 : 1 });

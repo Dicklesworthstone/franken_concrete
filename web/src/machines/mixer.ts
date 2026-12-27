@@ -33,6 +33,8 @@ export interface Now {
   speed: number;
   /** Turns since this load was put in. */
   turns: number;
+  /** How fast it goes at this moment. A loaded truck takes its time to get to the speed asked for. */
+  mph: number;
   /** Load on the road of the steer axle, the third axle and the tandem, N: this moment, and the mean of some seconds. */
   axles: Axles;
   usual: Axles;
@@ -141,7 +143,7 @@ export default machine<State, Now>({
         ...(s.third ? [bar("Third axle", live[1], mean[1], LIMIT.axle)] : []),
         bar("Tandem", live[2], mean[2], LIMIT.tandem),
         bar(`All, over ${SPAN} ft`, sum(live), sum(mean), all),
-      ])}${facts([["Hardest on the tandem", now && pounds(now.peak)], ["Formula allows", `${fmt(all)} lb`]])}`;
+      ])}${facts([["Speed now", now && `${fmt(now.mph)} mph`], ["Hardest on the tandem", now && pounds(now.peak)], ["Formula allows", `${fmt(all)} lb`]])}`;
     }
     const big = hp === undefined ? headline(fmt(load(s.yards) * KG_LB, 0), "lb of concrete aboard") : headline(fmt(hp), "hp to keep it turning");
     return `${big}${gauges(s.view === "drum" ? [torque, oil, turns] : [torque, turns])}${facts([["Concrete", `${fmt(Math.round((load(s.yards) * KG_LB) / 100) * 100)} lb`], ["Truck and load", `${fmt(Math.round(((MASS.empty + load(s.yards)) * KG_LB) / 100) * 100)} lb`]])}`;

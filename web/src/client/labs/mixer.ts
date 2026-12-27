@@ -4,13 +4,14 @@
  * turn with the drum by their teeth. Metres; the truck stands at the origin and faces +z.
  */
 import * as THREE from "three";
-import { AGITATING, INCH, MPH, ROUGH, SLOWER, SPEEDS, YARD3, pounds, standing, type Now, type State, type View } from "../../machines/mixer";
+import { AGITATING, DENSITY, INCH, MPH, ROUGH, SLOWER, SPEEDS, YARD3, pounds, standing, type Now, type State, type View } from "../../machines/mixer";
 import { fair } from "../../models/fair-sky";
 import { DRUM, MIXER, mixerParts, onAxis, radiusAt, type MixerPose } from "../../models/mixer";
+import { MASS } from "../../models/mixer-size";
 import { middleOf } from "../../models/mixer-load";
 import { GOLDEN, type Weather } from "../../models/light";
 import { slowly } from "../../models/slowly";
-import { drive, ridden, riding, tumbling } from "./mixer-live";
+import { drive, gaining, ridden, riding, tumbling } from "./mixer-live";
 import { makeDrive, type Drive } from "./mixer-road";
 import { makeSite, orderTrees } from "./mixer-yard";
 import { breathe, clamp, mix, type Lab, type Look, type Pin, room, smooth, V, type Stage } from "./stage";
@@ -65,11 +66,13 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   /** Out on the road, and not in the yard. */
   let away = false;
   const drum = tumbling(light ? 36 : 44);
-  const truck = riding();
+  const truck = riding(true);
   /** Turn of the drum as drawn, how far it is sawn open, and the lamps. */
   let [turn, open, lit, glow] = [0, 0, 0, 0];
   const speed = () => (state.view === "road" ? state.mph * MPH : 0);
-  const orders = () => drive(speed(), drum.volume, drum.hangs, state.third);
+  /** How fast the driver goes, on the way to the speed asked for. */
+  let pace = 0;
+  const orders = () => drive(pace, drum.volume, drum.hangs, state.third);
   const usual = standing(state.yards, state.third);
   let [peak, held] = [usual[2], 0];
 
@@ -96,13 +99,14 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     axles.forEach((n, i) => (usual[i]! += (n - usual[i]!) * Math.min(1, seconds / 1.5)));
     held += seconds;
     if (axles[2] > peak || held > 4) [peak, held] = [axles[2], 0];
-    tell({ torque: d.torque, pressure: d.pressure, speed: d.speed, turns: drum.since / (2 * Math.PI), axles, usual: [...usual], peak });
+    tell({ torque: d.torque, pressure: d.pressure, speed: d.speed, turns: drum.since / (2 * Math.PI), mph: g.speed / MPH, axles, usual: [...usual], peak });
   };
   let since = 0;
   const advance = (seconds: number) => {
     const before = drum.turn;
     drum.step(seconds);
     turn += (drum.turn - before) / (state.view === "gears" && state.slow ? SLOWER : 1);
+    pace = r.still ? speed() : gaining(pace, speed(), MASS.empty + drum.volume * DENSITY, seconds);
     truck.steer(orders());
     truck.step(seconds);
     report(seconds);
@@ -190,6 +194,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
       site.group.visible = !out;
       if (track) track.group.visible = out;
       back.groundColor.set(out ? VERGE : GRAVEL);
+      pace = speed();
       truck.onto({ roughness: out ? ROUGH[state.surface] : 0, seed: 5 }, orders());
       jump = true;
     }
