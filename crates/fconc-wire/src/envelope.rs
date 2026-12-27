@@ -74,6 +74,7 @@ impl Envelope {
             VerbOutput::MixWait(_) => Some(b"\0fconc-compiled-ripe-v1\0"),
             VerbOutput::MixSalt(_) => Some(b"\0fconc-compiled-salt-v1\0"),
             VerbOutput::MixSetting(_) => Some(b"\0fconc-compiled-setting-v1\0"),
+            VerbOutput::QualityTarget(_) => Some(b"\0fconc-compiled-strength-v1\0"),
             VerbOutput::RegBinding(_) => Some(b"\0fconc-compiled-rules-v1\0"),
             VerbOutput::TwinClosings(_) => Some(b"\0fconc-compiled-closings-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
@@ -98,7 +99,8 @@ impl Envelope {
                 | VerbOutput::MixChange(_)
                 | VerbOutput::MixWait(_)
                 | VerbOutput::MixSalt(_)
-                | VerbOutput::MixSetting(_) => data.get("told") != Some(&Json::Null),
+                | VerbOutput::MixSetting(_)
+                | VerbOutput::QualityTarget(_) => data.get("told") != Some(&Json::Null),
                 _ => false,
             };
             let (class, origin, state) = if asked_what_if
@@ -134,6 +136,7 @@ impl Envelope {
                     | VerbOutput::MixWait(_)
                     | VerbOutput::MixSalt(_)
                     | VerbOutput::MixSetting(_)
+                    | VerbOutput::QualityTarget(_)
             ) {
                 // From a sample, of the railroads' waybills or two kilns of a hundred, or between two yearly counts, or
                 // a survey that USGS completed with estimates, or tons of fuel times a usual heat, or measured peaks

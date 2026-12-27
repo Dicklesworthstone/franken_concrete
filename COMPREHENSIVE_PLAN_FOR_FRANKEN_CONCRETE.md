@@ -15658,7 +15658,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-137 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-138 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15753,20 +15753,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-135 | How deep the sea's salt gets into sound concrete, and which mix keeps it out better | BD-127 | every number names its publication and page; the rule is judged on each coast by a fit that has not seen it, beside one number for all mixes and beside Life-365's; depths and the comparison of two mixes both carry ranges; what no concrete behind the rule had is refused, with road decks and sea air; no service life is told; two programs give the same answers (§44.48) |
 | BD-136 | Who controlled each cement plant, and from when to when | BD-102 | every spell is MSHA's line; every sale has USGS's words and page; the days are counted against USGS's, with those that fail named; the number of plants is held against USGS's yearly counts; no person is named; the program and a second one agree (§44.49) |
 | BD-137 | When concrete sets that is colder or warmer than in the laboratory | BD-129 | every time names its document, digest and pages, and what was worked back or read from a drawing is told apart; the rule is judged on each document by a number that the others give, beside the trade's rule of thumb, the usual number for strength and no change; temperatures that change by the hour are among the tests; the paving jobs are told apart from the laboratories; the answer has a range and says how often tests fell outside it; the command gives the program's answers (§44.50) |
+| BD-138 | What average a mix should aim at, by what real tests did after a record of the same mix | BD-127 | every list names its address and digest, and the file of tests names no person; the usual rule stands beside what the tests did, what independent tests would do and what the same tests do in random order; the season is told apart if the months are known; what is told is held against what even and uneven records saw; margins of earlier years are tried on later ones; the aim is never told below the rule's; prices are the asker's; the command gives the program's answers and refuses records that the tests do not know (§44.51) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-137 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-137 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-138 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-138 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-137 in §43. Apart from BD-108…BD-137 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-138 in §43. Apart from BD-108…BD-138 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -17936,6 +17937,81 @@ sets from the ones that a laboratory found for the same mix.
 - **How it is held.** `tools/twin/test_setting_table.py` finds planted numbers again, holds the ranges to what they
   claim, Carino's hours to a figure of the report and the whole numbers to floating point, and rebuilds the table. The
   command is held to the program's answers (`crates/fconc-cli/tests/mix_setting.rs`).
+
+### 44.51 What average a mix should aim at (BD-138)
+
+`fconc quality fcr` gives the least average that the usual rule asks for. The rule takes the tests of a mix for
+independent draws around one average, and means 1 average of three in 100 to fall below the specified strength. §20.2
+lets an agent choose a mix target under a chance constraint, but nothing here said how often real concrete tests low
+after a record. `fconc quality target` says it, beside the rule, and with the asker's own prices of a low test.
+
+- **The tests.** Tennessee's transport department printed every cylinder that its laboratories broke, week by week.
+  The lists have left its website, and the Internet Archive kept them: 363 lists of 2018 to 2024 with 103,143 usable
+  cylinders. They give 36,031 tests at 28 to 31 days of 3,437 mixes with a design number, in the order in which they
+  were made. No other public record of that length was found that names the mix and the day; the cement and concrete
+  literature tests the rule on a handful of series (Taerwe 1987, five) or by simulation.
+- **How much that is.** Most of what follows rests on 196 jobs of 30 tests after a record of 30, by 112 mixes. 182 of
+  them are 3,000 psi concrete, eight 4,000 psi and three 10,000 psi.
+- **What was left out.** 7,145 tests whose cell for the design is empty, 6,620 of them made since 2023; 1.83% of them
+  fell below the required strength, and 0.6% of those that count. 1,265 more have a word there, mostly bag mix. One
+  design was left out because some of its lines are grout. Nine tests hold each cylinder twice, which does not change
+  their averages.
+- **What was counted.** A record is a run of 15, 20, 25 or 30 tests of one mix, a job the 10 or 30 tests after it.
+  Each test of a job is measured by how far it lies below the record's average. So each margin has a share that fell
+  below it, whatever the state required. All ranges below are the middle 90% when the mixes are drawn again.
+- **After the rule.** Had each mix been sold for all that the rule allows after 30 tests, 6.9% of the averages of
+  three in the next 30 tests would have been low (5.4 to 8.5) and 3.5% of the single tests. Independent normal tests
+  give 0.7% and 1.4%.
+- **The deviation of a record is partly luck.** After the rule, records of 500 to 750 psi were followed by 10.8% low
+  averages (7.9 to 14.3), those of 750 to 1,000 by 4.6% and the rest above by 2.9%. One margin in deviations for all
+  of them would tell 8.2, 5.7 and 4.7%. So margins are counted in spreads, sqrt(s² + 600²) psi, and then the table
+  tells 9.8, 4.7 and 2.7%. The 600 psi tell low results best among steps of 100, over all lengths of a record, by
+  mixes that the shares do not come from. When the mixes are drawn again the best number lies between 400 and 900.
+- **Below 500 psi it is weak.** There are eleven such jobs. They had 7.8% low averages after the rule (1.4 to 15.4),
+  and the table tells 20.1%. So for the evenest records it asks for too much rather than too little.
+- **The margin for 1 in 100** is 1.93 spreads for averages of three (1.79 to 2.06) and 2.37 for single tests (2.23 to
+  2.47) after 30 tests. At a deviation of 600 psi that is 1,638 psi over the specified strength, where the rule has
+  898.
+- **The season.** The same mix tested 8.2% stronger in February and 5.4% weaker in July than on average. Many designs
+  expire with the calendar year, so a record is often from the cold months and the job from the warm ones. With the
+  months of both known the margins are 1.65 and 2.16. The command takes the months as options and then moves the
+  record's average by them. It refuses changes beyond those of the 196 jobs, −10.3 to 7.7%. Near the lower end it asks
+  for somewhat too much: in the third of the jobs with the largest losses 0.4% of the averages lay beyond the margin
+  for 1 in 100.
+- **Time and place.** With the season taken out, the average of a job still strays 0.53 deviations from its record,
+  where chance gives 0.27. Two tests of a mix from one day correlate by 0.3 on one contract and by 0.19 on two; 1 to
+  14 days apart it is 0.14 and 0.01. Whether that is the plant, the crew or the laboratory, the lists cannot tell. A
+  record from the job's own contract does not help. Dealt out in random order the tests need 1.16 and 1.96 spreads.
+- **Tried on what it had not seen.** Margins from the tests made until 2021 let 1.8% of the averages (0.8 to 3.1) and
+  1.1% of the tests (0.4 to 1.9) of 2022 to 2024 through, in 49 jobs. The way of counting and the 600 psi were settled
+  with all years in view.
+- **Other ways to count.** With one test a day and contract the margin for averages is 1.91, and as much where three
+  tests in a row must be from one contract. With each contract of a mix as a series of its own it is 2.11, on half the
+  jobs.
+- **The plan's own case.** §18.4 works out how many low results 30 tests bring at 4,000 psi, a deviation of 512 psi
+  and the rule's margin: 0.564 without correlation and 1.191 with a project effect of 0.3. This table gives about 6, a
+  third of them single tests; at such a deviation, near the weak end, it may be fewer. §18.4 takes the average of the
+  mix as known. A plant only knows that of its record. Whoever sets the truth members of a quality season (BD-066)
+  should know it; no number of §18 or §20 is changed here.
+- **What it means for the survey of §20.1.** The applicants for NRMCA's award, who chose themselves, aimed about 1,525
+  psi above the specified strength, where the rule asks for 693, and the survey calls the difference of 832 psi an
+  excess. By this table 1 in 100 takes about 1,400 to 1,650 psi at their deviation, by how much is added to it.
+  Whether that is worth its price depends on what a low test costs. To want no low test at all stays a rejected aim
+  (§20.2).
+- **Money.** For each price of a low test the command gives the aim at which stronger concrete and low tests cost
+  least together. It never goes below the rule's aim (§20.2: gate the act, price the outcome). The prices are the
+  asker's; none is suggested.
+- **What it cannot tell.** The mixes were far above what was required, so nobody saw how a plant behaves that aims
+  near the limit. The cylinders were cast on site for one state's roads and bridges. The shares are no chance of a low
+  test at one plant, and nothing here is a causal claim about mix targets.
+- **What the first version had wrong.** It counted margins in deviations, called the season a small part and the rest
+  the drift of a mix. A fresh reader worked through the tests with programs of their own and showed all three; the
+  second reading then took back what had been put in place of the drift.
+- **What the code does not use.** The consequence cache of §27.9 was considered and left out: the command reads a
+  table at a few prices, and a key with thirteen fields that mean nothing here would only look like a use of it.
+- **How it is held.** `tools/twin/test_strength_table.py` finds planted seasons and drifts again, holds independent
+  tests to theory and the whole numbers to floating point, and rebuilds the table; `test_strength_extract.py` reads
+  each layout of the lists. The command is held to the program's answers (`crates/fconc-cli/tests/quality_target.rs`).
 
 # APPENDICES
 

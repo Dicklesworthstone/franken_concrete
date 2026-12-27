@@ -2012,6 +2012,36 @@ They open no file but the one that `--input` names, and compute nothing in float
   and KA-CON-24.
 - They do not say that an amount is right. `limitation` says so and is always there.
 
+## What average a mix should aim at (BD-138)
+
+`quality target` answers from `archive/twin/strength.json`, compiled in, and emits `FMT-QUALITY-TARGET-OUT-1`. It
+opens no file. `tools/twin/strength_table.py` builds the table from the tests in `archive/twin/strength/tests.csv`.
+
+- Without options it shows the tests behind it, and the envelope says `Derived` from `ObservedPublic`. With options it
+  answers about one mix, and the envelope says `CounterfactualInference`.
+- `--fc-psi`, `--sd-psi` and `--tests` are required together and whole. `--mean-psi` is at least the specified
+  strength. `--record-months` (1 to 60 months, one for each test if they are uneven) and `--job-month` need each
+  other. `--low-test-usd` takes at most eight whole prices and needs `--usd-per-100-psi` (at most two decimals) and
+  `--yd3-per-test`; `--low-average-usd` is 0 if left out. Anything else is a usage error (exit 2).
+- `FCONC-REF-190` (exit 3) refuses records of fewer than 15 tests, and deviations and changes between the months of
+  the record and that of the job outside of `tested`. `fconc-core` owns the code. A record counts as the 15, 20, 25 or
+  30 tests that it reaches.
+- `rule` is `required_average_strength` of `fconc-core`, the arithmetic of `quality fcr`, rounded up to a whole psi.
+- Margins are counted in spreads: the square root of the squares of the deviation and of `added_psi`, cut to a tenth
+  of a psi. With months an aim is first multiplied by what the job's month is worth over the mean of the record's
+  months (`by_month`), and the lists for known months are read.
+- Shares are read on straight lines between the table's margins, a tenth of a spread apart from −2 to 5, in whole
+  numbers. Below the first margin the first share holds, and past the last they are 0. Rounded half up: tests and
+  averages to a hundredth of a percent, jobs to a percent.
+- `one_in_100` is the least whole psi that meets both margins of `needs`, or of `needs_in_known_months`, and never
+  less than `rule`. Those margins are rounded up.
+- `least_cost` looks at the rule's aim and the 400 aims above it, 10 psi apart, and takes the lowest of equals;
+  `at_most` says that it is the last of them.
+- It is no design strength, no acceptance and no advice on a price. `limitation` says what the shares are and is
+  always there.
+- `tests/quality_target.rs` holds the command to the answers in `fixtures/twin/strength_answers.json`, which
+  `strength_table.py --write` works out in another language from the same table, and the rule's aim to `quality fcr`.
+
 ## When concrete sets on a cold or hot day (BD-137)
 
 `mix setting` answers from `archive/twin/setting.json`, compiled in, and emits `FMT-MIX-SETTING-OUT-1`. It opens no

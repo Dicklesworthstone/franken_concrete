@@ -56,6 +56,7 @@ mod setting;
 mod stock;
 mod stops;
 mod swing;
+mod target;
 mod terminals;
 mod tickets;
 mod trends;
@@ -562,6 +563,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::MixWait => wait::wait(args)?,
         Verb::MixSalt => salt::salt(args)?,
         Verb::MixSetting => setting::setting(args)?,
+        Verb::QualityTarget => target::target(args)?,
         Verb::RegBinding => binding::binding(args)?,
         Verb::UnitsConvert => units::convert(args)?,
         Verb::UnitsBridges => units::bridges(args)?,

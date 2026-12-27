@@ -3120,6 +3120,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "QualityTarget"
+name = "quality target"
+cluster = "quality"
+summary = "Tell how often a mix aimed at a given average would test low, by what 30 tests after a record of the same mix really did in public work, beside the usual rule; with prices, which aim costs least."
+input_schema = "FMT-QUALITY-TARGET-IN-1"
+output_schema = "FMT-QUALITY-TARGET-OUT-1"
+arguments = ["--fc-psi N (whole; the specified strength, 2000 to 10000)", "--sd-psi N (whole; the standard deviation of the mix's record)", "--tests N (tests in that record, at least 15; it counts as 15, 20, 25 or 30, whichever it reaches)", "--mean-psi N (optional: an average of your own to judge, at least the specified strength)", "--record-months N,N,... (optional: the months, 1 to 12, in which the tests of the record were made; at most 60, one for each test if they are uneven; needs --job-month)", "--job-month N (optional: the month of the coming job, 1 to 12; needs --record-months)", "--low-test-usd N,N,... (optional: what one low test costs you, at most 8 prices; needs the next two)", "--usd-per-100-psi N (what a cubic yard costs more for each 100 psi, at most two decimals)", "--yd3-per-test N (cubic yards for each strength test)", "--low-average-usd N (optional: what each low average of three costs besides; 0 if left out)", "no option at all for the tests behind it"]
+examples = ["fconc quality target", "fconc quality target --fc-psi 4000 --sd-psi 600 --tests 30", "fconc quality target --fc-psi 4000 --sd-psi 600 --tests 30 --mean-psi 5300", "fconc quality target --fc-psi 4000 --sd-psi 600 --tests 30 --record-months 3,4,5 --job-month 7", "fconc quality target --fc-psi 4000 --sd-psi 600 --tests 30 --low-test-usd 2000,10000,50000 --usd-per-100-psi 0.97 --yd3-per-test 100"]
+mistakes = ["Reading `rule` as safe; after such an aim real tests came out low more often than the rule means them to.", "Aiming below `rule`: contract and code ask for at least that, whatever a low test costs.", "Taking the shares for your own plant; they come from one state's public work, nearly all of it 3,000 psi concrete.", "Trusting a small deviation; records of 500 to 750 psi had more low results after the rule than uneven ones.", "Counting the usual cost of a low test only; cores, delay and removal belong to it, and only you know them."]
+refusals = ["190", "320"]
+exits = ["0", "2", "3"]
+release_contract = "None: a calculation from read-only published measurements"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-QUALITY-TARGET-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "none; the mix is given by its record"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled published measurements"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "UnitsConvert"
 name = "units convert"
 cluster = "units"

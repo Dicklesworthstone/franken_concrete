@@ -1457,6 +1457,66 @@ adds 25 pounds of water to a mix without ash or slag, and 5,630 psi become 5,070
 `python3 -I tools/twin/mix_table.py --check` rebuilds the table in seconds from the four files in `archive/twin/mix/`.
 `NOTICE.md` there names their authors and licences.
 
+## Choose how strong a mix should be on average
+
+Concrete is designed to be stronger on average than what is specified, so that few tests come out low. The usual rule
+takes the margin from the deviation of past tests (`quality fcr`, above). It is meant to let about 1 average of three
+tests in 100 fall below the specified strength. `quality target` tells what real tests did after such a record. It has
+36,031 tests from seven years of Tennessee's public work. In them 30 tests of one mix were followed by 30 more 196
+times, and most of what is said here rests on those.
+
+```sh
+fconc quality target
+fconc quality target --fc-psi 4000 --sd-psi 600 --tests 30
+fconc quality target --fc-psi 4000 --sd-psi 600 --tests 30 --mean-psi 5300
+fconc quality target --fc-psi 4000 --sd-psi 600 --tests 30 --record-months 3,4,5 --job-month 7
+fconc quality target --fc-psi 4000 --sd-psi 600 --tests 30 --low-test-usd 2000,10000,50000 --usd-per-100-psi 0.97 --yd3-per-test 100
+```
+
+The first command shows the tests behind it. The second asks about 4,000 psi concrete whose last 30 tests had a
+deviation of 600 psi. The rule asks for an average of 4,898 psi. After such an aim 5.18% of the real tests would have
+been more than 500 psi too low, and 10.45% of the averages of three below 4,000 psi. An aim of 5,638 psi would have
+kept both to 1 in 100. The third judges an average of your own: at 5,300 psi 3.21% of the averages are low.
+
+The fourth says when the tests were made. Concrete tests stronger in the cold months, so a record from March to May
+flatters a mix that is needed in July. There 1 in 100 takes 5,810 psi. Where the months lie farther apart than they
+did for any job behind the table, the command refuses.
+
+The fifth weighs money. Say that 100 psi more cost $0.97 a cubic yard and that there is a test for every 100 yd³. If a
+low test costs you $2,000, the rule's own aim is the cheapest. At $10,000 it is 130 psi more. At $50,000 it is 5,628
+psi: the stronger concrete costs $7.08 a cubic yard, and what low tests cost falls from $25.90 to $3.42.
+
+- **The rule takes tests to be independent, and they are not.** Had each mix been sold for all that the rule allows
+  after its last 30 tests, 6.9% of the averages in the next 30 would have been low, where independent tests give 0.7%.
+  37.8% of these jobs would have had at least one, where 11.5% were to be expected.
+- **A small deviation is partly luck.** Records with a deviation of 500 to 750 psi were followed by 10.8% low averages
+  after the rule, those above 1,000 psi by 2.9%. So margins are not counted in deviations but in *spreads*: the square
+  root of the squares of the deviation and of 600 psi. A deviation of 600 psi makes a spread of 849. Below 500 psi
+  there are only eleven jobs; the table tells 20.1% for them, and they had 7.8%.
+- **The season is part of it.** The same mix tested 8.2% stronger in February and 5.4% weaker in July than on average.
+  The margin that keeps the averages to 1 in 100 is 1.93 spreads, and 1.65 if the months are known. Dealt out again in
+  random order the same tests need 1.16.
+- **Tests made close together have something in common.** Without the season, two tests of a mix from one day
+  correlate by 0.3 on one contract and by 0.19 on two. If they are 1 to 14 days apart it is 0.14 and 0.01. Whether
+  that comes from the plant, the crew or the laboratory, the lists cannot tell.
+- **For later years it holds roughly.** Margins taken from the tests made until 2021 let 1.1% of the tests and 1.8% of
+  the averages through in 2022 to 2024, where 1% was meant. Those are only 49 jobs; for the averages anything from
+  0.8% to 3.1% fits them. The 600 psi were chosen with all years in view.
+- **Nearly all of it is 3,000 psi concrete**, 182 of the 196 jobs. It reached 5,671 psi on average, so nobody saw what
+  a plant does that aims near the limit. The shares read these tests as if they had been aimed there. A plant that did
+  so might watch them more closely.
+- **Some tests are left out.** For 7,145 the lists leave the design number empty, most of them since 2023, so they
+  belong to no mix. 1.83% of them fell below the required strength, and 0.6% of those that count.
+- **It is one state's public work.** The cylinders were cast on site by many hands. Your own tests, in the order in
+  which they were made, tell more about your plant.
+- **The rule's aim stays the least.** The contract, the code and the engineer decide; no aim below it is ever told.
+  What a low test costs, with cores, delay and removal, only you know.
+
+`python3 -I tools/twin/strength_table.py --check` rebuilds the table in about a minute from
+`archive/twin/strength/tests.csv`. `lists.csv` beside it names the 363 weekly lists, which the Internet Archive kept,
+with their SHA-256. The Tennessee Department of Transportation (https://www.tn.gov/tdot) made them; it does not
+endorse what is said here.
+
 ## Tell when concrete sets on a cold or hot day
 
 A crew that finishes a slab waits for the concrete to set: not at all for the first hours, and then all at once. On a
@@ -3275,18 +3335,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 514 beads: 513 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 515 beads: 514 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 142 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 143 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 807 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 809 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

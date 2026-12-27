@@ -730,6 +730,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "input_digest",
             "limitation",
         ],
+        "FMT-QUALITY-TARGET-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "tested", "added_psi", "told", "needs",
+            "needs_in_known_months", "rule_kept", "wander", "by_month", "by_required", "checks", "limitation",
+        ],
         "FMT-MIX-SETTING-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "rule", "tested", "times_as_long", "told", "checks",
             "limitation",
@@ -1571,6 +1575,44 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "In `left_out` each region is judged by a rule that was fitted without it. `off` is the usual miss of the depth in about percent (the root of the mean square of ln(told/measured) times 100) over mixes, and `mean` is above 0 where the depth told was too great; `off_where_known` leaves out cores in which the level lay deeper than anybody measured, or somewhere between two distant samples. `in_range` and `outside` count the cores by the range, and `cannot_tell` those that were too short or too coarsely cut. `right` of `pairs` is how often the better of two mixes was named. `one_for_all` knows no mix, and `life_365` takes the coefficient of that program's manual. `coefficients` is the same for the coefficients, and for the ratio of two depths; `choices` shows what was chosen by such trials, and what the others gave. `splash` has panels above the water that nothing was fitted on, `cracks` how many cores beside and on cracks still held 0.4% deeper than 2 inches, and `decks` the coefficients of road decks in Virginia, in 1e-12 m²/s.",
+        )));
+    }
+    if id == "FMT-QUALITY-TARGET-OUT-1" {
+        fields.push(("sources", Json::str(
+            "Weekly lists of a state's cylinder breaks. A `test` is the average of two or more cylinders of one sample, broken 28 to 31 days after they were made; a mix is a design number with its required strength. Left out are `tests_without_a_design_number`, whose cell for the design is empty, and `tests_of_bag_mix_grout_and_the_like`, which have a word there. `of_these_below_required_percent` of the first fell below the required strength itself, beside `tests_below_required_percent` of those that count. `names_and_digests` names a file of this repository that lists every list with its address and SHA-256.",
+        )));
+        fields.push(("tested", Json::str(
+            "The averages and deviations of the records behind the table, without the outer hundredth on either side. `month_change_percent` is how much more the months of a job were worth than those of its record. A deviation or a change of months outside is refused (190); an average or a specified strength outside is not.",
+        )));
+        fields.push(("added_psi", Json::str(
+            "Margins are counted in spreads: the square root of the squares of the record's deviation and of this many psi. Counted in deviations alone, records of 500 to 750 psi would be told too few low results and uneven ones too many. `added_psi` and `by_deviation` in `checks` show how it was chosen and how well it does.",
+        )));
+        fields.push(("told", Json::str(
+            "Null without options. `spread_psi` is the record's spread. `rule` is the least average that the usual rule asks for, as in `quality fcr`, rounded up; `one_in_100` the least at which no more than 1 test and 1 average of three in 100 came out low, never below the rule's; `yours` is --mean-psi. `by_aim` goes up from the rule's in steps of 200 psi. In each row `deviations` is the margin over the specified strength in deviations of the record, and `spreads` the same in spreads (in the job's month, if the months are known). `low_tests_percent` is the share of tests more than 500 psi (above 5,000 psi: a tenth) below the specified strength, `low_averages_percent` that of averages of three tests in a row below it, and `jobs_of_10` and `jobs_of_30` tell how many jobs of so many tests had at least one. With --record-months and --job-month the record's average is first moved by what `by_month` says that these months are worth, and the shares are those of `needs_in_known_months`.",
+        )));
+        fields.push(("least_cost", Json::str(
+            "In `told`; null without prices. For each price of a low test, the aim at which the stronger concrete (over the rule's aim) and the low tests and averages cost least together, looked for every 10 psi from the rule's aim up to 4,000 psi more; `at_most` is true if the search ended there. Costs are for a cubic yard; `low_usd_per_yd3_at_rule` is what the low ones cost at the rule's aim. It takes for granted that every low test costs the same.",
+        )));
+        fields.push(("needs", Json::str(
+            "For each length of a record, the margins in spreads that kept low tests and low averages to 1 in 100 in the 30 tests after it. `from` and `to` hold the middle 90 of 100 answers when the mixes are drawn again at random.",
+        )));
+        fields.push(("needs_in_known_months", Json::str(
+            "The same where the months of the record and of each later test are known, and the record's average is moved by what they are worth. What a month is worth comes from the same tests; with the other half of the mixes it comes to the same.",
+        )));
+        fields.push(("rule_kept", Json::str(
+            "What followed where each mix is taken as sold for the highest strength that the usual rule allows after its record: `seen_percent` of the tests, averages and jobs in the 10 or 30 tests after it, with the middle 90 of 100 when the mixes are drawn again, and what independent normal tests would have given.",
+        )));
+        fields.push(("wander", Json::str(
+            "Why the rule's margins are not enough. `job_average_strays` is how far the average of a job lies from that of its record, in deviations of the record (root of the mean square), beside what chance alone gives. `neighbours` is how much two tests of a mix have in common that lie so many tests apart. `within_14_days_months_known` tells the same for tests of one day and for tests 1 to 14 days apart, on the same contract and on two. Whether what they share comes from the plant, the crew or the laboratory, the lists cannot tell. `two_cylinders_apart_percent` is how far two cylinders of one sample differ on average.",
+        )));
+        fields.push(("by_month", Json::str(
+            "How much stronger or weaker the same mix tested, by the month in which it was made, in percent of its average. `told` uses it only with --record-months and --job-month.",
+        )));
+        fields.push(("by_required", Json::str(
+            "What the state required and what the mixes reached. `jobs_of_30_after_30` is how much each class adds to the shares after a record of 30. `deviation_within_a_mix_psi` is the median over mixes with 15 tests or more, and `below_required_percent` the share of tests below the required strength itself.",
+        )));
+        fields.push(("checks", Json::str(
+            "`added_psi`: how much worse low results are told if so many psi are added, by mixes that the shares do not come from, and between which numbers the best one lies when the mixes are drawn again. `by_deviation`: the jobs after a record of 30, from even to uneven records, with the share of low averages after the rule, its range, and what the table tells, counted in deviations and in spreads. `by_season`: the same jobs by how much weaker or stronger their months are than the record's, with the share of averages beyond the margin for 1 in 100; what a month is worth comes from the other half of the mixes here. `strays_with_months_known`: `job_average_strays` without the season. `later_years`: margins and months taken from the earlier years only, and how often the tests of the later years came out lower; `added_psi` was chosen with all years in view. `in_random_order`: the margins if the tests of each mix are dealt out again without regard to their days, in a dozen deals. `one_test_a_day`: with the first test of each day on each contract only. `one_contract_at_a_time`: with records and jobs from one contract. `averages_on_one_contract`: the margin where three tests in a row are from one contract.",
         )));
     }
     if id == "FMT-MIX-SETTING-OUT-1" {
