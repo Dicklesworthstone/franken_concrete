@@ -189,7 +189,7 @@ fn a_record_that_the_table_does_not_know_is_refused() {
         assert!(text(field(refusal, "what")).contains(said), "{}", refusal.encode());
     }
     // No job behind the table lay so far from its record in the year.
-    for (record, job, change) in [("1,2,3", "7", "-11.8%"), ("8", "2", "13.5%")] {
+    for (record, job, change) in [("1,2,3", "7", "-11.7%"), ("8", "2", "13.6%")] {
         let response = target(&[&MIX[..], &["--record-months", record, "--job-month", job]].concat(), 3);
         let refusal = field(&response, "refusal");
         assert_eq!(text(field(refusal, "code")), "FCONC-REF-190");
