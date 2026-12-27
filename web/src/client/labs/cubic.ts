@@ -38,7 +38,7 @@ const TALL: typeof WIDE = { ...WIDE, added: [0.95, 2.2], carried: [1.32, 1.3] };
 /** The slab it all stands on: its size, how far it rises over the yard, and how far its middle lies in front of the cube. */
 const SLAB = { wide: 6.6, deep: 6, up: 0.1, near: 0.4 } as const;
 /** The heaps in the order the slab knows them, and what each sheds on it: chips, grains, or powder in a color of its own. */
-const SHEDS = { stone: "", sand: "", cement: "#80827d", slag: "#dedbd0", "fly-ash": "#77736d" } as const;
+const SHEDS = { stone: "", sand: "", cement: "#80827d", slag: "#dedbd0", "fly-ash": "#727375" } as const;
 type Dry = keyof typeof SHEDS;
 const DRY = Object.keys(SHEDS) as Dry[];
 /** Volumes the heaps are built for, m³. Any other is the same heap to scale. */

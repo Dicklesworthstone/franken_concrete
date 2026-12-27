@@ -1137,7 +1137,7 @@ export const HEAP: Record<Dry, { voids: number; repose: number; blunt: number; r
   slag: { voids: 0.585, repose: 31, blunt: 0.18, rough: 0.0055 },
   ash: { voids: 0.58, repose: 27, blunt: 0.26, rough: 0.005 },
 };
-const TINT: Record<Dry, string> = { stone: "#ffffff", sand: "#ffffff", cement: "#80827d", slag: "#dedbd0", ash: "#77736d" };
+const TINT: Record<Dry, string> = { stone: "#ffffff", sand: "#ffffff", cement: "#80827d", slag: "#dedbd0", ash: "#727375" };
 
 /** One part of the yard, standing on the ground at its own origin. */
 export interface Amount {

@@ -53,7 +53,7 @@ const TRUCK: Shot = { scene: "mixer", set: { view: "work" }, drag: [213, 0], fra
 const SHOWS: Partial<Record<keyof typeof CARDS, Shot>> = {
   home: { scene: "pour", set: { view: "site" }, frame: "0.2 -0.085 0.95" },
   load: { scene: "bridges", frame: "0.2 0 0.72", pins: "Liberty|Fort|Smithfield|West End" },
-  strength: { scene: "cubic", frame: "0.24 0.03 0.95" },
+  strength: { scene: "cubic", frame: "0.222 0.03 0.93" },
   kiln: { scene: "kiln", set: { view: "fire" }, frame: "0.2 0 1" },
   market: { scene: "country", frame: "0.235 0.05 0.98", pins: "Bloomsdale|Florida" },
   proof: { scene: "mixer", set: { view: "gears" }, frame: "0.29 0.02 1.1" },
