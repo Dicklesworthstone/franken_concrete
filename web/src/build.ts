@@ -310,10 +310,10 @@ const page = (o: Omit<Shell, "nav">) => emit(o.path === "/404/" ? "404.html" : `
 
 page({ path: "/", title: "FrankenConcrete · Run the pour before the truck leaves", body: joined(site.front), head: (only ? "" : forward) + head(script("home")) + about, share: share("home") });
 if (!only) {
-  for (const c of chapters) page({ path: `/${c.id}/`, title: c.label, description: c.blurb, body: joined(site.own[c.id]!), head: head(script("home")), share: share(c.id) });
+  for (const c of chapters) page({ path: `/${c.id}/`, title: c.title, description: c.blurb, body: joined(site.own[c.id]!), head: head(script("home")), share: share(c.id) });
   page({
     path: "/terminal/",
-    title: "Terminal",
+    title: "Run the concrete engine in your browser",
     description: "Run FrankenConcrete in your browser on real bridges, real cement prices and real plants, or on a file of yours.",
     body: terminal((await ask(FIRST.split(" "), real)).data),
     head: head(script("terminal")),
