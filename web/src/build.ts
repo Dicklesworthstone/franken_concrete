@@ -111,6 +111,8 @@ const joined = (html: string) => {
   const here = new Set(idsOf(html));
   return html.replace(/href="#([\w-]+)"/g, (link, id) => {
     if (here.has(id)) return link;
+    // With only some of the panels on it, the site lacks what others link to.
+    if (only && !where.has(id)) return link;
     if (!where.has(id)) throw Error(`A link goes to #${id}, which is on no page`);
     return `href="${where.get(id)}#${id}"`;
   });
