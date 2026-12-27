@@ -42,6 +42,8 @@ export const ABOUT: Record<string, string> = {
   "kiln calcine": "Burn the limestone on paper: lime, magnesia, gas up the stack and gas captured.",
   "kiln line": "Follow the heat through a whole kiln line, and see what another stage, a better cooler or less false air would save.",
   "kiln ash": "See what the ash of your fuels does to the clinker, and how much lime the feed needs to make up for it.",
+  "mill hours": "Pick the cheapest hours of the coming days to run a mill, with the silo never below the level you set.",
+  "mill year": "See what milling by the price of electricity would have saved on two years of real prices in California.",
   "twin stops": "See every hour two real kilns ran or stood, how rare a stop of any length was, and how long the gas took to come back.",
   // Market and forecasts
   "market reserve": "Compare a paid hold on the plant with a firm job, and get the exact break-even chance.",
@@ -100,6 +102,7 @@ export const ABOUT: Record<string, string> = {
   "mirror rights": "Ask whether a source’s terms allow a use, and read the publisher’s own sentences on it.",
   "mirror clocks": "See what each archived file covers, when it came out, and what was in hand on any given day.",
   "mirror verify": "Hash the archived files again and compare each with the record made when it was captured.",
+  "claim assess": "Ask what a cement plant’s reported CO₂ may be used for on a given day, and everything that is missing for more.",
   "envelope verify": "Check that a response is complete and well formed before a script relies on it.",
   "time project": "Turn a clock reading into an exact instant, daylight saving included.",
   certify: "Run a command and get a certificate with all it takes to run it again: its words, its files and its answer.",

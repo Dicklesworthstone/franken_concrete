@@ -34,6 +34,7 @@ import haul from "./figures/haul";
 import { tables, type Ask } from "./figures/lib";
 import rawmix, { saturation } from "./figures/rawmix";
 import repair from "./figures/repair";
+import replan, { END, longest } from "./figures/replan";
 import rescue from "./figures/rescue";
 import bare, { POUNDS, takes } from "./figures/bare";
 import cores, { BREAKS, ORDER } from "./figures/cores";
@@ -205,6 +206,44 @@ test("the short pour: the trucks bring what their pounds fill, and an eighth of 
         if (feet > 0.2) expect(words, name).toContain(`The last ${feet.toFixed(1)} feet stay bare.`);
         else expect(words, name).toContain(short < -0.05 ? `The slab is full, with ${(-short).toFixed(1)} yards to spare.` : "The slab is full.");
         expect(words + bare.view(s, d), name).not.toMatch(/NaN|undefined|null|Infinity|:-\d/);
+      }),
+    ),
+  );
+}, 60_000);
+
+test("a plant that stops: loads that are out stay as they are, and the new plan sends no truck to two places", async () => {
+  says("Six loads are out or poured already, and those stay as they are. The engine plans the other five again");
+  const start = await replan.run(ask, replan.state);
+  expect([start.out.length, start.before.length, start.calls.length, start.yards]).toEqual([6, 11, 4, 107]);
+  const meet = (a: number[], b: number[]) => a[0]! < b[1]! && b[0]! < a[1]!;
+  await Promise.all(
+    [0, 20, 60, 80, 110].flatMap((at) =>
+      [15, 60, 90].map(async (long) => {
+        const s = { ...replan.state, at, long };
+        const d = await replan.run(ask, s);
+        const name = JSON.stringify(s);
+        // Every load of every pour has a truck, and nobody is in two places.
+        expect([d.held, d.yards, d.after.length], name).toEqual([[], 107, 11]);
+        d.after.forEach((a, i) => {
+          for (const b of d.after.slice(i + 1)) {
+            expect(a.truck === b.truck && meet([a.batch, a.back], [b.batch, b.back]), `${name}: truck ${a.truck}`).toBe(false);
+            expect(a.plant === b.plant && meet([a.batch, a.leaves], [b.batch, b.leaves]), `${name}: ${a.plant} plant`).toBe(false);
+            expect(a.pour === b.pour && meet([a.there, a.done], [b.there, b.done]), `${name}: ${a.pour}`).toBe(false);
+          }
+          expect(a.plant === "north" && meet([a.batch, a.leaves], d.down), `${name}: a batch while the plant is down`).toBe(false);
+        });
+        expect(longest(d.after, "deck"), name).toBeLessThanOrEqual(s.gap);
+        // Whoever was sent before the news goes on as planned, and the list names all that changes and nothing else.
+        const sent = d.before.filter((t) => t.batch <= at);
+        expect(d.out.length, name).toBe(sent.length);
+        for (const t of sent) expect(d.after, name).toContainEqual(t);
+        const changed = d.before.filter((t) => !d.after.some((a) => Bun.deepEquals(a, t)));
+        expect(d.calls.map((c) => `${c.was.pour} ${c.was.load}`).sort(), name).toEqual(changed.map((t) => `${t.pour} ${t.load}`).sort());
+        const words = replan.say(s, d);
+        expect(words, name).toContain(changed.length ? "to call about, and all 107 yards still get poured." : "Nobody to call.");
+        // The drawing has room for the last truck's way back.
+        expect(Math.max(...d.after.map((t) => t.back)), name).toBeLessThanOrEqual(END);
+        expect(words + replan.view(s, d), name).not.toMatch(/NaN|undefined|null|Infinity|:-\d/);
       }),
     ),
   );

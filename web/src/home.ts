@@ -41,6 +41,7 @@ import coresPanel from "./panels/cores";
 import hosePanel from "./panels/hose";
 import saltPanel from "./panels/salt";
 import settingPanel from "./panels/setting";
+import replanPanel from "./panels/replan";
 import joulesPanel from "./panels/joules";
 import swapPanel from "./panels/swap";
 import trucksPanel from "./panels/trucks";
@@ -161,7 +162,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: dispatch.label,
       title: dispatch.headline,
       lede: "Book whole pours against plants, pumps and trucks. Then add the outage, the slow batch and the lapsed permit, and see what the day costs.",
-      jumps: [["rescue", "Save the morning"], plays && ["fleet", "A day in San Antonio"], tries && ["ownday", "Your own day"], sizes && ["trucks", "How many trucks"], ["simulate", "The day, minute by minute"], moves && ["plant", "Load a truck"], ["schedule", "One trade that saves a pour"], moves && ["pour", "Run the pour"]],
+      jumps: [["rescue", "Save the morning"], plays && ["fleet", "A day in San Antonio"], tries && ["ownday", "Your own day"], sizes && ["trucks", "How many trucks"], ["simulate", "The day, minute by minute"], ["replan", "When a plant stops"], moves && ["plant", "Load a truck"], ["schedule", "One trade that saves a pour"], moves && ["pour", "Run the pour"]],
       sections: [
         {
           id: "rescue",
@@ -220,6 +221,14 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             controls: `${slide("day", "outage", "Plant down", 0, 60, 5)}${slide("day", "slow", "Slow batching", 0, 12, 1)}<div class="toggles">${toggle("posted", "Posted bridge", false)}${toggle("permit", "Permit lapses 07:30", false)}${toggle("driver", "Driver near 14 hours", false)}</div>`,
             note: "The driver check runs before batching, so a driver short on hours costs a trip and no concrete. Look for the bright row on the map: with 8 more minutes a batch, the plant stops between two batches and no truck is caught full.",
           }),
+        },
+        {
+          id: "replan",
+          verb: "dispatch replan",
+          title: "When a plant stops, *know whom to call*.",
+          text: "At eight the north plant goes down for an hour. Six loads are out or poured already, and those stay as they are. The engine plans the other five again from both plants, and gives you the short list of loads that change: which truck, from which plant, at what time.",
+          to: tryIt("dispatch replan"),
+          body: replanPanel(),
         },
         moves &&
           {

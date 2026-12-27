@@ -1,0 +1,91 @@
+/* A plant that stops: the timetable after the news, with what was planned before behind it, and the loads to call about. */
+.replan {
+  display: grid;
+  gap: 1.5rem 2.2rem;
+}
+@media (min-width: 1100px) {
+  .replan {
+    grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 1fr);
+  }
+}
+.replan .gantt {
+  --name: 6.2rem;
+}
+.replan .g-lane {
+  height: 2.1rem;
+}
+.replan .g-lane u {
+  top: 0.4rem;
+  height: 1.3rem;
+  border-radius: 3px;
+}
+.replan .g-lane u b {
+  line-height: 1.3rem;
+}
+.replan .g-lane u.plan {
+  top: 0.2rem;
+  height: 1.7rem;
+  border-color: color-mix(in srgb, var(--text) 42%, transparent);
+  border-radius: 5px;
+}
+.replan .g-lane u.now {
+  top: 0;
+  height: 100%;
+  border-radius: 0;
+}
+.replan .g-axis i:first-child {
+  translate: 0 0;
+}
+:is(.replan .g-lane u, .replan ~ .key i).third {
+  background: #c79bff;
+  color: #0c0d0f;
+}
+:is(.replan .g-lane u, .replan ~ .key i).down {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--hold) 70%, transparent) 0 2px, transparent 2px 7px);
+}
+.replan .g-lane u.down {
+  top: 0;
+  height: 100%;
+  border-radius: 0;
+}
+.whom ol {
+  margin-top: 0.7rem;
+}
+.whom li {
+  display: grid;
+  grid-template-columns: 0.6rem 5.2rem 5.2rem minmax(0, 1fr);
+  gap: 0.1rem 0.7rem;
+  align-items: baseline;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.whom li > i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 2px;
+}
+.whom .work > i {
+  background: var(--c);
+}
+.whom .alt > i {
+  background: #dfe5ec;
+}
+.whom .third > i {
+  background: #c79bff;
+}
+.whom s {
+  color: var(--faint);
+  text-decoration-color: var(--hold);
+}
+.whom s b {
+  font-weight: 500;
+}
+.whom small {
+  grid-column: 4;
+  color: var(--muted);
+}
+.whom > p:not(.micro) {
+  margin-top: 0.7rem;
+  color: var(--soft);
+}

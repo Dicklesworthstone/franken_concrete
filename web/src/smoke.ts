@@ -156,8 +156,20 @@ async function work(page: Page, name: string, id: string) {
           .map((c, i, all) => ({ ...c, at: `${c.at} >> nth=${all.slice(0, i).filter((o) => o.at === c.at).length}` })),
       ),
     );
+  const waiting = async () => (await controls()).filter((c) => !worked.has(c.at));
+  // A choice worked early may have hidden what stood beside it, so the choices are gone through again until some of it shows.
+  const again = async () => {
+    if (!(await waiting()).length) return;
+    for (const c of (await controls()).filter((c) => c.shows && c.at.includes("[data-value="))) {
+      const button = fig.locator(c.at);
+      if (!(await button.isVisible())) continue;
+      await press(button);
+      const back = (await waiting()).find((w) => w.shows);
+      if (back) return back;
+    }
+  };
   for (;;) {
-    const next = (await controls()).find((c) => c.shows && !worked.has(c.at));
+    const next = (await waiting()).find((c) => c.shows) ?? (await again());
     if (!next) break;
     worked.add(next.at);
     const control = fig.locator(next.at);
@@ -165,7 +177,7 @@ async function work(page: Page, name: string, id: string) {
     else if (next.kind.startsWith("button")) await press(control);
     else await slide(control, next.key);
   }
-  const never = (await controls()).filter((c) => !worked.has(c.at));
+  const never = await waiting();
   expect(!never.length, `${name} ${id}: controls that no view shows: ${never.map((c) => c.at).join(", ")}`);
   // A simulation that cannot go on needs some seconds to find out: a truck once took fifteen to reach the corner that tipped it.
   if (moving.includes(id)) {
@@ -213,7 +225,7 @@ async function listens(page: Page, id: string) {
 }
 /** Those that wait for the compiled engine to know their command. */
 const LATER = ["fleet", "ownday", "trucks", "bills", "joules", "haul", "shock", "rerun", "fuel", "price", "stock", "closings", "stops", "bids", "drying", "swap", "heat", "setting", "wait", "aim", "early", "salt", "owners"].filter(pageOf);
-const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hose", "bare", "cores", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
+const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "replan", "day", "bridge", "hose", "bare", "cores", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
 const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
   crossing: { view: "bridge", yards: "max", mph: "max" },
@@ -337,6 +349,7 @@ async function labs(browser: Browser, name: string) {
     ["bridges", /51 of 204 bridges/],
     ["bridge", /^Clear to load\..*All 16 checks pass/],
     ["hose", /^The ticket says 0\.442, and the drum is at 0\.465\. The sand brought 15\.6 gallons that nobody wrote down/],
+    ["replan", /^Four loads to call about, and all 107 yards still get poured\. The north plant is down for an hour and six loads are already out or poured\. The morning ends 34 minutes later\./],
     ["bare", /^The last 4\.5 feet stay bare\. The four trucks brought 31\.6 of 32 yards, and low ground took 1\.0 more than planned\./],
     ["cores", /^The case stays open until the repair is done\. The cores average 3,433 psi, which is enough, but the weakest has 2,900 and needs 3,000\./],
     ["cubic", /\$54\.76 is the least/],
@@ -369,6 +382,19 @@ async function labs(browser: Browser, name: string) {
     await tells("The engine stops the hose after 20 gallons.");
     await page.locator('#fig-hose [data-key="out"][data-value="1"]').click();
     await tells("The hose stays shut.");
+  }
+  // A short stop between two batches changes nothing, and a long one at the start changes most of the morning.
+  {
+    const set = (key: string, value: number) => page.locator(`#fig-replan input[data-key="${key}"]`).evaluate((el, v) => (((el as HTMLInputElement).value = String(v)), el.dispatchEvent(new Event("input", { bubbles: true }))), value);
+    const tells = (text: string) =>
+      page.waitForFunction((t) => document.querySelector("#fig-replan [data-say]")!.textContent!.startsWith(t), text, { timeout: 20_000 }).catch(async () => faults.push(`${name} replan: says “${await said("replan")}” and not “${text}…”`));
+    await reach(page, "replan");
+    await set("long", 15);
+    await tells("Nobody to call.");
+    await set("at", 0);
+    await set("long", 90);
+    await tells("Six loads to call about, and all 107 yards still get poured.");
+    expect((await page.locator("#fig-replan .whom li").count()) === 6, `${name} replan: the list has not the six loads that it tells of`);
   }
   // A case closes once its repair is done, stays open without its cores, and needs none where there is strength to spare.
   {
@@ -674,7 +700,7 @@ async function stays(browser: Browser, name: string) {
   expect(tried > 6, `${name}: only ${tried} controls were tried under a scene`);
   await v.done();
   // Beside its controls a scene fills a desktop's window. Whoever looks at one still has it before them when the window gets narrower.
-  const wide = await visit(browser, `${name} narrower`, CHAPTERS[0]!, { ...DESK, reducedMotion: "reduce" });
+  const wide = await visit(browser, `${name} narrower`, "/", { ...DESK, reducedMotion: "reduce" });
   for (const path of ["/", ...CHAPTERS]) {
     await wide.page.setViewportSize({ width: 1440, height: 900 });
     await turn(wide.page, path);

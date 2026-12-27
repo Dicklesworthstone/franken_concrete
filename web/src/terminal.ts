@@ -8,9 +8,9 @@ const GROUPS: [name: string, chapter: string, clusters: string[]][] = [
   ["Dispatch", "dispatch", ["dispatch", "gym"]],
   ["Loads and drivers", "load", ["load", "driver", "batch", "yield"]],
   ["Strength and mixes", "strength", ["quality", "mix", "maturity"]],
-  ["Kiln", "kiln", ["rawmix", "kiln"]],
+  ["Kiln and mill", "kiln", ["rawmix", "kiln", "mill"]],
   ["Market and forecasts", "market", ["market", "twin", "forecast"]],
-  ["Records and money", "proof", ["ledger", "econ", "recon", "evidence", "sources", "mirror", "reg", "envelope", "time"]],
+  ["Records and money", "proof", ["ledger", "econ", "recon", "evidence", "sources", "mirror", "claim", "reg", "envelope", "time"]],
   ["Finding your way", "dispatch", ["root", "refusal", "units"]],
 ];
 /** A journal on a real disk, or the socket of a program on the same machine. A browser tab has neither. */
