@@ -10,7 +10,7 @@ import { KILN, TILT, axisY, lineX } from "./kiln-dims";
 import { RAIL_Y } from "./kiln-support";
 import { isCoarse } from "./kiln-fuse";
 import { SKYLIGHT, hot, type Heat } from "./kiln-heat";
-import { TAU, add, bolt, box, casing, concrete, cyl, duct, flight, floor, forged, frame, handrail, hbeam, hoop, loft, machine, motor, pedestal, plain, railing, revolve, turn, volute } from "./kiln-parts";
+import { TAU, add, bolt, box, casing, concrete, cyl, duct, flight, floor, forged, frame, handrail, hbeam, hoop, loft, machine, motor, pedestal, plain, railing, revolve, spoke, turn, volute } from "./kiln-parts";
 import { hopperPiece } from "./preheater-parts";
 
 /** How far from the middle the cooling fans stand, clear of the burner floor's columns and its stair. */
@@ -82,18 +82,14 @@ export function* housing(o: Housing): Generator<void, THREE.Group> {
     const low = Math.min(ya, yb) - 1.25;
     const ring = (x0: number, x1: number, y0: number, y1: number, z: number) => [v3(x0, y0, -z), v3(x1, y1, -z), v3(x1, y1, z), v3(x0, y0, z)];
     loft(g, skin, [ring(a + 0.03, b - 0.03, ya, yb, outer), ring(m - 0.25, m + 0.25, low, low, 0.25)], { flat: true });
-    if (!light) {
-      cyl(g, skin, 0.2, low - 1.05, m, (low + 1.05) / 2, 0, { seg: 16 });
-      box(g, machine, 0.5, 0.45, 0.5, m, low - 0.3, 0, { r: 0.02 });
-      for (const e of [-1, 1]) cyl(g, machine, 0.09, 0.16, m + 0.3, low - 0.3 + e * 0.12, 0, { axis: "x", seg: 10 });
-    }
+    hopperParts(g, { a, b, ya, yb, low, outer });
 
     /* ---------- The compartment's fan ---------- */
     const r = 0.52 + 0.05 * Math.min(3, i * 0.6);
     const s = o.fans;
     const f = node(g, m, 1.05, s * FANS_Z, s < 0 ? { ry: Math.PI } : undefined);
     volute(f, machine, 0, 0, 0, r, 0.5, -Math.PI / 2, light ? 8 : 26);
-    box(f, concrete, 2.5, 0.42, 1.7, -0.55, -0.86, 0, { r: 0.02 });
+    box(f, concrete, 3.3, 0.42, 1.7, -0.15, -0.86, 0, { r: 0.02 });
     for (const e of [-1, 1]) box(f, frame, 0.6, 1.05 - 0.4, 0.12, 0, -0.33, e * r * 0.75, { r: 0 });
     box(f, frame, 1.05, 0.62, 0.55, -1.15, -0.4, 0, { r: 0.01 });
     motor(f, machine, -1.22, 0.12, 0, 0.8, 0.23, 1, light ? 0 : 16);
@@ -102,7 +98,16 @@ export function* housing(o: Housing): Generator<void, THREE.Group> {
     const to = grateY(m) - 1.05;
     duct(g, casing, [v3(ox, oy + 0.4, oz), v3(ox, Math.max(to, oy + 0.95), oz), v3(ox, to, s * outer)], 0.3, { seg: light ? 6 : 18, bend: 0.5, steps: 3, flange: light ? 0 : 2.4 });
     if (light) continue;
-    // Inlet silencer and vane control on the suction side.
+    // On the suction side the vanes that throttle the fan, each on its lever, then the silencer on a stand.
+    turn(f, machine, [[0.3, -0.02], [0.43, -0.02], [0.43, 0.03], [0.36, 0.04], [0.36, 0.36], [0.43, 0.37], [0.43, 0.42], [0.3, 0.42]], 0.25, 0, 0, { axis: "x", seg: 20 });
+    for (let k = 0; k < 8; k++) {
+      const vane = spoke(f, ((k + 0.5) * TAU) / 8, 0.45, 0.36);
+      box(vane, forged, 0.035, 0.1, 0.035, 0, 0.05, 0, { r: 0 });
+      box(vane, forged, 0.14, 0.016, 0.03, 0.05, 0.09, 0, { r: 0 });
+    }
+    hoop(f, forged, 0.45, 0.47, 0.54, 0.57, 20);
+    box(f, frame, 0.5, 0.05, 0.62, 1.0, -0.47, 0, { r: 0 });
+    for (const e of [-1, 1]) box(f, frame, 0.4, 0.2, 0.06, 1.0, -0.56, e * 0.24, { r: 0 });
     turn(f, skin, [[0.36, 0.4], [0.46, 0.42], [0.46, 1.1], [0.36, 1.12]], 0.25, 0, 0, { axis: "x", seg: 20 });
     for (const k of [0.1, 0.2, 0.3]) hoop(f, mats.galv(), k, k + 0.012, 1.4, 1.41, 20);
     // Doors in the chamber and in the casing, with their clamps.
@@ -118,7 +123,8 @@ export function* housing(o: Housing): Generator<void, THREE.Group> {
   yield;
   const near = o.open ? 1.05 : outer;
   box(g, skin, 0.05, 2.9, near + outer, C.inlet - 0.22, 6.65, (near - outer) / 2, { r: 0 });
-  box(g, skin, ends - 35.4, 0.62, 0.72, (ends + 35.4) / 2, 0.72, 0, { r: 0.01 });
+  if (o.open) sheet(g, C.from, ends, below, (x) => below(x) + 0.26, outer, 1, 1.5);
+  dragChain(g);
   // Posts under the casing, one at each partition.
   for (let k = 0; k <= C.compartments.length; k++) for (const s of [-1, 1]) {
     const px = C.inlet + 0.1 + C.compartments.slice(0, k).reduce((a, b) => a + b, 0) - (k === C.compartments.length ? 0.2 : 0);
@@ -187,6 +193,86 @@ export function* housing(o: Housing): Generator<void, THREE.Group> {
   hoodParts(g, o);
   burnerFloor(g, o.open);
   return g;
+}
+
+/** What holds one hopper and lets its clinker out: girders from post to post, ribs, a door, and two flaps that open in turn. */
+function hopperParts(g: THREE.Object3D, { a, b, ya, yb, low, outer }: { a: number; b: number; ya: number; yb: number; low: number; outer: number }) {
+  const light = isCoarse();
+  const m = (a + b) / 2;
+  const mix = THREE.MathUtils.lerp;
+  const top = CHAIN.y + CHAIN.h / 2;
+  if (low - 0.5 > top) cyl(g, skin, 0.2, low - 0.5 - top, m, (low - 0.5 + top) / 2, 0, { seg: 16 });
+  box(g, machine, 0.5, 0.44, 0.5, m, low - 0.28, 0, { r: light ? 0 : 0.02 });
+  for (const s of [-1, 1]) {
+    const z = s * (outer + 0.12);
+    hbeam(g, frame, v3(a, ya - 0.15, z), v3(b, yb - 0.15, z), 0.3, 0.2);
+    if (light) continue;
+    // Knee braces to the posts at both ends.
+    const reach = Math.min(0.85, (b - a) * 0.3);
+    for (const [x, y, d] of [[a, ya, 1], [b, yb, -1]] as const) hbeam(g, frame, v3(x + d * 0.12, y - 0.3 - reach, z), v3(x + d * reach, y - 0.28, z), 0.1, 0.1);
+  }
+  if (light) return;
+  for (const f of [0.34, 0.68]) {
+    const [x0, x1, z] = [mix(a + 0.03, m - 0.25, f), mix(b - 0.03, m + 0.25, f), mix(outer, 0.25, f) + 0.03];
+    const [y0, y1] = [mix(ya, low, f), mix(yb, low, f)];
+    for (const s of [-1, 1]) hbeam(g, skin, v3(x0 - 0.03, y0, s * z), v3(x1 + 0.03, y1, s * z), 0.1, 0.07);
+    hbeam(g, skin, v3(x0 - 0.03, y0, -z), v3(x0 - 0.03, y0, z), 0.1, 0.07);
+    hbeam(g, skin, v3(x1 + 0.03, y1, -z), v3(x1 + 0.03, y1, z), 0.1, 0.07);
+  }
+  const drop = (ya + yb) / 2 - low;
+  const door = node(g, m, low + drop * 0.49, mix(outer, 0.25, 0.51), { rx: Math.atan2(outer - 0.25, drop) });
+  box(door, machine, 0.62, 0.42, 0.05, 0, 0, 0.03, { r: 0.01 });
+  for (const x of [-0.25, 0, 0.25]) for (const y of [-0.16, 0.16]) bolt(door, x, y, 0.055, "z", 0.018);
+  box(door, forged, 0.24, 0.025, 0.05, 0, 0, 0.08, { r: 0.005 });
+  // The valve: flange, two chambers, each with the shaft of its flap and a weight that shuts it.
+  box(g, machine, 0.66, 0.05, 0.66, m, low - 0.03, 0, { r: 0.005 });
+  box(g, machine, 0.58, 0.04, 0.58, m, low - 0.28, 0, { r: 0.005 });
+  for (const [k, y] of [low - 0.15, low - 0.38].entries()) {
+    const d = k ? -1 : 1;
+    cyl(g, forged, 0.028, 0.74, m + d * 0.12, y, 0.06, { axis: "z", seg: 10 });
+    box(g, forged, 0.36, 0.05, 0.02, m + d * 0.27, y + 0.03, 0.4, { r: 0, rz: d * 0.16 });
+    cyl(g, machine, 0.085, 0.09, m + d * 0.42, y + 0.055, 0.4, { axis: "z", seg: 14 });
+  }
+}
+
+/** The drag chain's trough: level under the hoppers, then up to drop the fine clinker on the first pans. */
+const CHAIN = { from: 35.4, rise: 65.6, to: 68.0, y: 0.55, end: 1.85, h: 0.62, w: 0.72 } as const;
+function dragChain(g: THREE.Object3D) {
+  const { from, rise, to, y, end, h, w } = CHAIN;
+  box(g, machine, rise - from, h, w, (rise + from) / 2, y, 0, { r: 0.01 });
+  const ring = (x: number, at: number) => [v3(x, at - h / 2, -w / 2), v3(x, at + h / 2, -w / 2), v3(x, at + h / 2, w / 2), v3(x, at - h / 2, w / 2)];
+  loft(g, machine, [ring(rise, y), ring(to, end)], { flat: true });
+  if (isCoarse()) return;
+  // Sections bolted flange to flange, each joint on its own feet, and a lid between every two hoppers.
+  let x = C.inlet as number;
+  for (const long of C.compartments) {
+    for (const f of [0.24, 0.76]) {
+      const at = Math.min(x + f * long, rise);
+      box(g, machine, 0.05, h + 0.12, w + 0.14, at, y, 0, { r: 0 });
+      for (const z of [-0.33, 0.33]) {
+        box(g, frame, 0.1, y - h / 2, 0.1, at, (y - h / 2) / 2, z, { r: 0 });
+        box(g, frame, 0.26, 0.02, 0.22, at, 0.03, z, { r: 0 });
+      }
+    }
+    x += long;
+    if (x > rise) break;
+    box(g, machine, 0.7, 0.035, 0.56, x, y + h / 2 + 0.018, 0, { r: 0.005 });
+    for (const e of [-0.2, 0.2]) box(g, forged, 0.025, 0.05, 0.2, x + e, y + h / 2 + 0.06, 0, { r: 0 });
+  }
+  // The tail's bearings on their tightening screws.
+  for (const s of [-1, 1]) {
+    box(g, machine, 0.2, 0.2, 0.1, from + 0.35, y + 0.05, s * (w / 2 + 0.06), { r: 0.02 });
+    cyl(g, forged, 0.018, 0.5, from + 0.02, y + 0.05, s * (w / 2 + 0.06), { axis: "x", seg: 8 });
+  }
+  // The head over the pans: sprocket shaft, bearings, gear unit and motor.
+  const [hx, hy] = [to + 0.15, end + 0.04];
+  box(g, machine, 0.64, 0.76, w + 0.08, hx, hy, 0, { r: 0.03 });
+  box(g, machine, 0.44, 0.24, w - 0.06, hx, hy - 0.46, 0, { r: 0 });
+  cyl(g, forged, 0.05, 1.5, hx, hy, -0.25, { axis: "z", seg: 14 });
+  for (const s of [-1, 1]) box(g, machine, 0.26, 0.18, 0.11, hx, hy, s * (w / 2 + 0.1), { r: 0.03 });
+  box(g, machine, 0.36, 0.52, 0.3, hx, hy, -0.84, { r: 0.04 });
+  motor(g, machine, hx - 0.55, hy + 0.04, -0.84, 0.6, 0.15, 1, 14);
+  hbeam(g, frame, v3(hx, 0.88, -0.86), v3(hx, hy - 0.26, -0.86), 0.12, 0.12, v3(1, 0, 0));
 }
 
 function hoodParts(g: THREE.Object3D, o: Housing) {

@@ -9,7 +9,7 @@ export const lining = plain(paint("#8c6b4c", { rough: 0.95, coat: 0 }));
 export const cast = plain(paint("#4c443d", { rough: 0.75, coat: 0, metal: 0.4 }));
 const UP = v3(0, 1, 0);
 
-/** Points round a rectangle of width `w` along `a` and height `h` along `b`, spaced to pair with a circle's. */
+/** Points round a rectangle of width `w` along `a` and height `h` along `b`. */
 function rectangle(c: V3, a: V3, b: V3, w: number, h: number, n: number): V3[] {
   return Array.from({ length: n }, (_, i) => {
     const t = ((i + 0.5) / n) * TAU;
@@ -18,15 +18,36 @@ function rectangle(c: V3, a: V3, b: V3, w: number, h: number, n: number): V3[] {
     return c.clone().addScaledVector(a, (p * k * w) / 2).addScaledVector(b, (q * k * h) / 2);
   });
 }
-const circle = (c: V3, a: V3, b: V3, r: number, n: number): V3[] =>
-  Array.from({ length: n }, (_, i) => {
-    const t = ((i + 0.5) / n) * TAU;
-    return c.clone().addScaledVector(a, r * Math.cos(t)).addScaledVector(b, r * Math.sin(t));
-  });
-/** A transition from a rectangular opening to a round duct. */
+/** From a rectangular opening to a round duct as a shop folds it: a flat triangle on each side, a quarter of a cone at each corner. */
 export function hopperPiece(parent: THREE.Object3D, mat: THREE.Material, from: V3, to: V3, a: V3, b: V3, w: number, h: number, r: number) {
-  const n = isCoarse() ? 12 : 24;
-  loft(parent, mat, [rectangle(from, a, b, w, h, n), circle(to, a, b, r, n)], { flat: true });
+  const n = isCoarse() ? 4 : 10;
+  const [pos, normal]: [number[], number[]] = [[], []];
+  const rim = (t: number) => to.clone().addScaledVector(a, r * Math.cos(t)).addScaledVector(b, r * Math.sin(t));
+  const corner = (k: number) => {
+    const t = (k + 0.5) * (TAU / 4);
+    return from.clone().addScaledVector(a, (Math.sign(Math.cos(t)) * w) / 2).addScaledVector(b, (Math.sign(Math.sin(t)) * h) / 2);
+  };
+  // Along a line from a corner to the rim the sheet faces one way from end to end.
+  const facing = (c: V3, t: number) => {
+    const along = a.clone().multiplyScalar(-Math.sin(t)).addScaledVector(b, Math.cos(t));
+    const n = along.cross(rim(t).sub(c)).normalize();
+    return n.dot(rim(t).sub(to)) < 0 ? n.negate() : n;
+  };
+  const sheet = (p: [V3, V3, V3], q: [V3, V3, V3]) => {
+    const turned = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).dot(q[0]) < 0;
+    for (const i of turned ? [0, 2, 1] : [0, 1, 2]) pos.push(...p[i]!.toArray()), normal.push(...q[i]!.toArray());
+  };
+  for (let k = 0; k < 4; k++) {
+    const c = corner(k);
+    const at = (i: number) => (k + i / n) * (TAU / 4);
+    for (let i = 0; i < n; i++) sheet([c, rim(at(i)), rim(at(i + 1))], [facing(c, at(i + 0.5)), facing(c, at(i)), facing(c, at(i + 1))]);
+    const flat = facing(c, at(n));
+    sheet([c, rim(at(n)), corner(k + 1)], [flat, flat, flat]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+  add(parent, mat, g);
 }
 
 const LONG = 2.2;
