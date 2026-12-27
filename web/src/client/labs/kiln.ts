@@ -118,7 +118,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     if (view === "nodules") return { at: V(lineX(68.4), axisY(68.4) - 0.5, -0.2), distance: n ? 21 : 13.5, turn: 64, rise: 21 };
     if (view === "drive") return { at: V(-0.6, 11.2, 1.6), distance: n ? 34 : 24, turn: 30, rise: 11 };
     if (view === "cooler") return { at: V(n ? 46 : 50, 7, 0), distance: n ? 62 : 52, turn: 24, rise: 11 };
-    return n ? { at: V(-1, 40, 0), distance: 455, turn: 38, rise: 2.4 } : { at: V(-3, 41, 0), distance: 296, turn: 36, rise: 1.6 };
+    return n ? { at: V(-1, 56, 0), distance: 445, turn: 38, rise: 2.4 } : { at: V(-3, 41, 0), distance: 296, turn: 36, rise: 1.6 };
   };
   const reach: Record<View, [x: number, y: number, half: number]> = { line: [-10, 20, 180], fire: [22, 10, 26], nodules: [32, 11, 12], drive: [0, 10, 17], cooler: [52, 6, 28] };
 
