@@ -23,7 +23,8 @@
 //! [`haul`] is not about a day. It works out the least that goods must travel between two sides whose totals are
 //! known, and proves it; `fconc twin haul` asks it about US cement.
 //!
-//! Neither is [`kiln_line`]: it works out the heat that a kiln line takes, and `fconc kiln line` asks it.
+//! Neither is [`kiln_line`]: it works out the heat that a kiln line takes, and `fconc kiln line` asks it. Nor is
+//! [`mill_hours`]: it finds the hours in which a mill costs least, for `fconc mill hours` and `fconc mill year`.
 #![forbid(unsafe_code)]
 
 pub mod alarm;
@@ -36,6 +37,7 @@ pub mod ground;
 pub mod haul;
 pub mod kiln_line;
 pub mod load;
+pub mod mill_hours;
 pub mod own;
 pub mod play;
 pub mod policy;

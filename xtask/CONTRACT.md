@@ -381,7 +381,7 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   `pub` only, and a `tests.rs` module file is treated as test code.
 - **That every closure is qualified.** GATE-CLOSURE-01 checks the production and test closures, and that the release
   plan builds nothing else. It does not see what `dsr` really runs on a release day. The lab closure (frankenlab built
-  at its tag, replaying a trace from `fconc-labtests`) is not built. Shell rows are not compared; GATE-CORE-01
+  at its tag, replaying a trace from `fconc-labtests`) is not built; it belongs to GATE-LAB-01. Shell rows are not compared; GATE-CORE-01
   compares core crates only. A feature attribute behind `cfg_attr` is not evaluated. A crate whose library lives
   outside `src/` is not scanned for markers.
 - **That the review capsule is complete.** Only the reproduction half runs. The ledger listing each old

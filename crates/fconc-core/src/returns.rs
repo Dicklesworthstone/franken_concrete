@@ -488,6 +488,9 @@ pub struct Balance {
     pub active_cost: ExactMoney,
     /// Cost attached to terminal material contributions.
     pub terminal_cost: ExactMoney,
+    /// True when the exact shares of many loads do not add up within `i128`. Then each load's active cost is rounded to
+    /// a whole quantum before it joins `active_cost`, and `terminal_cost` is what remains of the unrounded total.
+    pub cost_totals_rounded: bool,
     /// Separately measured external wash-water inflows.
     pub wash_water_in_ug: i128,
     /// Separately permitted wash-water outflows; exactly equal to inflows.
@@ -544,6 +547,15 @@ fn id(value: &str, label: &str) -> Result<()> {
 
 fn sum(a: i128, b: i128) -> Result<i128> {
     a.checked_add(b).ok_or_else(|| error(RefusalCode::QuantityOverflow, "return mass exceeds i128 micrograms"))
+}
+
+/// The nearest whole number, halves upwards.
+fn nearest(value: Rational) -> Result<Rational> {
+    let too_large = || error(RefusalCode::QuantityOverflow, "a return cost exceeds i128 quanta");
+    let twice = value.denominator().checked_mul(2).ok_or_else(too_large)?;
+    let over =
+        value.numerator().checked_mul(2).and_then(|n| n.checked_add(value.denominator())).ok_or_else(too_large)?;
+    Ok(Rational::integer(over.div_euclid(twice)))
 }
 
 impl Amount {
@@ -847,6 +859,7 @@ impl Book {
             received_cost: self.zero_cost(),
             active_cost: self.zero_cost(),
             terminal_cost: self.zero_cost(),
+            cost_totals_rounded: false,
             wash_water_in_ug: 0,
             wash_water_out_ug: 0,
             incurred_cost: self.zero_cost(),
@@ -859,23 +872,44 @@ impl Book {
             result.received = result.received.add(root.amount)?;
             result.received_cost = result.received_cost.checked_add(&root.carrying_cost)?;
         }
+        // By source load: all shares of one load's cost have parts of its own mass as denominators, so they always add up.
+        let mut costs: BTreeMap<&str, (ExactMoney, ExactMoney)> = BTreeMap::new();
         for lot in self.lots.values() {
+            let (here, gone) = costs.entry(&lot.root).or_insert_with(|| (self.zero_cost(), self.zero_cost()));
             if active(&lot.status) {
                 result.active = result.active.add(lot.amount)?;
-                result.active_cost = result.active_cost.checked_add(&lot.carrying_cost)?;
+                *here = here.checked_add(&lot.carrying_cost)?;
             } else if terminal(&lot.status) {
                 result.terminal = result.terminal.add(lot.amount)?;
-                result.terminal_cost = result.terminal_cost.checked_add(&lot.carrying_cost)?;
+                *gone = gone.checked_add(&lot.carrying_cost)?;
             }
         }
-        if result.active.add(result.terminal)? != result.opening.add(result.received)?
-            || result.active_cost.checked_add(&result.terminal_cost)?
-                != result.opening_cost.checked_add(&result.received_cost)?
-        {
+        let mut closed = result.active.add(result.terminal)? == result.opening.add(result.received)?;
+        for (root, (here, gone)) in &costs {
+            closed &= here.checked_add(gone)? == self.source(root).expect("registered source root").carrying_cost;
+        }
+        if !closed {
             return Err(conservation(
                 "return inventory failed wet mass, physical water or exact carrying-cost closure",
             ));
         }
+        let supplied = result.opening_cost.checked_add(&result.received_cost)?;
+        let exact = costs.values().try_fold(self.zero_cost(), |sum, (here, _)| sum.checked_add(here));
+        let (active_cost, rounded) = match exact.and_then(|here| Ok((supplied.checked_sub(&here)?, here))) {
+            Ok((_, here)) => (here, false),
+            // Loads of many different masses: their shares have no common denominator that fits.
+            Err(_) => {
+                let mut sum = self.zero_cost();
+                for (here, _) in costs.values() {
+                    let whole = ExactMoney::from_quanta(nearest(here.quanta())?, self.basis.clone());
+                    sum = sum.checked_add(&whole)?;
+                }
+                (sum, true)
+            }
+        };
+        result.terminal_cost = supplied.checked_sub(&active_cost)?;
+        result.active_cost = active_cost;
+        result.cost_totals_rounded = rounded;
         for flow in &self.water {
             result.wash_water_in_ug = sum(result.wash_water_in_ug, flow.physical_water_ug)?;
         }

@@ -1088,11 +1088,13 @@ Valid cumulative-turn observations are retained independently of an action refus
 active descendant still aboard the source truck. Terminal children retain their departure reading. A split or
 lower-count retry cannot avoid a previously observed lifetime limit. Material/cost transitions remain atomic.
 
-The implementation bounds opening lots, total child identities, split fan-out and event receipts. Conservation
-reports separate active and terminal concrete, physical water, carrying cost, external wash streams and incurred
-job charges. This is a supplied Sim inventory boundary. It does not authenticate source balances or authorities,
-establish concrete quality, simulate processing or chemical evolution, post an operational ledger, evaluate HOS,
-or grant permission to dispatch equipment.
+The implementation bounds opening lots, total child identities, split fan-out and event receipts. Conservation reports
+separate active and terminal concrete, physical water, carrying cost, external wash streams and incurred job charges.
+Cost closes exactly for each source load. If the exact shares of many loads have no common denominator within `i128`,
+each load's active cost is rounded to a whole quantum before it is added, the terminal total is the rest of what was
+supplied, and `cost_totals_rounded` says so. No lot's own cost is rounded. This is a supplied Sim inventory boundary.
+It does not authenticate source balances or authorities, establish concrete quality, simulate processing or chemical
+evolution, post an operational ledger, evaluate HOS, or grant permission to dispatch equipment.
 
 ## Returned-inventory qualification of new dispatch
 

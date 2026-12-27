@@ -1876,6 +1876,63 @@ The answer has the temperature of each stage, the gas and its carbon dioxide, th
 and rebuilds the table. `archive/twin/kiln_line/lines.json` has the four lines with their sources, and says for each
 what was not printed and had to be assumed.
 
+## Choose the hours for grinding
+
+The mills take more than half of a cement plant's electricity, and they do not have to run all the time, because they
+fill silos. Where the price changes by the hour, a mill with hours to spare can wait for the cheap ones.
+
+```sh
+fconc mill hours --input fixtures/mill/hours.json
+fconc mill hours --input fixtures/mill/hours_repair.json
+fconc robot-docs mill hours
+```
+
+The file has a mill of 130 tons an hour, its silo, and for each of the next 48 hours a price and what leaves the silo.
+The prices are real, from the south of California on two days in April 2026, and below zero around noon. The mill has to
+run 63% of the time. The answer names the 28 hours in which it should run. Power and two starts then cost $301.10. A
+crew that runs it until the silo is full pays $2,580.55, but has 5,920 tons in the silo at the end instead of 3,320.
+With that counted, the plan saves $120.42. No other choice of hours costs less. In the second file the mill has to stand
+for eight hours.
+
+What would that have saved over two years? `mill year` runs a mill on each hour's price from January 2025 to December
+2026, with breakdowns.
+
+```sh
+fconc mill year --busy-percent 60
+fconc mill year
+fconc mill year --busy-percent 90
+fconc mill year --area north
+```
+
+| The mill has to run | Until the silo is full, $ a MWh | Planned from the published prices | Saved |
+|---|---|---|---|
+| 60% of the time | 34.61 | 27.44 | 20.7% |
+| 75% | 34.10 | 30.33 | 11.0% |
+| 90% | 33.83 | 32.81 | 3.0% |
+
+The table is for the area of Southern California Edison. In the north, where Pacific Gas and Electric delivers, the
+saving at 75% is 7.1%.
+
+- **Spare hours decide, and not the silo.** With a silo that lasts one day instead of three or seven, the plan saves
+  about as much, but the silo runs empty now and then.
+- **Tomorrow's prices are enough.** They come out in the afternoon before. The plan takes every later day to be like the
+  mean of the past two weeks. Had it known all prices, it would have saved 11.9% instead of 11.0%.
+- **It holds all year.** At 75% the plan saved 11% in both years, and between two and five dollars a MWh in each of the
+  eight quarters. From April to June that was 20% and 26%, because power was cheap then anyway, and otherwise 7 to 13%.
+- **A fixed timetable is not worth it here.** Standing at the same dear hours every day saves 0.4% at 75%, and costs
+  4.4% more at 90%, because each start costs something too.
+- **These are not a plant's bills.** They are wholesale prices of the energy alone. A plant also pays for the wires and
+  often for its highest load of the month, and most plants do not buy at these prices. The cost of a start ($200) and
+  the breakdowns (one in 100 hours of running, six hours long) are assumed. If the mill breaks every 40 hours, the plan
+  saves 7.5%.
+- **Real plants do shift their mills.** The one at Cupertino in California took 9 MW less in the dear hours of August
+  2009 than at night, by its raw mills and its quarry (Berkeley Lab, 2010). A trial at a South African plant in 2010
+  found that it depends on how reliable the mills are and on how much cement is wanted.
+
+`python3 -I tools/twin/power_table.py --check` rebuilds the prices from the files of the California ISO, if they are on
+the machine, and `--fetch` gets them. `crates/fconc-world/reference/mill_hours.py` works both commands out a second
+time.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.
@@ -2533,11 +2590,16 @@ The replay admits one opening residual per source load and one opening source pe
 different source-relative drum counters. A named destination clock anchor must already be observed and
 consistent with recorded material readings.
 
-**Known fault, not repaired yet:** a file with many partly emptied trucks is refused although it is right. Each
-part of a split load carries an exact share of its cost, and from about the tenth such truck on the sum over all
-trucks no longer fits the command's exact numbers. The later handoffs then come back with refusal 172, and their
-concrete still counts as aboard. Up to seven such trucks went through in every trial, so give more of them in
-several files, as long as no load of one file goes to a truck of another.
+A day may have many partly emptied trucks, such as the fourteen of the next file:
+
+```bash
+fconc load returns --input fixtures/returns/busy_day.json
+```
+
+Each part of a split load carries an exact share of its cost. The shares of many loads may have no common denominator
+that fits the command's exact numbers. Then the two cost totals are rounded, load by load, to a whole millionth of the
+currency, and `cost_totals_rounded` appears among the balances. The cost of each lot stays exact, and the two totals
+still add up to what came in.
 
 New returns can enter after the opening snapshot through explicit `receive` events:
 
@@ -3445,18 +3507,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 517 beads: 516 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 518 beads: 517 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 145 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 146 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 813 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 815 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

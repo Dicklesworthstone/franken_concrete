@@ -207,7 +207,7 @@ CHAPTER = {
            'BD-117', 'BD-118',
            'BD-119', 'BD-120', 'BD-121', 'BD-122', 'BD-123', 'BD-124', 'BD-125', 'BD-126', 'BD-127', 'BD-128',
            'BD-129', 'BD-130', 'BD-131', 'BD-132', 'BD-133', 'BD-134', 'BD-135', 'BD-136',
-           'BD-137', 'BD-138', 'BD-139', 'BD-140'],
+           'BD-137', 'BD-138', 'BD-139', 'BD-140', 'BD-141'],
 }
 # Lead judgment: ids checked by hand where the signals above disagree with the plan text.
 OVERRIDE = {
@@ -230,19 +230,15 @@ OVERRIDE = {
     'FCONC-REF-220': 'BD-008',
     'FCONC-REF-221': 'BD-008',
     'FCONC-REF-222': 'BD-008',
-    'FCONC-REF-223': 'BD-008',
     'FCONC-REF-224': 'BD-008',
     'FCONC-REF-225': 'BD-008',
     'FCONC-REF-227': 'BD-008',
-    'FCONC-REF-228': 'BD-007',
     'FCONC-REF-230': 'BD-007',
     'FCONC-REF-231': 'BD-007',
     'FCONC-REF-232': 'BD-055',
     'FCONC-REF-233': 'BD-055',
-    'FCONC-REF-242': 'BD-007',
     'FCONC-REF-244': 'BD-058',
     'FCONC-REF-404': 'BD-006',
-    'FCONC-REF-406': 'BD-006',
     'OPEN-KILN-6': 'BD-062',
     # §44's text shifts the signals; these keep the owners they had before it (IR-31).
     'ADR-CO2-04': 'BD-043',
@@ -254,9 +250,7 @@ OVERRIDE = {
     'OPEN-DATA-TB23': 'BD-010',
     'FCONC-REF-104': 'BD-022',
     'FCONC-REF-108': 'BD-067',
-    'FCONC-REF-622': 'BD-014',
     'OPEN-GYM-8': 'BD-007',
-    'FCONC-REF-301': 'BD-003',
     'OPEN-SURF-1': 'BD-087',
     'FCONC-REF-516': 'BD-012',
     'FCONC-REF-526': 'BD-061',
@@ -331,7 +325,6 @@ OVERRIDE = {
     # Found while executing BD-002 (2026-11-29): source-registry refusals and NOTICE generation are BD-003's
     # SourceRights and LicenceObligations work, not the Week-1 capture's.
     'FCONC-REF-250': 'BD-003',
-    'FCONC-REF-255': 'BD-003',
     'G-DATA-ATTR': 'BD-003',
     # IR-31: BD-062 (M0) keeps the species balance and three-valued status. The regulatory registry and its poller are
     # M1 work, and the kiln campaign is M2 work.
@@ -363,6 +356,31 @@ OVERRIDE = {
                      'OPEN-CO2-2', 'OPEN-CO2-4'), 'BD-043'),
     'INV-SUB-5': 'BD-096',       # pins reach the live sealer over its socket (§44.7)
     'FCONC-REF-229': 'BD-007',   # a ticket without a canonical mix version
+    # The owner, 2026-12-27: a refusal that nothing raises yet belongs to the unit that first needs it (§44.8).
+    'FCONC-REF-210': 'BD-035',   # substitute-data shown as within a limit: the regulatory fixtures
+    'FCONC-REF-228': 'BD-033',   # a link below its threshold: the census of plants
+    'FCONC-REF-242': 'BD-021',   # a conflicted identity: `fconc ticket resolve`
+    'FCONC-REF-249': 'BD-069',   # a stale genealogy view: `fconc genealogy regenerate`
+    'FCONC-REF-255': 'BD-037',   # a restricted source in a bundle: live bundles
+    'FCONC-REF-301': 'BD-037',   # the wall between rivals: frozen rivals
+    'FCONC-REF-403': 'BD-064',   # a contrast told as a level: estimator admission
+    'FCONC-REF-406': 'BD-069',   # company skill from public totals: forecast inference
+    'FCONC-REF-410': 'BD-104',   # gym and forecast scores added: the first receipts an agent sees
+    'FCONC-REF-259': 'BD-069',   # lanes pooled without a measured covariance: forecast inference
+    'FCONC-REF-622': 'BD-105',   # a snapshot while a policy is scored: the sealer plays the policy
+    'FCONC-REF-521': 'BD-084',   # a worker that is not the pinned one: the first worker
+    'FCONC-REF-564': 'BD-048',   # a default discharge limit at import: the sibling seam
+    'FCONC-REF-565': 'BD-048',   # moisture without its basis at import: the sibling seam
+    'FCONC-REF-567': 'BD-089',   # a write outside the exchange root: the outbox's scripted double
+    'FCONC-REF-123': 'BD-035',   # a legal gate told as satisfied: the regulatory fixtures
+    'FCONC-REF-129': 'BD-035',   # a pause entered as a repeal: `fconc reg paths`
+    'FCONC-REF-134': 'BD-035',   # a surviving path dropped: `fconc reg paths`
+    # Their rule holds in another form (§44.8), so they stay.
+    'FCONC-REF-223': 'BD-008',
+    'FCONC-REF-251': 'BD-003',
+    'FCONC-REF-257': 'BD-010',
+    'FCONC-REF-270': 'BD-010',
+    'FCONC-REF-271': 'BD-010',
 }
 # Ids that a later milestone's bead mentions in passing. Each is owned here by the bead that must build or answer it.
 HOME = {

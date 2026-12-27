@@ -1,0 +1,1049 @@
+{
+ "schema": "fconc.load.returns.v1",
+ "as_of_us": "600000000",
+ "money": {
+  "currency": "USD",
+  "nominal_year": 2026,
+  "basis": "delivered"
+ },
+ "opening_lots": [
+  {
+   "id": "back-01",
+   "source_load": "load-1",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-1",
+   "truck": "truck-1",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "5610937616900",
+   "physical_water_ug": "561093761690",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-1",
+    "source_load": "load-1",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "373000000"
+  },
+  {
+   "id": "back-02",
+   "source_load": "load-2",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-2",
+   "truck": "truck-2",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "9692361762160",
+   "physical_water_ug": "968873302320",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-2",
+    "source_load": "load-2",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "258000000"
+  },
+  {
+   "id": "back-03",
+   "source_load": "load-3",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-3",
+   "truck": "truck-3",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "5515683219200",
+   "physical_water_ug": "551568321920",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-3",
+    "source_load": "load-3",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "46000000"
+  },
+  {
+   "id": "back-04",
+   "source_load": "load-4",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-4",
+   "truck": "truck-4",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "4145380669430",
+   "physical_water_ug": "414129833810",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-4",
+    "source_load": "load-4",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "210000000"
+  },
+  {
+   "id": "back-05",
+   "source_load": "load-5",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-5",
+   "truck": "truck-5",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "8786084206900",
+   "physical_water_ug": "878608420690",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-5",
+    "source_load": "load-5",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "214000000"
+  },
+  {
+   "id": "back-06",
+   "source_load": "load-6",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-6",
+   "truck": "truck-6",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "9896024736290",
+   "physical_water_ug": "989284958970",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-6",
+    "source_load": "load-6",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "313000000"
+  },
+  {
+   "id": "back-07",
+   "source_load": "load-7",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-7",
+   "truck": "truck-7",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "5520219142900",
+   "physical_water_ug": "552021914290",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-7",
+    "source_load": "load-7",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "394000000"
+  },
+  {
+   "id": "back-08",
+   "source_load": "load-8",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-8",
+   "truck": "truck-8",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "5035328899370",
+   "physical_water_ug": "503487530700",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-8",
+    "source_load": "load-8",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "163000000"
+  },
+  {
+   "id": "back-09",
+   "source_load": "load-9",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-9",
+   "truck": "truck-9",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "4520501559420",
+   "physical_water_ug": "451778000520",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-9",
+    "source_load": "load-9",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "101000000"
+  },
+  {
+   "id": "back-10",
+   "source_load": "load-10",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-10",
+   "truck": "truck-10",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "2883486696090",
+   "physical_water_ug": "288031154950",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-10",
+    "source_load": "load-10",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "336000000"
+  },
+  {
+   "id": "back-11",
+   "source_load": "load-11",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-11",
+   "truck": "truck-11",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "8425931865120",
+   "physical_water_ug": "842321031090",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-11",
+    "source_load": "load-11",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "87000000"
+  },
+  {
+   "id": "back-12",
+   "source_load": "load-12",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-12",
+   "truck": "truck-12",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "1840677837460",
+   "physical_water_ug": "183704909850",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-12",
+    "source_load": "load-12",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "127000000"
+  },
+  {
+   "id": "back-13",
+   "source_load": "load-13",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-13",
+   "truck": "truck-13",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "5016731612200",
+   "physical_water_ug": "501673161220",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-13",
+    "source_load": "load-13",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "105000000"
+  },
+  {
+   "id": "back-14",
+   "source_load": "load-14",
+   "source_ticket": "ticket-original-v1",
+   "job": "job-14",
+   "truck": "truck-14",
+   "source_mass_ug": "18143694800000",
+   "mass_ug": "6113971555230",
+   "physical_water_ug": "610988922390",
+   "density_kg_m3": "2400",
+   "density_evidence": "measured-density-return",
+   "first_contact_us": "0",
+   "reading": {
+    "at_us": "600000000",
+    "revolutions": "50"
+   },
+   "fresh_until_us": "3600000000",
+   "max_revolutions": "300",
+   "freshness_evidence": "supplied-material-freshness-v1",
+   "reason": "Leftover",
+   "source_evidence": "supplied-return-weighing-and-custody",
+   "scm_lots": [
+    "fly-ash-lot-1"
+   ],
+   "additions": [],
+   "reuse_authority": {
+    "id": "reuse-14",
+    "source_load": "load-14",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "evidence": "supplied-source-lot-assessment"
+   },
+   "carrying_cost_quanta": "121000000"
+  }
+ ],
+ "events": [
+  {
+   "id": "split-1",
+   "at_us": "601000000",
+   "kind": "split",
+   "lot": "back-01",
+   "children": [
+    {
+     "id": "part-1",
+     "mass_ug": "1870614933880",
+     "physical_water_ug": "186880056440"
+    },
+    {
+     "id": "rest-1",
+     "mass_ug": "3740322683020",
+     "physical_water_ug": "374213705250"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-1",
+   "at_us": "602000000",
+   "kind": "transfer",
+   "lot": "part-1",
+   "child": "gone-1",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-1",
+    "source_load": "load-1",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "1870614933880",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-2",
+   "at_us": "603000000",
+   "kind": "split",
+   "lot": "back-02",
+   "children": [
+    {
+     "id": "part-2",
+     "mass_ug": "3230938451510",
+     "physical_water_ug": "322957767440"
+    },
+    {
+     "id": "rest-2",
+     "mass_ug": "6461423310650",
+     "physical_water_ug": "645915534880"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-2",
+   "at_us": "604000000",
+   "kind": "transfer",
+   "lot": "part-2",
+   "child": "gone-2",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-2",
+    "source_load": "load-2",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "3230938451510",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-3",
+   "at_us": "605000000",
+   "kind": "split",
+   "lot": "back-03",
+   "children": [
+    {
+     "id": "part-3",
+     "mass_ug": "1838863467980",
+     "physical_water_ug": "183704909850"
+    },
+    {
+     "id": "rest-3",
+     "mass_ug": "3676819751220",
+     "physical_water_ug": "367863412070"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-3",
+   "at_us": "606000000",
+   "kind": "transfer",
+   "lot": "part-3",
+   "child": "gone-3",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-3",
+    "source_load": "load-3",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "1838863467980",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-4",
+   "at_us": "607000000",
+   "kind": "split",
+   "lot": "back-04",
+   "children": [
+    {
+     "id": "part-4",
+     "mass_ug": "1382095951390",
+     "physical_water_ug": "137892080480"
+    },
+    {
+     "id": "rest-4",
+     "mass_ug": "2763284718040",
+     "physical_water_ug": "276237753330"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-4",
+   "at_us": "608000000",
+   "kind": "transfer",
+   "lot": "part-4",
+   "child": "gone-4",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-4",
+    "source_load": "load-4",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "1382095951390",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-5",
+   "at_us": "609000000",
+   "kind": "split",
+   "lot": "back-05",
+   "children": [
+    {
+     "id": "part-5",
+     "mass_ug": "2928845933090",
+     "physical_water_ug": "292567078650"
+    },
+    {
+     "id": "rest-5",
+     "mass_ug": "5857238273810",
+     "physical_water_ug": "586041342040"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-5",
+   "at_us": "610000000",
+   "kind": "transfer",
+   "lot": "part-5",
+   "child": "gone-5",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-5",
+    "source_load": "load-5",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "2928845933090",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-6",
+   "at_us": "611000000",
+   "kind": "split",
+   "lot": "back-06",
+   "children": [
+    {
+     "id": "part-6",
+     "mass_ug": "3298977307010",
+     "physical_water_ug": "329761652990"
+    },
+    {
+     "id": "rest-6",
+     "mass_ug": "6597047429280",
+     "physical_water_ug": "659523305980"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-6",
+   "at_us": "612000000",
+   "kind": "transfer",
+   "lot": "part-6",
+   "child": "gone-6",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-6",
+    "source_load": "load-6",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "3298977307010",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-7",
+   "at_us": "613000000",
+   "kind": "split",
+   "lot": "back-07",
+   "children": [
+    {
+     "id": "part-7",
+     "mass_ug": "1840224245090",
+     "physical_water_ug": "183704909850"
+    },
+    {
+     "id": "rest-7",
+     "mass_ug": "3679994897810",
+     "physical_water_ug": "368317004440"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-7",
+   "at_us": "614000000",
+   "kind": "transfer",
+   "lot": "part-7",
+   "child": "gone-7",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-7",
+    "source_load": "load-7",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "1840224245090",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-8",
+   "at_us": "615000000",
+   "kind": "split",
+   "lot": "back-08",
+   "children": [
+    {
+     "id": "part-8",
+     "mass_ug": "1678745361370",
+     "physical_water_ug": "167829176900"
+    },
+    {
+     "id": "rest-8",
+     "mass_ug": "3356583538000",
+     "physical_water_ug": "335658353800"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-8",
+   "at_us": "616000000",
+   "kind": "transfer",
+   "lot": "part-8",
+   "child": "gone-8",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-8",
+    "source_load": "load-8",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "1678745361370",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-9",
+   "at_us": "617000000",
+   "kind": "split",
+   "lot": "back-09",
+   "children": [
+    {
+     "id": "part-9",
+     "mass_ug": "1507287445510",
+     "physical_water_ug": "150592666840"
+    },
+    {
+     "id": "rest-9",
+     "mass_ug": "3013214113910",
+     "physical_water_ug": "301185333680"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-9",
+   "at_us": "618000000",
+   "kind": "transfer",
+   "lot": "part-9",
+   "child": "gone-9",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-9",
+    "source_load": "load-9",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "1507287445510",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-10",
+   "at_us": "619000000",
+   "kind": "split",
+   "lot": "back-10",
+   "children": [
+    {
+     "id": "part-10",
+     "mass_ug": "961615824400",
+     "physical_water_ug": "95707990070"
+    },
+    {
+     "id": "rest-10",
+     "mass_ug": "1921870871690",
+     "physical_water_ug": "192323164880"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-10",
+   "at_us": "620000000",
+   "kind": "transfer",
+   "lot": "part-10",
+   "child": "gone-10",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-10",
+    "source_load": "load-10",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "961615824400",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-11",
+   "at_us": "621000000",
+   "kind": "split",
+   "lot": "back-11",
+   "children": [
+    {
+     "id": "part-11",
+     "mass_ug": "2809097547410",
+     "physical_water_ug": "280773677030"
+    },
+    {
+     "id": "rest-11",
+     "mass_ug": "5616834317710",
+     "physical_water_ug": "561547354060"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-11",
+   "at_us": "622000000",
+   "kind": "transfer",
+   "lot": "part-11",
+   "child": "gone-11",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-11",
+    "source_load": "load-11",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "2809097547410",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-12",
+   "at_us": "623000000",
+   "kind": "split",
+   "lot": "back-12",
+   "children": [
+    {
+     "id": "part-12",
+     "mass_ug": "613710476610",
+     "physical_water_ug": "61234969950"
+    },
+    {
+     "id": "rest-12",
+     "mass_ug": "1226967360850",
+     "physical_water_ug": "122469939900"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-12",
+   "at_us": "624000000",
+   "kind": "transfer",
+   "lot": "part-12",
+   "child": "gone-12",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-12",
+    "source_load": "load-12",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "613710476610",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-13",
+   "at_us": "625000000",
+   "kind": "split",
+   "lot": "back-13",
+   "children": [
+    {
+     "id": "part-13",
+     "mass_ug": "1672395068190",
+     "physical_water_ug": "166921992160"
+    },
+    {
+     "id": "rest-13",
+     "mass_ug": "3344336544010",
+     "physical_water_ug": "334751169060"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-13",
+   "at_us": "626000000",
+   "kind": "transfer",
+   "lot": "part-13",
+   "child": "gone-13",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-13",
+    "source_load": "load-13",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "1672395068190",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  },
+  {
+   "id": "split-14",
+   "at_us": "627000000",
+   "kind": "split",
+   "lot": "back-14",
+   "children": [
+    {
+     "id": "part-14",
+     "mass_ug": "2038444110780",
+     "physical_water_ug": "203662974130"
+    },
+    {
+     "id": "rest-14",
+     "mass_ug": "4075527444450",
+     "physical_water_ug": "407325948260"
+    }
+   ]
+  },
+  {
+   "id": "reclaim-14",
+   "at_us": "628000000",
+   "kind": "transfer",
+   "lot": "part-14",
+   "child": "gone-14",
+   "purpose": "Reclaim",
+   "destination": "reclaimer",
+   "authority": {
+    "id": "permit-14",
+    "source_load": "load-14",
+    "purpose": "Reclaim",
+    "destination": "reclaimer",
+    "valid_from_us": "0",
+    "valid_until_us": "7200000000",
+    "max_mass_ug": "2038444110780",
+    "evidence": "permit"
+   },
+   "revolutions": null,
+   "charge": null,
+   "wash_water": null
+  }
+ ]
+}

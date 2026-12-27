@@ -190,6 +190,22 @@ the fuel of both burners, the temperature of each stage, the gas and every flow 
   bypass, the limits of a fan or a burner, or whether the kiln can burn the meal. Gas and meal leave a stage at one
   temperature.
 
+## The hours of a mill (plan §44.54, BD-141)
+
+`mill_hours::plan` finds the cheapest hours for a mill that fills a silo, when each hour has a price. `mill_hours::year`
+plays a long span of prices with breakdowns, one `Way` of running the mill at a time.
+
+- Inputs: `Mill`, with amounts in any one unit, power in kW and the cost of a start in thousandths of a cent; prices in
+  whole cents per MWh; what is drawn in each hour; the hours in which it has to stand; the share of the hours that it
+  needs. `year` takes a `Case` and the hour of the day of each price.
+- Invariants: no plan overfills the silo or runs in a barred hour, and none that keeps these rules costs less. Standing
+  is always possible, so there always is a plan. Equal inputs give equal plans, also where several cost the same.
+- The seed fixes in which hours a running mill would break and for how long, by the streams `Stops` and `StopLength`, so
+  all ways meet the same luck.
+- It refuses nothing. Without prices it panics, and the command checks its input first.
+- It does not know a charge for the highest load, a second mill, a rate or power that changes, the kiln's gas that a raw
+  mill needs, or what a stop does to the product.
+
 ## Refusals
 
 `play::Game::act` checks a whole list of actions before it carries out any. A list with one bad action is refused, with

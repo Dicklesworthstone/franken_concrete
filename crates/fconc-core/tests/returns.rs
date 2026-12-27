@@ -651,3 +651,56 @@ fn explicitly_empty_inventory_preserves_its_clock_basis_and_exact_zero_balances(
     assert_eq!(book.balance().unwrap(), balance);
     assert!(book.lots().is_empty());
 }
+
+/// Fourteen loads weighed in whole pounds, a third of each reclaimed. The exact shares of their costs have no common
+/// denominator within 128 bits from the eighth truck on, and later hand-overs used to be refused for it.
+#[test]
+fn a_busy_day_of_partly_emptied_trucks_is_not_refused() {
+    const POUND_UG: i128 = 453_592_370;
+    let pounds =
+        [10_333, 21_401, 9_679, 12_889, 17_207, 5_441, 23_017, 8_353, 19_661, 6_907, 14_159, 11_213, 22_123, 7_151];
+    let sources: Vec<OpeningLot> = pounds
+        .iter()
+        .enumerate()
+        .map(|(n, &weight)| {
+            let mut lot = source();
+            lot.id = format!("back-{n}");
+            lot.source_load = format!("load-{n}");
+            lot.truck = format!("truck-{n}");
+            lot.amount = Amount { mass_ug: weight * POUND_UG, physical_water_ug: 0 };
+            lot.carrying_cost = ExactMoney::from_quanta(q((100 + n as i128) * 1_000_000), basis());
+            lot.reuse_authority = None;
+            lot
+        })
+        .collect();
+    let mut book = Book::new(t(1), basis(), sources).unwrap();
+    for (n, &weight) in pounds.iter().enumerate() {
+        let part = |id: &str, pounds: i128| SplitChild {
+            id: format!("{id}-{n}"),
+            amount: Amount { mass_ug: pounds * POUND_UG, physical_water_ug: 0 },
+        };
+        let children = vec![part("part", weight / 3), part("rest", weight - weight / 3)];
+        let at = 10 + n as i64;
+        accepted(&mut book, event(&format!("split-{n}"), at, Operation::Split { lot: format!("back-{n}"), children }));
+        let mut paper = authority(Purpose::Reclaim, "reclaimer", weight * POUND_UG);
+        paper.id = format!("permit-{n}");
+        paper.source_load = format!("load-{n}");
+        let handover = Operation::Transfer {
+            lot: format!("part-{n}"),
+            child: format!("gone-{n}"),
+            purpose: Purpose::Reclaim,
+            destination: "reclaimer".into(),
+            authority: Some(paper),
+            revolutions: None,
+            charge: None,
+            wash_water: None,
+        };
+        accepted(&mut book, event(&format!("reclaim-{n}"), at, handover));
+        assert_eq!(book.occupied_trucks().unwrap()[&format!("truck-{n}")], (weight - weight / 3) * POUND_UG);
+    }
+    let balance = book.balance().unwrap();
+    assert!(balance.cost_totals_rounded);
+    assert_eq!(balance.active_cost.checked_add(&balance.terminal_cost).unwrap(), balance.opening_cost);
+    let aboard: i128 = pounds.iter().map(|weight| weight - weight / 3).sum();
+    assert_eq!(balance.active.mass_ug, aboard * POUND_UG);
+}

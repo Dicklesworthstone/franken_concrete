@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-140 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-141 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -398,20 +398,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-138 | What average a mix should aim at, by what real tests did after a record of the same mix | BD-127 | every list names its address and digest, and the file of tests names no person; the usual rule stands beside what the tests did, what independent tests would do and what the same tests do in random order; the season is told apart if the months are known; what is told is held against what even and uneven records saw; margins of earlier years are tried on later ones; the aim is never told below the rule's; prices are the asker's; the command gives the program's answers and refuses records that the tests do not know (§44.51) |
 | BD-139 | What an early break of a concrete says about its 28-day test | BD-138 | each pair is two tests of one sample; each year is told from what was known before it began, and contracts by numbers fitted without them; the rule stands beside the two printed curves at each age; told chances are held against what came, by year and age and at the strength really required; early breaks without a later test are counted; the drift over the years, the season and the weight of own pairs are told; concretes of other places are told without a new fit; the command gives the program's answers, refuses what the samples did not have, and accepts no concrete (§44.52) |
 | BD-140 | A dispatch day of one's own plants, trucks and orders, played many times over | BD-099 | the file gives every drive and every discharge limit, and a missing limit is refused; no planned load leaves a plant that is too far for its order; every figure of an order is told for half of the days and for nine in ten, with the days on which a limit was broken; the same days are played with other fleets; days that the gym draws are played as before; random supplied days keep the rules of the engine; the command and a second program give the same figures; its scope is `Sim`, it says where the spread comes from and that no real day was held against it, and it sends nothing (§44.53) |
+| BD-141 | When to run a cement plant's mills by the hour's price of electricity | BD-102 | every hour of the prices is there and rebuilds from the operator's files, whose terms allow the use; a plan costs the least of all patterns of hours, tried one by one on small cases; the plan's numbers are chosen on earlier days than those it is told on; a mill run without a look at the prices, a timetable and a plan that knows every price stand beside it, with the same breakdowns; what is left in the silo is counted; the commands and a second program give the same answers; it says that these are no bills and which numbers are assumed, and it sends nothing (§44.54) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-140 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-140 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-141 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-141 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-140 in §43. Apart from BD-108…BD-140 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-141 in §43. Apart from BD-108…BD-141 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -619,11 +620,23 @@ connects something the plan already promises, or keeps evidence that cannot be c
     2026-12-25: `fconc reg binding` now uses the code of GATE-REG-05 (§44.44), `fconc quality approvals` that of
     GATE-DETERM-01, and capacities in `fconc twin bounds` that of GATE-TWIN-CAPM-01.
   - *Needs a machine or a build that nobody has yet:* the second machine type (GATE-LEDGER-01, GATE-CLAIM-01), a
-    second host and a restored key (GATE-CRASH-01), the lab closure (GATE-CLOSURE-01), and `dsr release verify` on a
-    real release (GATE-REL-DSR-01).
+    second host and a restored key (GATE-CRASH-01), and `dsr release verify` on a release (GATE-REL-DSR-01).
   - *Needs the owner:* a second OS user (GATE-SEAL-01, GATE-SEAL-LIVE-01), a second disk (GATE-ARCHIVE-DUR-01), an
     independent session (GATE-M0-VERIFY-01), and a ruling or counsel on OPEN-REG-5 (GATE-REG-06).
   - *Needs the calendar:* the January captures (GATE-TAPE-OPS-01).
+- **The owner's answers of 2026-12-27.**
+  - *Refusals that guard what does not exist yet move to the unit that first needs them.* Nine units of M0 owned 23
+    refusals that no code raises. 18 of them move: 249, 259 and 406 to BD-069; 123, 129, 134 and 210 to BD-035; 255 and
+    301 to BD-037; 564 and 565 to BD-048; 228 to BD-033, 242 to BD-021, 403 to BD-064, 410 to BD-104, 521 to BD-084, 567
+    to BD-089 and 622 to BD-105.
+  - *Five stay, because their rule holds in another form.* A journal entry cannot be made without its author (223).
+    `check-mirror` fails when a captured address or a tool names a closed or retired service (251). A revised figure
+    is refused as a wrong source of the outcome (257). `fconc forecast register` keeps a late forecast or one without a
+    witness, marks it, and never counts it (270, 271).
+  - *The lab closure moves to GATE-LAB-01.* It replays a trace of the project's own concurrent code. That code comes
+    with BD-021, which waits for the M0 exit, so neither could come first. GATE-CLOSURE-01 keeps the production, test and
+    release closures.
+  - *A draft release may be cut* when M0's other gates pass. The owner makes the key that signs it.
 - **Step 2: finish the true M0 remainders.** These include the kill at each named publish boundary (GATE-CRASH-01),
   the compile-fail harness for units (GATE-CONS-01), a sandbox proof that egress is unreachable (GATE-OT-01, part
   c), a recorded DSR dry run (GATE-REL-DSR-01), the import of the tape into the ledger (GATE-FCST-01), the 100
@@ -2637,6 +2650,44 @@ and see how the day would go. `fconc gym day` does, with the engine and the disp
   (`crates/fconc-cli/tests/gym_day.rs`). 10,000 random supplied days keep the rules of the engine
   (`crates/fconc-world/tests/rules.rs`), and the outcomes are worked out by hand (`tests/own.rs`). The reference
   gives the same logs of 45 drawn days, 56,604 lines, as before it learned of supplied ones.
+
+### 44.54 When to run the mills (BD-141)
+
+The mills take about 60 of 100 kWh of a cement plant's electricity: a quarter for the kiln feed, a third for the cement
+(Berkeley Lab, 2010). They fill silos, so they can wait. The twin knew electricity only as kWh for a tonne in a year,
+and nobody could ask in which hours of tomorrow a mill should run.
+
+- **The prices.** The California ISO sells the next day's energy in an auction and publishes the price of every hour
+  early in the afternoon before. `archive/twin/power.json` has two areas, hour by hour, from 2023-10-04 to 2026-12-20:
+  28,177 hours each, without a gap. The operator's terms allow the use with credit. The files themselves stay out of
+  git; the table has only the prices, and `power_table.py --fetch` gets the files again. Its market monitor's report
+  for 2025 agrees: $39 on average, weighted by demand, against $34.41 and $40.62 here, unweighted.
+- **Other operators.** Texas allows reuse too, but its robots file keeps programs away from the yearly price files; a
+  person can download them in a browser. The terms of MISO and SPP do not allow this use, and New York's give no
+  licence. The unit does not use them.
+- **The plan is exact.** For whole hours, a mill that always makes the same, a price for each start and an amount to
+  keep back, the program finds the cheapest pattern there is. Tests try every pattern of up to nine hours.
+- **What it would have saved.** Four numbers of the plan (when, how far ahead, how many past days stand for an unknown
+  one, how much to keep back) were chosen on the 15 months to the end of 2024. The two years after are told with them.
+  In the south, energy and starts cost 20.7% less than running until the silo is full if the mill is needed 60% of the
+  time, 11.0% at 75%, 3.0% at 90%; in the north 7.1% at 75%. With every price known beforehand it would be 11.9%
+  instead of 11.0%, so a better forecast is worth little. Each year by itself gives 11%, and each
+  of the eight quarters 2.4 to 4.9 dollars a MWh: 20 and 26% in the cheap second quarters, 7 to 13% in the others.
+- **What decides.** Spare hours, and not the silo: with one day of store the saving is 11.7%, with seven 10.9%, but the
+  small silo runs empty now and then. A dear start or many breakdowns take part of it away (7.5% if the mill breaks
+  every 40 hours). A fixed timetable of standing hours saves 0.4% at 75% and costs 4.4% more at 90%.
+- **What plants do.** Lehigh's plant at Cupertino took 9 MW less in the dear hours of the weekdays of August 2009 than
+  at night, by its raw mills and its quarry. In a trial of five days in October 2010 at a South African plant, one of
+  two raw mills stood in every evening peak and the other in three mornings, because it had broken down; the cement
+  mills did not take part, because more cement was wanted (Lidbetter, North-West University, 2010). The hours are
+  there, and reliability decides.
+- **What it does not claim.** No plant's bill: a bill has charges for wires and often for the highest load of the month,
+  and most plants do not buy at these prices. The breakdowns and the cost of a start are assumed. `mill hours` takes the
+  caller's numbers, has the scope `Sim`, plans one mill at a time and sends nothing to it. Nothing is said of the
+  product after a stop.
+- **How it is held.** `crates/fconc-world/reference/mill_hours.py` works both commands out with other code, and
+  `crates/fconc-cli/tests/mill_hours.rs` requires equal answers for the examples, 40 random files and three mills over
+  two years.
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

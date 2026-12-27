@@ -43,6 +43,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | Which federal rules is a cement or ready-mixed concrete plant under on a day, by what was known on a day? | `registries/regulatory_status.toml`, from which `tools/twin/rules_table.py` builds `archive/twin/rules.json`; `fconc reg binding` |
 | What does the ash of a kiln's fuels do to its clinker, and which feed does it need? | `archive/twin/clinker.json`, built by `tools/twin/clinker_table.py` from the burns, coals and deliveries in `archive/twin/clinker/`; `fconc kiln ash` |
 | Which raw mix gives a wanted clinker at the least cost, with the fuel's ash in it? | The lots and assays in the caller's file; `fconc rawmix clinker`, held to the answers of `tools/twin/clinker_mix.py` |
+| In which hours should a mill run when electricity has another price in each, and what does that save? | `archive/twin/power.json`, built by `tools/twin/power_table.py` from the California ISO's day-ahead prices, and the mill in the caller's file; `fconc mill year`, `fconc mill hours` |
 | How much fuel does a whole kiln line take, where does its heat go, and what would a change save? | `archive/twin/kiln_line.json`, built by `tools/twin/kiln_line.py` from the heat contents and the four lines in `archive/twin/kiln_line/`; `fconc kiln line`, over `fconc_world::kiln_line` |
 | How can somebody else put a forecast on one of the project's lanes? | `fconc forecast register`; what each lane fixes is in `archive/forecasts/terms.json`, which `tools/week1/forecast_lanes.py --write` makes from the tapes |
 | How did the forecasts do, the project's and others'? | `fconc forecast results` over a ledger; the figures are in `archive/forecasts/outcomes.json`, which `tools/week1/forecast_lanes.py --write` takes from `archive/forecasts/settlements/` |
@@ -70,6 +71,8 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 - **The toy loop may start before the M0 exit** (OPEN-LOOP-01, 2026-12-22). It stays `ToyFixture` and earns no receipt.
 - **The twin gets real physics from FrankenSim and real data from real sources** (2026-12-22): §44.13, §44.17 and
   §44.23 to §44.25.
+- **M0's scope** (2026-12-27, §44.8): 18 refusals that nothing raises yet belong to later units, and the lab closure
+  belongs to M1. When M0's other gates pass, a draft release may be cut; the owner makes its signing key.
 
 ## Waiting for the owner
 

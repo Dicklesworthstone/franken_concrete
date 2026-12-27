@@ -76,6 +76,7 @@ impl Envelope {
             VerbOutput::MixSetting(_) => Some(b"\0fconc-compiled-setting-v1\0"),
             VerbOutput::QualityTarget(_) => Some(b"\0fconc-compiled-strength-v1\0"),
             VerbOutput::QualityEarly(_) => Some(b"\0fconc-compiled-early-v1\0"),
+            VerbOutput::MillYear(_) => Some(b"\0fconc-compiled-power-v1\0"),
             VerbOutput::RegBinding(_) => Some(b"\0fconc-compiled-rules-v1\0"),
             VerbOutput::TwinClosings(_) => Some(b"\0fconc-compiled-closings-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
@@ -114,12 +115,13 @@ impl Envelope {
                         | VerbOutput::TwinRun(_)
                         | VerbOutput::GymFleet(_)
                         | VerbOutput::TwinClosings(_)
+                        | VerbOutput::MillYear(_)
                 ) {
                 // Worked out from public records: a plan that nobody carried out, a change that never came, what plants
                 // would sell if the listed closings came true and nothing else changed, what a way
                 // would cost at grain's rates for trucks and barges and at the mean of the waybills for trains, months
-                // that are run by a rule from what buyers want, a pour or a mix that is only asked about, or a year of
-                // simulated days.
+                // that are run by a rule from what buyers want, a pour or a mix that is only asked about, a year of
+                // simulated days, or a mill that nobody has at prices that were made.
                 (
                     EvidenceClassKind::ModelledUncalibrated,
                     EvidenceOrigin::CounterfactualInference,
@@ -494,8 +496,9 @@ mod tests {
 
     #[test]
     fn supplied_file_outputs_bind_changed_bytes_and_results_at_the_same_path() {
-        let variants: [fn(JsonDocument) -> VerbOutput; 22] = [
+        let variants: [fn(JsonDocument) -> VerbOutput; 23] = [
             VerbOutput::GymDay,
+            VerbOutput::MillHours,
             VerbOutput::EconReplay,
             VerbOutput::LedgerAudit,
             VerbOutput::ForecastReplay,

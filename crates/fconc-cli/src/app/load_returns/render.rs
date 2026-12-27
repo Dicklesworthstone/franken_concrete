@@ -258,7 +258,7 @@ pub(super) fn balance(value: &Balance) -> Result<Json, CliError> {
         .checked_add(&value.received_cost)?
         .checked_sub(&value.active_cost)?
         .checked_sub(&value.terminal_cost)?;
-    Ok(Json::obj(vec![
+    let mut fields = vec![
         ("opening", amount(value.opening)),
         ("received", amount(value.received)),
         ("active", amount(value.active)),
@@ -290,5 +290,9 @@ pub(super) fn balance(value: &Balance) -> Result<Json, CliError> {
         ("wash_water_out_ug", number(value.wash_water_out_ug)),
         ("wash_water_residual_ug", number(residual(value.wash_water_in_ug, 0, 0, value.wash_water_out_ug)?)),
         ("incurred_cost_quanta", exact(value.incurred_cost.quanta())),
-    ]))
+    ];
+    if value.cost_totals_rounded {
+        fields.push(("cost_totals_rounded", Json::Bool(true)));
+    }
+    Ok(Json::obj(fields))
 }

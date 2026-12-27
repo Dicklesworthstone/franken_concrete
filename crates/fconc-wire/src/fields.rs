@@ -1162,7 +1162,7 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
             (
                 "inventory.balances",
-                "`opening`, `received`, `active`, `terminal` in micrograms (`events[]` give the `amount`); `concrete_mass_residual_ug`, `contained_water_residual_ug`, `wash_water_residual_ug` are 0 when nothing is lost (`wash_water_in_ug`, `wash_water_out_ug`). Costs: `opening_carrying_cost_quanta`, `received_carrying_cost_quanta`, `active_carrying_cost_quanta`, `terminal_carrying_cost_quanta`, `carrying_cost_residual_quanta`, `incurred_cost_quanta`. `custody_history_complete` (`custody_history_scope`) speaks only of what you supplied; `inventory_completeness_authenticated` is false: nobody checked that all concrete is listed.",
+                "`opening`, `received`, `active`, `terminal` in micrograms (`events[]` give the `amount`); `concrete_mass_residual_ug`, `contained_water_residual_ug`, `wash_water_residual_ug` are 0 when nothing is lost (`wash_water_in_ug`, `wash_water_out_ug`). Costs: `opening_carrying_cost_quanta`, `received_carrying_cost_quanta`, `active_carrying_cost_quanta`, `terminal_carrying_cost_quanta`, `carrying_cost_residual_quanta`, `incurred_cost_quanta`. `cost_totals_rounded` appears, as true, when the exact shares of many loads do not add up in 128 bits: active and terminal cost are then rounded load by load. `custody_history_complete` (`custody_history_scope`) speaks only of what you supplied; `inventory_completeness_authenticated` is false: nobody checked that all concrete is listed.",
             ),
             (
                 "driver_qualification, driver_schedule",
@@ -4474,6 +4474,82 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             (
                 "fleets",
                 "Null without `--fleets yes`. Each row is the same days with so many trucks, spread over the rows of `trucks` in their proportions (`of_each_row`). The other fields are those of `day`.",
+            ),
+        ],
+    ),
+    (
+        &["FMT-MILL-HOURS-IN-1"],
+        &[
+            (
+                "numbers",
+                "All in quotes. Tons have at most one decimal, prices at most two, power and `start_usd` none. A number without quotes is refused (175), and an unknown field is an error (exit 2). Tons may be short or metric, as long as all of them are the same.",
+            ),
+            (
+                "schema, mill",
+                "`schema` is `fconc.mill.hours.v1`. `tons_per_hour` is what the mill makes in an hour that it runs, and `power_kw` what it takes with everything that runs only when it does: separator, fans, conveyors. `start_usd` is what a start costs in wear, heating and product that is not right yet; without it 0, and then the plan may start and stop often. `runs_now` is true or false.",
+            ),
+            (
+                "silo",
+                "`holds_tons` is what fits, `in_it_tons` what is there now, `keep_tons` what you want to keep in case the mill breaks. The plan goes below `keep_tons` only where it cannot be helped; its `hours_below_keep` tells how often. In the trials of `mill year` 30% of the silo was kept.",
+            ),
+            (
+                "hours[]",
+                "One row for each hour from now on, without a gap, at most 168. `starts` is your own label. `price_usd_per_mwh` is what one more MWh costs you in that hour, with every charge that differs from hour to hour; below zero is allowed. `drawn_tons` is what leaves the silo in that hour. `must_stand` is true for an hour in which the mill cannot or must not run. For days whose prices are not published yet, the mean of the past two weeks at the same hour does nearly as well as the truth (`mill year`).",
+            ),
+        ],
+    ),
+    (
+        &["FMT-MILL-HOURS-OUT-1"],
+        &[
+            (
+                "busy_percent, left_counts_at_usd_per_mwh",
+                "`busy_percent` is the share of the hours that the mill needs for what is drawn. What is left in the silo at the end is worth something: grinding it later would cost the price that this share of your hours does not exceed. Without that the plan would leave the silo empty.",
+            ),
+            (
+                "plan, until_full",
+                "`plan` is the cheapest way there is, `until_full` a mill whose crew looks at no price: it runs until the silo is full and again when a third of it is gone. `total_usd` is `energy_usd` and the starts. `least_tons` is the lowest that the silo gets; below zero is what it lacks.",
+            ),
+            (
+                "saves_usd",
+                "What `plan` costs less than `until_full`. More or less left in the silo is counted at `left_counts_at_usd_per_mwh`, so it is not simply the difference of the two totals.",
+            ),
+            (
+                "runs_empty_at",
+                "The first hour in which the silo cannot give what is drawn, even by the plan; null if there is none. Then the mill cannot keep up with your numbers.",
+            ),
+            ("hours[]", "When to run, and what is in the silo after each hour."),
+        ],
+    ),
+    (
+        &["FMT-MILL-YEAR-OUT-1"],
+        &[
+            (
+                "sources, areas",
+                "The prices are those of the day-ahead auction of California's grid operator, for each hour from `first_day` to `last_day`. The plays begin at `told_from`. The days before it give the timetable, and on them the numbers under `plans` were chosen.",
+            ),
+            (
+                "plans",
+                "How `planned` works. Every day at `made_at_hour`, when the next day's prices are published, it plans the next `look_hours` hours, and again after each breakdown. A day whose prices are not known yet is taken to be like the mean of so many days before it, hour by hour. It keeps so many percent of the silo back for breakdowns.",
+            ),
+            (
+                "told",
+                "One mill, played from `told_from` on, `plays` times with other breakdowns; all ways meet the same ones. `busy_percent` is the share of all hours that it has to run, and `silo_days` how long its full silo lasts. The mill breaks once in `stops_apart_hours` hours of running on average and then stands for `stop_hours` on average. `timetable_stands` are the hours of the day at which `timetable` stands; none, if the mill has no hour to spare.",
+            ),
+            (
+                "told.ways[]",
+                "`until_full` looks at no price: it runs until the silo is full and again when a third of it is gone. `timetable` stands at the same hours every day, those that were dearest before `told_from`. `planned` follows `plans`. `all_known` does the same but knows every price beforehand, as nobody can: it shows how little a better forecast would add.",
+            ),
+            (
+                "told.ways[].usd_per_mwh, against_until_full_percent",
+                "Energy and starts for each MWh of grinding that was delivered, at the wholesale price alone. The silo begins half full, and what it holds more or less in the end is counted at the mean price. `usd_a_year` is the same as a sum.",
+            ),
+            (
+                "told.ways[].not_delivered_percent",
+                "What could not be drawn because the silo was empty. If it is not close to zero, the mill is too small for `busy_percent` with these breakdowns, and the costs of the ways are not worth comparing.",
+            ),
+            (
+                "by_year",
+                "What the prices were like: their mean, the share of hours below zero, the lowest and the highest, and the mean at each hour of the day, midnight to one o'clock first.",
             ),
         ],
     ),

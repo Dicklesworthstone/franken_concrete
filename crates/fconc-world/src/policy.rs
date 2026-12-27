@@ -311,7 +311,15 @@ fn planned(seen: Seen<'_>, guess: Guess, look: i64, early: i64) -> Vec<Action> {
     };
     let mut back_from: Vec<Vec<i64>> = plan.free.iter().map(|free| ways(free.place)).collect();
     let (mut actions, mut going) = (Vec::new(), BTreeMap::new());
-    for (due, order) in wants {
+    // A load that starts later than now even from the farthest plant leads to no action. After the last one that might
+    // start, the plan only goes on until every truck that is leaving a site knows its way.
+    let farthest = |site: Point| plants.iter().map(|plant| plant.out_mean(site)).max().unwrap_or(0);
+    let last = wants.iter().rposition(|(due, order)| due - batch - yard - farthest(sites[order]) - early <= now);
+    let leaving = seen.trucks().iter().filter(|truck| truck.phase == Phase::Leaving).count();
+    for (number, (due, order)) in wants.into_iter().enumerate() {
+        if going.len() == leaving && last.is_none_or(|last| number > last) {
+            break;
+        }
         let site = sites[&order];
         let legs: Vec<_> = plants.iter().map(|plant| (plant.out_mean(site), plant.back_mean(site))).collect();
         let serves: Vec<_> = (0..plants.len()).map(|plant| seen.serves(plant, order)).collect();

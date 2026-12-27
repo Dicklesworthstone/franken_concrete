@@ -1968,6 +1968,31 @@ and assays of `rawmix solve` with the fires of `kiln ash`, by the same functions
 - `tests/rawmix_clinker.rs` holds the command to `fixtures/rawmix/clinker_answers.json`, which
   `tools/twin/clinker_mix.py --write` works out with a solver of its own.
 
+## When to run a mill (BD-141)
+
+`mill hours --input PATH` reads `fconc.mill.hours.v1` and emits `FMT-MILL-HOURS-OUT-1`, scope `Sim`. `mill year` runs a
+mill on the compiled prices of `archive/twin/power.json` and emits `FMT-MILL-YEAR-OUT-1`. The sums are
+`fconc_world::mill_hours`. Neither writes or sends anything.
+
+- The file has the mill (`tons_per_hour`, `power_kw`, `start_usd`, `runs_now`), the silo (`holds_tons`, `in_it_tons`,
+  `keep_tons`) and 1 to 168 hours (`starts`, `price_usd_per_mwh`, `drawn_tons`, `must_stand`). All numbers are strings,
+  tons with at most one decimal and prices with at most two. `start_usd` and `must_stand` may be left out.
+- `plan` costs the least of all patterns of whole hours that never overfill the silo and stand where they must. A ton
+  short of `keep_tons` counts $20,000 for each hour, so the plan goes below it only where it has to. What is left at the
+  end counts at the price that the needed share of the given hours does not exceed.
+- `until_full` is the same mill without a look at the prices, and `saves_usd` the difference with the silo's content
+  counted. `runs_empty_at` names the first hour in which the silo cannot give what is drawn.
+- `mill year` begins on 2025-01-01 and has four ways, which meet the same breakdowns. `planned` knows the next day's
+  prices from 13:00 on and takes later days to be like the mean of the 14 days before. The four numbers under `plans`
+  were chosen on the days before 2025, and `told` uses only the days after.
+- Refusals: 175 for a number that is not a string or not canonical, 172 for one that does not fit (exit 3). Everything
+  else is a usage error (exit 2) that names the field; an unreadable file exits 5.
+- `limitation` is always there. `mill hours` knows no charge for the highest load and plans one mill at a time.
+  `mill year` tells wholesale prices of the energy and no plant's bill; its breakdowns and starts are assumed.
+- `tests/mill_hours.rs` holds both to `crates/fconc-world/reference/mill_hours.py`, on the two examples, 40 random files
+  and three mills over two years. `tools/twin/test_power_table.py` holds that program's plans to a trial of every
+  pattern of hours.
+
 ## What a whole kiln line burns (BD-134)
 
 `kiln line --input PATH` reads `fconc.kiln.line.v1` and emits `FMT-KILN-LINE-OUT-1`. The sums are

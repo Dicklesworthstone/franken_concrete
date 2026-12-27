@@ -449,7 +449,7 @@ pub struct SubstrateBlock { pub runtime_id: String,          // the one asupersy
 | GATE-MAIN-STABLE-01 | M0 | `cargo +1.95.0 check --workspace` green for main; 0 `#![feature(` in `fconc-*` crates |
 | GATE-LIFT-01 | M0 | every lifted file: header, row, SHA-256 equal at source@commit, passing guard test |
 | GATE-PROV-01 | M0 | every golden receipt carries both provenance records; `check-provenance-unread` finds 0 readers |
-| GATE-LAB-01 | M1 | `fconc-labtests` seeds 0…999 on the 12 fed oracles: 0 obligation leaks, 0 divergent traces |
+| GATE-LAB-01 | M1 | `fconc-labtests` seeds 0…999 on the 12 fed oracles: 0 obligation leaks, 0 divergent traces; the lab closure builds frankenlab and replays one trace that `fconc-labtests` exports |
 | GATE-SUB-DRIFT-01 | quarterly | a dated drift record; every sibling HEAD move decided (re-pin bead or "no effect") |
 
 - **GATE-CORE-01 detail (M0; GPR A10).** For every core crate, target and qualification closure, the tree from the
@@ -459,7 +459,7 @@ pub struct SubstrateBlock { pub runtime_id: String,          // the one asupersy
 - **GATE-CLOSURE-01 detail (M0; GPR A11).** On every registered triple, the production, test and release
   closures resolve 0 unstable features by the exact §30.5 commands. PX-SUB-02, a dev-dependency on asupersync with
   defaults on (so `nightly-outcome-try` is selected), and PX-SUB-03, frankenlab as a dev-dependency, must each fail
-  with 524. The lab closure builds frankenlab and replays one trace exported by `fconc-labtests`.
+  with 524. The lab closure is checked in M1, with the seed sweep (§44.8).
 - **GATE-REL-DSR-01 detail (M0; GPR A15).**
   - (a) `dsr repos validate` passes, and PX-REL-01, a contradictory source or target declaration, fails it.
   - (b) `dsr build fconc --dry-run` emits exactly the registered command program and manifests (digest-equal).
@@ -626,7 +626,7 @@ The table is spine §S8. "Contract" lists what that crate's `CONTRACT.md` must c
 | `fconc-cli` | AP: the generated verbs of every module at its required level (`gen-verbs`), `robot-docs`, `doctor`; bins `fconc`, `fconcd` | — (verbs grow with their modules) | — |
 | `fconc-projection` | none (the `fconc-verify` rebuild is the M0 check) | AP: fsqlite projections | — |
 | `fconc-mirror`, `fconc-ingest` | AP: first-print archive, per-operation `SourceRights` screen (GATE-DATA-01, -02); TF: entity resolution on golden fixtures | AP: census compile and entity resolution (GATE-TWIN-ER-01; M2 under P5B's KILL-WEDGE-SPLIT) | — |
-| `xtask`, `fconc-labtests` | AP: `xtask` governance checks; DI: `fconc-labtests`, whose lab closure GATE-CLOSURE-01 checks | AP: `fconc-labtests` seed sweep (GATE-LAB-01) | — |
+| `xtask`, `fconc-labtests` | AP: `xtask` governance checks | AP: `fconc-labtests` seed sweep and lab closure (GATE-LAB-01) | — |
 | `fconc-gym::company` (module → `fconc-company` M4) | none | TF: `DecisionCard`, `PlanOfRecord` graph, R4 pack P1–P24, CAP-COMPANY fixtures | TF (IV M3; AP M4) |
 | `fconc-fsim-worker` | none | TF: heat in placed concrete, never consumed (§44.23). GATE-MATDB-01 uses the Oracle reference (§30.4; IR-27 F08) | AP: the worker |
 | M2–M4 crates (`fconc-claim`, `-authz`, `-authd`, `-physics`, `-quality`, `-carbon`, `-broker`, `-tui`, `fconc-mcp`; `fconc-fa-bridge`, `fconc-precast`; `fconc-capital`, `fconc-company`) | none (their source modules' rows) | none | each M2 crate keeps its source module's level when it splits (ADR-ATLAS-02); `fconc-mcp` AP on GATE-WIRE-LOSSLESS-01 leg (b). M3 and M4 crates have their own `atlas.toml` rows from their milestone |
@@ -1892,7 +1892,7 @@ PX-REL-02 | planted: a --skip-checks run missing a required-check receipt must r
 GATE-MAIN-STABLE-01 | M0: main checks on Rust 1.95.0 with zero feature attributes in fconc-* crates | §30.11
 GATE-LIFT-01 | M0: every lifted file has header, row, matching SHA-256 at origin and a guard test | §30.11
 GATE-PROV-01 | M0: every golden receipt carries both provenance records; 0 readers of AgentProvenance | §30.11
-GATE-LAB-01 | M1: lab seeds 0-999 on the 12 fed oracles with no leaks and no divergent traces | §30.11
+GATE-LAB-01 | M1: lab seeds 0-999 on the 12 fed oracles, no leaks, no divergent traces; the lab closure replays one trace | §30.11
 GATE-SUB-DRIFT-01 | quarterly: a dated sibling drift record with every HEAD move decided | §30.11
 BET-B1-1 | H-FSQL-GIT: fsqlite git 5a171382 plus registry =0.7.0 resolve to one id | §30.11
 BET-B1-2 | main and core build on stable 1.95 | §30.11

@@ -572,3 +572,21 @@ fn strict_wire_shapes_keep_exact_quantities_and_complete_source_byte_provenance(
     assert_ne!(field(field(&first, "data"), "input_digest"), field(field(&padded, "data"), "input_digest"));
     assert_ne!(field(field(&first, "anchor"), "data_hash"), field(field(&padded, "anchor"), "data_hash"));
 }
+
+/// Fourteen trucks, weighed in whole pounds, come back and are emptied in part. The exact shares of their costs do not
+/// add up within 128 bits, and the later hand-overs used to be refused with 172 for it.
+#[test]
+fn a_day_of_many_partly_emptied_trucks_goes_through_and_says_that_its_cost_totals_are_rounded() {
+    let response = run(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/returns/busy_day.json"), 0);
+    let data = field(&response, "data");
+    assert_eq!(field(data, "refused_events"), &Json::str("0"));
+    assert_eq!(items(field(data, "events")).len(), 28);
+    for event in items(field(data, "events")) {
+        assert_eq!(field(event, "outcome"), &Json::str("Recorded"), "{}", event.encode());
+    }
+    assert_closed(data);
+    assert_eq!(field(field(data, "balances"), "cost_totals_rounded"), &Json::Bool(true));
+    // An ordinary day has exact totals and does not mention rounding.
+    let ordinary = run(&fixture(), 0);
+    assert!(field(field(&ordinary, "data"), "balances").get("cost_totals_rounded").is_none());
+}
