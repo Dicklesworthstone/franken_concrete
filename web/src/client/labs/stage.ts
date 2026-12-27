@@ -715,7 +715,8 @@ export function room(stage: Stage, o: RoomOptions): Room {
   };
   const draw = (now: number) => {
     raf = 0;
-    if (!ready || !seen || !width || asleep) return void (last = 0);
+    // A scene on its way to the card keeps its last picture. Drawn now, all that is missing would go within this one.
+    if (!ready || !seen || !width || asleep || !sent) return void (last = 0);
     if (behind()) return void ((stuck = true), poke());
     const from = performance.now();
     const s = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
@@ -844,6 +845,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
    */
   const leave = () => {
     sent = false;
+    trip++;
     const shapes = new Set<THREE.BufferGeometry>();
     scene.traverse((c) => {
       const { geometry } = c as THREE.Mesh;
@@ -860,6 +862,19 @@ export function room(stage: Stage, o: RoomOptions): Room {
     // Nor does its canvas keep the room of a large picture, which is a hundred megabytes.
     veil();
     renderer.setSize(1, 1, false);
+  };
+  /** Counts how often it was put away or brought back, so that whoever comes back from the card knows whether that still holds. */
+  let trip = 0;
+  const bring = async () => {
+    const mine = ++trip;
+    // Whatever went wrong there, three.js sends with the next picture.
+    await upload(renderer, scene).catch((error) => console.warn(error));
+    // The reader went on in the meantime, and what came after that is put away too. Marked as sent, all of it would have to
+    // go to the card within the next picture.
+    if (mine !== trip) return void (close || asleep || leave());
+    sent = true;
+    poke();
+    await reveal();
   };
   const move: Room["move"] = (name, ms, step) => {
     if (still || !ready || !seen) {
@@ -945,7 +960,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
         // Once it is waking it looks at the end whether the reader is still near.
         if (close && gone) renderer.forceContextRestore();
       } else if (!close) leave();
-      else if (!sent) void upload(renderer, scene).then(() => ((sent = true), poke())).then(reveal);
+      else if (!sent) void bring();
     } else if ("sleep" in m) {
       if (!ready || close || asleep || gone) return;
       asleep = true;
@@ -1109,6 +1124,8 @@ export function room(stage: Stage, o: RoomOptions): Room {
       await breathe();
       // It may have been sent away in the meantime, and then its canvas is empty until it is back.
       if (!blank) stage.classList.add("live");
+      // Whoever has gone on by now comes back to a scene that is sent again, like any other.
+      if (!close && !asleep) return leave();
       poke();
     },
   };
