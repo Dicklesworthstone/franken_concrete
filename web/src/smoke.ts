@@ -195,6 +195,9 @@ async function turn(page: Page, path: string) {
 }
 async function reach(page: Page, id: string) {
   await turn(page, pageOf(id)!);
+  // WebKit goes nowhere when a script sends it to something in a section that has no height of its own yet, and on a busy
+  // computer this one was sooner than the page. A reader who follows a link gets there: the page sees to that itself.
+  await page.waitForFunction((i) => !document.querySelector(`#fig-${i}`)!.closest(".sec:not(.laid)"), id);
   await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
 }
 /** Until a figure answers its controls. One that never does says where it was all that time. */
