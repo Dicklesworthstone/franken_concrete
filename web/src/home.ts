@@ -57,7 +57,7 @@ export const chapters = [
   { id: "load", label: "The load", title: "Mixer truck weights and bridge limits", headline: "Check the truck and driver *before they move*.", blurb: "Send a loaded truck at 204 real Pittsburgh bridges, and see which ones are rated below it. One call, straight from the federal record." },
   { id: "strength", label: "Strength", title: "Concrete mix design and strength tests", headline: "Steadier concrete *needs less cement*.", blurb: "Find the cheapest cubic yard at real cement prices, with a proof that nothing beats it. Then put a price on the scatter in your tests." },
   { id: "kiln", label: "The kiln", title: "Cement kiln raw mix, heat and CO₂", headline: "The cheapest rock that *still makes clinker*.", blurb: "Find the cheapest raw mix that works on every assay, and account for every kilogram of carbon dioxide." },
-  { id: "market", label: "The market", title: "US cement plants, prices and freight", headline: "Price the plant’s time. *Read the totals*.", blurb: "See what two federal tables prove about 90 real cement plants, and what an hour of plant time is worth." },
+  { id: "market", label: "The market", title: "US cement plants and public forecasts", headline: "Price the plant’s time. *Read the totals*.", blurb: "See what two federal tables prove about 90 real cement plants, and what an hour of plant time is worth." },
   { id: "proof", label: "Proof", title: "Answers you can check yourself", headline: "Check the answer *without trusting the solver*.", blurb: "Tamper with an answer and watch the checker catch it. Look up any refusal, then hand the whole thing to an agent." },
 ] as const;
 const [dispatch, load, strength, kiln, market, proof] = chapters;
