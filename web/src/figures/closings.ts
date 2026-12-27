@@ -57,14 +57,15 @@ function frame(s: State) {
   const across = (high * wide) / tall;
   return { left: clamp(x - across / 2, 0, wide - across), top: clamp(y - high / 2, 0, tall - high), across, high };
 }
+const CROWDED = new Set(["DC", "DE", "RI", "CT", "NJ", "MD", "NH", "VT"]);
 /** Pixels that the map is wide, about, beside the list and on a phone. */
 const [ROOMY, PHONE] = [570, 300];
 
-/** The labels that stand clear of those before them on a map so many pixels wide. The city's hangs under its dot, the others stand over their discs. */
+/** The labels that stand clear of those before them on a map so many pixels wide. The city's hangs under its dot, a state's letters stand on their place, and the others stand over their discs. */
 function clear<T extends { x: number; y: number; text: string; cls: string }>(labels: T[], px: number, high: number) {
   const kept: T[] = [];
-  const half = (l: T) => (l.text.length * 6.6 + 14) / 2;
-  const middle = (l: T) => l.y * high + (l.cls === "city" ? 16 : -12);
+  const half = (l: T) => (l.cls === "code" ? 13 : (l.text.length * 6.6 + 14) / 2);
+  const middle = (l: T) => l.y * high + (l.cls === "city" ? 16 : l.cls === "code" ? 0 : -12);
   for (const l of labels) {
     const [w, across, down] = [half(l), l.x * px, middle(l)];
     if (across < w || across > px - w || down < 10 || down > high - 10) continue;
@@ -108,8 +109,14 @@ function map(s: State, d: Data) {
   const high = (px: number) => (px * f.high) / f.across;
   const drawn = clear(labels, ROOMY, high(ROOMY)).slice(0, 9);
   const always = new Set(clear(drawn, PHONE, high(PHONE)).slice(0, 5));
-  const codes = Object.entries(people)
-    .map(([code, [px, py]]) => `<text x="${px}" y="${py}">${code}</text>`)
+  // The small states of the crowded coast make room for the ones beside them.
+  const letters = Object.entries(people)
+    .map(([text, [px, py]]) => ({ ...place(px, py), text, cls: "code" }))
+    .toSorted((a, b) => Number(CROWDED.has(a.text)) - Number(CROWDED.has(b.text)));
+  const free = (kept: Iterable<(typeof labels)[number]>, px: number) => clear([...kept, ...letters], px, high(px)).filter((l) => l.cls === "code");
+  const tight = new Set(free(always, PHONE).map((l) => l.text));
+  const codes = free(drawn, ROOMY)
+    .map(({ text }) => `<text${tight.has(text) ? "" : ' class="roomy"'} x="${people[text]![0]}" y="${people[text]![1]}">${text}</text>`)
     .join("");
   return `<div class="land" aria-hidden="true"><svg viewBox="${[f.left, f.top, f.across, f.high].map((v) => v.toFixed(1)).join(" ")}" style="--k:${k.toFixed(4)}"><path class="states" d="${land}"/><g class="codes">${codes}</g><circle class="reach" cx="${x}" cy="${y}" r="${s.km / UNIT}"/><path class="far" d="${far}"/>${discs}<path class="here" d="M${x} ${y}h0"/></svg>${drawn
     .map((l) => `<b class="${l.cls}${always.has(l) ? "" : " roomy"}" style="left:${pct(l.x, 0, 1)};top:${pct(l.y, 0, 1)}">${esc(l.text)}</b>`)

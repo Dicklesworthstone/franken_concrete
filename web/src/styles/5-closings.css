@@ -78,7 +78,7 @@
   color: color-mix(in srgb, var(--hold) 80%, #fff);
 }
 @media (max-width: 700px) {
-  .closings .land > .roomy {
+  .closings .land .roomy {
     display: none;
   }
 }
