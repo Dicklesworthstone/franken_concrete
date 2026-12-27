@@ -63,6 +63,7 @@ test("it fetches the engine once, and refuses another one", async () => {
     return { exit: await p.exited, stdout, stderr };
   };
   const first = await start();
+  expect({ exit: first.exit, stderr: first.stderr }).toEqual({ exit: 0, stderr: "" });
   expect(JSON.parse(first.stdout).data.code).toBe("FCONC-REF-101");
   expect(await start()).toEqual(first);
   expect(asked).toBe(1);

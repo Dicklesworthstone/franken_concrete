@@ -33,6 +33,7 @@ import shockPanel from "./panels/shock";
 import stockPanel from "./panels/stock";
 import stopsPanel from "./panels/stops";
 import aimPanel from "./panels/aim";
+import earlyPanel from "./panels/early";
 import billsPanel from "./panels/bills";
 import ownersPanel from "./panels/owners";
 import saltPanel from "./panels/salt";
@@ -90,6 +91,8 @@ const owned = knows.has("twin owners");
 const salts = knows.has("mix salt");
 /** Whether it can set a target strength by real tests yet. */
 const targets = knows.has("quality target");
+/** Whether it can read an early break yet. */
+const earlies = knows.has("quality early");
 /** Whether it can tell when cold and hot concrete sets yet. */
 const sets = knows.has("mix setting");
 /** Whether it can hold bills against tickets and contracts yet. */
@@ -325,7 +328,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: strength.label,
       title: strength.headline,
       lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
-      jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], salts && ["salt", "Salt from the sea"], ["breaks", "Break a cylinder"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], targets && ["aim", "How high to aim"], ["drift", "Drift"], ["season", "Late lab reports"]],
+      jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], salts && ["salt", "Salt from the sea"], ["breaks", "Break a cylinder"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], targets && ["aim", "How high to aim"], earlies && ["early", "Day 28 from day 7"], ["drift", "Drift"], ["season", "Late lab reports"]],
       sections: [
         {
           id: "yard",
@@ -411,6 +414,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "The usual rule picks an average that should leave one result in a hundred low. After the records of Tennessee’s road and bridge mixes it would have left nearly seven in a hundred low, because a good record is partly luck and summer concrete comes out weaker. The engine counts what really followed, and finds where stronger concrete and low tests cost least together.",
             to: tryIt("quality target"),
             body: aimPanel(),
+          },
+        earlies &&
+          {
+            id: "early",
+            verb: "quality early",
+            title: "Read day 28 *off the day-7 break*.",
+            text: "Four weeks of concrete stand on a sample before its test comes in, so everybody breaks a cylinder early and divides by 0.7. Real samples don’t gain by a percentage. Weak and strong concretes gained nearly the same number of psi after day 7, and the usual rule told the strongest quarter over 1,100 psi too much. The engine adds what samples of that month really gained and says how many of them end low.",
+            to: tryIt("quality early"),
+            body: earlyPanel(),
           },
         {
           id: "drift",

@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { LENGTH, place } from "./client/routes";
 import { run } from "./client/wasi";
-import aim, { FC, PRICES, ruleAim, STRONGER, YARDS } from "./figures/aim";
+import early, { printed } from "./figures/early";
+import aim,{ FC, PRICES, ruleAim, STRONGER, YARDS } from "./figures/aim";
 import bridge from "./figures/bridge";
 import salt, { AGES, erfc, LEVELS, OTHERS, way } from "./figures/salt";
 import { CARDS } from "./cards";
@@ -631,6 +632,40 @@ test.skipIf(!knows.has("quality target"))("a higher aim leaves fewer low tests, 
         expect(`${aim.say(s, d)}${aim.view(s, d)}`, name).not.toMatch(/NaN|undefined|null/);
       }
     }
+}, 60_000);
+
+test.skipIf(!knows.has("quality early"))("a stronger early break promises more, and the panel says what the table does", async () => {
+  const table = JSON.parse(readFileSync(new URL("../../archive/twin/early.json", import.meta.url), "utf8"));
+  const count = (v: string) => Number(v).toLocaleString("en-US");
+  const panel = readFileSync(new URL("./panels/early.ts", import.meta.url), "utf8");
+  expect(panel).toContain(`Learned from ${count(table.sources.pairs)} early breaks of ${count(table.sources.samples)} samples`);
+  const seventh = (breaks: string) => table.checks.rivals.find((r: any) => r.age_days === "7" && r.breaks === breaks);
+  expect(panel).toContain(`off by ${seventh("all").rule.usual_miss_psi} psi from day 7, and ACI 209’s printed curve by ${seventh("all").aci_209.usual_miss_psi}`);
+  says("the usual rule told the strongest quarter over 1,100 psi too much");
+  expect(Number(seventh("strongest quarter").aci_209.on_average_psi)).toBeGreaterThan(1100);
+  const gains = table.by_strength.map((r: any) => Number(r.gain_psi));
+  expect(Math.max(...gains) / Math.min(...gains)).toBeLessThan(1.15);
+  const [january, july] = [table.by_month[0].factor, table.by_month[6].factor].map(Number);
+  expect(january! / july!).toBeGreaterThan(1.45);
+  expect(january! / july!).toBeLessThan(1.6);
+  for (const age of ["3", "7", "14"])
+    for (const fc of ["3000", "4000", "5000"])
+      for (let month = 1; month <= 12; month++) {
+        let before: { expected: number; below: number } = { expected: 0, below: 101 };
+        for (let psi = 2400; psi <= 6000; psi += 400) {
+          const s = { age, psi, month, fc };
+          const name = JSON.stringify(s);
+          const d = await early.run(ask, s);
+          expect(d.expected, name).toBe(psi + d.gain);
+          expect(d.expected, name).toBeGreaterThan(before.expected);
+          expect(d.below, name).toBeLessThanOrEqual(before.below);
+          expect(d.least < d.expected && d.expected < d.most, name).toBe(true);
+          // The printed curve is worked out here too, for its line.
+          expect(Math.abs((psi * printed(28)) / printed(Number(age)) - d.printed), name).toBeLessThan(0.02 * d.printed);
+          expect(`${early.say(s, d)}${early.view(s, d)}`, name).not.toMatch(/NaN|undefined|null|Infinity/);
+          before = d;
+        }
+      }
 }, 60_000);
 
 test("the bills that are put right add up line by line", () => {
