@@ -78,6 +78,7 @@ export const ABOUT: Record<string, string> = {
   "gym play": "Play a whole simulated ready-mix day and see every order, truck, load and dollar.",
   "gym loads": "Follow the concrete in every load of that day: weights, age, drum turns, slump and temperature.",
   "gym compare": "Run two dispatchers over the same few hundred days and see which one earns more, and by how much.",
+  "gym day": "Play a day of your own plants, trucks and orders 100 times, and see which crews wait, which pours stop too long and how many trucks you need.",
   "gym fleet": "Find out how many trucks a business with three plants does best with in your area, and how many drivers each month needs.",
   "gym env": "Plug in a dispatcher of your own, in any language, and let it run the day.",
   // Records and money

@@ -1,0 +1,195 @@
+/* A day of one's own: the timetable by order or by truck, and what fewer trucks would cost the crews. */
+.ownday {
+  display: grid;
+  gap: 1.6rem 2.2rem;
+}
+@media (min-width: 1100px) {
+  .ownday {
+    grid-template-columns: minmax(0, 1.9fr) minmax(17rem, 1fr);
+  }
+}
+.ownday .beside {
+  display: grid;
+  gap: 1.4rem;
+  align-content: start;
+}
+.ownday .beside .reads {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ownday .gantt {
+  --name: 8.6rem;
+}
+.ownday :is(.g-axis, .g-row) {
+  grid-template-columns: var(--name) minmax(0, 1fr) 9.4rem;
+  column-gap: 0.7rem;
+}
+.ownday .g-axis {
+  align-items: end;
+}
+.ownday .g-lane {
+  height: 2.1rem;
+}
+.ownday .by-truck .g-lane {
+  height: 1.7rem;
+}
+.ownday .g-lane u {
+  top: 0.45rem;
+  height: 1.2rem;
+  border-radius: 2px;
+}
+.ownday .by-truck .g-lane u {
+  top: 0.3rem;
+  height: 1.1rem;
+}
+/* Loads that follow each other keep a seam. */
+.ownday .g-lane u:is(.work, .alt) {
+  box-shadow: inset -1px 0 var(--ink);
+}
+.ownday .g-lane u.now {
+  top: 0;
+  height: 100%;
+}
+.ownday .g-axis i:last-child {
+  translate: -100% 0;
+}
+.ownday :is(.g-lane u, .key i).tail {
+  background: linear-gradient(var(--c), var(--c)) 0 50% / 100% 2px no-repeat;
+  opacity: 0.65;
+}
+.ownday :is(.g-lane u, .key i).batch {
+  opacity: 0.45;
+}
+.ownday :is(.g-lane u, .key i).down {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--hold) 60%, transparent) 0 2px, transparent 2px 7px);
+}
+.ownday .g-lane u.down {
+  top: 0;
+  height: 100%;
+}
+.ownday .g-name b {
+  font-size: 0.82rem;
+}
+.ownday .g-end {
+  line-height: 1.2;
+}
+.ownday .g-end b {
+  display: block;
+  font: 600 0.82rem / 1.3 var(--mono);
+}
+.ownday .g-end small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.ownday .hold .g-end small {
+  color: var(--hold);
+}
+.ownday .hold .g-name b {
+  color: inherit;
+}
+.ownday .g-axis .g-end {
+  padding-bottom: 0.4rem;
+  font: 500 0.68rem / 1.2 var(--mono);
+  color: var(--faint);
+}
+@media (max-width: 640px) {
+  .ownday :is(.g-axis, .g-row) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ownday .g-axis div,
+  .ownday .g-row .g-lane {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .ownday .g-axis .g-end {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: right;
+  }
+  /* The name and the warning need the room. */
+  .ownday .hold .g-name small {
+    display: none;
+  }
+  .ownday .g-row .g-end {
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 0.6rem;
+    align-items: baseline;
+  }
+}
+.crewed > p {
+  margin: 0 0 1rem;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.crewed > p b {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.98rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+.crewed .plot {
+  height: 13rem;
+  overflow: visible;
+  cursor: ew-resize;
+}
+.crewed path:is(.punctual, .nearest) {
+  fill: none;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  transition: opacity 0.3s;
+}
+.crewed.old path:is(.punctual, .nearest) {
+  opacity: 0.3;
+}
+.crewed .punctual {
+  stroke: var(--c);
+}
+.crewed .nearest {
+  stroke: #dfe5ec;
+}
+.crewed path.nearest {
+  stroke-dasharray: 6 5;
+}
+.crewed .key i {
+  height: 3px;
+}
+.crewed .key i.punctual {
+  background: var(--c);
+}
+.crewed .key i.nearest {
+  background: repeating-linear-gradient(90deg, #dfe5ec 0 5px, transparent 5px 8px);
+}
+.crewed .dot {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: #dfe5ec;
+  transition:
+    left 0.35s var(--ease),
+    top 0.35s var(--ease);
+}
+.crewed .dot.punctual {
+  background: var(--c);
+}
+.crewed .dot.here {
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.22);
+}
+.crewed .dot b {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  translate: -50% 0;
+  font: 600 0.8rem / 1 var(--mono);
+  color: #dfe5ec;
+}
+.crewed .dot.punctual b {
+  color: var(--c);
+}
+.crewed .dot.less b {
+  top: 1rem;
+  bottom: auto;
+}

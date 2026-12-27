@@ -41,6 +41,7 @@ import settingPanel from "./panels/setting";
 import joulesPanel from "./panels/joules";
 import swapPanel from "./panels/swap";
 import trucksPanel from "./panels/trucks";
+import owndayPanel from "./panels/ownday";
 import waitPanel from "./panels/wait";
 import { refusalRow } from "./refusal";
 import { closer, results, type Landed } from "./results";
@@ -81,6 +82,8 @@ const sold = knows.has("twin bids");
 const dries = knows.has("twin weather");
 /** Whether it can play a day of dispatch yet. */
 const plays = knows.has("gym play");
+/** Whether it can play a day of the reader’s own yet. */
+const tries = knows.has("gym day");
 /** Whether it can size a fleet of trucks yet. */
 const sizes = knows.has("gym fleet");
 /** Whether it can work out the heat of a whole kiln line yet. */
@@ -155,7 +158,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: dispatch.label,
       title: dispatch.headline,
       lede: "Book whole pours against plants, pumps and trucks. Then add the outage, the slow batch and the lapsed permit, and see what the day costs.",
-      jumps: [["rescue", "Save the morning"], plays && ["fleet", "A day in San Antonio"], sizes && ["trucks", "How many trucks"], ["simulate", "The day, minute by minute"], moves && ["plant", "Load a truck"], ["schedule", "One trade that saves a pour"], moves && ["pour", "Run the pour"]],
+      jumps: [["rescue", "Save the morning"], plays && ["fleet", "A day in San Antonio"], tries && ["ownday", "Your own day"], sizes && ["trucks", "How many trucks"], ["simulate", "The day, minute by minute"], moves && ["plant", "Load a truck"], ["schedule", "One trade that saves a pour"], moves && ["pour", "Run the pour"]],
       sections: [
         {
           id: "rescue",
@@ -182,6 +185,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "Seven plants, 81 trucks and every street in the county. One dispatcher always sends the nearest truck. The other plays the next hours through before each choice. They get the same orders and the same traffic, and the engine runs both days here in your browser. Ride along with any truck, from the chute to the slab.",
             to: tryIt("gym play"),
             body: fleetPanel(),
+          },
+        tries &&
+          {
+            id: "ownday",
+            verb: "gym day",
+            title: "Play *tomorrow’s orders* a hundred times tonight.",
+            text: "Give the engine your plants, your trucks and your orders. It plays the day again and again, each time with other minutes for loading, driving and pouring, and tells how long each crew is likely to wait and how often a pour stops for too long. Take two trucks away, move the big pour or shut a plant at ten, and see who pays for it.",
+            to: tryIt("gym day"),
+            body: owndayPanel(),
           },
         sizes &&
           {

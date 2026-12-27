@@ -5,6 +5,8 @@ import { join, resolve } from "node:path";
 import { LENGTH, place } from "./client/routes";
 import { run } from "./client/wasi";
 import early, { printed } from "./figures/early";
+import ownday from "./figures/ownday";
+import { input as dayOf } from "./scenarios/ownday";
 import aim,{ FC, PRICES, ruleAim, STRONGER, YARDS } from "./figures/aim";
 import bridge from "./figures/bridge";
 import salt, { AGES, erfc, LEVELS, OTHERS, way } from "./figures/salt";
@@ -668,6 +670,36 @@ test.skipIf(!knows.has("quality early"))("a stronger early break promises more, 
         }
       }
 }, 60_000);
+
+test.skipIf(!knows.has("gym day"))("a day of one’s own is the example’s, no truck is in two places, and both ways of counting trucks agree", async () => {
+  const example = (name: string) => JSON.parse(readFileSync(new URL(`../../fixtures/gym/${name}.json`, import.meta.url), "utf8"));
+  const calm = { trucks: 15, start: 660, stop: false, call: false };
+  const all = { ...calm, stop: true, call: true };
+  expect(dayOf(calm)).toEqual(example("day"));
+  expect(dayOf(all)).toEqual(example("day_stop"));
+  const panel = readFileSync(new URL("./panels/ownday.ts", import.meta.url), "utf8");
+  const { plants, orders, stops } = example("day_stop");
+  const yards = example("day").orders.reduce((n: number, o: any) => n + Number(o.yd3), 0);
+  expect(plants.length).toBe(2);
+  expect(panel).toContain(`two plants, ${orders.length - 1} orders and ${yards} yards`);
+  expect(panel).toContain(`South plant down ${stops[0].from} to ${stops[0].to}`);
+  expect(orders.at(-1)).toMatchObject({ called: "10:00", yd3: "30" });
+  expect(ownday.shot({ ...ownday.state }, undefined as any).args).toContain("100");
+  for (const day of [calm, all])
+    for (const trucks of [9, 15, 18])
+      for (const by of ["punctual", "nearest"] as const) {
+        const s = { ...ownday.state, ...day, trucks, by };
+        const name = JSON.stringify(s);
+        const d = await ownday.run(ask, s);
+        const p = d.played[by];
+        expect(p.days, name).toBe(100);
+        // The slider shares the trucks over the shifts as the engine's own `--fleets yes` does.
+        expect(d.curves![by].find(([n]) => n === trucks)![1], name).toBe(p.wait);
+        for (const mine of Map.groupBy(p.timetable, (l) => l.truck).values())
+          for (const [i, l] of mine.toSorted((a, b) => a.loads - b.loads).entries()) if (i) expect(l.loads, `${name} ${l.truck}`).toBeGreaterThanOrEqual(mine[i - 1]!.back!);
+        for (const sheet of ["orders", "trucks"] as const) expect(`${ownday.say(s, d)}${ownday.view({ ...s, sheet }, d)}`, name).not.toMatch(/NaN|undefined|null|Infinity/);
+      }
+}, 90_000);
 
 test("the bills that are put right add up line by line", () => {
   expect(trips.map((t) => t.yards)).toEqual([8, 9, 7.5, 6]);
