@@ -35,9 +35,13 @@ export interface Data {
   printed: number;
   /** So few samples broke this weak that their number has to be told; null for any other break. */
   weak: number | null;
+  /** psi by which this rule and ACI 209's curve usually missed at this age, on contracts they had not seen. */
+  misses: [ours: number, theirs: number];
   /** 7-day breaks from the weakest tenth to the strongest. */
   strengths: Tenth[];
 }
+/** The ages that the checks put together. */
+const CHECKED: Record<string, string> = { "3": "3 to 6", "7": "7", "14": "14" };
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** ACI 209's share of the 28-day strength after `t` days, for moist-cured cement of type I. */
 export const printed = (t: number) => t / (4 + 0.85 * t);
@@ -54,6 +58,7 @@ export default figure<State, Data>({
     const d = (await ask(args(s))).data;
     const t = d.told;
     const enough = t.early_break_needed.find((r: any) => r.below_specified_percent === "5").psi;
+    const checked = d.checks.rivals.find((r: any) => r.age_days === CHECKED[s.age] && r.breaks === "all");
     return {
       expected: Number(t.expected_psi),
       least: Number(t.eight_of_ten_psi.from),
@@ -64,6 +69,7 @@ export default figure<State, Data>({
       enough: enough === null ? null : Number(enough),
       printed: Number(t.aci_209_psi),
       weak: t.weak_breaks ? Number(t.weak_breaks.samples) : null,
+      misses: [Number(checked.rule.usual_miss_psi), Number(checked.aci_209.usual_miss_psi)],
       strengths: d.by_strength.map((r: any) => ({ from: Number(r.from_psi), to: Number(r.to_psi), gain: Number(r.gain_psi), percent: Number(r.gain_percent) })),
     };
   },
@@ -79,9 +85,10 @@ export default figure<State, Data>({
     const [age, fc] = [Number(s.age), Number(s.fc)];
     // Days on a scale of their logarithms, on which the rule is a straight line.
     const on = Math.log;
-    const x: Span = [on(age / 1.25), on(28 * 1.02)];
+    const x: Span = [on(age / 1.25), on(28 * 1.15)];
     const y: Span = [1000 * Math.floor(Math.min(s.psi, fc) / 1000 - 0.4), 1000 * Math.ceil(Math.max(d.most, d.printed, fc) / 1000 + 0.1)];
-    const steps = Array.from({ length: 25 }, (_, i) => age * (28 / age) ** (i / 24));
+    // Closer together at the break, where the fan opens fastest.
+    const steps = Array.from({ length: 25 }, (_, i) => age * (28 / age) ** ((i / 24) ** 2));
     // A sample strays from the line as the root of the logarithm of time.
     const spread = (t: number) => Math.sqrt(on(t / age) / on(28 / age));
     const line = (t: number) => s.psi + (d.gain * on(t / age)) / on(28 / age);
@@ -95,7 +102,9 @@ export default figure<State, Data>({
     // What dividing by the printed share would have added to the middle of each group.
     const adds = d.strengths.map((r) => ((100 * r.gain) / r.percent) * (1 / printed(7) - 1));
     const top = Math.max(...adds, ...d.strengths.map((r) => r.gain)) * 1.05;
-    const near = (above: number, below: number) => Math.abs(above - below) < 0.09 * (y[1] - y[0]);
+    const [last, more] = [pct(on(28), ...x), d.printed > d.expected];
+    // Under its line where the break stands on it, above it otherwise.
+    const under = s.psi > fc - 0.1 * (y[1] - y[0]);
     return `${chart({
       cls: "ripen",
       x,
@@ -104,17 +113,17 @@ export default figure<State, Data>({
       ys,
       yl: "psi",
       marks: `<path class="fan" d="${trace(upper, x, y)}${trace([...lower].reverse(), x, y).replace("M", "L")}z"/><path class="asked" d="${trace([[x[0], fc], [x[1], fc]], x, y)}"/><path class="printed" d="${trace(curve, x, y)}"/><path class="rule" d="${trace(steps.map((t) => [on(t), line(t)]), x, y)}"/>`,
-      over: `<i class="early" style="left:${pct(on(age), ...x)};top:${at(s.psi)}"></i><i class="late" style="left:${pct(on(28), ...x)};top:${at(d.expected)}"></i><b class="fc" style="top:${at(fc)}">specified</b>${near(d.printed, d.expected) ? "" : `<b class="aci" style="top:${at(d.printed)}">${s.age === "7" ? "70% rule" : "ACI 209"} ${about(d.printed)}</b>`}<b class="end" style="top:${at(d.expected)}">${about(d.expected)}</b>`,
+      over: `<i class="early" style="left:${pct(on(age), ...x)};top:${at(s.psi)}"></i><i class="late" style="left:${last};top:${at(d.expected)}"></i><b class="fc ${under ? "under" : "over"}" style="top:${at(fc)}">specified</b><b class="aci ${more ? "over" : "under"}" style="left:${last};top:${at(d.printed)}">${s.age === "7" ? "70% rule" : "ACI 209"} ${about(d.printed)}</b><b class="end ${more ? "under" : "over"}" style="left:${last};top:${at(d.expected)}">about ${about(d.expected)}</b>`,
     })}<div class="gains"><p>What 7-day breaks still gained by day 28, psi</p><ol aria-hidden="true">${d.strengths
       .map((r, i) => {
         const here = s.age === "7" && s.psi >= r.from && s.psi < (d.strengths[i + 1]?.from ?? Infinity);
         return `<li${here ? ' class="here"' : ""}><div><i style="height:${((100 * r.gain) / top).toFixed(1)}%"><b>${fmt(r.gain)}</b></i><s style="bottom:${((100 * adds[i]!) / top).toFixed(1)}%"></s></div><span>${(r.from / 1000).toFixed(1)}–${(r.to / 1000).toFixed(1)}k</span></li>`;
       })
       .join("")}</ol><ul class="key"><li><i></i>Really gained, by the strength on day 7</li><li><s></s>What dividing by 0.7 adds</li></ul></div>${reads([
-      ["Below specified", d.below < 1 ? "under 1%" : `${fmt(d.below, d.below < 10 ? 1 : 0)}%`, `${fmt(d.low, 1)}% more than 500 psi below`, d.below > 10 ? "hold" : "go"],
+      ["Below specified", d.below < 1 ? "under 1%" : `${fmt(d.below, d.below < 10 ? 1 : 0)}%`, d.low < 0.05 ? "almost none by over 500 psi" : `${fmt(d.low, 1)}% by over 500 psi`, d.below > 10 ? "hold" : "go"],
       ["Still to come", psi(d.gain), `${fmt((100 * d.gain) / s.psi)}% of the early break`],
       [`Enough on day ${s.age}`, d.enough === null ? "none seen" : psi(d.enough), "leaves 5 in 100 below", d.enough !== null && s.psi >= d.enough ? "go" : undefined],
-      d.weak === null ? ["Printed curve", psi(d.printed), "ACI 209"] : ["Seen this weak", `${d.weak} samples`, "of 2,486, so take the chance as rough"],
+      d.weak === null ? ["Usual miss", psi(d.misses[0]), `${fmt(d.misses[1])} for ${s.age === "7" ? "the 70% rule" : "ACI 209"}, on new contracts`] : ["Seen this weak", `${d.weak} samples`, "of 2,486, so take the chance as rough"],
     ])}`;
   },
   shot: (s) => ({ args: args(s) }),

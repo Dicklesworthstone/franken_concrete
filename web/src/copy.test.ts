@@ -660,6 +660,7 @@ test.skipIf(!knows.has("quality early"))("a stronger early break promises more, 
           expect(d.expected, name).toBeGreaterThan(before.expected);
           expect(d.below, name).toBeLessThanOrEqual(before.below);
           expect(d.least < d.expected && d.expected < d.most, name).toBe(true);
+          expect(d.misses[0], name).toBeLessThan(d.misses[1]);
           // The printed curve is worked out here too, for its line.
           expect(Math.abs((psi * printed(28)) / printed(Number(age)) - d.printed), name).toBeLessThan(0.02 * d.printed);
           expect(`${early.say(s, d)}${early.view(s, d)}`, name).not.toMatch(/NaN|undefined|null|Infinity/);
