@@ -606,12 +606,13 @@ async function stays(browser: Browser, name: string) {
           const bar = document.querySelector(".barrow")!.getBoundingClientRect().bottom;
           const [s, c, b] = [stage, stage.querySelector("canvas")!, e].map((x) => x.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
           const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-          return { seen: s.bottom - bar, off: (c.top + c.bottom) / 2 - (s.bottom + bar) / 2, under: !!hit && stage.contains(hit) };
+          const foot = Number(getComputedStyle(e.closest(".place")!).getPropertyValue("--foot") || 0.5);
+          return { seen: s.bottom - bar, off: c.bottom - s.bottom - (bar - s.top) * foot, under: !!hit && stage.contains(hit) };
         });
         tried++;
         expect(seen > 190, `${name} ${id}: only ${seen.toFixed(0)} px of the scene are in sight of its controls on a phone`);
         // WebKit says a few pixels too little of how far a scene has moved that stays where it is.
-        expect(Math.abs(off) < 12, `${name} ${id}: the scene’s middle is ${off.toFixed(0)} px beside the middle of what is in sight`);
+        expect(Math.abs(off) < 12, `${name} ${id}: the scene stands ${off.toFixed(0)} px off what should be in sight of it`);
         expect(!under, `${name} ${id}: a control is hidden under the scene`);
       }
     }

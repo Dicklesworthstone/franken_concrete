@@ -163,13 +163,17 @@
 }
 /* On one column the controls stand below the scene. It scrolls away only until this much of it is left, and that stays
    under the bar until the last of them has passed, so that a reader sees what a slider does. What is cut off goes half
-   from the top and half from the bottom: the scene moves down in its frame by half as much as the frame moves up. */
+   from the top and half from the foot: the scene moves down in its frame by half as much as the frame moves up. Where the
+   thing to see stands low in the picture, less goes from the foot. */
 @media (max-width: 999px) and (min-height: 33rem) {
   .place {
     --tall: min(64svh, 34rem);
     --left: clamp(12.5rem, 38svh, 21rem);
     view-timeline: --place block;
     view-timeline-inset: var(--bar) 0px;
+  }
+  .place:has(:is([data-value="line"], [data-value="water"], [data-value="pump"])[aria-pressed="true"]) {
+    --foot: 0.2;
   }
   .place .stage3 {
     position: sticky;
@@ -178,7 +182,7 @@
     box-shadow: 0 1.1rem 1.6rem -1.1rem #000;
   }
   .place .stage3 :is(img, canvas, .pins) {
-    translate: 0 calc(var(--gone, 0px) / 2);
+    translate: 0 calc(var(--gone, 0px) * var(--foot, 0.5));
   }
   @supports (animation-timeline: view()) {
     /* It keeps the middle of the scene in sight and moves nothing by itself, so it holds for those who want no motion too. */
@@ -204,7 +208,7 @@
 }
 @keyframes settle {
   to {
-    translate: 0 calc((var(--tall) - var(--left)) / 2);
+    translate: 0 calc((var(--tall) - var(--left)) * var(--foot, 0.5));
   }
 }
 @media (min-width: 1000px) {
