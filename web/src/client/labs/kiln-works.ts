@@ -152,6 +152,8 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
     // The pit, its road, and the cutting under the power line.
     keep: (x, z) => Math.min(outside(hill, x, z) - 4, awayFrom(HAUL, x, z) - 14, awayFrom(MASTS, x, z) - 19),
     afar: true,
+    // Where kiln.ts puts the camera for the whole line on a phone.
+    eye: [274, 75, 350],
   });
   // With the sun five degrees up, a wood of 20 m on the hill to the west shades all of it.
   const field = await slowly(hayfield({ outline: FIELD, way: 0.12, height, fenced: [0, 5], seed: 4, light }));

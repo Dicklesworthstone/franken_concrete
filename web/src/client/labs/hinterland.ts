@@ -4,9 +4,10 @@
  * together is up to the scene; where they stand is made up.
  */
 import * as THREE from "three";
-import { clamp01, Noise3, smoothstep } from "../../models/maths";
+import { clamp01, Noise3, rng, smoothstep } from "../../models/maths";
 import { AMONG, APART, DISTANT, woodInSteps } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
+import { SPECIES } from "../../models/species";
 import { makeForest, prepareTrees, type ForestOptions, type Placement, type Species } from "../../models/trees";
 import { breathe } from "./stage";
 
@@ -63,9 +64,46 @@ export interface HinterlandOptions {
   keep?(x: number, z: number): number;
   /** Nobody gets within 300 m of the trees, so they are coarser ones, and more hills can have them. */
   afar?: boolean;
+  /** Where a phone's reader stands: x, y and z. Its trees beyond 800 m go where they show from there. */
+  eye?: readonly [number, number, number];
 }
 
-export function hinterland({ seed, level, flat, off, way = [], height: own, closed, keep, afar }: HinterlandOptions): Hinterland {
+/** The tops of the hills as seen from `eye`, over 150 degrees round the way to the middle. */
+function skyline(height: (x: number, z: number) => number, [ex, ey, ez]: readonly [number, number, number]) {
+  const [ways, turn, ahead] = [80, 2.6, Math.atan2(-ez, -ex)];
+  const tops = Array.from({ length: ways }, (_, i) => {
+    const a = ahead + (i / (ways - 1) - 0.5) * turn;
+    let [away, steep] = [0, -Infinity];
+    for (let d = 500; d < 2100; d += 40) {
+      const s = (height(ex + Math.cos(a) * d, ez + Math.sin(a) * d) - ey) / d;
+      if (s > steep) [away, steep] = [d, s];
+    }
+    return { a, away, steep };
+  });
+  return {
+    /** Places along it, `apart` metres from one to the next, in rows on this side of the top and beyond it. */
+    *along(apart: number, rows: readonly number[], seed: number): Generator<[x: number, z: number]> {
+      const r = rng(seed);
+      for (const row of rows)
+        for (let a = tops[0]!.a; a < tops[ways - 1]!.a; ) {
+          const { away } = tops[Math.round(((a - tops[0]!.a) / turn) * (ways - 1))]!;
+          const d = away + row + (r() - 0.5) * 16;
+          yield [ex + Math.cos(a) * d, ez + Math.sin(a) * d];
+          a += (apart * (0.6 + 0.8 * r())) / away;
+        }
+    },
+    /** Whether the hill in front covers what stands at a place and reaches up to `top`. */
+    hides(x: number, z: number, top: number): boolean {
+      const [dx, dz] = [x - ex, z - ez];
+      const off = Math.atan2(dz, dx) - tops[0]!.a;
+      const way = tops[Math.round((((off % 6.28319) + 6.28319) % 6.28319) / turn * (ways - 1))];
+      const d = Math.hypot(dx, dz);
+      return !!way && d > way.away + 60 && (top - ey) / d < way.steep;
+    },
+  };
+}
+
+export function hinterland({ seed, level, flat, off, way = [], height: own, closed, keep, afar, eye }: HinterlandOptions): Hinterland {
   const noise = new Noise3(seed);
   const height = own ?? ((x: number, z: number) => {
     const far = Math.hypot(x, z);
@@ -97,9 +135,18 @@ export function hinterland({ seed, level, flat, off, way = [], height: own, clos
       await plant(await slowly(woodInSteps({ apart: light ? 10.5 : 8, reach: near, mix: kinds.edge, seed: seed + 1, height, size: [0.62, 1], where: (x, z) => { const d = inWoods(x, z); return d > 1 && d < rim; }, inside: inWoods })), edge);
       const behind = (x: number, z: number) => inWoods(x, z) >= (Math.hypot(x, z) < near ? rim : 3);
       if (afar) {
-        // Beyond 800 m fewer and wider ones do.
+        // Beyond 800 m fewer and wider ones do. On a phone they stand closer where the sky is behind them.
+        const line = light && eye ? skyline(height, eye) : undefined;
         await plant(await slowly(woodInSteps({ apart: light ? 21 : 13.5, reach: 800, mix: kinds.deep, seed: seed + 2, height, size: [0.85, 1.12], where: behind, inside: inWoods })), deep);
-        await plant((await slowly(woodInSteps({ apart: light ? 34 : 22, reach: light ? 1300 : 1700, mix: kinds.deep, seed: seed + 4, height, size: [1, 1.2], where: (x, z) => Math.hypot(x, z) > 800 && behind(x, z) }))).map((q) => ({ ...q, crown: q.height! * 0.42 })), deep);
+        const beyond = await slowly(woodInSteps({ apart: light ? 34 : 22, reach: light ? 1300 : 1700, mix: kinds.deep, seed: seed + 4, height, size: [1, 1.2], where: (x, z) => Math.hypot(x, z) > 800 && behind(x, z) && !line?.hides(x, z, height(x, z) + 26) }));
+        if (line) {
+          const r = rng(seed + 5);
+          for (const [x, z] of line.along(15, [-14, 6], seed + 6)) {
+            const species = kinds.deep[Math.floor(r() * kinds.deep.length)]!;
+            if (Math.hypot(x, z) > 780 && behind(x, z)) beyond.push({ species, x, z, y: height(x, z), height: SPECIES[species].height * (0.86 + 0.3 * r()), yaw: r() * 6.28 });
+          }
+        }
+        await plant(beyond.map((q) => ({ ...q, crown: q.height! * 0.42 })), deep);
       } else await plant(await slowly(woodInSteps({ apart: light ? 21 : 15.5, reach: light ? 620 : 820, mix: kinds.deep, seed: seed + 2, height, size: [0.85, 1.12], where: behind, inside: inWoods })), deep);
       // Bushes in clumps: many stems from the ground, which a sapling sunk to its lowest limbs looks like.
       const low = await slowly(woodInSteps({ apart: light ? 6 : 3.8, reach: afar ? 420 : 260, mix: kinds.brush, seed: seed + 3, height, size: [0.09, 0.34], where: (x, z) => Math.abs(inWoods(x, z) - 1) < 4.4 + 9 * noise.fbm(x / 21, 11, z / 21, 2) }));
