@@ -58,7 +58,7 @@ async function work(page: Page, name: string, id: string) {
   await page.waitForFunction((i) => !document.querySelector(`#fig-${i}`)!.closest(".sec:not(.laid)"), id);
   const drawn = await tall();
   await fig.scrollIntoViewIfNeeded();
-  await page.waitForSelector(`#fig-${id}[data-ready]`);
+  await listens(page, id);
   // The kiln's simulation is that of its nodules, and runs only while they are looked at.
   if (MACHINES.includes(id) && id !== "kiln") {
     const asked = performance.now();
@@ -197,6 +197,17 @@ async function reach(page: Page, id: string) {
   await turn(page, pageOf(id)!);
   await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
 }
+/** Until a figure answers its controls. One that never does says where it was all that time. */
+async function listens(page: Page, id: string) {
+  await page.waitForSelector(`#fig-${id}[data-ready]`).catch(async (error) => {
+    const how = await page.evaluate((id) => {
+      const el = document.querySelector<HTMLElement>(`#fig-${id}`);
+      const box = el?.getBoundingClientRect();
+      return `${location.pathname}, ${document.visibilityState}, ${box ? `${Math.round(box.width)} by ${Math.round(box.height)} px at ${Math.round(box.top)} of ${innerHeight}` : "not on the page"}, ready ${el?.dataset.ready !== undefined}, ${document.querySelectorAll(":is(.sec, section.band:not(#why)):not(.laid)").length} sections not laid out`;
+    }, id);
+    throw Error(`${id} doesn’t listen (${how}): ${String(error).split("\n")[0]}`);
+  });
+}
 /** Those that wait for the compiled engine to know their command. */
 const LATER = ["fleet", "ownday", "trucks", "bills", "joules", "haul", "shock", "rerun", "fuel", "price", "stock", "closings", "stops", "bids", "drying", "swap", "heat", "setting", "wait", "aim", "early", "salt", "owners"].filter(pageOf);
 const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
@@ -287,7 +298,7 @@ async function morning(browser: Browser, name: string) {
   await page.waitForFunction(() => /FCONC-REF-104/.test(document.querySelector("[data-refusal-list]")!.textContent!));
   // A square of the heat map sets the outage and the slow batches together.
   await reach(page, "day");
-  await page.waitForSelector("#fig-day[data-ready]");
+  await listens(page, "day");
   await page.locator("#fig-day [data-set]").first().click();
   await page.waitForFunction(() => /All 45 yards placed/.test(document.querySelector("#fig-day [data-say]")!.textContent!));
   // Dragging across a chart moves the control it stands for.
@@ -295,7 +306,7 @@ async function morning(browser: Browser, name: string) {
     await reach(page, id);
     const plot = page.locator(`#fig-${id} [data-drag]`);
     await plot.scrollIntoViewIfNeeded();
-    await page.waitForSelector(`#fig-${id}[data-ready]`);
+    await listens(page, id);
     const range = page.locator(`#fig-${id} [data-key=${key}]`);
     const was = await range.inputValue();
     const box = (await plot.boundingBox())!;
@@ -307,7 +318,7 @@ async function morning(browser: Browser, name: string) {
   }
   // Saving a figure's input gives a file the command accepts.
   await reach(page, "margin");
-  await page.waitForSelector("#fig-margin[data-ready]");
+  await listens(page, "margin");
   const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#fig-margin [data-do=save]").click()]);
   expect(JSON.parse(readFileSync((await file.path())!, "utf8")), `${name}: the saved input isn’t JSON`);
   await v.done();
@@ -331,7 +342,7 @@ async function labs(browser: Browser, name: string) {
   opens.sort(([a], [b]) => CHAPTERS.indexOf(pageOf(a)!) - CHAPTERS.indexOf(pageOf(b)!));
   for (const [id, text] of opens) {
     await reach(page, id);
-    await page.waitForSelector(`#fig-${id}[data-ready]`);
+    await listens(page, id);
     expect(text.test(await said(id)), `${name} ${id}: opens with “${await said(id)}”`);
     if (LABS.includes(id)) await page.waitForSelector(`#fig-${id} .stage3.live`, { timeout: 20_000 }).catch(() => notes.push(`${name} ${id}: the scene did not start within 20 s, so only its picture was tried`));
   }

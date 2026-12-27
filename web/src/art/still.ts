@@ -30,7 +30,8 @@ const soft = process.argv.includes("--soft");
 const names = process.argv.slice(2).filter((n) => n !== "--soft");
 const root = resolve(import.meta.dir, "../..");
 const given = process.env.OUT_DIR;
-const folder = given ? resolve(given) : mkdtempSync(join(tmpdir(), "fconc-still-"));
+const spare = given ? "" : mkdtempSync(join(tmpdir(), "fconc-still-"));
+const folder = given ? resolve(given) : join(spare, "site");
 const built = Bun.spawnSync(["bun", join(root, "src/build.ts")], { env: { ...process.env, ...(names.length ? { ONLY: names.join() } : {}), OUT_DIR: folder, ART: "1" }, stdout: "ignore", stderr: "inherit" });
 if (built.exitCode) process.exit(built.exitCode);
 process.env.OUT_DIR = folder;
@@ -98,8 +99,10 @@ if (names.length && !names.includes("opening")) jobs.length = 0;
 const scenes = new Map<string, string>();
 for (const file of new Bun.Glob("**/index.html").scanSync(folder)) {
   const html = await Bun.file(join(folder, file)).text();
-  for (const [, name] of html.matchAll(/<figure class="fig lab[^"]*" id="fig-([a-z]+)"[^>]*>\s*<div class="stage3"/g)) if (!scenes.has(name!)) scenes.set(name!, `/${file.replace(/index\.html$/, "")}`);
+  for (const [, name] of html.matchAll(/<figure class="fig lab[^"]*" id="fig-([a-z]+)"[^>]*>\s*(?:<div class="place">)?<div class="stage3"/g)) if (!scenes.has(name!)) scenes.set(name!, `/${file.replace(/index\.html$/, "")}`);
 }
+const unknown = names.filter((n) => n !== "opening" && !scenes.has(n));
+if (unknown.length || !scenes.size) throw Error(`No scene on the built pages is called ${unknown.join(" or ") || "anything"}.`);
 for (const [name, on] of scenes) {
   if (names.length && !names.includes(name)) continue;
   const at = `#fig-${name}`;
@@ -108,7 +111,7 @@ for (const [name, on] of scenes) {
     stage: `${at} .stage3`,
     // Before that, the last picture of it stands there, and that is what would be photographed.
     running: `${at} .stage3.live`,
-    css: `${at}{position:fixed!important;inset:0;z-index:99;margin:0!important;border:0!important;border-radius:0!important;opacity:1!important;transform:none!important;width:auto!important;max-width:none!important}${at} :is(.desk,.view,footer){display:none!important}${at} .stage3{position:absolute;inset:0;width:100%;height:100%!important;border-radius:0}`,
+    css: `${at}{position:fixed!important;inset:0;z-index:99;margin:0!important;border:0!important;border-radius:0!important;opacity:1!important;transform:none!important;width:auto!important;max-width:none!important}${at} :is(.desk,.view,footer){display:none!important}${at} .stage3{position:absolute;inset:0;width:100%;height:100%!important;border-radius:0}${at} .stage3 :is(img,canvas,.pins){animation:none!important;translate:none!important}`,
   };
   jobs.push(
     () => still(`lab/${name}.webp`, { ...figure, width: 1800, height: 900, dots: 1.2, detail: "full" }),
@@ -119,7 +122,7 @@ for (const [name, on] of scenes) {
 const count = jobs.length;
 // Two at a time: each one holds a graphics context of its own.
 await Promise.all([1, 2].map(async () => { for (let job; (job = jobs.shift()); ) await job(); }));
-if (!given) rmSync(folder, { recursive: true });
+if (spare) rmSync(spare, { recursive: true });
 console.log(`Drew ${count} stills.`);
 for (const f of faults) console.error(f);
 process.exit(faults.length ? 1 : 0);

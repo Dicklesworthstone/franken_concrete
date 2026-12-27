@@ -58,7 +58,8 @@ const SHOWS: Partial<Record<keyof typeof CARDS, Shot>> = {
   market: { scene: "country", frame: "0.235 0.05 0.98", pins: "Bloomsdale|Florida" },
   proof: { scene: "mixer", set: { view: "gears" }, frame: "0.29 0.02 1.1" },
 };
-const folder = mkdtempSync(join(tmpdir(), "fconc-art-"));
+const spare = mkdtempSync(join(tmpdir(), "fconc-art-"));
+const folder = join(spare, "site");
 const scenes = [...new Set([...Object.values(CHAPTERS), TRUCK, ...Object.values(SHOWS)].map((s) => s.scene))].filter((s) => s !== "opening");
 const alone = Bun.spawnSync(["bun", resolve(import.meta.dir, "../build.ts")], { env: { ...process.env, ONLY: scenes.join(), OUT_DIR: folder, ART: "1" }, stdout: "ignore", stderr: "inherit" });
 if (alone.exitCode) process.exit(alone.exitCode);
@@ -225,5 +226,5 @@ const count = jobs.length;
 await Promise.all([1, 2, 3].map(async () => { for (let job; (job = jobs.shift()); ) await job(); }));
 await browser.close();
 await Promise.all([server.stop(true), set.stop(true)]);
-rmSync(folder, { recursive: true });
+rmSync(spare, { recursive: true });
 console.log(`Drew ${count} pictures.`);
