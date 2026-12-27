@@ -162,7 +162,6 @@ body{position:relative;width:${width}px;height:${height}px;overflow:hidden;backg
 .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .shade{position:absolute;inset:0;background:linear-gradient(90deg,#07080a 4%,rgb(7 8 10/.86) 32%,rgb(7 8 10/.12) 62%,transparent),linear-gradient(0deg,rgb(7 8 10/.92),transparent 30%),linear-gradient(180deg,rgb(7 8 10/.78),transparent 24%)}
 .tint{position:absolute;inset:0;background:radial-gradient(720px 420px at -4% 108%,color-mix(in srgb,${a} 24%,transparent),transparent 72%)}
-.cast{position:absolute;right:62px;bottom:-22px;font-weight:800;font-size:236px;line-height:.8;letter-spacing:-.07em;color:#0a0b0e;paint-order:stroke fill;-webkit-text-stroke:5px color-mix(in srgb,${a} 72%,#07080a);opacity:.92}
 header,main,footer{position:absolute;left:60px;right:60px;z-index:2}
 header{top:46px;display:flex;justify-content:space-between;align-items:center}
 .brand{display:flex;align-items:center;gap:14px;font-weight:800;font-size:27px;letter-spacing:-.035em}
@@ -183,8 +182,7 @@ footer b:first-child{border-color:${a};color:${a}}
 .tick:nth-of-type(3){left:22px;bottom:26px;border-width:0 0 2.5px 2.5px}.tick:nth-of-type(4){right:22px;bottom:26px;border-width:0 2.5px 2.5px 0}
 .win{position:absolute;z-index:1;top:96px;left:590px;width:760px;height:640px;overflow:hidden;border:1.5px solid rgb(255 255 255/.22);border-radius:20px;background:#0a0c0f;transform:perspective(1500px) rotateY(-15deg) rotateX(4deg);box-shadow:0 50px 130px rgb(255 210 31/.22),0 0 0 9px rgb(255 255 255/.03)}
 .win img{display:block;width:100%}
-</style><body>${art ? `<img class="art" src="data:image/png;base64,${art}">` : ""}${extra}<div class="shade"></div><div class="tint"></div>${c.cast ? `<div class="cast">${c.cast}</div>` : ""}
-<header><div class="brand">${mark}FrankenConcrete</div><div class="site">franken-concrete.com</div></header>
+</style><body>${art ? `<img class="art" src="data:image/png;base64,${art}">` : ""}${extra}<div class="shade"></div><div class="tint"></div><header><div class="brand">${mark}FrankenConcrete</div><div class="site">franken-concrete.com</div></header>
 <main><p class="kick"><i></i>${escape(c.kick)}</p><h1>${lines.map((l) => `<span>${l}</span>`).join("")}</h1></main>
 <footer>${c.facts.map((f) => `<b>${escape(f)}</b>`).join("")}</footer>
 <s class="tick"></s><s class="tick"></s><s class="tick"></s><s class="tick"></s><div class="line"></div></body>`;
