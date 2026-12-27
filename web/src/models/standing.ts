@@ -219,7 +219,9 @@ class Figure {
       const [cos, sin] = [Math.cos(t), Math.sin(t)];
       // Creases run round a limb and slant.
       const fold = 1 + folds * (Math.sin(r * 1.9 + 2.2 * Math.sin(t + r * 0.35)) * 0.6 + Math.sin(r * 0.8 - t * 2) * 0.4);
-      shape.set([Math.sign(cos) * Math.abs(cos) ** e * fold, Math.sign(sin) * Math.abs(sin) ** e * fold], (r * round + k) * 2);
+      const i = (r * round + k) * 2;
+      shape[i] = Math.sign(cos) * Math.abs(cos) ** e * fold;
+      shape[i + 1] = Math.sign(sin) * Math.abs(sin) ** e * fold;
     }
     const skin: Skin = { ...part, rows, round, steps, shape, ...(o.creases ? { creases: o.creases } : {}) };
     if (o.creases) this.creased.push(skin);
@@ -238,9 +240,11 @@ class Figure {
     this.nrm = new Float32Array(this.total * 3);
     const [color, finish] = [new Float32Array(this.total * 3), new Float32Array(this.total * 3)];
     for (const { color: c, own, finish: f, part } of this.look) for (let i = part.start; i < part.start + part.count; i++) {
-      const k = (i - part.start) * 3;
-      color.set(own ? [own[k]!, own[k + 1]!, own[k + 2]!] : [c.r, c.g, c.b], i * 3);
-      finish.set(f, i * 3);
+      const [k, to] = [(i - part.start) * 3, i * 3];
+      color[to] = own ? own[k]! : c.r;
+      color[to + 1] = own ? own[k + 1]! : c.g;
+      color[to + 2] = own ? own[k + 2]! : c.b;
+      for (let n = 0; n < 3; n++) finish[to + n] = f[n]!;
     }
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
     g.setAttribute("normal", new THREE.BufferAttribute(this.nrm, 3));
@@ -723,32 +727,44 @@ export function makeStanding(given: StandingOptions = {}): Standing {
 }
 type Solid = Part & { pos: ArrayLike<number>; nrm: ArrayLike<number> };
 
+/** Hats and glasses made so far, by who wears them and how fine. A figure takes copies of their points. */
+const worn = new Map<string, ReturnType<typeof gear>>();
+
 /** A head in its hard hat, glasses on. Its origin is between the ears. */
 function head(fig: Figure, d: Detail, flesh: Look, hat: Look, o: StandingOptions): Solid[] {
-  const out: Solid[] = [];
-  const add = (l: Look, g: THREE.BufferGeometry, m: THREE.Matrix4) => out.push(fig.solid(l, g.applyMatrix4(m)));
+  const look = { skin: flesh.color, ...(o.woman ? { woman: true } : {}), ...(o.hair ? { hair: o.hair } : {}), beard: o.woman ? 0 : (o.beard ?? 0.35), ...(o.street ? { bare: true } : {}) };
+  const face = sculptFace(look, d.fine).map((g) => fig.solid(flesh, g));
+  if (o.street) return face;
+  const key = `${!!o.woman} ${d.fine}`;
+  const things = worn.get(key) ?? gear(d, !!o.woman);
+  worn.set(key, things);
+  return [...face, ...things.map(([l, g]) => fig.solid(l === "hat" ? hat : l, g))];
+}
+
+/** Hard hat, glasses and what holds them. */
+function gear(d: Detail, woman: boolean): ["hat" | Look, THREE.BufferGeometry][] {
+  const out: ["hat" | Look, THREE.BufferGeometry][] = [];
+  const add = (l: "hat" | Look, g: THREE.BufferGeometry, m: THREE.Matrix4) => out.push([l, g.applyMatrix4(m)]);
   const put = (x: number, y: number, z: number, o: { rx?: number; ry?: number; sx?: number; sy?: number; sz?: number } = {}) =>
     new THREE.Matrix4().compose(v3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx ?? 0, o.ry ?? 0, 0)), v3(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1));
-  for (const g of sculptFace({ skin: flesh.color, ...(o.woman ? { woman: true } : {}), ...(o.hair ? { hair: o.hair } : {}), beard: o.woman ? 0 : (o.beard ?? 0.35), ...(o.street ? { bare: true } : {}) }, d.fine)) out.push(fig.solid(flesh, g));
-  if (o.street) return out;
-  const glasses = safetyGlasses(d.fine, o.woman);
-  out.push(fig.solid({ color: "#15191c", rough: 0.12, coat: 1 }, glasses.lens));
+  const glasses = safetyGlasses(d.fine, woman);
+  out.push([{ color: "#15191c", rough: 0.12, coat: 1 }, glasses.lens]);
   if (d.fine) {
-    for (const g of glasses.frame) out.push(fig.solid({ color: "#1b1d1f", rough: 0.5 }, g));
+    for (const g of glasses.frame) out.push([{ color: "#1b1d1f", rough: 0.5 }, g]);
     // Suspension band under the shell.
     add({ color: "#26282a", rough: 0.8 }, new THREE.CylinderGeometry(0.0855, 0.0865, 0.02, 28, 1, true), put(0, 0.05, -0.002, { sz: 1.19 }));
   }
   const seg = d.fine ? 32 : 9;
   const shell = [[0, 0.084], [0.05, 0.074], [0.08, 0.048], [0.092, 0.02], [0.097, -0.006], [0.099, -0.0095], [0.114, -0.01], [0.114, -0.006], [0.102, 0], [0.098, 0.025], [0.085, 0.055], [0.06, 0.078], [0.03, 0.09], [0, 0.093]].map(([r, y]) => new THREE.Vector2(r, y));
-  add(hat, new THREE.LatheGeometry(d.fine ? shell : shell.filter((_, i) => i > 5 && (i % 2 === 0 || i === 13)), seg), put(0, 0.056, 0, { rx: -0.06, sx: 0.98, sz: 1.16 }));
+  add("hat", new THREE.LatheGeometry(d.fine ? shell : shell.filter((_, i) => i > 5 && (i % 2 === 0 || i === 13)), seg), put(0, 0.056, 0, { rx: -0.06, sx: 0.98, sz: 1.16 }));
   // The peak grows out of the front half of the rim.
   const n = d.fine ? 20 : 5;
   const edge = (r: number, far: number) => Array.from({ length: n + 1 }, (_, i) => {
     const a = (i / n - 0.5) * 2.9;
     return new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r * 1.16 + far * Math.max(0, Math.cos(a)) ** 1.3);
   });
-  add(hat, new THREE.ExtrudeGeometry(new THREE.Shape([...edge(0.111, 0.045), ...edge(0.1, 0).reverse()]), { depth: 0.004, bevelEnabled: false }).rotateX(Math.PI / 2), put(0, 0.052, 0, { rx: 0.02 }));
-  if (d.fine) for (const x of [-0.03, 0, 0.03]) add(hat, new THREE.TorusGeometry(0.0975, 0.0045, 6, 24, Math.PI).rotateY(Math.PI / 2), put(x, 0.055, 0, { sz: 1.13, sy: 0.93 }));
+  add("hat", new THREE.ExtrudeGeometry(new THREE.Shape([...edge(0.111, 0.045), ...edge(0.1, 0).reverse()]), { depth: 0.004, bevelEnabled: false }).rotateX(Math.PI / 2), put(0, 0.052, 0, { rx: 0.02 }));
+  if (d.fine) for (const x of [-0.03, 0, 0.03]) add("hat", new THREE.TorusGeometry(0.0975, 0.0045, 6, 24, Math.PI).rotateY(Math.PI / 2), put(x, 0.055, 0, { sz: 1.13, sy: 0.93 }));
   return out;
 }
 

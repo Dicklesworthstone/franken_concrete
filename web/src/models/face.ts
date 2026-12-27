@@ -55,9 +55,52 @@ const RINGS: readonly Ring[] = [
   [124, 0, 30, -44, 27, -7, 2],
 ];
 
-/** The skin and what is on it, as shapes with a color at every point. `rows` and `round` say how fine. */
+/** The colors a head is painted with. */
+type Paints = Record<"skin" | "hair" | "red" | "flush" | "stubble", THREE.Color>;
+/** A part of a head before it is painted: its shape, and what gives point `i` its color. */
+interface Part {
+  shape: THREE.BufferGeometry;
+  color(i: number, p: Paints, beard: number, into: THREE.Color): void;
+}
+/** Heads of one sex have one shape, and sculpting it takes far longer than painting it. */
+const sculpted = new Map<string, Part[]>();
+
+/** The skin and what is on it, as shapes with a color at every point. They share the points of all heads alike, so nobody may move them. */
 export function sculptFace(o: FaceLook, fine: boolean): THREE.BufferGeometry[] {
-  const size = o.woman ? WOMEN : MEN;
+  const [woman, bare] = [!!o.woman, !!o.bare];
+  const key = `${woman} ${bare} ${fine}`;
+  const parts = sculpted.get(key) ?? sculpt(woman, bare, fine);
+  sculpted.set(key, parts);
+  const skin = new THREE.Color(o.skin);
+  const hair = new THREE.Color(o.hair ?? "#241a14");
+  const paints: Paints = {
+    skin,
+    hair,
+    red: skin.clone().multiply(new THREE.Color(0.86, 0.42, 0.4)),
+    flush: skin.clone().multiply(new THREE.Color(1.1, 0.82, 0.78)),
+    stubble: skin.clone().lerp(hair, 0.72),
+  };
+  const c = new THREE.Color();
+  return parts.map(({ shape, color }) => {
+    const n = shape.getAttribute("position").count;
+    const tint = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      color(i, paints, o.beard ?? 0, c);
+      c.toArray(tint, i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", shape.getAttribute("position"));
+    g.setAttribute("normal", shape.getAttribute("normal"));
+    g.setAttribute("color", new THREE.BufferAttribute(tint, 3));
+    g.setIndex(shape.index);
+    return g;
+  });
+}
+
+/** What the paint of one point is made of: shares of the colors, and light. */
+const LAYERS = 6;
+function sculpt(woman: boolean, bare: boolean, fine: boolean): Part[] {
+  const size = woman ? WOMEN : MEN;
   const [wideBy, longBy, faceBy] = [size.breadth / MEN.breadth, size.length / MEN.length, size.face / MEN.face];
   // Heights under the root of the nose go with the length of the face, breadths with what was measured at that height.
   const high = (y: number) => (y < ROOT ? ROOT + (y - ROOT) * faceBy : y);
@@ -103,11 +146,11 @@ export function sculptFace(o: FaceLook, fine: boolean): THREE.BufferGeometry[] {
     const lip = (half: number) => Math.sqrt(Math.max(0, 1 - (x / half) ** 2));
     const half = size.lips / 2;
     const bow = 0.9 * bell(s - 5, 4) - 0.6 * bell(x, 3);
-    h += (o.woman ? 4.6 : 3.7) * lip(half) * bell(y - (mouth + 3.7 + bow), 3.4);
-    h += (o.woman ? 5.4 : 4.6) * lip(half * 0.9) * bell(y - (mouth - 4.8), 4);
+    h += (woman ? 4.6 : 3.7) * lip(half) * bell(y - (mouth + 3.7 + bow), 3.4);
+    h += (woman ? 5.4 : 4.6) * lip(half * 0.9) * bell(y - (mouth - 4.8), 4);
     h -= 3.6 * lip(half * 1.04) ** 0.5 * bell(y - mouth, 1.7);
     h -= 2.2 * bell(x, 21) * bell(y + 70, 6);
-    h += (o.woman ? 1.8 : 3) * bell(x, 17) * bell(y + 88, 11);
+    h += (woman ? 1.8 : 3) * bell(x, 17) * bell(y + 88, 11);
     return h;
   };
 
@@ -122,22 +165,19 @@ export function sculptFace(o: FaceLook, fine: boolean): THREE.BufferGeometry[] {
     return Math.PI * (0.42 * u + 0.58 * u * u * u);
   });
 
-  const skin = new THREE.Color(o.skin);
-  const hair = new THREE.Color(o.hair ?? "#241a14");
-  const red = skin.clone().multiply(new THREE.Color(0.86, 0.42, 0.4));
-  const flush = skin.clone().multiply(new THREE.Color(1.1, 0.82, 0.78));
-  const stubble = skin.clone().lerp(hair, 0.72);
   const pos: number[] = [];
-  const tint: number[] = [];
-  const paint = new THREE.Color();
+  const layers: number[] = [];
+  // Left and right are alike, so half of each ring is worked out, from behind round to the nose, and the rest mirrored.
+  const half = across / 2;
   for (const t of places) {
-    const [y0, drop, front, back, half, widest, square] = ringAt(t) as [number, number, number, number, number, number, number];
-    for (const a of angles) {
+    const from = pos.length;
+    const [y0, drop, front, back, broadest, widest, square] = ringAt(t) as [number, number, number, number, number, number, number];
+    for (const a of angles.slice(0, half + 1)) {
       const [c, s] = [Math.cos(a), Math.sin(a)];
       const e = 2 / square;
       const deep = widest + (c > 0 ? front - widest : widest - back) * Math.sign(c) * Math.abs(c) ** e;
       const y = y0 - drop * (deep > 0 ? deep : 0.18 * deep);
-      let x = half * Math.sign(s) * Math.abs(s) ** e * broad(y);
+      let x = broadest * Math.sign(s) * Math.abs(s) ** e * broad(y);
       let z = deep * longBy;
       // What stands out lies on the front of the head only.
       const facing = step(1.45, 1.05, Math.abs(a));
@@ -147,22 +187,20 @@ export function sculptFace(o: FaceLook, fine: boolean): THREE.BufferGeometry[] {
 
       // Hair: from the temple down before the ear, and down the nape.
       const side = Math.abs(a);
-      const growth = step(1.24, 1.3, side) * step(side > 1.8 ? -58 : -10, side > 1.8 ? -46 : -3, y) + (o.bare ? step(70 + 5 * Math.cos(a * 2.5), 77 + 5 * Math.cos(a * 2.5), y) : step(56, 64, y) * step(0.9, 1.1, side));
+      const growth = step(1.24, 1.3, side) * step(side > 1.8 ? -58 : -10, side > 1.8 ? -46 : -3, y) + (bare ? step(70 + 5 * Math.cos(a * 2.5), 77 + 5 * Math.cos(a * 2.5), y) : step(56, 64, y) * step(0.9, 1.1, side));
       const mane = clamp(growth);
-      const thick = mane * (o.bare && y > 30 ? 2.5 + 5 * step(30, 90, y) : y > 40 ? 1 : 2.4 * step(-58, -30, y) + 0.6 * Math.sin(a * 31 + y * 0.4) * Math.sin(a * 13 - y * 0.23));
+      const thick = mane * (bare && y > 30 ? 2.5 + 5 * step(30, 90, y) : y > 40 ? 1 : 2.4 * step(-58, -30, y) + 0.6 * Math.sin(a * 31 + y * 0.4) * Math.sin(a * 13 - y * 0.23));
       x += thick * s;
       z += thick * c;
 
       const S = Math.abs(x);
-      paint.copy(skin);
-      paint.lerp(flush, 0.5 * facing * (bell(S - 40, 16) * bell(y + 18, 14) + bell(x, 13) * bell(y - tipAt, 9)));
+      const flushed = 0.5 * facing * (bell(S - 40, 16) * bell(y + 18, 14) + bell(x, 13) * bell(y - tipAt, 9));
       const jaw = step(-34, -46, y + 0.24 * Math.max(0, S - 28)) + 0.85 * bell(x, 22) * bell(y - (under - 9), 5);
-      if (o.beard) paint.lerp(stubble, clamp(jaw) * step(1.62, 1.4, side) * o.beard);
+      const bearded = clamp(jaw) * step(1.62, 1.4, side);
       // Red to where the lips turn over, and nothing at the corners.
       const full = Math.sqrt(Math.max(0, 1 - (S / (size.lips / 2)) ** 2));
       const lips = facing * step(0.05, 0.3, full) * step(mouth - 2 - 8.6 * full, mouth - 8 * full, y) * step(mouth + 2 + 6.6 * full, mouth + 5.4 * full, y);
-      paint.lerp(red, (o.woman ? 0.85 : 0.6) * lips);
-      paint.lerp(hair, 0.8 * facing * bell(y - (30 + 2.4 * Math.sin(clamp((S - 12) / 36) * Math.PI)), o.woman ? 2.1 : 3.1) * step(9, 15, S) * step(50, 42, S));
+      const brow = 0.8 * facing * bell(y - (30 + 2.4 * Math.sin(clamp((S - 12) / 36) * Math.PI)), woman ? 2.1 : 3.1) * step(9, 15, S) * step(50, 42, S);
       // Light that hollows keep out.
       let shade = 1;
       shade *= 1 - 0.34 * facing * bell(S - size.pupils / 2, 15) * bell(y - 14, 9);
@@ -171,12 +209,15 @@ export function sculptFace(o: FaceLook, fine: boolean): THREE.BufferGeometry[] {
       shade *= 1 - 0.55 * facing * bell(S - 6.4, 2.6) * bell(y - (under + 1.2), 2.4);
       shade *= 1 - 0.2 * facing * bell(y + 70, 5) * bell(x, 18);
       shade *= 1 - 0.45 * step(2.2, 0.4, t);
-      if (!o.bare) shade *= 1 - 0.3 * step(38, 52, y);
-      paint.multiplyScalar(shade);
-      paint.lerp(hair, mane);
+      if (!bare) shade *= 1 - 0.3 * step(38, 52, y);
 
       pos.push(x / 1000, high(y) / 1000, z / 1000);
-      tint.push(paint.r, paint.g, paint.b);
+      layers.push(flushed, bearded, (woman ? 0.85 : 0.6) * lips, brow, shade, mane);
+    }
+    for (let k = half - 1; k > 0; k--) {
+      const i = from + k * 3;
+      pos.push(-pos[i]!, pos[i + 1]!, pos[i + 2]!);
+      for (let n = 0; n < LAYERS; n++) layers.push(layers[(i / 3) * LAYERS + n]!);
     }
   }
   const rows = places.length;
@@ -190,27 +231,33 @@ export function sculptFace(o: FaceLook, fine: boolean): THREE.BufferGeometry[] {
     for (let k = 0; k < across; k++) sum.add(v3().fromArray(pos, at(r, k) * 3));
     sum.divideScalar(across);
     pos.push(sum.x, sum.y + (up ? 0.006 : 0), sum.z);
-    tint.push(...tint.slice(at(r, 0) * 3, at(r, 0) * 3 + 3));
+    layers.push(...layers.slice(at(r, 0) * LAYERS, (at(r, 0) + 1) * LAYERS));
     for (let k = 0; k < across; k++) index.push(n, ...(up ? [at(r, k), at(r, k + 1)] : [at(r, k + 1), at(r, k)]));
   }
-  const shape = (p: number[], c: number[], i: number[]) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
-    g.setIndex(i);
-    g.computeVertexNormals();
-    return g;
-  };
-  const out = [shape(pos, tint, index)];
-  for (const s of [1, -1] as const) out.push(ear(s, (size.cheeks / 2 + 6.5) / 1000, flush, fine, shape));
-  if (o.woman) out.push(knot(hair, shape));
+  const out: Part[] = [{
+    shape: shapeOf(pos, index),
+    color(i, p, beard, into) {
+      const o = i * LAYERS;
+      into.copy(p.skin).lerp(p.flush, layers[o]!).lerp(p.stubble, layers[o + 1]! * beard).lerp(p.red, layers[o + 2]!).lerp(p.hair, layers[o + 3]!);
+      into.multiplyScalar(layers[o + 4]!).lerp(p.hair, layers[o + 5]!);
+    },
+  }];
+  for (const s of [1, -1] as const) out.push(ear(s, (size.cheeks / 2 + 6.5) / 1000, fine));
+  if (woman) out.push(knot());
   return out;
 }
-
-type Shape = (p: number[], c: number[], i: number[]) => THREE.BufferGeometry;
+function shapeOf(p: number[], i: number[]) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+  g.setIndex(i);
+  g.computeVertexNormals();
+  return g;
+}
+/** A part in one of the paints, with light of its own at every point. */
+const lit = (paint: keyof Paints, p: number[], light: number[], i: number[]): Part => ({ shape: shapeOf(p, i), color: (k, paints, _, into) => void into.copy(paints[paint]).multiplyScalar(light[k]!) });
 
 /** An ear 63 mm high: a rim rolled over, a bowl inside it, and a lobe, standing off the head by 22 degrees. */
-function ear(s: 1 | -1, off: number, color: THREE.Color, fine: boolean, shape: Shape): THREE.BufferGeometry {
+function ear(s: 1 | -1, off: number, fine: boolean): Part {
   const round = fine ? 20 : 8;
   // Distance from the middle, height over the ear's plane in mm, and light, from the bowl over the rim to behind.
   const profile = [[0, -5, 0.45], [0.36, -4, 0.55], [0.56, 1, 0.8], [0.7, 0.4, 0.72], [0.86, 3.4, 1.02], [1, 2.2, 1.05], [0.98, -1.5, 0.8], [0.6, -9, 0.6]] as const;
@@ -224,17 +271,17 @@ function ear(s: 1 | -1, off: number, color: THREE.Color, fine: boolean, shape: S
       const wide = 16.5 * (0.78 + 0.3 * y);
       const rim = y < -0.55 ? 0.4 : 1;
       p.push(...v3((x * r * wide) / 1000, (y * r * 31.5) / 1000, (h > 0 ? h * rim : h) / 1000).applyMatrix4(turn).toArray());
-      c.push(color.r * light, color.g * light, color.b * light);
+      c.push(light);
     }
   for (let r = 0; r + 1 < profile.length; r++) for (let k = 0; k < round; k++) {
     const [a, b, d, e] = [r * round + k, r * round + ((k + 1) % round), (r + 1) * round + ((k + 1) % round), (r + 1) * round + k];
     i.push(a, e, d, a, d, b);
   }
-  return shape(p, c, i);
+  return lit("flush", p, c, i);
 }
 
 /** Long hair, tied low so that the hat sits. */
-function knot(color: THREE.Color, shape: Shape): THREE.BufferGeometry {
+function knot(): Part {
   const ball = new THREE.SphereGeometry(1, 18, 12);
   const at = ball.getAttribute("position");
   const [p, c]: [number[], number[]] = [[], []];
@@ -244,10 +291,9 @@ function knot(color: THREE.Color, shape: Shape): THREE.BufferGeometry {
     const a = Math.atan2(y, x);
     const strand = 1 + 0.05 * Math.sin(a * 5 + z * 7);
     p.push(x * 0.03 * strand, -0.036 + y * 0.027 * strand, -0.099 + z * 0.021);
-    const light = 0.8 + 0.5 * (strand - 0.95) * 10 * 0.5;
-    c.push(color.r * light, color.g * light, color.b * light);
+    c.push(0.8 + 0.5 * (strand - 0.95) * 10 * 0.5);
   }
-  return shape(p, c, [...ball.index!.array]);
+  return lit("hair", p, c, [...ball.index!.array]);
 }
 
 /** Safety glasses: one lens wrapped round the face, cut out for the nose, and two temples to the ears. */
