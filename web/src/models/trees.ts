@@ -247,6 +247,8 @@ export function leafLight(shader: { uniforms: Record<string, THREE.IUniform>; fr
 }
 
 function bends<M extends THREE.Material>(m: M, sway: Sway, leaf?: THREE.Color, bark?: THREE.Color, soft = 0): M {
+  // No sun shines through bare twigs, and no leaves shade them.
+  const down = leaf?.getHex() === 0;
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, sway);
     shader.vertexShader = shader.vertexShader
@@ -256,6 +258,10 @@ function bends<M extends THREE.Material>(m: M, sway: Sway, leaf?: THREE.Color, b
     if (bark) {
       // Vertex alpha is how rough the bark is: full on a bole, none on a twig.
       shader.uniforms.uBark = { value: bark };
+      // How far the leaves shade it comes with the wind, and whether there are any with the color of the tree.
+      shader.vertexShader = shader.vertexShader
+        .replace("attribute vec2 wind;", "attribute vec3 wind;")
+        .replace("#include <color_vertex>", "vColor = color;\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= mix(1.0, wind.z, instanceColor.r);\n#endif");
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", "#include <common>\nuniform vec3 uBark;")
         .replace("#include <map_fragment>", "diffuseColor.rgb *= mix(uBark, texture2D(map, vMapUv).rgb, vColor.a);")
@@ -270,8 +276,9 @@ function bends<M extends THREE.Material>(m: M, sway: Sway, leaf?: THREE.Color, b
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform float uSoft;")
       .replace("#include <alphatest_fragment>", EDGE);
+    if (down) shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", "diffuseColor.rgb *= mix(vec3(0.9, 0.77, 0.6), vColor, 0.3);");
   };
-  m.customProgramCacheKey = () => (leaf ? "tree-leaf-5" : bark ? "tree-wood-3" : `tree-depth-3-${soft}`) + m.type;
+  m.customProgramCacheKey = () => (down ? "tree-twig-1" : leaf ? "tree-leaf-5" : bark ? "tree-wood-4" : `tree-depth-3-${soft}`) + m.type;
   return m;
 }
 
@@ -319,6 +326,8 @@ interface Node {
   /** Height at which this limb leaves the stem, and the distance out along it. */
   join: number;
   out: number;
+  /** Light that gets to it through the leaves, 0 to 1. */
+  lit?: number;
 }
 interface Spray {
   p: THREE.Vector3;
@@ -329,6 +338,8 @@ interface Spray {
   out: number;
   /** Light that gets this far into the crown, 0 to 1. */
   lit: number;
+  /** The way out of the leaves round it, longer the more they lie to one side. */
+  open?: THREE.Vector3;
   /** Spanish moss, hanging from the limb. */
   moss?: boolean;
 }
@@ -771,7 +782,7 @@ function growBroad(s: Spec, h: Broad, r: () => number): Skeleton {
   return { nodes, sprays, cones: [], height: s.height, reach: s.crown };
 }
 
-/** How much sky each spray can see, from the leaves between it and six directions of light. */
+/** How much sky each spray and each piece of wood can see, from the leaves between it and six directions of light. */
 function* light(sk: Skeleton): Generator<void> {
   const cell = 0.9;
   const grid = new Map<number, number>();
@@ -782,24 +793,60 @@ function* light(sk: Skeleton): Generator<void> {
   const thick = 0.62 / (total / grid.size);
   const rays = [v3(0, 1, 0), v3(0.7, 0.7, 0), v3(-0.7, 0.7, 0), v3(0, 0.7, 0.7), v3(0, 0.7, -0.7)];
   const q = new THREE.Vector3();
-  let n = 0;
-  for (const s of sk.sprays) {
-    if (++n % 800 === 0) yield;
+  const seen = (p: THREE.Vector3) => {
     let sum = 0;
-    const out = v3(s.p.x, 0.25 * sk.reach, s.p.z).normalize();
+    const out = v3(p.x, 0.25 * sk.reach, p.z).normalize();
     for (const ray of [...rays, out]) {
       let depth = 0;
       for (let k = 1; k <= 5; k++) {
-        q.copy(s.p).addScaledVector(ray, k * cell);
+        q.copy(p).addScaledVector(ray, k * cell);
         depth += grid.get(key(q.x, q.y, q.z)) ?? 0;
       }
       sum += Math.exp(-depth * thick);
     }
-    s.lit = sum / 6;
+    return sum / 6;
+  };
+  let n = 0;
+  for (const s of sk.sprays) {
+    if (++n % 800 === 0) yield;
+    s.lit = seen(s.p);
+  }
+  const middle = v3();
+  const cells = new Map<number, { lit?: number; out?: THREE.Vector3; all: number }>();
+  /** What is the same all over one cell: its light, or the way out of the leaves in those round it. */
+  const cellOf = (p: THREE.Vector3) => {
+    middle.set(Math.floor(p.x / cell) + 0.5, Math.floor(p.y / cell) + 0.5, Math.floor(p.z / cell) + 0.5).multiplyScalar(cell);
+    const at = key(p.x, p.y, p.z);
+    let c = cells.get(at);
+    if (!c) cells.set(at, (c = { all: 0 }));
+    return c;
+  };
+  for (const s of sk.nodes) {
+    if (++n % 800 === 0) yield;
+    s.lit = cellOf(s.p).lit ??= seen(middle);
+  }
+  // A crown is made of boughs, each bright above and dark below. Lit by the way out of it alone, a tree looks like a ball.
+  for (const s of sk.sprays) {
+    if (++n % 800 === 0) yield;
+    const c = cellOf(s.p);
+    if (!c.out) {
+      c.out = v3();
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+        const thick = i || j || k ? grid.get(key(middle.x + i * cell, middle.y + j * cell, middle.z + k * cell)) : 0;
+        if (!thick) continue;
+        const far = cell * Math.hypot(i, j, k);
+        c.out.addScaledVector(q.set(i, j, k), (-thick * cell) / far / far);
+        c.all += thick / far;
+      }
+    }
+    // Its own cell pushes it away from the middle.
+    q.copy(s.p).sub(middle);
+    const [own, near] = [grid.get(key(s.p.x, s.p.y, s.p.z)) ?? 0, Math.max(0.3, q.length())];
+    s.open = q.multiplyScalar(own / near / near).add(c.out).multiplyScalar(1 / (c.all + own / near || 1)).clone();
   }
   const all = sk.sprays.map((s) => s.lit).sort((a, b) => a - b);
   const [lo, hi] = [all[Math.floor(all.length * 0.04)]!, all[Math.floor(all.length * 0.96)]!];
-  for (const s of sk.sprays) s.lit = clamp01((s.lit - lo) / (hi - lo || 1));
+  for (const s of [...sk.sprays, ...sk.nodes]) s.lit = clamp01((s.lit! - lo) / (hi - lo || 1));
 }
 
 const skeletons = new Map<string, Skeleton>();
@@ -853,6 +900,9 @@ function* woodGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): Generator
   const index: number[] = [];
   const noise = new Noise3(seed + 17);
   const flex = (n: Node) => s.whip * (n.out / sk.reach) ** 2 * 0.5;
+  // The sun's shadows are too coarse for a twig among leaves, which would shine like one in the open. A bole below its crown keeps the light it had.
+  const under = s.base * s.height;
+  const shade = (n: Node, isStem: boolean) => lerp(1, lerp(0.24, 1, n.lit ?? 1), isStem ? smoothstep(under, under + 0.12 * s.height, n.p.y) : 1);
   const starts: [from: number, first: number][] = [[-1, 0]];
   let rested = 0;
   while (starts.length) {
@@ -920,7 +970,7 @@ function* woodGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): Generator
         uv.push((k / n) * round, v);
         const tint = barkTint(nd, isStem, s);
         col.push(...tint);
-        wind.push((nd.stem ? Math.max(0, y) : nd.join) / s.height, nd.stem ? 0 : flex(nd));
+        wind.push((nd.stem ? Math.max(0, y) : nd.join) / s.height, nd.stem ? 0 : flex(nd), shade(nd, isStem));
       }
     });
     for (let i = 0; i < list.length - 1; i++)
@@ -946,7 +996,7 @@ function* woodGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): Generator
           nrm.push(d.x, d.y, d.z);
           uv.push(k / 7, h * 3);
           col.push(0.62, 0.5, 0.42, 0);
-          wind.push(c.join / s.height, s.whip * (c.out / sk.reach) ** 2 * 0.5);
+          wind.push(c.join / s.height, s.whip * (c.out / sk.reach) ** 2 * 0.5, 1);
         }
       for (let i = 0; i < prof.length - 1; i++)
         for (let k = 0; k < 7; k++) {
@@ -955,7 +1005,7 @@ function* woodGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): Generator
         }
     }
   }
-  return pack({ position: [pos, 3], normal: [nrm, 3], uv: [uv, 2], color: [col, 4], wind: [wind, 2] }, index);
+  return pack({ position: [pos, 3], normal: [nrm, 3], uv: [uv, 2], color: [col, 4], wind: [wind, 3] }, index);
 }
 /** Bark changes up a tree: loblolly turns orange and flaky aloft, twigs are smooth and carry their own colour. */
 function barkTint(n: Node, isStem: boolean, s: Spec): [number, number, number, number] {
@@ -1000,6 +1050,7 @@ function gather(sprays: Spray[], want: number): Spray[] {
   return [...bin(cell).values()].map((l) => {
     const [p, d] = [v3(), v3()];
     let [size, join, out, lit] = [0, 0, 0, 0];
+    const open = v3();
     for (const s of l) {
       p.add(s.p);
       d.add(s.d);
@@ -1007,10 +1058,11 @@ function gather(sprays: Spray[], want: number): Spray[] {
       join += s.join;
       out += s.out;
       lit += s.lit;
+      if (s.open) open.add(s.open);
     }
     const n = l.length;
     const full = Math.min(1.25, Math.sqrt(n / typical));
-    return { p: p.multiplyScalar(1 / n), d: d.normalize(), size: Math.max((size / n) * 1.3, cell * lerp(0.8, 1.42, clamp01(full))), join: join / n, out: out / n, lit: lit / n };
+    return { p: p.multiplyScalar(1 / n), d: d.normalize(), size: Math.max((size / n) * 1.3, cell * lerp(0.8, 1.42, clamp01(full))), join: join / n, out: out / n, lit: lit / n, open: open.multiplyScalar(1 / n) };
   });
 }
 
@@ -1027,18 +1079,18 @@ function* leafGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): Generator
   const wind: number[] = [];
   const index: number[] = [];
   const mid = v3(0, lerp(s.base * s.height, s.height, 0.42), 0);
-  const [X, Y, Z, O, C] = [v3(), v3(), v3(), v3(), v3()];
+  const [X, Y, Z, O, C, N] = [v3(), v3(), v3(), v3(), v3(), v3()];
   const quad = (sp: Spray, x: THREE.Vector3, y: THREE.Vector3, tile: number, w: number, h: number, back: number) => {
     const start = pos.length / 3;
     const flip = r() < 0.5 ? -1 : 1;
     // Leaves deep in the crown get little sky; those on top are young and bright.
-    const shade = (sp.moss ? 0.9 : lerp(0.4, 1.08, sp.lit ** 0.8)) * lerp(0.86, 1.12, r());
+    const shade = (sp.moss ? 0.9 : lerp(0.29, 1.19, sp.lit ** 1.15)) * lerp(0.86, 1.12, r());
     const warm = (r() - 0.45) * 0.16;
     for (const [a, b] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]] as const) {
       C.copy(sp.p).addScaledVector(x, a * w).addScaledVector(y, b * h - back * h);
       pos.push(C.x, C.y, C.z);
-      // Shading normal: the way this part of the crown faces, bent by the spray's own bulge.
-      Z.subVectors(C, sp.p).multiplyScalar(1.1 / sp.size).addScaledVector(O, 1.15);
+      // Shading normal: the way this bough and this side of the crown face, bent by the spray's own bulge.
+      Z.subVectors(C, sp.p).multiplyScalar(1.1 / sp.size).addScaledVector(N, 1.15);
       Z.y += 0.28;
       Z.normalize();
       nrm.push(Z.x, Z.y, Z.z);
@@ -1055,6 +1107,9 @@ function* leafGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): Generator
     O.subVectors(sp.p, mid);
     O.y *= s.crown / ((s.height * (1 - s.base)) / 2);
     O.normalize();
+    N.copy(O).multiplyScalar(0.4);
+    if (sp.open) N.addScaledVector(sp.open, 1.3);
+    N.normalize();
     Y.copy(sp.d);
     if (habit.kind === "pine") {
       // A tuft is round: two crossed views along the shoot and one straight down its tip.
@@ -1401,7 +1456,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     a.needsUpdate = n > 0;
   };
   let drawn = 0;
-  const white = new THREE.Color(1, 1, 1);
+  const [white, black] = [new THREE.Color(1, 1, 1), new THREE.Color(0, 0, 0)];
   let tone: THREE.Color | null = white;
   let asked: THREE.Color | null | undefined;
   const own = new THREE.Color();
@@ -1418,7 +1473,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
       b.wood.setMatrixAt(t.slot, t.matrix);
       b.leaf.setMatrixAt(t.slot, t.matrix);
       b.leaf.setColorAt(t.slot, tone && tone !== white ? own.copy(white).lerp(tone, 0.55 + 0.45 * Math.abs(Math.sin(t.at.x * 7.1 + t.at.z * 3.3))).multiply(t.tint) : t.tint);
-      b.wood.setColorAt(t.slot, white);
+      b.wood.setColorAt(t.slot, tone ? white : black);
       b.sway.setXY(t.slot, ...t.sway);
     }
     for (const b of batches.values()) {
@@ -1807,7 +1862,7 @@ transformed.y -= dot(bd, bd) / (2.0 * max(transformed.y, 0.05));`,
  * `option` holds a species, or `line` (all six side by side), `lods` (one species three ways), `forest` (400 trees) or
  * `turf`; and optionally `near`, `mid` or `far`, `seed=3` and `sway=1.5` (metres at the tip).
  */
-export function exhibit(option: string) {
+export async function exhibit(option: string) {
   const all = Object.keys(SPECIES) as Species[];
   const num = (name: string, d: number) => Number(new RegExp(`${name}=(-?[\\d.]+)`).exec(option)?.[1] ?? d);
   const words = option.split(/\s+/);
@@ -1849,6 +1904,7 @@ export function exhibit(option: string) {
     forest = makeTree(species, { seed, lod, smooth: true });
     reach = SPECIES[species].crown * 1.4 + SPECIES[species].height * 0.4;
   }
+  if (words.includes("bare")) await forest.leaves(null);
   object.add(forest.group);
   let turf: Turf | undefined;
   if (option.includes("turf")) {

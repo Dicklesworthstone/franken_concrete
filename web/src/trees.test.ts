@@ -1,7 +1,7 @@
 /** What the page tells the wind engine of its trees, against trees that were measured. */
 import { expect, test } from "bun:test";
 import { inTheOpen, SPECIES } from "./models/species";
-import { measuredHertz, type Species, swayMode, treePhysics } from "./models/trees";
+import { growFor, measuredHertz, type Species, swayMode, treePhysics } from "./models/trees";
 
 const conifers = (Object.keys(SPECIES) as Species[]).filter((s) => SPECIES[s].conifer && s !== "pondcypress");
 const pine = (s: Species) => /pine|loblolly/.test(s);
@@ -37,4 +37,22 @@ test("a stouter tree has the wider crown, and one that grew in the open a deeper
   const [among, alone] = [treePhysics("whiteoak", size), treePhysics("whiteoak", { ...size, open: true })];
   expect(alone.crownBase).toBeLessThan(among.crownBase);
   expect(alone.crownArea).toBeGreaterThan(among.crownArea);
+});
+
+test("the leaves shade the wood inside a crown, and its trunk below keeps the light", () => {
+  const own = SPECIES.whiteoak;
+  const { position, wind } = growFor("whiteoak", 3, "near", false).wood.attributes;
+  const [[at], [blown, each]] = [position!, wind!];
+  expect(each).toBe(3);
+  const [below, within]: number[][] = [[], []];
+  for (let i = 0; i < at.length / 3; i++) {
+    const [x, y, z] = [0, 1, 2].map((k) => at[3 * i + k]!) as [number, number, number];
+    const shade = blown[3 * i + 2]!;
+    expect(shade).toBeWithin(0.239, 1.001);
+    if (y < own.base * own.height * 0.7 && Math.hypot(x, z) < own.dbh) below!.push(shade);
+    else if (y > own.height * 0.55 && y < own.height * 0.75 && Math.hypot(x, z) < own.crown * 0.5) within!.push(shade);
+  }
+  const mean = (list: number[]) => list.reduce((sum, v) => sum + v, 0) / list.length;
+  expect(Math.min(...below!)).toBe(1);
+  expect(mean(within!)).toBeLessThan(0.75);
 });
