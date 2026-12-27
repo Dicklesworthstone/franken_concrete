@@ -373,6 +373,12 @@ impl<'a> Seen<'a> {
         self.0.day.serves(plant, order)
     }
 
+    /// Mean seconds from the start of loading to the site from the farthest plant that may load ([`Day::reach`]).
+    #[must_use]
+    pub fn reach(self, order: usize) -> i64 {
+        self.0.day.reach(order)
+    }
+
     /// Whether a plant has stopped loading.
     #[must_use]
     pub fn stopped(self, plant: usize) -> bool {

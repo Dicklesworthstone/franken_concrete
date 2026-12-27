@@ -621,8 +621,9 @@ order, and if no plant is near enough the day is refused. For a few loads whose 
 `dispatch plan` further below; it refuses days as large as this one.
 
 It has never been held against a real day of a US producer. How much a load, a drive or a pour varies was measured in
-Hong Kong and Colombia, and is the same at every hour, so a rush hour has to be in your `drive_minutes`. Trucks do not
-break down, drivers' hours are not counted and no legal weight is checked. Nothing is sent to anybody.
+Hong Kong and Colombia, and is the same at every hour, so a rush hour has to be in your `drive_minutes`. An empty truck
+that stands at a plant is never driven to another one. A plant stop takes the dispatcher by surprise, planned or not.
+Trucks do not break down, drivers' hours are not counted and no legal weight is checked. Nothing is sent to anybody.
 
 A second program, `crates/fconc-world/reference/day.py own FILE 100 punctual`, works out the same figures.
 

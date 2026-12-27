@@ -18108,9 +18108,16 @@ and see how the day would go. `fconc gym day` does, with the engine and the disp
   with
   `punctual` and 2.5 with `nearest`. The largest pour has too long a pause on 4 and on 14 of the days. With nine
   trucks they wait 20.2 hours, with twelve 4.6, with 17 0.9.
-- **Size.** Up to 800 loads. The dispatchers look about three hours ahead, so the work grows with the busiest hours.
-  No
-  plan is proven to be the best one; that stays with `dispatch plan`.
+- **Size.** Up to 800 loads. The dispatchers look about three hours ahead, so the work grows with the busiest hours: a
+  day of the largest size takes some 10,000 times the work of the example. No plan is proven to be the best one; that
+  stays with `dispatch plan`.
+- **What a fresh reader found.** The dispatchers had been made for drawn days, on which no stop lasts longer than two
+  hours and no site is far. On a supplied day `punctual` sent trucks into the line of a plant that stood still for six
+  hours, and a load for a site four hours away left too late. Now a stop that has lasted two hours is expected to last
+  as long again, and the plan looks an hour beyond the longest way. A crew that got no concrete had counted as not
+  waiting, so that one truck looked better than four; it waits until the plants close. Two of the new tests would have
+  failed. Empty trucks are not driven from plant to plant, a planned stop comes as a surprise, and `nearest` serves
+  orders of the same moment in the order of the file: that stayed, and the texts say so.
 - **What it does not claim.** Its scope is `Sim`. The spread of the times comes from Hong Kong and Colombia, is
   uniform
   and the same at every hour. No real day has been held against it: that would take a producer's own tickets and

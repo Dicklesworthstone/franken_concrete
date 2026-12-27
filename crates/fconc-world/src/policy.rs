@@ -148,6 +148,8 @@ impl Guess {
     fn resumes(self, now: i64, since: i64) -> i64 {
         match self {
             Self::Means(stop) => now + stop,
+            // Only a supplied day has longer stops. Such a one is expected to last as long again as it has lasted.
+            Self::Odds if now - since >= STOP_LASTS[1] => 2 * now - since,
             Self::Odds => left_over(now, since, STOP_LASTS),
         }
     }
@@ -293,9 +295,12 @@ impl Dispatcher for Punctual {
     }
 }
 
-/// Plans every load due in the next `look` seconds and returns what must start now.
+/// Plans every load due in the next `look` seconds and returns what must start now. If a supplied order is so far away
+/// that this is too short, it looks an hour beyond the longest way.
 fn planned(seen: Seen<'_>, guess: Guess, look: i64, early: i64) -> Vec<Action> {
     let (now, plants, [batch, yard, wash]) = (seen.now(), seen.plants(), seen.means());
+    let wanted = seen.orders().filter(|(_, order)| order.wanted() > 0);
+    let look = wanted.map(|(number, _)| seen.reach(number) + early + HOUR).fold(look, i64::max);
     let mut plan = Plan::new(seen, guess);
     let wants = plan.wants(seen, guess, now + look);
     let sites: BTreeMap<usize, Point> = seen.orders().map(|(number, order)| (number, order.site)).collect();

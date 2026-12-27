@@ -10,32 +10,41 @@ fn event(at: i64, what: What, truck: usize, order: usize, load: u64, volume: i64
     Event { at, what, truck: Some(truck), order: Some(order), load: Some(load), plant: None, volume }
 }
 
-/// Order 0 wants 40 half yards at 1,000. Load 0 pours from 1,100 to 1,500, load 1 is refused, load 2 pours from 2,300
-/// to 2,600. Order 1 wants 10 and gets nothing.
+/// Three orders for 1,000, and plants that close at 5,000. Order 0 wants 35 half yards: load 0 pours from 1,100 to
+/// 1,500, load 1 is refused, load 2 pours from 2,300 to 2,600. Order 1 gets nothing. Order 2 wants 30 and gets 20, from
+/// 1,200 to 1,700. Both that lack concrete wait for it until 5,000.
 #[test]
 fn waits_gaps_and_what_is_left_over() {
     let order =
         |key: u64, volume| Order { key, site: Point { x: 0, y: 0 }, volume, start: 1_000, called: 0, cancelled: None };
-    let day = Day { orders: vec![order(0, 40), order(1, 10)], ..Day::new(1) };
+    let day = Day { orders: vec![order(0, 35), order(1, 10), order(2, 30)], closes: 5_000, ..Day::new(1) };
     let log = [
         event(100, What::Loading, 0, 0, 0, 20),
         event(200, What::Loading, 1, 0, 1, 20),
+        event(300, What::Loading, 2, 2, 0, 20),
         event(1_100, What::Pouring, 0, 0, 0, 20),
+        event(1_200, What::Pouring, 2, 2, 0, 20),
         event(1_500, What::Poured, 0, 0, 0, 20),
         event(1_600, What::Refused, 1, 0, 1, 20),
         event(1_700, What::Back, 0, 0, 0, 0),
+        event(1_700, What::Poured, 2, 2, 0, 20),
         event(1_800, What::Loading, 0, 0, 2, 15),
-        // The refused truck is back with its concrete on board, and out until that is gone.
         event(1_900, What::Back, 1, 0, 1, 20),
         event(2_000, What::Disposed, 1, 0, 1, 0),
+        event(2_100, What::Back, 2, 2, 0, 0),
         event(2_300, What::Pouring, 0, 0, 2, 15),
         event(2_600, What::Poured, 0, 0, 2, 15),
         event(2_900, What::Back, 0, 0, 2, 0),
     ];
     let found = outcomes(&day, &log);
-    let first = Outcome { late: Some(100), wait: 900, gap: 800, refused: 1, short: 5, ends: Some(2_600) };
-    assert_eq!(found, [first, Outcome { short: 10, ..Outcome::default() }]);
-    assert_eq!(trucks_out(&log), TrucksOut { spent: 1_600 + 1_800 + 1_100, most: 2, last: 2_900 });
+    let first = Outcome { late: Some(100), wait: 900, gap: 800, refused: 1, short: 0, ends: Some(2_600) };
+    let nothing = Outcome { late: None, wait: 4_000, gap: 0, refused: 0, short: 10, ends: None };
+    let broken_off = Outcome { late: Some(200), wait: 200 + 3_300, gap: 3_300, refused: 0, short: 10, ends: None };
+    assert_eq!(found, [first, nothing, broken_off]);
+    // The refused truck is out until its concrete is gone.
+    let spent = 1_600 + 1_800 + 1_100 + 1_800;
+    assert_eq!(trucks_out(&log), TrucksOut { spent, most: 3, last: Some(2_900) });
+    assert_eq!(trucks_out(&[]), TrucksOut::default());
 
     // The crew of a late site waits from the time when it is ready.
     let ready = Event { at: 1_040, what: What::Ready, truck: None, order: Some(0), load: None, plant: None, volume: 0 };

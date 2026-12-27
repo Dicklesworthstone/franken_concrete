@@ -22,8 +22,9 @@ two dispatchers are compared on the same days.
 - `day::Day::own` holds what a supplied day says itself (plan §44.53, BD-140): its mean times for loading, the yard and
   washing, and for each order how fast its crew pours and within how many seconds of loading its discharge must begin.
   Its plants carry the way to every site. `Day::serves` tells whether a plant's average way leaves `SPARE`, 6 minutes,
-  of an order's limit; `rolling` and `punctual` never load for an order at another plant. Without `own` nothing
-  changes. `fconc gym day` makes such a day from a file.
+  of an order's limit; `rolling` and `punctual` never load for an order at another plant. They look three hours ahead,
+  or an hour beyond the longest way (`Day::reach`), and `punctual` expects a stop that has lasted two hours to last as
+  long again. Without `own` nothing changes. `fconc gym day` makes such a day from a file.
 - A `policy::Dispatcher` is asked for actions whenever it could do something, and at least every 5 minutes. It gets a
   `play::Seen`, which has no way to reach an order that has not come in, a later cancellation, a later plant stop, or
   how long a phase will take.
@@ -81,7 +82,8 @@ Days with late sites and US-sized orders, set against the 118 pours of more than
   `haul::Plan::proven` checks a plan against the floor that these values give (BD-113). It is `None` when the two
   sides do not add up to the same tons.
 - `own::outcomes`: from the log, for each order how late its first pour was, how long its crew waited, the longest pause
-  in the pour, the loads refused, what was never poured and when it ended. `own::trucks_out`: how long the trucks were
+  in the pour, the loads refused, what was never poured and when it ended. A crew that does not get all of its concrete
+  waits until the plants close. `own::trucks_out`: how long the trucks were
   out in all, the most at once and when the last was home. `own::rank` is the least value that so many percent of the
   days do not exceed. `own::shared` spreads another number of trucks over the same shifts.
 - `compare::paired`: the mean difference between two dispatchers on the same days, its standard deviation, an

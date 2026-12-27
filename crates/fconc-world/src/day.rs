@@ -461,6 +461,16 @@ impl Day {
         self.own.is_none() || way + SPARE <= self.limit(order)
     }
 
+    /// Mean seconds from the start of loading until a truck stands at the site of an order, from the farthest plant that
+    /// may load for it. A dispatcher that plans has to look farther ahead than this. 0 on a drawn day, whose region is
+    /// small.
+    #[must_use]
+    pub fn reach(&self, order: usize) -> i64 {
+        let site = self.orders[order].site;
+        let ways = (0..self.plants.len()).filter(|plant| self.own.is_some() && self.serves(*plant, order));
+        ways.map(|plant| self.batch() + self.yard() + self.plants[plant].out_mean(site)).max().unwrap_or(0)
+    }
+
     /// Seconds that one phase takes. The order, the load's number and the leg fix it, not the truck.
     pub(crate) fn takes(&self, leg: Leg, order: usize, load: u64, mean: i64, begins: i64) -> i64 {
         if !self.varies {

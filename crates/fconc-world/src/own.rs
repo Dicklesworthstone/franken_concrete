@@ -12,15 +12,16 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Outcome {
     /// Seconds from the crew's being ready to the first pour. None if nothing was poured.
     pub late: Option<i64>,
-    /// Seconds that the crew waited in all.
+    /// Seconds that the crew waited in all. A crew whose concrete never comes, or not all of it, waits until the plants
+    /// close.
     pub wait: i64,
-    /// The longest pause inside the pour, in seconds.
+    /// The longest pause inside the pour, in seconds. A pour that is never finished pauses until the plants close.
     pub gap: i64,
     /// Loads that the site refused.
     pub refused: usize,
     /// Half cubic yards that were never poured.
     pub short: i64,
-    /// When the last load was poured. None if nothing was.
+    /// When the last of the concrete was poured. None if some never was.
     pub ends: Option<i64>,
 }
 
@@ -52,6 +53,14 @@ pub fn outcomes(day: &Day, log: &[Event]) -> Vec<Outcome> {
             _ => {}
         }
     }
+    for (found, ready) in out.iter_mut().zip(ready).filter(|(found, _)| found.short > 0) {
+        let poured = found.ends.take();
+        let idle = (day.closes - poured.unwrap_or(ready)).max(0);
+        found.wait += idle;
+        if poured.is_some() {
+            found.gap = found.gap.max(idle);
+        }
+    }
     out
 }
 
@@ -62,8 +71,8 @@ pub struct TrucksOut {
     pub spent: i64,
     /// The most that were out at once.
     pub most: usize,
-    /// When the last one was home.
-    pub last: i64,
+    /// When the last one was home. None if none went out.
+    pub last: Option<i64>,
 }
 
 /// How much the trucks were out.
@@ -89,7 +98,7 @@ pub fn trucks_out(log: &[Event]) -> TrucksOut {
         if home {
             full.remove(&truck);
             found.spent += out.remove(&truck).map_or(0, |began| event.at - began);
-            found.last = event.at;
+            found.last = Some(event.at);
         }
     }
     found

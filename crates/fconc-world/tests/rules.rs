@@ -737,7 +737,8 @@ fn every_rule_holds_with_larger_trucks() {
 /// The same day with times, pours and limits of its own, as a supplied day has them.
 fn supplied(day: Day) -> Day {
     let mut rng = Rng(day.seed ^ 0x0B);
-    let grid = if day.varies { 1 } else { 600 };
+    // A file gives whole minutes. With less a phase could take no time at all, which the checker does not allow.
+    let grid = if day.varies { 60 } else { 600 };
     let mut time = |most: i64| grid * (1 + rng.below(most / grid));
     let [batch, yard, wash] = [time(1_200), time(1_800), time(1_200)];
     let jobs =

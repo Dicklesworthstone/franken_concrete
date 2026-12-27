@@ -169,25 +169,44 @@ fn the_other_engine_keeps_the_same_timetable() {
     assert_eq!(compared, 6 * 65);
 }
 
+/// In the second file the only early truck is the first to go. The day begins when it would have come all the same.
 #[test]
 fn the_other_engine_finds_the_same_for_fewer_and_more_trucks() {
-    let file = fixture("day.json");
-    let answer = run(&file, &["--days", "12", "--fleets", "yes"], 0);
-    let lines = twin(false, &file, &["fleets", "punctual", "12"]);
-    let fleets = rows(at(&answer, &["data", "fleets"]));
-    assert_eq!(fleets.len(), lines.len());
-    for (fleet, line) in fleets.iter().zip(&lines) {
-        assert_eq!(text(at(fleet, &["trucks"])), line[0]);
-        let spread: i64 = rows(at(fleet, &["of_each_row"])).iter().map(|n| text(n).parse::<i64>().unwrap()).sum();
-        assert_eq!(spread.to_string(), line[0]);
-        whole_day_is_equal(fleet, &line[1..], 12);
+    let mut early = DAY.to_owned();
+    for (from, to) in [
+        (r#""north", "count": "4", "on_duty": "05:30""#, r#""north", "count": "1", "on_duty": "05:30""#),
+        (r#""south", "count": "4", "on_duty": "05:30""#, r#""south", "count": "3", "on_duty": "06:32""#),
+        (r#""north", "count": "4", "on_duty": "06:30""#, r#""north", "count": "3", "on_duty": "06:32""#),
+        (r#""south", "count": "3", "on_duty": "06:30""#, r#""south", "count": "3", "on_duty": "06:32""#),
+    ] {
+        assert_eq!(early.matches(from).count(), 1, "{from}");
+        early = early.replace(from, to);
     }
-    let waits: Vec<f64> =
-        fleets.iter().map(|fleet| text(at(fleet, &["crews_wait_hours_a_day"])).parse().unwrap()).collect();
-    assert!(waits[0] > 5.0 * waits[4], "nine trucks leave the crews waiting: {waits:?}");
-    // The day itself is the row with all of its trucks.
-    assert_eq!(at(&fleets[4], &["trucks"]), at(&answer, &["data", "day", "trucks"]));
-    assert_eq!(at(&fleets[4], &["truck_hours_a_day"]), at(&answer, &["data", "day", "truck_hours_a_day"]));
+    for (file, dispatcher, days) in
+        [(fixture("day.json"), "punctual", 12), (saved("one-early-truck", &early), "nearest", 20)]
+    {
+        let count = days.to_string();
+        let args = ["--days", count.as_str(), "--fleets", "yes", "--dispatcher", dispatcher];
+        let answer = run(&file, &args, 0);
+        let lines = twin(false, &file, &["fleets", dispatcher, &count]);
+        let fleets = rows(at(&answer, &["data", "fleets"]));
+        assert_eq!((fleets.len(), lines.len()), (7, 7));
+        for (fleet, line) in fleets.iter().zip(&lines) {
+            assert_eq!(text(at(fleet, &["trucks"])), line[0]);
+            let spread: i64 = rows(at(fleet, &["of_each_row"])).iter().map(|n| text(n).parse::<i64>().unwrap()).sum();
+            assert_eq!(spread.to_string(), line[0]);
+            whole_day_is_equal(fleet, &line[1..], days);
+        }
+        let of_the_early = text(&rows(at(&fleets[0], &["of_each_row"]))[0]);
+        assert_eq!(of_the_early, if dispatcher == "nearest" { "0" } else { "3" });
+        let waits: Vec<f64> =
+            fleets.iter().map(|fleet| text(at(fleet, &["crews_wait_hours_a_day"])).parse().unwrap()).collect();
+        assert!(waits[0] > 2.0 * waits[4], "with 60% of the trucks the crews wait: {waits:?}");
+        // The day itself is the row with all of its trucks.
+        for field in ["trucks", "truck_hours_a_day", "crews_wait_hours_a_day"] {
+            assert_eq!(at(&fleets[4], &[field]), at(&answer, &["data", "day", field]));
+        }
+    }
 }
 
 /// One truck, one plant and one load, worked out by hand. The dispatcher wants the truck there 6 minutes early: 07:00
@@ -208,6 +227,64 @@ fn one_load_by_hand() {
     assert_eq!(times, ["06:20", "06:37", "06:57", "07:00", "07:18", "07:50"]);
     assert_eq!((text(at(row, &["truck"])), text(at(row, &["yd3"]))), ("yard 1", "10"));
     assert_eq!(at(&answer, &["data", "orders"]).encode().matches("\"days_gap_too_long\":null").count(), 1);
+}
+
+/// A plant that stands still for six hours is given up after two, and a site four hours away is planned for in time. Both
+/// loads are worked out by hand: 11:00 less 6, 30, 11 and 6 minutes is 10:07, and 12:00 less 6, 240, 11 and 6 is 07:37.
+#[test]
+fn a_long_stop_and_a_long_drive_are_planned_for() {
+    let stop = saved(
+        "long-stop",
+        r#"{"schema": "fconc.gym.day.v1", "truck_holds_yd3": "10", "closes": "18:00",
+            "plants": [{"id": "near"}, {"id": "far"}],
+            "trucks": [{"plant": "near", "count": "2", "on_duty": "05:30"},
+                       {"plant": "far", "count": "2", "on_duty": "05:30"}],
+            "orders": [{"id": "wall", "start": "11:00", "yd3": "10", "begin_within_minutes": "90",
+                        "drive_minutes": {"near": "10", "far": "30"}}],
+            "stops": [{"plant": "near", "from": "08:00", "to": "14:00"}]}"#,
+    );
+    let drive = saved(
+        "long-drive",
+        r#"{"schema": "fconc.gym.day.v1", "truck_holds_yd3": "10", "closes": "18:00", "plants": [{"id": "yard"}],
+            "trucks": [{"plant": "yard", "count": "2", "on_duty": "05:30"}],
+            "orders": [{"id": "dam", "start": "12:00", "yd3": "10", "begin_within_minutes": "400",
+                        "drive_minutes": {"yard": "240"}}]}"#,
+    );
+    for dispatcher in ["punctual", "rolling"] {
+        for (file, plant, loads, pours) in [(&stop, "far", "10:10", "11:00"), (&drive, "yard", "07:40", "12:00")] {
+            let answer = run(file, &["--days", "10", "--dispatcher", dispatcher], 0);
+            let [row] = rows(at(&answer, &["data", "timetable"])) else { panic!("one load") };
+            let told = ["plant", "loads", "pours"].map(|field| text(at(row, &[field])));
+            assert_eq!(told, [plant, loads, pours], "{dispatcher}");
+        }
+    }
+}
+
+/// All trucks stand at a plant that is too far, and none is driven to the near one. The crew waits from 08:00 until the
+/// plants close at 18:00, and the answer says so instead of showing a day without waiting.
+#[test]
+fn a_crew_that_gets_nothing_waits_all_day() {
+    let file = saved(
+        "nothing",
+        r#"{"schema": "fconc.gym.day.v1", "truck_holds_yd3": "10", "closes": "18:00",
+            "plants": [{"id": "near"}, {"id": "far"}],
+            "trucks": [{"plant": "far", "count": "3", "on_duty": "05:30"}],
+            "orders": [{"id": "wall", "start": "08:00", "yd3": "30", "begin_within_minutes": "60",
+                        "drive_minutes": {"near": "15", "far": "50"}}]}"#,
+    );
+    let answer = run(&file, &["--days", "10"], 0);
+    let order = &rows(at(&answer, &["data", "orders"]))[0];
+    assert_eq!(text(at(order, &["crew_waits_minutes", "half_of_days"])), "600");
+    assert_eq!(text(at(order, &["days_not_all_poured"])), "10");
+    let day = at(&answer, &["data", "day"]);
+    assert_eq!(text(at(day, &["crews_wait_hours_a_day"])), "10.0");
+    assert_eq!(text(at(day, &["yd3_not_poured_a_day"])), "30.0");
+    for never in
+        [at(order, &["ends", "half_of_days"]), at(order, &["with_mean_times", "ends"]), at(day, &["last_truck_home"])]
+    {
+        assert_eq!(never, &Json::Null);
+    }
+    assert!(rows(at(&answer, &["data", "timetable"])).is_empty());
 }
 
 /// The north plant is 38 minutes from the bridge deck, whose limit is 60 minutes from loading: with 17 minutes at the
@@ -245,10 +322,11 @@ fn a_day_that_cannot_be_played_is_refused_by_name() {
             "No plant can reach \"bridge deck\" in time",
         ),
         ("twice", "driveway B", "driveway A", 3, "FCONC-REF-231", "orders has \"driveway A\" twice"),
-        ("number", r#""yd3": "18""#, r#""yd3": 18"#, 3, "FCONC-REF-175", "never a JSON number"),
+        ("number", r#""yd3": "18""#, r#""yd3": 18"#, 3, "FCONC-REF-175", "must be an exact decimal string"),
         ("tenth", r#""yd3": "18""#, r#""yd3": "18.1""#, 2, "", "in steps of 0.5"),
         ("clock", r#""start": "07:30""#, r#""start": "7:30""#, 2, "", "must be a time like"),
-        ("closed", r#""start": "14:00""#, r#""start": "18:00""#, 2, "", "must start between"),
+        ("closed", r#""start": "14:00""#, r#""start": "20:00""#, 2, "", "when the plants are closed"),
+        ("sign", r#""start": "07:30""#, r#""start": "+7:30""#, 2, "", "must be a time like"),
         (
             "plant",
             r#"{"plant": "north", "count": "4", "on_duty": "06:30"}"#,

@@ -216,6 +216,12 @@ class Order:
         ways = [day.batch + day.yard + out_mean(plant, self.site) for plant in day.plants]
         return [p for p, way in enumerate(ways) if not self.own or way + EARLY <= self.limit]
 
+    def reach(self, day):
+        """Mean seconds from the start of loading to the site from the farthest plant that may load for it. 0 on a drawn
+        day, whose region is small."""
+        return max((day.batch + day.yard + out_mean(day.plants[p], self.site) for p in self.served(day)), default=0) \
+            if self.own else 0
+
 
 class Day:
     """Everything the dispatcher's choices cannot change."""
@@ -255,7 +261,7 @@ class Day:
         groups = [(names.index(g["plant"]), int(g["count"]), clock(g["on_duty"])) for g in table["trucks"]]
         day.trucks = [(n, plant, at) for n, (plant, at) in enumerate(
             (plant, at) for plant, count, at in groups for _ in range(count))]
-        day.opens, day.closes = min(at for _, _, at in day.trucks), clock(table["closes"])
+        day.opens, day.closes = min(at for _, _, at in groups), clock(table["closes"])
         day.orders = []
         for n, o in enumerate(table["orders"]):
             site = (n, 0)  # a name for the place: its ways are supplied
@@ -265,7 +271,8 @@ class Day:
             called = max(day.opens, clock(o["called"])) if "called" in o else day.opens
             day.orders.append(Order(n, site, half_yards(o["yd3"]), clock(o["start"]), called, None, pace,
                                     int(o["begin_within_minutes"]) * 60, True))
-        day.stops = [(names.index(s["plant"]), clock(s["from"]), clock(s["to"])) for s in table.get("stops", ())]
+        day.stops = [(names.index(s["plant"]), max(day.opens, clock(s["from"])), clock(s["to"]))
+                     for s in table.get("stops", ()) if clock(s["to"]) > day.opens]
         return day
 
     def _site(self, seed, b):
@@ -687,7 +694,9 @@ def planned(game, wise):
     for p, stopped in enumerate(game.stopped):
         if stopped:
             since = max(at for at, what, _, _, _, plant, _ in game.log if what == "stopped" and plant == p)
-            bay[p] = left_over(now, since, *STOP_LASTS) if wise else now + STOP_GUESS
+            # Only a supplied day has longer stops. Such a one is expected to last as long again as it has lasted.
+            longer = 2 * now - since if now - since >= STOP_LASTS[1] else left_over(now, since, *STOP_LASTS)
+            bay[p] = longer if wise else now + STOP_GUESS
     arriving = {}  # booking: [(expected arrival, expected pour)] of the loads already on their way
     free = []  # (truck, when, plant or None, site) where the truck can next be loaded
     for n in sorted(game.trucks):
@@ -720,6 +729,8 @@ def planned(game, wise):
             bay[p] += batch
             arriving.setdefault(t.order, []).append(
                 (bay[p] + yard + out_mean(plants[p], sites[t.order].order.site), sites[t.order].order.pours(t.volume), n))
+    # Three hours ahead, or an hour beyond the longest way to a supplied order.
+    until = now + max([LOOK] + [s.order.reach(game.day) + EARLY + HOUR for s in sites.values() if game.wanted(s) > 0])
     want = []
     for b in sorted(sites):
         s = sites[b]
@@ -732,7 +743,7 @@ def planned(game, wise):
             at = max(at, arrives) + pour
             free.append((n, at + wash, None, s.order.site))
         left = game.wanted(s)
-        while left > 0 and at <= now + LOOK:
+        while left > 0 and at <= until:
             want.append((at, b))
             at += s.order.pours(min(left, holds))
             left -= holds
@@ -912,7 +923,7 @@ def facts(day, log):
 def outcomes(day, log):
     """What became of each order: seconds from the crew's being ready to the first pour (None if there was none),
     seconds that the crew waited in all, its longest pause, loads refused, half cubic yards never poured, last second of
-    pouring (None if there was none)."""
+    pouring (None if some never was poured). Who does not get all of the concrete waits until the plants close."""
     ready = [o.start for o in day.orders]
     late, free = [None] * len(ready), [None] * len(ready)
     wait, gap, refused = ([0] * len(ready) for _ in range(3))
@@ -931,13 +942,20 @@ def outcomes(day, log):
                 late[order] = idle
             else:
                 gap[order] = max(gap[order], idle)
+    for order, missing in enumerate(short):
+        if missing:
+            idle = max(0, day.closes - (ready[order] if free[order] is None else free[order]))
+            wait[order] += idle
+            if free[order] is not None:
+                gap[order] = max(gap[order], idle)
+            free[order] = None
     return list(zip(late, wait, gap, refused, short, free))
 
 
 def trucks_out(log):
     """Seconds that trucks were out in all, from the start of loading until they stand empty at a plant; the most that
-    were out at once; and when the last came home."""
-    out, full, spent, most, last = {}, set(), 0, 0, 0
+    were out at once; and when the last came home (None if none went out)."""
+    out, full, spent, most, last = {}, set(), 0, 0, None
     for at, what, truck, *_ in log:
         if what == "loading":
             out[truck] = at

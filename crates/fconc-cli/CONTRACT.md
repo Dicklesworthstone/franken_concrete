@@ -1899,13 +1899,15 @@ gym's dispatchers, and emits `FMT-GYM-DAY-OUT-1`. `scope` is `Sim`. It writes no
   most 20 plants, 200 trucks, 250 orders and 800 loads; volumes in steps of half a cubic yard; one stop for a plant.
 - `begin_within_minutes` of an order has no default: without it `FCONC-REF-102` (exit 3). An order that no plant can
   reach with 6 minutes to spare is refused with `FCONC-REF-101`, a doubled id with `FCONC-REF-231`, a JSON number with
-  `FCONC-REF-175`. An unknown field or a time that is none is a usage error (exit 2), an unreadable file exits 5.
+  `FCONC-REF-175`. An unknown field, a time that is none and an order that could only be loaded after `closes` are usage
+  errors (exit 2); an unreadable file exits 5.
 - The seeds of the plays are 0, 1, 2 and so on. The same file, options and build give the same bytes, and two files or
   fleets meet the same chances. `input_digest` is the file's.
 - Of each order it tells the first pour, the crew's waiting and the end on half of the days and on nine in ten (`null`
   is never), and on how many days a pause was longer than the order allows, a load was refused or concrete was left
-  over. `timetable` is the day on which everything takes its average. `--fleets yes` adds the same days with 60 to 120%
-  of the trucks.
+  over. A crew that does not get all of its concrete counts as waiting until `closes`, so a day with too few trucks
+  never looks calm. `timetable` is the day on which everything takes its average. `--fleets yes` adds the same days with
+  60 to 120% of the trucks.
 - `limitation` is always there: where the spread of the times comes from, what is left out, and that no real day has
   been held against it. It gives no advice on what a purchaser accepts.
 - `tests/gym_day.rs` holds every figure to `crates/fconc-world/reference/day.py own`, which reads the file and plays the

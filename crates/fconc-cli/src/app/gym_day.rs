@@ -19,7 +19,7 @@ use fconc_world::policy::{Make, play};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-const LIMITATION: &str = "A simulation of the day that you described, not a forecast that anybody has checked against real days. How much a load, a drive, a pour or a wash varies comes from measured deliveries in Hong Kong and Colombia, because no US source gives it: every time between the shortest and the longest is taken as equally likely, whatever the hour, so rush hours, weather, breakdowns, cancellations and late orders are not in it unless you put them in. Each plant has one loading bay. The dispatcher is a program that plans about three hours ahead and knows no more than a dispatcher would; a person may do better or worse. It counts no drivers' hours of service and no legal weights. Nothing is sent to anybody.";
+const LIMITATION: &str = "A simulation of the day that you described, not a forecast that anybody has checked against real days. How much a load, a drive, a pour or a wash varies comes from measured deliveries in Hong Kong and Colombia, because no US source gives it: every time between the shortest and the longest is taken as equally likely, whatever the hour, so rush hours, weather, breakdowns, cancellations and late orders are not in it unless you put them in. Each plant has one loading bay. An empty truck that stands at a plant is never driven to another one. The dispatcher is a program. It knows only what has happened so far: a stop takes it by surprise, planned or not, and it does not know your longest_gap_minutes. A person may do better or worse. No drivers' hours of service and no legal weights are counted. Nothing is sent to anybody.";
 const LATE_LIMITATION: &str = " How late a site is ready is one assumed curve for every site, 10 minutes on average.";
 
 const MOST_DAYS: i64 = 1_000;
@@ -64,7 +64,8 @@ fn minutes(value: &Json, key: &str, usual: i64) -> Result<i64, CliError> {
 /// Seconds since midnight of a time like "07:30". "25:30" is half past one of the next day.
 fn clock(value: &Json, key: &str) -> Result<i64, CliError> {
     let word = text(value, key)?;
-    let two = |part: &str| (part.len() == 2).then(|| part.parse::<u8>().ok()).flatten().map(i64::from);
+    let digits = |part: &str| part.len() == 2 && part.bytes().all(|byte| byte.is_ascii_digit());
+    let two = |part: &str| digits(part).then(|| part.parse::<i64>().ok()).flatten();
     let found = word.split_once(':').and_then(|(hours, minutes)| Some((two(hours)?, two(minutes)?)));
     match found {
         Some((hours, minutes)) if hours < 48 && minutes < 60 => Ok(hours * HOUR + minutes * 60),
@@ -155,7 +156,7 @@ impl Supplied {
         let mut roads = vec![BTreeMap::new(); plants.len()];
         let (mut orders, mut jobs, mut gaps, mut loads) = (Vec::new(), Vec::new(), Vec::new(), 0);
         for (number, (row, id)) in rows.iter().zip(&ids).enumerate() {
-            let job = Self::order(row, id, &plants, opens, closes, number)?;
+            let job = Self::order(row, id, &plants, opens, number)?;
             for (roads, metres) in roads.iter_mut().zip(job.roads) {
                 roads.insert(job.order.site, metres);
             }
@@ -167,17 +168,21 @@ impl Supplied {
         if loads > MOST_LOADS {
             return Err(CliError::usage(format!("The day has {loads} loads, and at most {MOST_LOADS} are played")));
         }
-        let mut stops: Vec<Stop> = Vec::new();
+        let (mut stops, mut stopped) = (Vec::new(), Vec::new());
         for row in given(file, "stops").map_or(Ok(&[][..]), |rows| s::array(rows, "stops"))? {
             s::object(row, "stops[]", &["plant", "from", "to"])?;
-            let stop = Stop { plant: plant(row)?, start: clock(row, "from")?, end: clock(row, "to")? };
-            if stop.start < opens || stop.end <= stop.start {
-                return Err(CliError::usage("A stop must begin after the first shift and end after it begins"));
+            let (plant, start, end) = (plant(row)?, clock(row, "from")?, clock(row, "to")?);
+            if end <= start {
+                return Err(CliError::usage("A stop must end after it begins"));
             }
-            if stops.iter().any(|other| other.plant == stop.plant) {
+            if stopped.contains(&plant) {
                 return Err(CliError::usage("A plant can stop once a day"));
             }
-            stops.push(stop);
+            stopped.push(plant);
+            // What was before the first shift does not matter.
+            if end > opens {
+                stops.push(Stop { plant, start: start.max(opens), end });
+            }
         }
         let own = Own {
             batch: minutes(file, "load_minutes", BATCH)?,
@@ -202,9 +207,12 @@ impl Supplied {
             own: Some(own),
         };
         let supplied = Self { plants, shifts, orders: ids, gaps, day };
-        for number in 0..supplied.orders.len() {
-            if supplied.far(number).len() == supplied.plants.len() {
-                let (id, limit) = (&supplied.orders[number], supplied.day.limit(number) / 60);
+        for (number, id) in supplied.orders.iter().enumerate() {
+            let day = &supplied.day;
+            let serves = (0..supplied.plants.len()).filter(|plant| day.serves(*plant, number));
+            let way = |plant: usize| day.batch() + day.yard() + day.plants[plant].out_mean(day.orders[number].site);
+            let Some(shortest) = serves.map(way).min() else {
+                let limit = day.limit(number) / 60;
                 return Err(CliError::domain(
                     RefusalCode::LoadPastSpecAge,
                     format!(
@@ -212,19 +220,17 @@ impl Supplied {
                         SPARE / 60
                     ),
                 ));
+            };
+            if day.orders[number].start - shortest >= closes {
+                return Err(CliError::usage(format!(
+                    "To pour {id:?} at its start, its first load would have to be loaded when the plants are closed"
+                )));
             }
         }
         Ok(supplied)
     }
 
-    fn order(
-        row: &Json,
-        id: &str,
-        plants: &[String],
-        opens: i64,
-        closes: i64,
-        number: usize,
-    ) -> Result<Read, CliError> {
+    fn order(row: &Json, id: &str, plants: &[String], opens: i64, number: usize) -> Result<Read, CliError> {
         let fields = [
             "id",
             "start",
@@ -247,9 +253,9 @@ impl Supplied {
         let limit = 60 * whole(limit, "begin_within_minutes", 1, 600)?;
         let start = clock(row, "start")?;
         let called = given(row, "called").map_or(Ok(opens), |_| clock(row, "called"))?.max(opens);
-        if !(opens..closes).contains(&start) || called > start {
+        if called > start {
             return Err(CliError::usage(format!(
-                "{id:?} must start between the first shift's on_duty and closes, and be called before it starts"
+                "{id:?} must start at the first shift's on_duty or later, and be called before it starts"
             )));
         }
         let pace = match given(row, "yd3_an_hour") {
@@ -416,7 +422,7 @@ fn all(supplied: &Supplied, plays: &[Played]) -> Vec<(&'static str, Json)> {
         let any = |one: &&Played| one.orders.iter().enumerate().any(|(number, order)| test(number, order));
         num(plays.iter().filter(any).count())
     };
-    let nine = |pick: &dyn Fn(&Played) -> i64| rank(plays.iter().map(|one| Some(pick(one))).collect(), 90);
+    let nine = |pick: &dyn Fn(&Played) -> Option<i64>| rank(plays.iter().map(pick).collect(), 90);
     vec![
         ("crews_wait_hours_a_day", a_day(waits.iter().sum(), days, HOUR)),
         ("crews_wait_minutes", ranks(waits.iter().copied().map(Some).collect(), whole_minutes)),
@@ -428,7 +434,7 @@ fn all(supplied: &Supplied, plays: &[Played]) -> Vec<(&'static str, Json)> {
             a_day(plays.iter().flat_map(|one| &one.orders).map(|order| order.short).sum(), days, 2),
         ),
         ("truck_hours_a_day", a_day(plays.iter().map(|one| one.trucks.spent).sum(), days, HOUR)),
-        ("most_trucks_out", or_null(nine(&|one| one.trucks.most as i64))),
+        ("most_trucks_out", or_null(nine(&|one| Some(one.trucks.most as i64)))),
         ("last_truck_home", nine(&|one| one.trucks.last).map_or(Json::Null, hours_minutes)),
     ]
 }
@@ -466,7 +472,8 @@ pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
         for total in totals {
             let counts = shared(&supplied.shifts, total);
             let mut row = vec![("trucks", num(total)), ("of_each_row", Json::Arr(counts.iter().map(num).collect()))];
-            row.extend(all(&supplied, &plays(&counts)));
+            let other = (total != trucks).then(|| plays(&counts));
+            row.extend(all(&supplied, other.as_ref().unwrap_or(&every)));
             others.push(Json::obj(row));
         }
     }

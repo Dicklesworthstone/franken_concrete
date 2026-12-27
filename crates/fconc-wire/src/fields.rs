@@ -4415,7 +4415,7 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
             (
                 "schema, truck_holds_yd3, closes",
-                "`schema` is `fconc.gym.day.v1`. Every truck carries at most `truck_holds_yd3`; give what you really load, not the drum's size, because no weight limit is checked. From `closes` on no truck is loaded; concrete that is still missing then is never poured.",
+                "`schema` is `fconc.gym.day.v1`. Every truck carries at most `truck_holds_yd3`; give what you really load, not the drum's size, because no weight limit is checked. From `closes` on no truck is sent to be loaded; one that stands in line by then still is. Nobody loads early because of it: concrete that would be due for loading later is never poured. So `closes` is the time of the last loading, not of the last pour.",
             ),
             (
                 "load_minutes, yard_minutes, wash_minutes",
@@ -4423,11 +4423,11 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
             (
                 "plants[], trucks[]",
-                "`id` is your own name for the plant. A row of `trucks` is `count` trucks that start their shift at `plant` at `on_duty`. Later a truck may be sent home to another plant.",
+                "`id` is your own name for the plant. A row of `trucks` is `count` trucks that start their shift at `plant` at `on_duty`. From a site the dispatcher may send a truck to another plant than its own. An empty truck that stands at a plant is never driven to another one, so give every plant that shall load some trucks.",
             ),
             (
                 "orders[]",
-                "`start` is when the crew wants the first concrete, `yd3` how much in all. `yd3_an_hour` is how fast the crew takes it; without it 8.5 cubic yards take 16 minutes. `longest_gap_minutes` is the longest pause that the pour stands; leave it out where a pause does no harm. `called` is when the dispatcher hears of the order; without it, before the day begins.",
+                "`start` is when the crew wants the first concrete, not before the first shift, and `yd3` how much in all. `yd3_an_hour` is how fast the crew takes it; without it 8.5 cubic yards take 16 minutes. `longest_gap_minutes` is the longest pause that the pour stands; leave it out where a pause does no harm. The answer counts how often it is broken, but the dispatcher does not know it. `called` is when the dispatcher hears of the order; without it, before the day begins.",
             ),
             (
                 "orders[].begin_within_minutes",
@@ -4439,15 +4439,15 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
             (
                 "stops[]",
-                "A plant that loads nothing from `from` to `to`: `{\"plant\": \"north\", \"from\": \"10:00\", \"to\": \"11:30\"}`. The dispatcher learns of it when it happens. One for each plant at most.",
+                "A plant that loads nothing from `from` to `to`: `{\"plant\": \"north\", \"from\": \"10:00\", \"to\": \"11:30\"}`. One for each plant at most. The dispatcher learns of it when it happens and is not told how long it will last, also if you know it the day before. `punctual` and `rolling` then load elsewhere; `nearest` goes on sending trucks into the line of that plant.",
             ),
             (
                 "--days, --dispatcher",
-                "How many times the day is played, 100 without it. `punctual` plans all loads of the next three hours together; `rolling` does so with simpler guesses; `nearest` serves each order from its nearest plant, first come first served.",
+                "How many times the day is played, 100 without it. A day with several hundred loads may take minutes, so begin such a one with `--days 10`. `punctual` plans all loads of the next three hours together, or an hour beyond the longest way if a site is far; `rolling` does so with simpler guesses. `nearest` plans nothing: it serves each order from its nearest plant, first come first served, and orders that came at the same time in the order of the file.",
             ),
             (
                 "--late-sites yes, --fleets yes",
-                "`--late-sites yes`: a site is ready some time after its `start`, 10 minutes on average and an hour at most, and nobody knows when before it is. `--fleets yes`: the same days are also played with 60 to 120 percent of the trucks, which takes seven times as long.",
+                "`--late-sites yes`: a site is ready some time after its `start`, 10 minutes on average and an hour at most, and nobody knows when before it is. `--fleets yes`: the same days are also played with 60 to 120 percent of the trucks, which takes seven times as long. A row of few trucks may lose all of them.",
             ),
         ],
     ),
@@ -4456,16 +4456,16 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
         &[
             (
                 "half_of_days, nine_in_ten_days",
-                "What the figure does not exceed on at least half of the days, and on at least nine in ten. Null means never: on more than half, or more than one in ten, of the days nothing was poured there.",
+                "What the figure does not exceed on at least half of the days, and on at least nine in ten. Null means never: on more than half, or more than one in ten, of the days it did not happen.",
             ),
             ("means", "The average minutes that were played: yours, or the usual ones where the file has none."),
             (
                 "day",
-                "The whole day. `crews_wait_hours_a_day` is the time of all crews together, from being ready to the first pour and between loads. `days_gap_too_long`, `days_load_refused` and `days_not_all_poured` are how many of the days had an order with a pause above its `longest_gap_minutes`, a load that came too late for its limit, or concrete left over at `closes`. `truck_hours_a_day` counts from the start of loading until the truck stands empty at a plant. `most_trucks_out` and `last_truck_home` hold for nine days in ten.",
+                "The whole day. `crews_wait_hours_a_day` is the time of all crews together, from being ready to the first pour and between loads, on average; `crews_wait_minutes` the same on half of the days and on nine in ten. A crew that does not get all of its concrete counts as waiting until `closes`. `days_gap_too_long`, `days_load_refused` and `days_not_all_poured` are how many of the days had an order with a pause above its `longest_gap_minutes`, a load that came too late for its limit, or concrete that was never poured; `yd3_not_poured_a_day` is how much, on average. `truck_hours_a_day` counts from the start of loading until the truck stands empty at a plant. `most_trucks_out` and `last_truck_home` hold for nine days in ten.",
             ),
             (
                 "orders[]",
-                "`with_mean_times` is the day on which everything takes exactly its average. The rest is over all days. `first_pour_late_minutes` counts from when the crew is ready. `days_gap_too_long` is null where the order names no longest gap. `plants_too_far` never load for this order.",
+                "`with_mean_times` is the day on which everything takes exactly its average. The rest is over all days. `first_pour_late_minutes` counts from when the crew is ready. `crew_waits_minutes` is all of its waiting, that before the first load too; without all of its concrete it waits until `closes`. `ends` is when the last of the concrete was poured, `yd3_not_poured` what never was. `days_gap_too_long` is null where the order names no longest gap. `plants_too_far` never load for this order.",
             ),
             (
                 "timetable",
