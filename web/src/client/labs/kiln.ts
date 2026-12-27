@@ -46,13 +46,12 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const eye = camera as THREE.PerspectiveCamera;
     eye.far = 4200;
     eye.updateProjectionMatrix();
-    // The haze has the color of the sky it stands in front of: that of lit cloud near the sun, and dark away from it.
+    // The haze has the color of the sky it stands in front of, or the farthest trees would be paler than the sky behind them.
     eye.getWorldDirection(ahead).setY(0).normalize();
     const now = THREE.MathUtils.radToDeg(Math.atan2(ahead.x, -ahead.z));
     if (Math.abs(now - toward) < 0.5) return;
     toward = now;
-    const sunny = ahead.dot(air.sunward) / Math.hypot(air.sunward.x, air.sunward.z);
-    haze(r.scene, air, 2300, now, THREE.MathUtils.lerp(DUSK.dome, 1, THREE.MathUtils.smoothstep(sunny, 0, 0.85)));
+    haze(r.scene, air, 2300, now, DUSK.dome);
   };
 
   /* ---------- The line ---------- */
