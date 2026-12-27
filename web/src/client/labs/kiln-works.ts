@@ -155,7 +155,7 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
   });
   // With the sun five degrees up, a wood of 20 m on the hill to the west shades all of it.
   const field = await slowly(hayfield({ outline: FIELD, way: 0.12, height, fenced: [0, 5], seed: 4, light }));
-  group.add(sunless(await slowly(landInSteps({ kind: "grass", radius: 2600, height: under(hill), worn: { kind: "wood", at: country.litter }, tracks: gravel, hay: field.picture }))), sunless(field.group));
+  group.add(sunless(await slowly(landInSteps({ kind: "grass", dry: true, radius: 2600, height: under(hill), worn: { kind: "wood", at: country.litter }, tracks: gravel, hay: field.picture }))), sunless(field.group));
   await breathe();
   // It stands behind the hills, so the slopes on this side lie in the shade, and only the tops along the ridges catch it.
   const sun = await slowly(lowSunInSteps(sunward, (x, z) => height(x, z) + (country.inWoods(x, z) > 2 ? 19 : 0), 1700, 20));

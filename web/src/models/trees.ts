@@ -241,7 +241,12 @@ export function leafLight(shader: { uniforms: Record<string, THREE.IUniform>; fr
     .replace("#include <common>", "#include <common>\nuniform vec3 uThrough;" + THROUGH)
     // Leaf normals describe the crown, not the card, so the back of a card is lit like its front.
     .replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""))
-    .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor *= 0.45;\nmaterial.specularF90 = 0.35;")
+    // Near by, single leaves glint. A spray further off holds many that face every way, and doesn't mirror a low sun like a plate.
+    .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
+float leavesFar = smoothstep(6.0, 45.0, length(vViewPosition));
+material.specularColor *= mix(0.45, 0.2, leavesFar);
+material.specularF90 = mix(0.35, 0.04, leavesFar);
+material.roughness = mix(material.roughness, 0.92, leavesFar);`)
     .replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replaceAll(direct, `${direct}\nreflectedLight.directDiffuse += leafThrough( directLight.color, directLight.direction, geometryNormal, geometryViewDir, diffuseColor.rgb * uThrough );`))
     .replace("#include <lights_fragment_maps>", THREE.ShaderChunk.lights_fragment_maps.replace("iblIrradiance += getIBLIrradiance( geometryNormal );", "iblIrradiance += 0.8 * getIBLIrradiance( geometryNormal ) + 0.5 * uThrough * getIBLIrradiance( - geometryNormal );"));
 }

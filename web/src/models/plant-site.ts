@@ -13,6 +13,7 @@ import { motor } from "./plant-belt";
 import { COAT, FILM, PLAIN, TAU, angle, band, basePlate, bolt, boltRing, channel, gratingDeck, member, pipe, sheeting, stain, strap, tubing } from "./plant-kit";
 import { PLANT } from "./plant-size";
 import { loose } from "./plant-stone";
+import { EARTH, STONES } from "./scenery";
 
 const UP = v3(0, 1, 0);
 const PIT = PLANT.pit;
@@ -27,9 +28,12 @@ function slabMaterial() {
   m.name = "slab";
   m.onBeforeCompile = (s) => {
     s.uniforms.sNoise = { value: noiseTexture() };
+    const { x0, x1, z0, z1 } = PLANT.slab;
+    s.uniforms.sGravel = { value: new THREE.Color(EARTH.gravel.color) };
+    s.uniforms.sPlan = { value: new THREE.Vector4(x0, x1, z0, z1) };
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSlab;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSlab = position;");
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vSlab;\nuniform sampler2D sNoise;\nfloat sWet;")
+      .replace("#include <common>", `#include <common>\nvarying vec3 vSlab;\nuniform sampler2D sNoise;\nuniform vec4 sPlan;\nuniform vec3 sGravel;\nfloat sWet;\n#define gNoise sNoise\n${STONES}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -58,6 +62,13 @@ float splash = smoothstep(0.47, 0.62, b.g * 0.62 + c.r * 0.33 + 0.42 * exp(-load
 col = mix(col, vec3(0.60, 0.585, 0.545) * (0.85 + 0.3 * c.b), splash * 0.85);
 float scale = length((p - vec2(-15.2, 0.0)) * vec2(0.7, 1.0));
 col = mix(col, vec3(0.36, 0.30, 0.215) * (0.75 + 0.5 * c.b), smoothstep(0.35, 0.7, b.b * 0.5 + 0.7 * exp(-scale * scale / 9.0)) * 0.8);
+// Stones that wheels have carried over the edge from the gravel outside, most where the trucks come on.
+float inside = max(min(min(p.x - sPlan.x, sPlan.y - p.x), min(p.y - sPlan.z, 12.0 - p.y)), min(4.6 - abs(p.x), min(p.y, sPlan.w - p.y)));
+float reach = 0.1 + 1.5 * smoothstep(0.42, 0.8, 0.6 * d.g + 0.4 * a.b) + 1.6 * exp(-max(sPlan.w - p.y, 0.0) / 1.5) * b.g;
+float spilled = smoothstep(0.32, 0.52, smoothstep(reach, 0.15 * reach, inside) + (c.a - 0.5) * 0.9);
+spilled = max(spilled * step(inside, 2.0 * reach), step(vSlab.y, -0.003));
+float lying;
+col = mix(col, sGravel * rolled(p) * stones(p, p, 0.8, lying), spilled);
 float pool = 0.62 * exp(-pow((p.y - 16.5) / 3.2, 2.0) - pow((p.x - 0.6) / 4.0, 2.0)) + 0.34 * exp(-pow((load - 2.6) / 1.5, 2.0));
 // Water stands in the low places. Round it the concrete is damp: dark without a shine, with a ragged edge where it dries.
 float water = pool + a.g * 0.3 + b.r * 0.2 + (d.r - 0.5) * 0.16 + (c.r - 0.5) * 0.07;
@@ -67,7 +78,7 @@ diffuseColor.rgb = col;`,
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.86 + 0.12 * c.b, 0.16, sWet * sWet);");
   };
-  m.customProgramCacheKey = () => "plant-slab-2";
+  m.customProgramCacheKey = () => "plant-slab-3";
   return m;
 }
 /** The slab, in plan a yard with the lane running on out of it: the lane and the plant's own yard, with the pit left open. */
@@ -76,9 +87,27 @@ export function slab(parent: THREE.Object3D) {
   const shape = new THREE.Shape([[x0, -z0], [x1, -z0], [x1, -12], [4.6, -12], [4.6, -z1], [-4.6, -z1], [-4.6, -12], [x0, -12]].map(([x, z]) => new THREE.Vector2(x, z)));
   shape.holes.push(new THREE.Path([[PIT.x, PIT.z], [-PIT.x, PIT.z], [-PIT.x, -PIT.z], [PIT.x, -PIT.z]].map(([x, z]) => new THREE.Vector2(x, z))));
   const g = new THREE.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -0.22, 0);
-  const m = new THREE.Mesh(g, slabMaterial());
-  m.receiveShadow = true;
-  parent.add(m);
+  // Gravel is banked up against it all round, so that wheels come on without a step.
+  const rim = shape.getPoints();
+  const [at, index]: [number[], number[]] = [[], []];
+  rim.forEach((b, i) => {
+    const [a, c] = [rim[(i + rim.length - 1) % rim.length]!, rim[(i + 1) % rim.length]!];
+    // Outward on both sides of the corner. Every corner is square.
+    const out = [[a, b], [b, c]].map(([p, q]) => q!.clone().sub(p!).normalize()).reduce((sum, d) => sum.add(new THREE.Vector2(-d.y, d.x)), new THREE.Vector2());
+    const way = THREE.ShapeUtils.isClockWise(rim) ? 0.9 : -0.9;
+    at.push(b.x, -0.004, -b.y, b.x + out.x * way, -0.125, -(b.y + out.y * way));
+    const [k, n] = [i * 2, ((i + 1) % rim.length) * 2];
+    index.push(...(way < 0 ? [k, k + 1, n, n, k + 1, n + 1] : [k, n, k + 1, n, n + 1, k + 1]));
+  });
+  const bank = new THREE.BufferGeometry();
+  bank.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+  bank.setAttribute("normal", new THREE.Float32BufferAttribute(at.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  bank.setIndex(index);
+  for (const shaped of [g, bank]) {
+    const m = new THREE.Mesh(shaped, slabMaterial());
+    m.receiveShadow = true;
+    parent.add(m);
+  }
 }
 /** The pit under the lane: walls, a sloped floor with grey water in it, and drive-over grating on beams. */
 export function pit(still: THREE.Object3D, fine: boolean) {

@@ -16,7 +16,7 @@ type XZ = readonly [x: number, z: number];
 
 /* ---------- Ground ---------- */
 
-const EARTH = {
+export const EARTH = {
   /** Mown grass, as from 20 m and more. Put `meadow` over it where the camera comes near. */
   grass: { color: "#5d6a3a", other: "#83813f", normal: 0.5, repeat: 0.5, mud: "#5a4c38" },
   /** What lies under a wood: litter, ferns and shade. */
@@ -38,6 +38,8 @@ export interface LandOptions {
   worn?: { kind: Earth; at(x: number, z: number): number };
   /** Bare ground where machines have been, drawn from above. Finer than `worn`. */
   tracks?: Tracks;
+  /** No water stands in the tracks. From far off under a low sun, puddles look like litter. */
+  dry?: boolean;
   /** A field that was mown, drawn from above: red where the grass is short, green in every other swath, blue where it lies in shade. */
   hay?: Tracks;
   /** What the trees on it keep from the sun and drop on it, where the sun's own shadows don't reach. */
@@ -69,9 +71,14 @@ export function tracks(at: XZ, side: number, dots: number, draw: (brush: CanvasR
 /**
  * Crushed stone rolled into its own dust, as shades of its color. Wheels have pressed it dark in lanes and left the loose
  * stones pale between them. The dents between stones come from the picture that also bends their light. `loose` tells how
- * much of it lies loose. Only the wide patches follow the `bent` ground: bent grain would curl like fur.
+ * much of it lies loose. Only the wide patches follow the `bent` ground: bent grain would curl like fur. Where much rolls
+ * over a yard it is packed smooth and dark, and elsewhere pale dust settles on it, as `rolled` tells. Needs `gNoise`.
  */
-const STONES = /* glsl */ `
+export const STONES = /* glsl */ `
+vec3 rolled(vec2 at) {
+  float much = 0.6 * texture2D(gNoise, mat2(0.91, -0.41, 0.41, 0.91) * at * 0.021).g + 0.4 * texture2D(gNoise, mat2(0.41, 0.91, -0.91, 0.41) * at * 0.063).r;
+  return mix(vec3(0.75, 0.74, 0.725), vec3(1.17, 1.14, 1.08), smoothstep(0.3, 0.7, much));
+}
 vec3 stones(vec2 at, vec2 bent, float dents, out float loose) {
   vec4 broad = texture2D(gNoise, mat2(0.83, 0.56, -0.56, 0.83) * bent * 0.29);
   vec4 wide = texture2D(gNoise, mat2(0.36, -0.93, 0.93, 0.36) * bent * 0.071);
@@ -92,9 +99,18 @@ const TRODDEN = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb, tEarth * (0.7 + 0.36 * gB.g + 0.24 * tFine.g), tDirt);
   float tLoose;
   vec3 tLaid = tGravel * stones(vGPos.xz, vGPos.xz + 1.7 * (gA.gr - 0.5), texture2D(normalMap, vNormalMapUv).z, tLoose);
+  tLaid *= rolled(vGPos.xz);
   diffuseColor.rgb = mix(diffuseColor.rgb, tLaid, tStone);
-  diffuseColor.rgb *= 1.0 - 0.42 * tP.b * (0.6 + 0.8 * gB.r);
-  tBump = max(tBump, max(tDirt, tStone));
+  diffuseColor.rgb *= 1.0 - 0.46 * min(tP.b, 1.0) * (0.6 + 0.8 * gB.r);
+  // Rain stands in the ruts and the lowest places, with damp ground round it.
+  float tLow = 0.5 * texture2D(gNoise, mat2(0.91, -0.41, 0.41, 0.91) * vGPos.xz * 0.021).r + 0.3 * texture2D(gNoise, mat2(0.41, 0.91, -0.91, 0.41) * vGPos.xz * 0.063).g + 0.2 * gB.r + 0.14 * min(tP.b, 1.0) + 0.04 * (tFine.r - 0.5);
+  float tBare = max(tDirt, tStone);
+  diffuseColor.rgb *= 1.0 - 0.4 * tBare * smoothstep(0.625, 0.685, tLow);
+#ifndef DRY
+  tWet = tBare * smoothstep(0.7, 0.718, tLow);
+#endif
+  diffuseColor.rgb *= 1.0 - 0.5 * tWet;
+  tBump = max(tBump, tBare) * (1.0 - tWet);
 }`;
 /** Stubble is paler and yellower than standing grass, and shows a swath by the way its stalks lean. */
 const MOWN = /* glsl */ `
@@ -294,7 +310,7 @@ export function* landInSteps(o: LandOptions = {}): Generator<void, THREE.Mesh> {
       if (cut) s.fragmentShader = s.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${cut}`);
       // Grass has no stones to feel.
       s.fragmentShader = s.fragmentShader
-        .replace("#include <common>", `#include <common>\nfloat tBump = ${green ? "0.12" : "1.0"};`)
+        .replace("#include <common>", `${o.dry ? "#define DRY\n" : ""}#include <common>\nfloat tBump = ${green ? "0.12" : "1.0"};`)
         .replace("#include <normal_fragment_maps>", THREE.ShaderChunk.normal_fragment_maps.replace("mapN.xy *= normalScale;", "mapN.xy *= normalScale * tBump;"));
       if (worn || t) s.fragmentShader = s.fragmentShader.replace("void main() {", `${STONES}\nvoid main() {`);
       if (green) {
@@ -334,10 +350,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, sLitter * (0.6 + 0.8 * gB.g), smoothste
       Object.assign(s.uniforms, { tPlan: { value: t.picture }, tAt: { value: new THREE.Vector3(t.at[0], t.at[1], t.side) }, tEarth: { value: new THREE.Color(EARTH.dirt.color) }, tGravel: { value: new THREE.Color(EARTH.gravel.color) } });
       // After the grime, which works out the noise that frays the edges.
       s.fragmentShader = s.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform sampler2D tPlan;\nuniform vec3 tAt, tEarth, tGravel;")
-        .replace("float gDirt = max(gMud, gDust);", `float gDirt = max(gMud, gDust);\n${TRODDEN}`);
+        .replace("#include <common>", "#include <common>\nuniform sampler2D tPlan;\nuniform vec3 tAt, tEarth, tGravel;\nfloat tWet = 0.0;")
+        .replace("float gDirt = max(gMud, gDust);", `float gDirt = max(gMud, gDust);\n${TRODDEN}`)
+        .replace("roughnessFactor = mix(roughnessFactor, 0.96, gDirt);", "roughnessFactor = mix(mix(roughnessFactor, 0.96, gDirt), 0.07, tWet);");
     };
-    m.customProgramCacheKey = () => `land ${green} ${worn} ${!!t} ${!!shade} ${!!hay} ${cuts.join()}`;
+    m.customProgramCacheKey = () => `land ${green} ${worn} ${!!t} ${!!o.dry} ${!!shade} ${!!hay} ${cuts.join()}`;
   }
   const mesh = new THREE.Mesh(shape, m);
   mesh.name = "land";
@@ -444,11 +461,52 @@ export interface RoadOptions {
   height?(x: number, z: number): number;
   /** Worn concrete in place of asphalt. */
   concrete?: boolean;
+  /** Gravel lies beside the concrete, and wheels have carried some of it over the edge. */
+  strewn?: boolean;
   closed?: boolean;
 }
 let asphalt: THREE.MeshStandardMaterial | undefined;
 let slab: THREE.MeshStandardMaterial | undefined;
 let paint: THREE.MeshStandardMaterial | undefined;
+/** Concrete is cast in bays and sawn across every 15 ft. Wheels leave their dirt in two tracks. */
+const CAST = /* glsl */ `
+{
+  vec2 cAt = vCast.xy;
+  vec2 cPx = max(fwidth(cAt), vec2(1e-4));
+  vec4 cFar = texture2D(gNoise, vGPos.xz * 0.051 + 0.2);
+  vec4 cMid = texture2D(gNoise, vGPos.xz * 0.31);
+  vec4 cNear = texture2D(gNoise, vGPos.xz * 1.3);
+  float cBay = floor(cAt.y / 4.57) * 2.0 + step(0.0, cAt.x) * step(2.5, vCast.z);
+  diffuseColor.rgb *= 0.93 + 0.14 * fract(sin(cBay * 12.9898) * 43758.5453) + 0.34 * (cFar.r - 0.5) + 0.24 * (cMid.g - 0.5) + 0.16 * (cNear.b - 0.5);
+  float cTrack = exp(-pow((abs(cAt.x) - 0.98) / 0.36, 2.0));
+  diffuseColor.rgb *= 1.0 - 0.42 * cTrack * smoothstep(0.32, 0.7, texture2D(gNoise, vec2(cAt.x * 0.9, cAt.y * 0.045)).a);
+  // Old leaks of oil and wash water down the middle.
+  diffuseColor.rgb *= 1.0 - 0.3 * exp(-cAt.x * cAt.x * 0.9) * smoothstep(0.58, 0.74, cMid.r);
+  vec2 cOff = vec2(abs(cAt.x) + 9.0 * step(vCast.z, 2.5), abs(fract(cAt.y / 4.57 + 0.5) - 0.5) * 4.57);
+  vec2 cLine = (1.0 - smoothstep(vec2(0.004), max(cPx, vec2(0.012)), cOff)) * min(vec2(1.0), 0.012 / cPx);
+  diffuseColor.rgb *= 1.0 - 0.65 * max(cLine.x, cLine.y);
+  if (vCast.w > 0.5) {
+    float cIn = vCast.z - abs(cAt.x);
+    float cReach = 0.12 + 1.5 * smoothstep(0.42, 0.8, 0.6 * cMid.g + 0.4 * cFar.b);
+    float cLies = smoothstep(0.32, 0.52, smoothstep(cReach, 0.15 * cReach, cIn) + (cNear.a - 0.5) * 0.9) * step(cIn, 2.0 * cReach);
+    float cLoose;
+    diffuseColor.rgb = mix(diffuseColor.rgb, cGravel * rolled(vGPos.xz) * stones(vGPos.xz, vGPos.xz, 0.8, cLoose), max(cLies, step(cIn, 0.02)));
+  }
+}`;
+function cast(m: THREE.MeshStandardMaterial) {
+  const grimy = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    grimy.call(m, s, r);
+    s.uniforms.cGravel = { value: new THREE.Color(EARTH.gravel.color) };
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 edge;\nvarying vec4 vCast;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvCast = vec4(uv, edge);");
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec4 vCast;\nuniform vec3 cGravel;")
+      .replace("void main() {", `${STONES}\nvoid main() {`)
+      .replace("float gDirt = max(gMud, gDust);", `float gDirt = max(gMud, gDust);\n${CAST}`);
+  };
+  m.customProgramCacheKey = () => "cast road";
+  return m;
+}
 /**
  * A road along a line of points, with a 2 % crown, wheel paths a little darker and smoother than the rest, and markings of
  * the MUTCD: 4 in lines, and dashes of 10 ft every 40.
@@ -509,13 +567,14 @@ export function* roadInSteps(points: XZ[], o: RoadOptions = {}): Generator<void,
     return still(g);
   };
   asphalt ??= grime(new THREE.MeshStandardMaterial({ color: "#4a4a4b", vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, normalMap: stones(3), normalScale: new THREE.Vector2(0.22, 0.22) }), { mud: "#5f564a", dust: "#8c8577", scale: 0.09, variation: 1 });
-  slab ??= grime(new THREE.MeshStandardMaterial({ color: "#9b978d", vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, normalMap: stones(3), normalScale: new THREE.Vector2(0.15, 0.15) }), { mud: "#6b6356", dust: "#b3ab9c", scale: 0.08, variation: 1 });
+  slab ??= cast(grime(new THREE.MeshStandardMaterial({ color: "#9b978d", vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, normalMap: stones(3), normalScale: new THREE.Vector2(0.15, 0.15) }), { mud: "#6b6356", dust: "#b3ab9c", scale: 0.08, variation: 1 }));
   paint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const group = new THREE.Group();
   group.name = "road";
   const wheels = Array.from({ length: lanes }, (_, i) => (i - (lanes - 1) / 2) * 3.6).flatMap((m) => [m - 0.95, m + 0.95]);
   const worn = (d: number) => 1 - 0.16 * Math.max(...wheels.map((w) => Math.exp(-(((d - w) / 0.35) ** 2))));
   const surface = new THREE.Mesh(yield* strip(-width / 2, width / 2, Math.ceil(width / 0.3), 0, worn), o.concrete ? slab : asphalt);
+  if (o.concrete) surface.geometry.setAttribute("edge", new THREE.BufferAttribute(new Float32Array(surface.geometry.getAttribute("position").count * 2).map((_, i) => (i % 2 ? Number(o.strewn ?? false) : width / 2)), 2));
   surface.receiveShadow = true;
   group.add(surface);
   if (o.marks !== false) {

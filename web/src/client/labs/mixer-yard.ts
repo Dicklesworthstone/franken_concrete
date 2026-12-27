@@ -89,7 +89,7 @@ export async function makeSite(light: boolean): Promise<Site> {
   }));
   (yardLand.material as THREE.MeshStandardMaterial).normalScale.setScalar(0.28);
   ground.add(yardLand);
-  ground.add(road(WAY, { lanes: 1, width: 8, concrete: true, marks: false, lift: -0.05 }));
+  ground.add(road(WAY, { lanes: 1, width: 8, concrete: true, strewn: true, marks: false, lift: -0.05 }));
   await breathe();
 
   /* ---------- Trees ---------- */
