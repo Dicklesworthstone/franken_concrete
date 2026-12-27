@@ -77,10 +77,15 @@ export interface GrainSlice {
   from: number;
   to: number;
 }
+/** Pushes each corner of a nodule in or out by a number of its own, so that no two have the same shape. */
+const KNOBS = `
+{ float k = fract(sin(dot(vec2(float(gl_VertexID), float(gl_InstanceID % 4093)), vec2(12.9898, 78.233))) * 43758.5453);
+  hP = instanceMatrix * vec4(position * (0.8 + 0.42 * k), 1.0); }`;
 /** Carries a grain to its copy's place, and out or in to where the lining is there. */
 const COPIES = {
   head: "uniform float uCopies; uniform float uLong; uniform float uFrom; uniform float uBore;",
   move: `
+${KNOBS}
 float copy = mod(float(gl_InstanceID), uCopies);
 hP.x += uFrom + copy * uLong;
 hP.yz *= (${(KILN.bore / 2 - KILN.brick.height - 0.012).toFixed(3)} - 0.2 * smoothstep(43.0, 50.0, hP.x) * (1.0 - smoothstep(66.4, 69.6, hP.x))) / uBore;`,
@@ -119,16 +124,26 @@ glowing = (0.1 + 0.82 * pow(face, 1.6)) * (1.25 - 0.6 * pit);${look}`,
   const grainOf = (copied: boolean) => hot(new THREE.MeshStandardMaterial({ roughness: 0.93 }), heat, {
     key: `grain${o.open ? " open" : ""}${copied ? " copied" : ""}`,
     still: true,
-    head: copied ? `${COPIES.head}\n${SKYLIGHT}` : PEBBLES,
-    move: copied ? COPIES.move : undefined,
+    head: copied ? `${COPIES.head}\n${PEBBLES}` : PEBBLES,
+    move: copied ? COPIES.move : KNOBS,
     uniforms: copied ? uniforms : undefined,
     body: `
 float tint = ${copied ? "fract(vColor.r + 0.618 * floor((vF.x - uFrom) / uLong))" : "vColor.r"};
 vec4 pit = texture2D(uNoise, vL.xy * 0.55 + vL.z * 0.31 + tint);
-diffuseColor.rgb = ${TONE} * (0.55 + 1.1 * tint) * (0.55 + 0.75 * pit.b);
-high = clamp(0.004 / px, 0.0, 1.0) * (0.011 * pit.b + 0.012 * pit.g);
-warm = bedC(vF.x) - 30.0 + 110.0 * (tint - 0.5);
-glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b);${look}`,
+// A nodule is fused of smaller ones. They are laid on whichever of its three sides the point is on.
+vec3 side = abs(vL);
+vec2 q = side.z > max(side.x, side.y) ? vL.xy : side.x > side.y ? vL.yz : vL.xz;
+vec4 lump = stones(q * 2.1 + tint * 17.0);
+float seam = 1.0 - smoothstep(0.04, 0.42, lump.x), near = clamp(0.006 / px, 0.0, 1.0);
+float pore = smoothstep(0.6, 0.72, texture2D(uNoise, q * 0.9 + tint * 3.0).b) * near;
+high = near * (0.011 * min(lump.x, 1.0) + 0.006 * pit.g + 0.004 * pit.b - 0.004 * pore);
+vec3 facet = normalize(cross(dFdx(vF), dFdy(vF)));
+fN = relief(normalize(mix(fN, facet * sign(dot(facet, fN) + 1e-5), 0.4)), vF, high);
+diffuseColor.rgb = ${TONE} * (0.55 + 1.1 * tint) * (0.55 + 0.75 * pit.b) * (1.0 - 0.6 * pore);
+// Past the flame the outside of a nodule goes dark first, and its seams still show the heat within.
+float cool = smoothstep(-1.2, 2.6, vF.x - uFlame.x);
+warm = bedC(vF.x) - 30.0 + 110.0 * (tint - 0.5) - cool * (70.0 + 260.0 * pit.r * (0.4 + tint)) * (1.0 - seam);
+glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b) * (1.0 - 0.45 * pore) * mix(1.0 - 0.5 * seam, 1.0 + 0.5 * seam, cool);${look}`,
   });
 
   /* ---------- The still bed ---------- */
@@ -136,19 +151,20 @@ glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b);${look}`,
   const n = new Noise3(23);
   const rows = o.light ? 6 : 18;
   let fill: number = KILN.fill;
+  /** Where the still bed in the cutaway stops, and grains take over. It runs on under them for `UNDER` metres and sinks away. */
+  let stop: number = KILN.length + 0.08;
+  const UNDER = 0.8;
   /** A point of the bed's surface. The far side rises, so the bed's middle lies past the bottom by the angle of repose. */
   const surface = (x: number, t: number, to: THREE.Vector3) => {
     const lip = Math.min(1, Math.max(0, (KILN.length + 0.1 - x) / 0.9));
     const half = bedHalfAngle(fill * (0.45 + 0.55 * lip));
     const R = insideRadius(Math.min(71.9, x)) + 0.05;
     const c = Math.PI + KILN.repose * (0.8 + 0.2 * lip);
-    const [down, along] = [R * Math.cos(half) - crownOf(t) + 0.02 * n.fbm(x * 1.4, t * 2.1, 0, 3), -t * R * Math.sin(half)];
+    const [down, along] = [R * Math.cos(half) - crownOf(t) + 0.02 * n.fbm(x * 1.4, t * 2.1, 0, 3) + 0.22 * Math.min(1, Math.max(0, (x - stop) / UNDER)), -t * R * Math.sin(half)];
     // `along` runs from the toe on the near side up to the far side.
     return to.set(x, down * Math.cos(c) + along * Math.sin(c), down * Math.sin(c) - along * Math.cos(c));
   };
   const ends = [Math.max(o.from, 28), CUT.from, KILN.length + 0.08] as const;
-  /** Where the still bed in the cutaway stops, and grains take over. */
-  let stop: number = ends[2];
   const p = new THREE.Vector3();
   const heaps = ([[ends[0], ends[1]], [ends[1], ends[2]]] as const).map(([a, full], cutaway) => {
     const m = new THREE.Mesh(new THREE.BufferGeometry(), heap);
@@ -166,7 +182,7 @@ glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b);${look}`,
     m.geometry.setIndex(idx);
     m.userData.shape = () => {
       const pos: number[] = [];
-      const b = cutaway ? stop : full;
+      const b = cutaway ? Math.min(full, stop + UNDER) : full;
       for (let i = 0; i <= nx; i++) for (let j = 0; j <= rows; j++) pos.push(...surface(a + ((b - a) * i) / nx, -1 + (2 * j) / rows, p).toArray());
       for (const x of [a, b]) {
         for (let j = 0; j <= rows; j++) pos.push(...surface(x, -1 + (2 * j) / rows, p).toArray());
