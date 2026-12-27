@@ -161,7 +161,56 @@
 .lab figcaption {
   max-width: none;
 }
+/* On one column the controls stand below the scene. It scrolls away only until this much of it is left, and that stays
+   under the bar until the last of them has passed, so that a reader sees what a slider does. What is cut off goes half
+   from the top and half from the bottom: the scene moves down in its frame by half as much as the frame moves up. */
+@media (max-width: 999px) and (min-height: 33rem) {
+  .place {
+    --tall: min(64svh, 34rem);
+    --left: clamp(12.5rem, 38svh, 21rem);
+    view-timeline: --place block;
+    view-timeline-inset: var(--bar) 0px;
+  }
+  .place .stage3 {
+    position: sticky;
+    top: calc(var(--bar) - var(--tall) + var(--left));
+    z-index: 1;
+    box-shadow: 0 1.1rem 1.6rem -1.1rem #000;
+  }
+  .place .stage3 :is(img, canvas, .pins) {
+    translate: 0 calc(var(--gone, 0px) / 2);
+  }
+  @supports (animation-timeline: view()) {
+    /* It keeps the middle of the scene in sight and moves nothing by itself, so it holds for those who want no motion too. */
+    .place .stage3 :is(img, canvas, .pins) {
+      animation: settle linear both !important;
+      animation-timeline: --place !important;
+      animation-range: exit-crossing 0px exit-crossing calc(var(--tall) - var(--left)) !important;
+    }
+    .place .nudge {
+      animation: hush linear both;
+      animation-timeline: --place;
+      animation-range: exit-crossing 0px exit-crossing 6rem;
+    }
+  }
+  .place :is(input, select, button) {
+    scroll-margin-top: calc(var(--left) + 2.4rem);
+  }
+}
+@keyframes hush {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes settle {
+  to {
+    translate: 0 calc((var(--tall) - var(--left)) / 2);
+  }
+}
 @media (min-width: 1000px) {
+  .place {
+    display: contents;
+  }
   .lab {
     display: grid;
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);

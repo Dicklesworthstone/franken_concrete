@@ -192,13 +192,15 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   const covers = [...stage.parentElement!.querySelectorAll<HTMLElement>(".desk, .view, [data-cover]")];
   const lay = () => {
     const box = stage.getBoundingClientRect();
+    // On one column the scene stays on the screen while its controls pass below it. They cover nothing there.
+    const apart = getComputedStyle(stage).position === "sticky";
     const layout: Layout = {
       width: stage.clientWidth,
       height: stage.clientHeight,
       dots: devicePixelRatio || 1,
       covers: covers
         .map((el) => el.getBoundingClientRect())
-        .filter((c) => c.width && c.top < box.bottom - 20)
+        .filter((c) => c.width && !apart && c.top < box.bottom - 20)
         .map((c) => ({ left: c.left - box.left, top: c.top - box.top, right: c.right - box.left, bottom: c.bottom - box.top })),
       ...(stage.dataset.frame ? { frame: stage.dataset.frame.split(" ").map(Number) as Layout["frame"] } : {}),
     };

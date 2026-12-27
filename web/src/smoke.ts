@@ -587,6 +587,38 @@ async function low(browser: Browser, name: string) {
   expect(tried > 3, name + ": only " + tried + " views were tried in a low window");
   await v.done();
 }
+/** On a phone the scene stays in sight, with its middle in view, while its controls pass below it, and none of them hides under it. */
+async function stays(browser: Browser, name: string) {
+  const v = await visit(browser, `${name} stays`, CHAPTERS[0]!, { ...PHONE, viewport: { width: 390, height: 664 }, reducedMotion: "reduce" });
+  const { page } = v;
+  let tried = 0;
+  for (const path of CHAPTERS) {
+    await turn(page, path);
+    // Until every section has its height, the page can still move under a control that was just brought into view.
+    await page.waitForFunction(() => !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)"));
+    for (const id of await page.locator(".fig.lab").evaluateAll((all) => all.map((e) => e.id))) {
+      const controls = page.locator(`#${id} .controls :is(input, select, button):visible`);
+      for (const control of [controls.first(), controls.last()]) {
+        await control.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+        await page.waitForTimeout(400);
+        const { seen, off, under } = await control.evaluate((e) => {
+          const stage = e.closest(".place")!.querySelector(".stage3")!;
+          const bar = document.querySelector(".barrow")!.getBoundingClientRect().bottom;
+          const [s, c, b] = [stage, stage.querySelector("canvas")!, e].map((x) => x.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+          const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return { seen: s.bottom - bar, off: (c.top + c.bottom) / 2 - (s.bottom + bar) / 2, under: !!hit && stage.contains(hit) };
+        });
+        tried++;
+        expect(seen > 190, `${name} ${id}: only ${seen.toFixed(0)} px of the scene are in sight of its controls on a phone`);
+        // WebKit says a few pixels too little of how far a scene has moved that stays where it is.
+        expect(Math.abs(off) < 12, `${name} ${id}: the scene’s middle is ${off.toFixed(0)} px beside the middle of what is in sight`);
+        expect(!under, `${name} ${id}: a control is hidden under the scene`);
+      }
+    }
+  }
+  expect(tried > 6, `${name}: only ${tried} controls were tried under a scene`);
+  await v.done();
+}
 /**
  * Has the drawing worker run a line of ours before its own. The live site sends the script packed, and what is passed on here
  * is unpacked, so the label has to go: Firefox believes it, and would never run the script. Even so its scenes never start on
@@ -1062,7 +1094,7 @@ const jobs: [string, (b: Browser) => Promise<void>, Browser][] = [];
 for (const [name, b] of browsers) {
   for (const path of CHAPTERS) for (const [on, size] of [["desk", DESK], ["phone", PHONE]] as const) jobs.push([`${name} figures ${path.slice(1, -1)} ${on}`, (b) => figures(path, size)(b, `${name} ${on}`), b]);
   for (const path of ["/", ...CHAPTERS.filter((path) => LABS.some((id) => pageOf(id) === path && !html["/"]!.includes(`id="fig-${id}"`)))]) jobs.push([`${name} lost ${path.slice(1, -1) || "front"}`, (b) => lost(b, `${name} ${path}`, path), b]);
-  jobs.push([`${name} morning`, (b) => morning(b, name), b], [`${name} labs`, (b) => labs(b, name), b], [`${name} hasty`, (b) => hasty(b, name), b], [`${name} low`, (b) => low(b, name), b], [`${name} tired`, (b) => tired(b, name), b], [`${name} terminal`, (b) => terminal(b, name), b], [`${name} quiet`, (b) => quiet(b, name), b], [`${name} ways`, (b) => ways(b, name), b]);
+  jobs.push([`${name} morning`, (b) => morning(b, name), b], [`${name} labs`, (b) => labs(b, name), b], [`${name} hasty`, (b) => hasty(b, name), b], [`${name} low`, (b) => low(b, name), b], [`${name} stays`, (b) => stays(b, name), b], [`${name} tired`, (b) => tired(b, name), b], [`${name} terminal`, (b) => terminal(b, name), b], [`${name} quiet`, (b) => quiet(b, name), b], [`${name} ways`, (b) => ways(b, name), b]);
   for (const path of ["/", ...CHAPTERS, "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, (b) => shape(b, name, path, width, width < 800), b]);
 }
 let over = false;

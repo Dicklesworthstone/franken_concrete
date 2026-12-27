@@ -122,9 +122,9 @@ export function lab(o: { name: string; todo: Note; controls: string; note: Note;
   const s = stills.get(o.name);
   if (!s) throw Error(`No figure called ${o.name}`);
   return `<figure class="fig lab reveal" id="fig-${o.name}" data-fig="${o.name}">
-<div class="stage3" data-stage3>${picture(o.name, o.alt)}<canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around, pinch to come closer</p></div>
+<div class="place"><div class="stage3" data-stage3>${picture(o.name, o.alt)}<canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around, pinch to come closer</p></div>
 <div class="desk"><header><p class="todo">${noted(o.todo, s.spec.state, escape)}</p><span class="chip on">Live engine</span></header><p class="say" data-say aria-live="polite">${s.say}</p><div class="controls">${o.controls}</div></div>
-<div class="view" data-view>${s.view}</div>
+<div class="view" data-view>${s.view}</div></div>
 ${footer(s, o.note, o.sources)}<script type="application/json" data-scene>${embedded(s.scene ?? null)}</script></figure>`;
 }
 /** Whether the machines can move: `bun run physics` has built their physics. A scene that lives by it stays off the page until then. */
@@ -134,9 +134,9 @@ export function machineLab(o: { name: string; todo: string; controls: string; no
   const m = machines.get(o.name);
   if (!m) throw Error(`No machine called ${o.name}`);
   return `<figure class="fig lab machine reveal" id="fig-${o.name}" data-machine="${o.name}">
-<div class="stage3" data-stage3>${picture(o.name, o.alt)}<canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around, pinch to come closer</p></div>
+<div class="place"><div class="stage3" data-stage3>${picture(o.name, o.alt)}<canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around, pinch to come closer</p></div>
 <div class="desk"><header><p class="todo">${escape(o.todo)}</p><span class="chip" data-chip>Real dimensions</span></header><p class="say" data-say aria-live="polite">${m.say(m.state)}</p><div class="controls">${o.controls}</div></div>
-<div class="view" data-view>${m.view(m.state)}</div>
+<div class="view" data-view>${m.view(m.state)}</div></div>
 <footer>${caption(m.state, o.note, o.sources)}</footer></figure>`;
 }
 /** What a stage shows until its canvas has drawn (art/still.ts). The narrow one is for stages under 820 pixels, where cameras stand elsewhere. */

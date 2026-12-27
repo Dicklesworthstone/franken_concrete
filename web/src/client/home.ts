@@ -195,6 +195,25 @@ for (const button of document.querySelectorAll<HTMLElement>("[data-take]"))
 
 chrome();
 keepSeat();
+/* On one column a scene stays under the bar, cut off half at its top and half at its foot (`settle` in 4-labs.css). Where the
+   styles can't follow the scrolling themselves, they are told here how much of it is gone. */
+if (!CSS.supports("animation-timeline: view()")) {
+  const narrow = matchMedia("(max-width: 999px)");
+  const bar = document.querySelector<HTMLElement>(".barrow")!;
+  const stages = [...document.querySelectorAll<HTMLElement>(".place .stage3")].map((el) => ({ el, gone: 0 }));
+  const cut = () => {
+    if (!narrow.matches) return;
+    for (const s of stages) {
+      const gone = Math.max(0, Math.round(bar.offsetHeight - s.el.getBoundingClientRect().top));
+      // One that has passed by altogether keeps what it had.
+      if (gone === s.gone || gone > s.el.offsetHeight) continue;
+      s.gone = gone;
+      s.el.style.setProperty("--gone", `${gone}px`);
+    }
+  };
+  addEventListener("scroll", cut, { passive: true });
+  cut();
+}
 const hero = document.querySelector<HTMLElement>(".hero");
 if (hero) morning(hero);
 // The first scene of a chapter opens sooner when the worker has its scripts and its hold on the graphics card by then. It
