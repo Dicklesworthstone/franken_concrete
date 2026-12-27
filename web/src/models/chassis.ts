@@ -8,7 +8,8 @@
  */
 import * as THREE from "three";
 import { bar, beam, box, cyl, mats, node, prism, tube, v3, type Lenses, type V3 } from "./kit";
-import { CAB, CAB_IN, HOOD, bumper, cabParts, crown, fender, hoodRow, livery, noseParts, planPoint, plate, type Lettered } from "./cab";
+import { CAB, CAB_IN, DRIVING, HOOD, bumper, cabParts, crown, fender, glazing, hoodRow, livery, noseParts, planPoint, plate, type Lettered } from "./cab";
+import { makePerson } from "./person";
 import { FULL, copies, weld, type Detail } from "./pump-parts";
 import { WEAR, WHEEL, airSpring, alu, brakeChamber, bright, chassis, dualAxle, lightWheels, panel, polished, sides, steerWheel, turn } from "./running";
 
@@ -48,15 +49,16 @@ export function* cabinParts(parts: THREE.Object3D, panes: THREE.Object3D, body: 
   }
   // The same outlines, a tenth of the points.
   const chrome = mats.chrome();
-  const pane = mats.glass();
-  const coarse = (mat: THREE.Material, ks: number[], ys: number[]) => panel(g, mat, ys.map((y) => ks.map((k) => planPoint(k, y))), 0.02, CAB_IN, 40);
+  const pane = d.round ? glazing : mats.glass();
+  const windows = d.round ? node(panes, 0, 0, dz) : g;
+  const coarse = (mat: THREE.Material, ks: number[], ys: number[], to: THREE.Object3D = g, out = 0) => panel(to, mat, ys.map((y) => ks.map((k) => planPoint(k, y, out))), 0.02, CAB_IN, 40);
   coarse(body, [-13, -10, -7, 0, 7, 10, 13], [1.3, 2.02]);
-  coarse(pane, [-10, -8, -5, 0, 5, 8, 10], [2.02, 2.4, 2.74]);
+  coarse(pane, [-10, -8, -5, 0, 5, 8, 10], [2.02, 2.4, 2.74], windows);
   for (const s of sides) {
     const at = (ks: number[]) => (s > 0 ? ks : ks.map((k) => -k).reverse());
     coarse(body, at([13, 20, 22, 24, 28]), [1.08, 1.35, 2.02]);
     coarse(body, at([10, 13]), [2.02, 2.4, 2.78]);
-    coarse(pane, at([13, 17]), [2.02, 2.4, 2.74]);
+    coarse(pane, at([13, 17]), [2.02, 2.4, 2.74], windows);
     coarse(body, at([17, 20, 22, 24, 28]), [2.02, 2.4, 2.78]);
     fender(g, body, s, 7);
     for (const [h, y] of [[0.4, 2.42], [0.17, 2.07]] as const) box(g, chrome, 0.2, h, 0.075, s * 1.36, y, 3.8, { r: 0 });
@@ -78,6 +80,24 @@ export function* cabinParts(parts: THREE.Object3D, panes: THREE.Object3D, body: 
     box(g, chrome, 2 * 0.6 * (1 - over ** 3.2) ** 0.31, 0.034, 0.03, 0, y, 5.486, { r: 0, rx: 0.5 });
   }
   bumper(g, chrome, 11);
+  if (d.round) yield* insideOf(g, coarse);
+}
+/** What shows through the coarse cab's glass, all in the frame's own black: lining, dash, wheel, two seats and whoever drives. */
+function* insideOf(g: THREE.Object3D, coarse: (mat: THREE.Material, ks: number[], ys: number[], to: THREE.Object3D, out: number) => unknown): Generator<void> {
+  coarse(chassis, [-12, -7, 0, 7, 12], [1.32, 2], g, -0.05);
+  for (const ks of [[18, 20, 22, 24, 28], [-28, -24, -22, -20, -18]]) coarse(chassis, ks, [1.32, 2.02, 2.76], g, -0.035);
+  prism(g, chassis, [[3.78, 1.55], [3.52, 1.78], [3.55, 1.98], [3.86, 2.02]], 1.72, "zy", 0, { bevel: 0 });
+  const wheel = node(g, 0.5, 1.9, 3.38, { rx: -0.95 });
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.016, 4, 16), chassis));
+  box(wheel, chassis, 0.44, 0.05, 0.02, 0, 0, -0.02, { r: 0 });
+  yield;
+  for (const s of sides) {
+    const seat = node(g, s * 0.5, 1.32, 3);
+    box(seat, chassis, 0.5, 0.42, 0.5, 0, 0.21, 0.05, { r: 0 });
+    box(seat, chassis, 0.48, 0.66, 0.12, 0, 0.72, -0.2, { r: 0, rx: -0.13 });
+    box(seat, chassis, 0.27, 0.19, 0.09, 0, 1.13, -0.25, { r: 0, rx: -0.13 });
+    if (s > 0) makePerson(seat, { ...DRIVING, far: true });
+  }
 }
 
 /** A channel rail along z from `z0` to `z1`, open side in. */

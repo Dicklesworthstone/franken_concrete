@@ -10,7 +10,7 @@
 import * as THREE from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bakeFree, bar, beam, box, cyl, lamp, mats, node, prism, sphere, tube, v3, type Lenses, type V3 } from "./kit";
-import { makePerson } from "./person";
+import { makePerson, type Seated } from "./person";
 import { badge, words } from "./lettering";
 import { WEAR, WHEEL, chassis, panel, polished, sides, tape, turn, alu, bright } from "./running";
 
@@ -117,6 +117,8 @@ export function crown(g: THREE.Object3D, body: THREE.Material, step: number) {
   }
   prism(g, body, ring, 0.02, "xz", 3.0195, { bevel: 0 });
 }
+/** How the driver sits: hands on either side of the wheel, in the seat's own frame. */
+export const DRIVING: Seated = { cushion: 0.425, hands: [v3(0.2, 0.62, 0.36), v3(-0.2, 0.62, 0.36)], feet: [v3(0.13, 0.04, 0.6), v3(-0.13, 0.06, 0.62)] };
 /** The cab with its inside and its driver, in short steps. */
 export function* cabParts(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Material, lens: Lenses): Generator<void> {
   const black = chassis;
@@ -202,7 +204,7 @@ export function* cabParts(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.
     // The driver sits on the left, hands on either side of the wheel.
     if (s < 0) continue;
     yield;
-    makePerson(seat, { cushion: 0.425, hands: [v3(0.2, 0.62, 0.36), v3(-0.2, 0.62, 0.36)], feet: [v3(0.13, 0.04, 0.6), v3(-0.13, 0.06, 0.62)] });
+    makePerson(seat, DRIVING);
   }
   yield;
   prism(g, trim, [[3.78, 1.55], [3.62, 1.6], [3.52, 1.78], [3.55, 1.98], [3.66, 2.03], [3.86, 2.02]], 1.72, "zy", 0, { bevel: 0.02 });
