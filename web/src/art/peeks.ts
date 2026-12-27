@@ -5,7 +5,8 @@
  *   bun src/art/peeks.ts simulate hours  only these
  *
  * A scene's card is cut from its still picture (art/still.ts), so take that one first when the scene has changed. The others
- * are taken off the chapter's own page as they open: the upper left of the drawing, where every one of them begins.
+ * are taken off the chapter's own page as they open, at the width of a small tablet: there a drawing stands in one column with
+ * large type, so its top fits on the card from edge to edge and can still be read at a third of the size.
  */
 import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -26,7 +27,7 @@ async function shrink(from: string, input: Uint8Array | undefined, id: string) {
 }
 
 for (const path of new Set(cards.map((c) => c.path))) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1.5, reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport: { width: 540, height: 1000 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
   page.on("pageerror", (e) => console.error(`${path}: ${e.message}`));
   await page.goto(new URL(path, server.url).href, { waitUntil: "load" });
   await page.addStyleTag({ content: ".top,.nudge{visibility:hidden!important}.reveal{opacity:1!important;transform:none!important}" });
@@ -41,13 +42,14 @@ for (const path of new Set(cards.map((c) => c.path))) {
     const what = page.locator(`#${id} :is([data-view], .panel > header + *)`).first();
     await what.evaluate((e) => {
       e.closest(".sec")!.classList.add("laid");
-      e.scrollIntoView({ block: "center", behavior: "instant" });
+      scrollTo({ top: e.getBoundingClientRect().top + scrollY - 200, behavior: "instant" });
     });
     await page.waitForSelector(`#${id}:not(:has([data-fig]:not([data-ready])))`);
     await page.waitForTimeout(700);
     const box = (await what.boundingBox())!;
-    const width = Math.min(box.width, (box.height * WIDE) / HIGH, 900);
-    const png = await page.screenshot({ clip: { x: box.x, y: box.y, width, height: (width * HIGH) / WIDE } });
+    // Without the panel's own border, or the card would have two.
+    const width = box.width - 2;
+    const png = await page.screenshot({ clip: { x: box.x + 1, y: box.y, width, height: (width * HIGH) / WIDE } });
     await shrink("png:-", png, id);
   }
   await page.close();
