@@ -39,8 +39,8 @@ const minutes = (v: number) => `${fmt(v)} min`;
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 const often = (n: number) => (n === Number(DAYS) ? `all ${n} days` : `${days(n)} in ${DAYS}`);
 const hours = (v: number) => fmt(v, 1);
-/** What goes wrong with an order on some of the days, the worst first. */
-const trouble = (o: Order) => (o.short ? `short on ${days(o.short)}` : o.paused ? `pause too long on ${days(o.paused)}` : o.refused ? `a load refused on ${days(o.refused)}` : "");
+/** What goes wrong with an order on most of the days on which something does. */
+const trouble = (o: Order) => (o.short && o.short >= (o.paused ?? 0) ? `short on ${days(o.short)}` : o.paused ? `pause too long on ${days(o.paused)}` : o.refused ? `a load refused on ${days(o.refused)}` : "");
 const about = (l: Load) =>
   `${l.order}, load ${l.load}, ${l.yards} yd³: truck ${l.truck} loads at ${clock(l.loads)}${l.from !== null && l.to !== null ? ` (${clock(l.from)} to ${clock(l.to)} on 8 days in 10)` : ""}${l.pours !== null ? `, pours at ${clock(l.pours)}` : ""}`;
 
@@ -73,7 +73,7 @@ function sheet(s: State, p: Played) {
 }
 
 /** Hours on a scale of their logarithms: one truck more saves a small fleet hours, and a large one minutes. */
-const y: Span = [Math.log(0.6), Math.log(34)];
+const y: Span = [Math.log(0.6), Math.log(50)];
 const high = (v: number) => clamp(Math.log(Math.max(v, 0.01)), ...y);
 /** How few planned trucks keep crews waiting less than the largest fleet does without a plan. */
 function worth(curves: Record<By, Curve>) {
@@ -127,7 +127,7 @@ export default figure<State, Data>({
     const [mine, rival] = s.by === "punctual" ? [played.punctual, played.nearest] : [played.nearest, played.punctual];
     const most = (of: (o: Order) => number) => mine.orders.reduce((a, b) => (of(b) > of(a) ? b : a));
     const [halted, empty] = [most((o) => o.paused ?? 0), most((o) => o.short)];
-    const pain = empty.short
+    const pain = empty.short && empty.short >= (halted.paused ?? 0)
       ? `“${esc(empty.id)}” comes up short on ${often(empty.short)}.`
       : halted.paused
         ? `The pour that suffers most is “${esc(halted.id)}”: it stops for too long on ${often(halted.paused)}.`
