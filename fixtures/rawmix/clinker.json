@@ -1,0 +1,84 @@
+{
+  "schema": "fconc.rawmix.clinker.v1",
+  "basis": "OvenDryMassPercent",
+  "lsf_convention": "Uncorrected_2.8S_1.18A_0.65F",
+  "heat_basis": "Gross",
+  "heat_gj_per_t": "4.4",
+  "nominal_usd_year": "2026",
+  "clinker_t": "30000",
+  "windows": {
+    "lsf": {"low": "94", "high": "98"},
+    "sm": {"low": "2.3", "high": "2.7"},
+    "am": {"low": "1.3", "high": "1.7"}
+  },
+  "limits": {"clinker_mgo_pct": "5", "clinker_na2oeq_pct": "0.6"},
+  "lots": [
+    {"id": "like coal ash", "available_dry_t": "6000", "usd_per_dry_t": "12", "custody": "sim-receipt-1", "loi_ref": "sim-assay-1"},
+    {"id": "high-grade stone", "available_dry_t": "25000", "usd_per_dry_t": "9", "custody": "sim-receipt-2", "loi_ref": "sim-assay-2"},
+    {"id": "quarry stone", "available_dry_t": "60000", "usd_per_dry_t": "5", "custody": "sim-receipt-3", "loi_ref": "sim-assay-3"},
+    {"id": "like steel slag", "available_dry_t": "4000", "usd_per_dry_t": "18", "custody": "sim-receipt-4", "loi_ref": "sim-assay-4"},
+    {"id": "sand", "available_dry_t": "4000", "usd_per_dry_t": "14", "custody": "sim-receipt-5", "loi_ref": "sim-assay-5"}
+  ],
+  "members": [
+    {
+      "id": "April 2006",
+      "support": "one sample of each material (D. W. Swart, thesis, Auburn University, 2007, tables 4.1 and 4.3, burn 1)",
+      "assays": [
+        {"lot": "like coal ash", "cao": "3.95", "sio2": "43.70", "al2o3": "25.80", "fe2o3": "10.20", "mgo": "1.21", "k2o": "2.57", "na2o": "0.38", "so3": "0.66"},
+        {"lot": "high-grade stone", "cao": "54.00", "sio2": "0.96", "al2o3": "0.33", "fe2o3": "0.14", "mgo": "1.15", "k2o": "0.07", "na2o": "0.00", "so3": "0.18"},
+        {"lot": "quarry stone", "cao": "41.54", "sio2": "14.00", "al2o3": "2.68", "fe2o3": "1.63", "mgo": "3.50", "k2o": "0.18", "na2o": "0.01", "so3": "0.12"},
+        {"lot": "like steel slag", "cao": "28.90", "sio2": "15.40", "al2o3": "4.22", "fe2o3": "34.70", "mgo": "8.80", "k2o": "0.19", "na2o": "0.00", "so3": "1.27"},
+        {"lot": "sand", "cao": "0.87", "sio2": "93.70", "al2o3": "1.79", "fe2o3": "1.72", "mgo": "0.08", "k2o": "0.32", "na2o": "0.03", "so3": "0.38"}
+      ]
+    },
+    {
+      "id": "July 2006",
+      "support": "one sample of each material (D. W. Swart, thesis, Auburn University, 2007, tables 4.1 and 4.3, burn 2)",
+      "assays": [
+        {"lot": "like coal ash", "cao": "4.38", "sio2": "44.90", "al2o3": "22.80", "fe2o3": "9.27", "mgo": "1.09", "k2o": "2.08", "na2o": "0.40", "so3": "1.21"},
+        {"lot": "high-grade stone", "cao": "54.10", "sio2": "0.85", "al2o3": "0.30", "fe2o3": "0.17", "mgo": "0.95", "k2o": "0.01", "na2o": "0.00", "so3": "1.05"},
+        {"lot": "quarry stone", "cao": "40.94", "sio2": "14.35", "al2o3": "3.16", "fe2o3": "1.43", "mgo": "3.48", "k2o": "0.17", "na2o": "0.07", "so3": "0.14"},
+        {"lot": "like steel slag", "cao": "35.10", "sio2": "16.50", "al2o3": "6.28", "fe2o3": "25.00", "mgo": "10.40", "k2o": "0.02", "na2o": "0.00", "so3": "0.60"},
+        {"lot": "sand", "cao": "2.16", "sio2": "92.20", "al2o3": "0.76", "fe2o3": "1.45", "mgo": "0.19", "k2o": "0.16", "na2o": "0.00", "so3": "1.12"}
+      ]
+    },
+    {
+      "id": "April 2007",
+      "support": "one sample of each material (D. W. Swart, thesis, Auburn University, 2007, tables 4.1 and 4.3, burn 3); the two missing Na2O are the means of the other months",
+      "assays": [
+        {"lot": "like coal ash", "cao": "4.27", "sio2": "43.03", "al2o3": "23.22", "fe2o3": "14.41", "mgo": "2.21", "k2o": "2.15", "na2o": "0.42", "so3": "0.13"},
+        {"lot": "high-grade stone", "cao": "52.85", "sio2": "2.04", "al2o3": "0.39", "fe2o3": "0.00", "mgo": "0.97", "k2o": "0.07", "na2o": "0.03", "so3": "0.10"},
+        {"lot": "quarry stone", "cao": "41.59", "sio2": "13.77", "al2o3": "2.98", "fe2o3": "1.30", "mgo": "3.29", "k2o": "0.26", "na2o": "0.10", "so3": "0.15"},
+        {"lot": "like steel slag", "cao": "38.10", "sio2": "24.60", "al2o3": "7.60", "fe2o3": "14.50", "mgo": "12.90", "k2o": "0.05", "na2o": "0.00", "so3": "0.41"},
+        {"lot": "sand", "cao": "1.66", "sio2": "95.90", "al2o3": "1.14", "fe2o3": "1.63", "mgo": "0.19", "k2o": "0.28", "na2o": "0.02", "so3": "0.21"}
+      ]
+    }
+  ],
+  "fires": [
+    {
+      "id": "Kentucky coal",
+      "fuels": [
+        {"id": "coal", "coal": "KY-BIT", "heat_share_pct": "100"}
+      ]
+    },
+    {
+      "id": "Powder River coal",
+      "fuels": [
+        {"id": "coal", "coal": "WY-SUB", "heat_share_pct": "100"}
+      ]
+    },
+    {
+      "id": "half petroleum coke",
+      "fuels": [
+        {"id": "coke", "coal": "PETCOKE", "heat_share_pct": "50"},
+        {"id": "coal", "coal": "KY-BIT", "heat_share_pct": "50"}
+      ]
+    },
+    {
+      "id": "natural gas",
+      "fuels": [
+        {"id": "gas", "heat_share_pct": "100", "gj_per_t": "52", "ash_pct": "0"}
+      ]
+    }
+  ]
+}

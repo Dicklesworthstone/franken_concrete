@@ -1,6 +1,10 @@
 //! Discovery outputs derived from the executable verb registry and generated refusal enum.
 
-use crate::{Json, verbs::ALL};
+use crate::{
+    Json,
+    fields::EXPLAINED,
+    verbs::{ALL, Verb},
+};
 use fconc_core::refusal::RefusalCode;
 
 /// A discovery or read-only diagnostic document; physical quality outputs use their own typed structures.
@@ -65,8 +69,8 @@ pub fn refusal_json(code: RefusalCode) -> Json {
         ("meaning", Json::str(code.meaning())),
         ("exit", Json::Int(i128::from(code.exit()))),
         ("effect_state", Json::str(code.effect_state().wire())),
-        ("fix_cmd_template", code.fix_cmd().map_or(Json::Null, Json::str)),
-        ("fix_hint", code.fix_hint().map_or(Json::Null, Json::str)),
+        ("fix_cmd_template", code.fix_cmd().filter(|fix| runnable(fix)).map_or(Json::Null, Json::str)),
+        ("fix_hint", hint(code).map_or(Json::Null, Json::str)),
         ("section", Json::str(code.section())),
     ])
 }
@@ -86,32 +90,85 @@ pub fn registry_json() -> Json {
             "verbs",
             Json::Arr(
                 ALL.iter()
-                    .map(|verb| {
-                        let spec = verb.spec();
-                        Json::obj(vec![
-                            ("name", Json::str(spec.name)),
-                            ("summary", Json::str(spec.summary)),
-                            ("kind", Json::str(spec.kind)),
-                            ("worlds", Json::Arr(vec![Json::str("Sim")])),
-                            ("input_schema", Json::str(spec.input_schema)),
-                            ("output_schema", Json::str(spec.output_schema)),
-                            ("arguments", Json::Arr(spec.arguments.iter().map(|v| Json::str(v)).collect())),
-                            ("examples", Json::Arr(spec.examples.iter().map(|v| Json::str(v)).collect())),
-                            ("mistakes", Json::Arr(spec.mistakes.iter().map(|v| Json::str(v)).collect())),
-                            ("next_action", Json::str(spec.next_action)),
-                            (
-                                "refusals",
-                                Json::Arr(
-                                    spec.refusals.iter().map(|n| Json::Str(format!("FCONC-REF-{n:03}"))).collect(),
-                                ),
-                            ),
-                            ("exits", Json::Arr(spec.exits.iter().map(|n| Json::Int(i128::from(*n))).collect())),
-                        ])
-                    })
+                    .map(|verb| verb_json(*verb))
                     .collect(),
             ),
         ),
     ])
+}
+
+/// One executable command, as the registry has it.
+#[must_use]
+pub fn verb_json(verb: Verb) -> Json {
+    let spec = verb.spec();
+    Json::obj(vec![
+        ("name", Json::str(spec.name)),
+        ("summary", Json::str(spec.summary)),
+        ("kind", Json::str(spec.kind)),
+        ("worlds", Json::Arr(vec![Json::str("Sim")])),
+        ("input_schema", Json::str(spec.input_schema)),
+        ("output_schema", Json::str(spec.output_schema)),
+        ("arguments", Json::Arr(spec.arguments.iter().map(|v| Json::str(v)).collect())),
+        ("examples", Json::Arr(spec.examples.iter().map(|v| Json::str(v)).collect())),
+        ("mistakes", Json::Arr(spec.mistakes.iter().map(|v| Json::str(v)).collect())),
+        ("next_action", Json::str(spec.next_action)),
+        (
+            "refusals",
+            Json::Arr(
+                spec.refusals.iter().map(|n| Json::Str(format!("FCONC-REF-{n:03}"))).collect(),
+            ),
+        ),
+        ("exits", Json::Arr(spec.exits.iter().map(|n| Json::Int(i128::from(*n))).collect())),
+    ])
+}
+
+/// The commands whose explanations name a word in backticks, such as the `schema` of one of several input formats.
+#[must_use]
+pub fn commands_that_explain(word: &str) -> Vec<&'static str> {
+    let quoted = format!("`{word}`");
+    let schemas: Vec<&str> = EXPLAINED
+        .iter()
+        .filter(|(_, texts)| texts.iter().any(|(_, text)| text.contains(&quoted)))
+        .flat_map(|(schemas, _)| schemas.iter().copied())
+        .collect();
+    ALL.iter()
+        .map(|verb| verb.spec())
+        .filter(|spec| schemas.contains(&spec.input_schema) || schemas.contains(&spec.output_schema))
+        .map(|spec| spec.name)
+        .collect()
+}
+
+/// Whether a fix in the registry is a command that this program has. Many name commands of the plan that are not built.
+pub(crate) fn runnable(fix: &str) -> bool {
+    let words: Vec<&str> = fix.split_whitespace().collect();
+    let Some((&"fconc", rest)) = words.split_first() else { return false };
+    let named = |verb: &&Verb| rest.starts_with(&verb.spec().name.split_whitespace().collect::<Vec<_>>());
+    let Some(verb) = ALL.iter().find(named) else { return false };
+    // An option that the command does not take makes the whole fix useless.
+    let taken = |option: &str| {
+        verb.spec().arguments.iter().any(|argument| argument.split([' ', '[', ']', '|', '(', ')']).any(|word| word == option))
+    };
+    let options = rest.iter().filter(|word| word.starts_with("--") && **word != "--json").all(|option| taken(option));
+    // `robot-docs` has a view for each group and each command, and few others. The plan names more.
+    let view = match rest {
+        ["robot-docs", "schema", id, ..] => schema_json(id).is_some(),
+        ["robot-docs", about @ ..] if !about.is_empty() => {
+            let about = about.join(" ");
+            let names = |verb: &Verb| {
+                let name = verb.spec().name;
+                name == about || name.split_once(' ').is_some_and(|(group, _)| group == about)
+            };
+            ["guide", "exit-codes", "refusals"].contains(&about.as_str()) || ALL.iter().any(names)
+        }
+        _ => true,
+    };
+    options && view
+}
+
+/// The registry's words on how to mend a refusal, unless they send the user to a command that this program lacks.
+pub(crate) fn hint(code: RefusalCode) -> Option<&'static str> {
+    code.fix_hint()
+        .filter(|hint| hint.split('`').skip(1).step_by(2).filter(|quoted| quoted.starts_with("fconc ")).all(runnable))
 }
 
 /// Machine-readable shape notes for the implemented schemas.
@@ -347,6 +404,16 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "checks",
             "limitation",
         ],
+        "FMT-LEDGER-ANCHOR-OUT-1" => &[
+            "scope",
+            "store",
+            "writes_performed",
+            "checkpoint",
+            "anchor",
+            "authority",
+            "held",
+            "limitation",
+        ],
         "FMT-FORECAST-IMPORT-OUT-1" => &[
             "scope",
             "store",
@@ -359,6 +426,35 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "already_held",
             "checkpoint",
             "lanes",
+            "limitation",
+        ],
+        "FMT-FORECAST-REGISTER-OUT-1" => &[
+            "scope",
+            "lane",
+            "period",
+            "cutoff",
+            "release",
+            "terms",
+            "input_digest",
+            "next",
+            "counted",
+            "late",
+            "unwitnessed",
+            "forecasts",
+            "authority",
+            "kept",
+            "limitation",
+        ],
+        "FMT-FORECAST-RESULTS-OUT-1" => &[
+            "scope",
+            "store",
+            "checkpoint",
+            "figures",
+            "scored",
+            "methods",
+            "forecasts",
+            "forecasts_left_out",
+            "not_scored",
             "limitation",
         ],
         "FMT-LEDGER-RECOVER-APPLY-OUT-1" => &[
@@ -425,6 +521,32 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "direction",
             "limitation",
         ],
+        "FMT-KILN-ASH-IN-1" => {
+            &["schema", "heat_basis", "heat_gj_per_t", "major_pct", "feed", "target_lsf", "fires"]
+        }
+        "FMT-KILN-ASH-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "credit",
+            "heat_gj_per_t",
+            "major_pct",
+            "target_lsf",
+            "feed",
+            "fires",
+            "checks",
+            "limitation",
+        ],
+        "FMT-KILN-LINE-IN-1" => &["schema", "heat_basis", "like", "line", "changes"],
+        "FMT-KILN-LINE-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "credit",
+            "line",
+            "heat_by_elements_gj_per_t",
+            "cases",
+            "checks",
+            "limitation",
+        ],
         "FMT-KILN-CLINKER-OUT-1" => &["scope", "route", "basis", "result", "limitation"],
         "FMT-KILN-CALCINE-OUT-1" => &["scope", "solids", "co2", "carbon", "limitation"],
         "FMT-MARKET-RESERVE-IN-1" => &["schema", "plant_window", "terms", "award_probabilities"],
@@ -445,7 +567,15 @@ pub fn schema_json(id: &str) -> Option<Json> {
             &["schema", "support", "batch_scale", "stock", "loads", "weighed_cement", "calibrations"]
         }
         "FMT-YIELD-AUDIT-OUT-1" => &["scope", "input_digest", "loads", "period", "limitation"],
-        "FMT-MIX-SOLVE-IN-1" => &[
+        "FMT-YIELD-CAUSES-IN-1" => &[
+            "schema", "plant", "silo", "batch_scale", "cement_usd_per_ton", "readings", "scale_test", "draw_down",
+            "fresh_tests",
+        ],
+        "FMT-YIELD-CAUSES-OUT-1" => &[
+            "scope", "input_digest", "plant", "silo", "batch_scale", "causes", "period", "totals", "readings",
+            "with_batching", "with_stock", "scale_test", "draw_down", "dosing", "water", "noise_rule", "limitation",
+        ],
+        "FMT-MIX-SOLVE-IN-1" | "FMT-MIX-CHECK-IN-1" => &[
             "schema", "water_model", "nominal_usd_year", "volume_m3", "air_fraction",
             "dosage_water_kg", "water_density_kg_m3", "water_usd_per_kg",
             "minimum_cementitious_kg", "max_water_cementitious_ratio", "max_scm_fraction",
@@ -458,7 +588,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-MIX-CHECK-OUT-1" => &[
             "scope", "input_digest", "recipe_digest", "nominal_usd_year", "water_model", "limits",
             "feasible", "verified_optimal", "candidate_cost_usd", "verified_lower_bound_usd",
-            "gap_usd", "batch", "constraints", "limitation",
+            "gap_usd", "batch", "as_batched", "constraints", "limitation",
         ],
         "FMT-MIX-COMPARE-IN-1" => &["schema", "at", "reference", "candidate", "cement_response"],
         "FMT-MIX-COMPARE-OUT-1" => &[
@@ -482,7 +612,12 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ],
         "FMT-TWIN-BOUNDS-OUT-1" => &[
             "scope", "input_digest", "basis", "assets", "supplied_disclosures", "fitted_provenance_clusters",
-            "constraints", "implicit_nonnegativity", "max_pivots_per_endpoint", "results", "limitation",
+            "constraints", "implicit_nonnegativity", "max_pivots_per_endpoint", "results", "capacity_years",
+            "limitation",
+        ],
+        "FMT-TWIN-OWNERS-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "since", "through", "on", "plant", "sales", "held", "record",
+            "counts", "limitation",
         ],
         "FMT-TWIN-PLANTS-OUT-1" => &[
             "scope", "last_evidence_us", "sources", "plants_in_table", "plants", "nearest", "nation", "districts",
@@ -560,6 +695,44 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-MIX-CHANGE-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "reports", "rule", "width", "aci", "tested", "early",
             "told", "swaps", "mixes", "checks", "limitation",
+        ],
+        "FMT-REG-BINDING-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "checked", "site", "valid", "record", "kiln_begun",
+            "kiln_modified", "burns_waste", "rules", "ahead", "watch", "reports", "reach", "limitation",
+        ],
+        "FMT-MIX-SALT-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "rule", "tested", "told", "mixes", "checks", "limitation",
+        ],
+        "FMT-UNITS-CONVERT-IN-1" | "FMT-UNITS-EXPLAIN-IN-1" => &["q", "dim", "unit", "basis"],
+        "FMT-UNITS-CONVERT-OUT-1" => &[
+            "given",
+            "result",
+            "bridges",
+            "free_water",
+            "quantity",
+            "quantity_needs",
+            "receipts",
+            "input_digest",
+            "limitation",
+        ],
+        "FMT-UNITS-BRIDGES-OUT-1" => &["bridges", "units", "limitation"],
+        "FMT-UNITS-EXPLAIN-OUT-1" => &[
+            "dimension",
+            "given",
+            "in_units",
+            "largest",
+            "quantity",
+            "quantity_needs",
+            "adds_up",
+            "why_not",
+            "bridges",
+            "receipts",
+            "input_digest",
+            "limitation",
+        ],
+        "FMT-MIX-SETTING-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "rule", "tested", "times_as_long", "told", "checks",
+            "limitation",
         ],
         "FMT-MIX-WAIT-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "rule", "tested", "times_as_long", "told", "mixes",
@@ -641,6 +814,8 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "dry_tonnes",
             "windows",
             "lots",
+            "members",
+            "outer_box",
             "max_pivots",
         ],
         "FMT-RAWMIX-SOLVE-OUT-1" => &[
@@ -653,13 +828,47 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "total_dry_t",
             "draws",
         ],
+        "FMT-QUALITY-APPROVALS-IN-1" => &["schema", "approvals", "uses"],
+        "FMT-QUALITY-APPROVALS-OUT-1" => {
+            &["scope", "input_digest", "issued_by_fc", "approvals", "uses", "uncovered", "limitation"]
+        }
         "FMT-MATURITY-APPLICABILITY-IN-1" => {
             &["schema", "mix_version", "dosage_w_cm", "first_contact_us", "as_of_us", "clock", "history", "calibration"]
         }
         "FMT-MATURITY-APPLICABILITY-OUT-1" => {
             &["scope", "input_digest", "clock", "exposures", "applicability", "limitation"]
         }
-        "FMT-RAWMIX-CHECK-IN-1" => &["scenario", "recipe"],
+        "FMT-RAWMIX-CLINKER-IN-1" => &[
+            "schema",
+            "basis",
+            "lsf_convention",
+            "heat_basis",
+            "heat_gj_per_t",
+            "major_pct",
+            "nominal_usd_year",
+            "clinker_t",
+            "windows",
+            "limits",
+            "lots",
+            "members",
+            "fires",
+        ],
+        "FMT-RAWMIX-CLINKER-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "credit",
+            "certificate_scope",
+            "nominal_usd_year",
+            "clinker_t",
+            "heat_gj_per_t",
+            "major_pct",
+            "fires",
+            "limitation",
+        ],
+        "FMT-RAWMIX-CHECK-IN-1" => &[
+            "schema", "basis", "lsf_convention", "set_kind", "nominal_usd_year", "dry_tonnes", "windows", "lots",
+            "members", "outer_box", "max_pivots",
+        ],
         "FMT-RAWMIX-CHECK-OUT-1" => &[
             "scope",
             "input_digest",
@@ -702,6 +911,11 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-LOADEV-1" => &["schema", "world", "mixes", "loads"],
         "FMT-LOAD-TICKETS-OUT-1" => &[
             "scope", "input_digest", "summary", "mixes", "tickets", "without_ticket", "limitation",
+        ],
+        "FMT-RECON-RUN-IN-1" => &["schema", "world", "clock", "contracts", "invoices", "credits"],
+        "FMT-RECON-RUN-OUT-1" => &[
+            "scope", "input_digest", "billing_digest", "summary", "contracts", "plants", "items", "conceded",
+            "unsettled", "limitation",
         ],
         "FMT-LOAD-RETURNS-IN-1" => &["schema", "as_of_us", "money", "opening_lots", "events"],
         "FMT-LOAD-RETURNS-OUT-1" => &[
@@ -801,12 +1015,46 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "receipts",
             "x-fconc-untrusted",
         ],
-        "FMT-ORIENT-OUT-1" => &["status", "scope", "start", "quality_season", "unimplemented"],
+        "FMT-ORIENT-OUT-1" => &["status", "scope", "start", "unimplemented"],
         "FMT-CAPABILITIES-OUT-1" => &["milestone", "scope", "verbs"],
         "FMT-DOCTOR-OUT-1" => &["status", "runtime", "sealer", "ledger", "toolchain", "available"],
         "FMT-REFUSAL-OUT-1" => {
             &["code", "name", "meaning", "exit", "effect_state", "fix_cmd_template", "fix_hint", "section"]
         }
+        "FMT-ECON-REPLAY-IN-1" => &[
+            "version", "anchor_us", "money", "events",
+        ],
+        "FMT-LEDGER-AUDIT-IN-1" => &[
+            "schema", "species", "reactions", "opening", "transitions", "quantizations", "observations", "carbon",
+        ],
+        "FMT-FORECAST-REPLAY-1" => &[
+            "schema", "lane", "candidate_protocol", "baseline_protocol", "expected_series", "expected_periods",
+            "pairs",
+        ],
+        "FMT-FORECAST-REGISTER-IN-1" => &[
+            "schema", "forecaster", "learning_protocol", "build_sha256", "input_snapshot_sha256", "input_captured_at",
+            "recorded_at", "posted_release_at", "forecasts",
+        ],
+        "FMT-CALIBRATION-IN-2" => &[
+            "schema", "subject", "promise", "confidence", "claim", "independent_periods", "least_periods", "strata",
+            "baseline", "support", "monitors", "periods",
+        ],
+        "FMT-SOURCES-AUDIT-IN-1" => &[
+            "schema", "sources", "output_work_kind", "request",
+        ],
+        "FMT-QUALITY-INVESTIGATION-IN-1" => &[
+            "schema", "protocol", "test", "events",
+        ],
+        "FMT-SOURCES-AVAILABILITY-IN-1" => &[
+            "schema", "source", "as_of_us", "clocks", "events", "archive", "support_requests", "assertions",
+        ],
+        "FMT-TIME-PROJECT-IN-1" => &[
+            "schema", "site_namespace", "zone", "tzdb", "support_start_us", "support_end_us", "initial_offset_s",
+            "fold_rule", "gap_rule", "transitions", "mode", "utc_us", "local", "stated_offset_s",
+        ],
+        "FMT-DISPATCH-RESERVATIONS-IN-1" => &[
+            "schema", "initial_us", "resources", "events", "queries",
+        ],
         // Without an --input file of its own, a command takes what stands on its command line.
         _ => ALL.iter().find(|verb| verb.spec().input_schema == id).map(|verb| verb.spec().arguments).unwrap_or_default(),
     };
@@ -862,6 +1110,15 @@ pub fn schema_json(id: &str) -> Option<Json> {
             .map(|(when, fields)| Json::obj(vec![("when", Json::str(when)), ("fields", names(fields))]));
         fields.push(("conditional_fields", Json::Arr(cases.collect())));
     }
+    let explained: Vec<(&str, Json)> = EXPLAINED
+        .iter()
+        .filter(|(schemas, _)| schemas.contains(&id))
+        .flat_map(|(_, texts)| texts.iter())
+        .map(|(name, text)| (*name, Json::str(text)))
+        .collect();
+    if !explained.is_empty() {
+        fields.push(("explained", Json::obj(explained)));
+    }
     // `certify` exits 4 only with a refusal of the command that it runs.
     if id != "FMT-CERT-1"
         && ALL.iter().any(|verb| verb.spec().output_schema == id && verb.spec().exits.contains(&4))
@@ -872,7 +1129,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
     }
     if id == "FMT-ROBOT-DOCS-OUT-1" {
         fields.push(("answers", Json::str(
-            "`guide` has a list for each kind of input, `schema ID` has `fields` and notes on them, `exit-codes` has `exits`, and `refusals` has `active` and `retired`.",
+            "`guide` has every command's name and summary in `registry.verbs`. A command's name gives its row of the registry, with each refusal explained, the fields of its `input` and `output`, and `example_files` and `notes`. A group's name, such as twin, gives its `commands`. `file PATH` has the `text` of an example's input file. `schema ID` has `fields` and notes on them, `exit-codes` has `exits`, and `refusals` has `active` and `retired`.",
         )));
     }
     if id == "FMT-DISPATCH-ECONOMICS-IN-1" {
@@ -891,6 +1148,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
         fields.push(("model", Json::str(
             "Finite nonnegative PeriodOutput in MetricTonne on one supplied Clinker or Cement product, period and population. Only zero-noise disclosures become exact equalities. Matching provenance clusters fit once; conflicting coefficients, values or noise refuse.",
         )));
+        fields.push(("capacities", Json::str(
+            "The basis may instead be {quantity: \"Capacity\", measure, population}. A measure has product (Clinker or Cement), kind (Nameplate, Permitted, Demonstrated, SustainableEffective or Saleable), ton (Metric, Short or Unstated), per (Hour, Day or Year), total_over_days (a whole number for a total over a period, null for a rate), operating_hours_per_year (null if the source does not state them) and scope, in words. Every asset and disclosure then needs the `year` of its figure and may name its own `measure`; without one it is in the basis's. A total over a period is turned into a rate through its source's operating hours, which have to be the basis's too; any other difference refuses 166, 162 or 171. Bounds are in the basis's units, and `capacity_years` names the first and the last year of the figures; it is null for PeriodOutput.",
+        )));
         fields.push(("limits", Json::str(
             "1..=32 assets; at most 128 supplied disclosures and 128 resulting inequalities; 1..=32 functionals; at most 4096 pivots per endpoint and 16384 requested pivots across the command.",
         )));
@@ -901,6 +1161,26 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ])));
         fields.push(("identifiability", Json::str(
             "Observation-operator identification is separate from exact feasible-set width. Positive-noise observations may statistically identify a coordinate without a point-valued feasible set; posterior_contraction remains null and empirical_calibration is NotAssessed.",
+        )));
+    }
+    if id == "FMT-TWIN-OWNERS-OUT-1" {
+        fields.push(("on", Json::str(
+            "Null with --id or --company. Who controlled the plants that stood on `day`, the company with most plants first. `plants` is how many stood, and each entry of `at` is [MSHA's number, the plant's name today, state]. `shared` lists the plants for which MSHA names more than one owner on that day; they are counted under each of these companies, and once in `plants`. Each `(a person)` is another person.",
+        )));
+        fields.push(("plant", Json::str(
+            "Only with --id. `spells` are the times in which nothing changed, oldest first: `controller` is MSHA's name for who stood behind the plant, `companies` the companies that this name stands for, and `operator` the one that ran it. `from` and `to` are the first and the last day; a null `from` is older than MSHA's record and a null `to` means still. Two spells over the same days are two companies that own the plant together. `plant_from` and `plant_to` are the first and last day on which the number stands for a cement plant that can run, as far as known, and `span_note` tells why it begins or ends there. `listed` is false for a plant that `twin plants` no longer has.",
+        )));
+        fields.push(("sales", Json::str(
+            "Only with --id. The changes of owner that USGS tells of there. `from` and `to` are the days between which it was completed by the Survey's `words` in the document `of`, on that page of the PDF; if these tell only of an agreement, `done` has the passage from which `to` comes, and `to` is null where there is none. `part` is `share` where a partner's share in the plant changed hands, and `whole` where control of the plant or of a company passed to the buyer. `msha_has` is the day on which MSHA's record changes to the buyer, and `days` how far it lies outside of that time, below 0 if too early (without a `to`, the days since `from`). Both are null if it does not change within two years; `there_before` then tells whether MSHA had the buyer there already. For companies that were sold whole, the Survey does not name each plant, and these are the plants that MSHA had under the company before.",
+        )));
+        fields.push(("held", Json::str(
+            "Only with --company. Every spell with these letters in MSHA's name of the controller, in one of its `companies` or in the name of the operator, by MSHA's number.",
+        )));
+        fields.push(("record", Json::str(
+            "How MSHA's days fit the changes of owner that USGS tells of. `plants` counts each plant of each sale in which control passed (a plant sold twice counts twice), `plants_dated_to_31_days` those of them whose sale the Survey dates to a month or less, `sales` these sales by their worst plant, and `shares` the plants of which a partner's share changed hands. `in_time` lie in the time that the Survey gives, `within_31_days` and `within_a_year` hold these too, `farther` are one to two years off, and for `never` MSHA's record does not change to the buyer; `there_before` of these had the buyer already. `announced_only` are sales that the Survey never has as done; they are in no other number. Left out are parents that bought the rest of their own subsidiary, because the controller stays the same, and plants that had closed before they were sold.",
+        )));
+        fields.push(("counts", Json::str(
+            "Null with --id or --company. How many plants and companies there were at the end of a year by MSHA's record and by the Survey's count, both with Puerto Rico and without plants of aluminous cement. `whose` is a company if only its plants were counted. The Survey counts plants that ran; MSHA may keep one for years after its last cement, or write it off sooner.",
         )));
     }
     if id == "FMT-TWIN-PLANTS-OUT-1" {
@@ -934,7 +1214,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
     }
     if id == "FMT-FORECAST-IMPORT-OUT-1" {
         fields.push(("lanes_fields", Json::str(
-            "Everything the cell holds after the import, by lane. `counted`: written, and its digest signed by the timestamp authority, no later than the forecast's cutoff. `late`: written at or after the cutoff. `unwitnessed`: no timely timestamp. The three add up to `registrations`. `targets` are the months or quarters forecast.",
+            "Everything the cell holds after the import, by lane. `counted`: written, and its digest signed by the timestamp authority, before the forecast's cutoff. `late`: written at or after the cutoff. `unwitnessed`: no timely timestamp. The three add up to `registrations`. `targets` are the months or quarters forecast.",
         )));
         fields.push(("digests", Json::str(
             "`input_digest` and `witness_digest` are the SHA-256 of the two files. The cell keeps every line as it was, so each forecast's own `sha256` stays its identity.",
@@ -1221,6 +1501,95 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "Errors are ln(told/measured) times 100, about percent: the root of their mean square, where every study counts the same. `rule` is the rule; `aci` ACI's table for the same change; `water_ratio` the rule without weights for slag and ash, which has `water_ratio_alone` for its `water`; `none` that nothing changes. `pairs` is how many pairs of mixes were compared, `of` in how many studies or groups. `in_range` is how many percent of the changes ended inside of `eight_of_ten_psi`; in `studies`, `cement_to_ash` and `cement_alone` the range was fitted on these same changes. `direction` is how often the rule had the sign right where it told a tenth or more, `mean` the mean error, above 0 where the answer is too strong. `weaker` has the changes that were told as 5% weaker or more: their mean error, and how many percent ended `below` the low end and `above` the high end. `fitted_on`: how many mixes the numbers were fitted on, what was left out and why, the numbers that Yeh's tests alone and the studies alone give, and the range that the studies and that the 43 `mixes` ask for. `studies`: changes inside studies, told by numbers that were fitted without that study. `boxcrete`: between the 43 `mixes`. `by_change`: where mainly one thing changes, and in `large` where the rule tells more than a third less or half more. `cement_to_ash`, `cement_to_slag`, `cement_to_both`: the `swaps`, of which the first leaves out the one with half ash; `least_percent` and `most_percent` are measured, in the so many swaps that are `alike`. `cement_alone`: between mixes without slag and ash in Wisconsin, and `cement_alone_yeh` in Yeh's tests; here `in_range` and `weaker` are ACI's table's. `recipe_alone`: a strength told from a recipe with nothing tested, by a rule fitted on Yeh's tests and by ACI's table; `between` is how far studies lie apart, and `within` how far off the rule is inside one.",
         )));
     }
+    if id == "FMT-KILN-ASH-IN-1" {
+        fields.push(("heat_basis", Json::str("Gross: the kiln's heat and every fuel's heating value are the higher heating value.")));
+        fields.push(("heat_gj_per_t", Json::str("The heat that the kiln takes for a tonne of clinker, in GJ, from 2 to 12. U.S. dry kilns took 4.1 to 4.8 in 2023 (twin energy).")));
+        fields.push(("major_pct", Json::str("If wanted, how many percent of the clinker the five oxides come to; the rest is alkalis, sulfur and traces. Without it, what thirteen burns came to.")));
+        fields.push(("feed", Json::str("The kiln's feed: {cao, sio2, al2o3, fe2o3, mgo} in percent, with or without its loss on ignition; only their proportions count. If you want the clinker's alkalis, give `k2o` and `na2o` too, here and for every ash that you describe yourself.")));
+        fields.push(("target_lsf", Json::str("If wanted, the clinker's lime saturation to aim at, from 60 to 120. Lime saturation is 100 CaO / (2.8 SiO2 + 1.18 Al2O3 + 0.65 Fe2O3).")));
+        fields.push(("fires", Json::str(
+            "The choices of fuels to compare. Each has `id` and `fuels`, and each fuel `id` and `heat_share_pct`, its share of the kiln's heat; the shares of a fire add up to 100. A fuel is described by `gj_per_t`, `ash_pct` and `ash` {cao, sio2, al2o3, fe2o3, mgo, and if wanted k2o and na2o}, the oxides in percent of the ash; a fuel without ash needs no `ash`. Or `coal` names one of the table, and what you give beside it goes before the table's. The table has CO-BIT, IN-BIT, KY-BIT, OH-BIT, PA-BIT, UT-BIT, VA-BIT, WV-BIT (bituminous coal by the state of the mine), MT-SUB, WY-SUB (subbituminous), ND-LIG (lignite) and PETCOKE, which stands for a coke with next to no ash. Heating value and ash go together: both dry or both as received.",
+        )));
+    }
+    if id == "FMT-KILN-ASH-OUT-1" {
+        fields.push(("feed", Json::str("The feed's lime saturation `lsf`, silica ratio `sm`, SiO2 / (Al2O3 + Fe2O3), and alumina ratio `am`, Al2O3 / Fe2O3.")));
+        fields.push(("fires", Json::str(
+            "What each choice of fuels does. `fuels` has each fuel's heat and ash as they were used, with the kilograms of fuel and of ash per tonne of clinker, and `ash_kg_per_t` is the ash of all. `clinker` holds its oxides in percent, `lsf`, `sm` and `am` its ratios, and `phases` alite c3s, belite c2s, aluminate c3a and ferrite c4af in percent by Bogue, null where his rule does not hold: with alumina below 0.64 of iron, or with so little or so much lime that a phase would be below nothing. `from_ash` is the part of the clinker's CaO and MgO that came with the ash and so gave off no carbon dioxide: `kiln clinker` takes it as --cao-noncarbonate-pct and --mgo-noncarbonate-pct. `feed_lsf_for_target` is the lime saturation that the feed needs for the clinker to get `target_lsf`, and null without a target or where no lime gives it. `alkalis` has the clinker's K2O, Na2O and Na2O + 0.658 K2O in percent, and is null if the feed was given without them.",
+        )));
+        fields.push(("checks", Json::str(
+            "The rule on `burns` of about three days each at one kiln in Alabama, 2006 to 2009. Errors are told less measured, in points of the clinker's lime saturation: `mean`, `rms` the root of the mean square, and `apart` what is left of it without the mean. `ash_left_out` takes the feed's saturation for the clinker's. The heat per tonne was not printed: `at_plant_heat` takes `plant_heat`, from the rates of the one burn on coal alone, and `at_us_heat` takes `us_heat`, the middle for U.S. dry kilns in 2007. `always_the_mean` is how far off it would be to name the mean of the clinkers every time. `second_laboratory` has the burns that another laboratory measured too, and how far apart the two laboratories lie. `alkalis` says the same of the clinker's K2O and of Na2O + 0.658 K2O, in percent of the clinker, with `found_of_told_pct`, how much of the potassium or alkalis told was found.",
+        )));
+    }
+    if id == "FMT-QUALITY-APPROVALS-IN-1" {
+        fields.push(("approvals", Json::str(
+            "Each has `id`; `kind` (MixApproval, SourceApproval, EpdVerification or Qualification); `subject`, the exact name with its version; `issuer` {kind, name}, where kind is Human, Organization, Agent or Service; `conditions`, a list of words that a use must meet; `valid_from` and `valid_through`, its first and its last day; `document`, the SHA-256 or BLAKE3 of the letter or list in 64 hexadecimal digits; `verified` {by, record}, where by is Signature or VerifyAgainstSource, or null if nobody checked the document; `on_file`, the day on which it came to you; `revocations`, a list of {document, effective, on_file}. Days are written as 2026-12-25.",
+        )));
+        fields.push(("uses", Json::str(
+            "Each has `id`; `needs`, one of the kinds above or Dispatch; `subject`; `meets`, the conditions that it meets, in the approval's own words; `on`, the day of the use; and, if wanted, `known_on`, the day whose knowledge counts, which is otherwise the day of the use.",
+        )));
+    }
+    if id == "FMT-QUALITY-APPROVALS-OUT-1" {
+        fields.push(("approvals", Json::str(
+            "The approvals of the file. `recorded` is false, with a `refusal` and `why`, for one that software issued, that nobody verified, or that ends before it begins; such a one covers nothing.",
+        )));
+        fields.push(("uses", Json::str(
+            "`covered` is true if an approval of the kind that the use needs covers it. `covered_by` then names each such approval with `through`, its last day, and `revoked_from`, the day of a revocation that is on file and still ahead. Otherwise `why_not` tells of each approval of the same kind or for the same subject what keeps it from covering the use; it is empty if there is none.",
+        )));
+    }
+    if id == "FMT-REG-BINDING-OUT-1" {
+        fields.push(("site", Json::str(
+            "The plant as the public records of today show it. `kiln` is true if it reports a kiln's CO2 to EPA. `source` is \"major\" or \"area\" (a smaller source of hazardous air pollutants) by the program under which EPA lists the rule for cement kilns, \"both\" if it lists it under both, and null if under none; `new_kiln_rule` is true if EPA lists the standard for new kilns (40 CFR 60 subpart F). `waste` holds EPA's codes for the rules on burning hazardous waste (CAAMACTEEE) and other solid waste (CAANSPSDDDD).",
+        )));
+        fields.push(("rules", Json::str(
+            "The rules that bind on the day `valid`, by what was known on the day `record`, those that would if a fact were as it is not known to be, and those under a court's stay. `binds` is Yes, No or Indeterminate, with its `reason`. `needs` lists the facts that are missing. `asks` and `cite` are in the words of `checked`, not of `record`. `kilns`, where it is not null, says which kilns the rule binds by the day on which work on them began (built new or rebuilt), in one or more spans: after `begun_after`, up to and with `begun_upto`, null where the span has no such end. A kiln that was modified can fall under it too; then `needs` asks for that day. `gives_way`, where it is not null, names rules whose limit on the same thing counts instead of this one, or will once the kiln meets it, with the words that say so. `since` is the first day from which the rule has held without a break, and `until` the first on which it no longer does, at the latest (some old limits end sooner for a kiln that certifies that it meets the new ones); null where kilns differ or no end was known. `stayed_from` is the first day of a stay whose end was not known. `enforcement` is Paused if the agency had said that it is not enforcing the rule, which changes nothing about `binds`. `documents` are the rule's own words and the last word on each of its days; with --rule, every document on it that was out. In each, `known` is the day from which it could be known (some documents tell of a law or a court's order of an earlier day than their own), `quote` its words, and `document` where to read them; `sha256` is the digest of the text as it was read.",
+        )));
+        fields.push(("ahead", Json::str(
+            "What will begin or end after `valid`, by what was known on `record`, in the order of days. `kilns` as in `rules`. What only a modified kiln would be under is left out unless --kiln-modified gives the day.",
+        )));
+        fields.push(("watch", Json::str(
+            "Proposals on these subjects that were out on the day `record` and had not been answered by a final rule. A proposal binds nobody.",
+        )));
+        fields.push(("reports", Json::str(
+            "For cement plants: when the yearly report of greenhouse gases for the year before `valid` and for its own year is due, by what was known. `moved` is true if a rule moved the day for that one year. A usual day on a weekend is told as the Monday after, since the rule says so. `documents` holds the words. Empty before the report was asked for.",
+        )));
+        fields.push(("reach", Json::str(
+            "What the documents that were out on `record` say about whom these rules mean.",
+        )));
+    }
+    if id == "FMT-MIX-SALT-OUT-1" {
+        fields.push(("rule", Json::str(
+            "Chloride at a depth x after t years is `surface_percent` times erfc(x / 2 / sqrt(D t)). The logarithm of D, in 1e-12 m²/s, is `level`, plus `water_ratio` for each 1.00 that the water ratio lies above `from_water_ratio`, plus `silica`, `ash` and `slag`, each times its percent over `…_counts_to_percent` and at most once, minus `years` times the logarithm of t. D is the coefficient that, held from the first day to that age, gives the profile at that age; do not use it for later years. `half_width` and `ratio_half_width` are the ranges of a depth and of `new_over_old`, on the scale of logarithms.",
+        )));
+        fields.push(("tested", Json::str(
+            "The least and the most of each input behind the rule; what lies outside is refused (190). Water ratios are told for each kind of mix apart. `silica_percent`, `ash_percent` and `slag_percent` hold for mixes that have any; none at all is fine.",
+        )));
+        fields.push(("told", Json::str(
+            "Null without options. `mix` and `new` are the two mixes; `level_lb` is the level in pounds of chloride in a cubic yard. In `by_age`, `expected_in` is how deep the level lies, in inches, with `low_in` and `high_in` around it, and null means deeper than `deepest_in` of `rule`, where nothing shows whether the rule holds. `reaches_cover` tells after how many years, rounded up to a tenth, the level is at the cover: `soonest` by the high end of the depth, `latest` by the low end. Null there means not within 20 years, and `at_most` that it was there at 2 years or before. `new_over_old` is how many times as deep the level lies in the new mix, at any age, with its range; if that holds 1, the two cannot be told apart.",
+        )));
+        fields.push(("mixes", Json::str(
+            "Null with options. The concretes behind the rule: `coefficient` is the mean of the fitted ones between the two ages, and `told_over_fitted` how many times that the rule tells. For most bridges of Florida the water is the most that the specification allowed.",
+        )));
+        fields.push(("checks", Json::str(
+            "In `left_out` each region is judged by a rule that was fitted without it. `off` is the usual miss of the depth in about percent (the root of the mean square of ln(told/measured) times 100) over mixes, and `mean` is above 0 where the depth told was too great; `off_where_known` leaves out cores in which the level lay deeper than anybody measured, or somewhere between two distant samples. `in_range` and `outside` count the cores by the range, and `cannot_tell` those that were too short or too coarsely cut. `right` of `pairs` is how often the better of two mixes was named. `one_for_all` knows no mix, and `life_365` takes the coefficient of that program's manual. `coefficients` is the same for the coefficients, and for the ratio of two depths; `choices` shows what was chosen by such trials, and what the others gave. `splash` has panels above the water that nothing was fitted on, `cracks` how many cores beside and on cracks still held 0.4% deeper than 2 inches, and `decks` the coefficients of road decks in Virginia, in 1e-12 m²/s.",
+        )));
+    }
+    if id == "FMT-MIX-SETTING-OUT-1" {
+        fields.push(("rule", Json::str(
+            "An hour at T kelvins counts as exp(-1000 · `kj_per_mol` / 8.314 · (1/T - 1/T0)) hours at `counted_at_f`, whose kelvins are T0. The hours are added up until they make those of the laboratory's test. One number stands for all mixes and for both sets. `range_percent` is how wide the range is: 150 means up to 1.5 times as many of these hours, or as many divided by 1.5. It is the narrowest, in steps of 5, that holds nine of ten tests of each set, colder and warmer than 73 °F. `between_shortest_percent` and `between_longest_percent` are the ends of the range for the time between the sets, in percent of the time told.",
+        )));
+        fields.push(("tested", Json::str(
+            "What the command answers for; the rest is refused (190). `concrete_f`, `initial_hours` and `final_hours` are the least and the most among the tests, the two sets in the test from which the others of a mix are told. `lab_f` is how warm the mortar in the laboratory may have been, about as ASTM C403 has it; some of the tests behind the rule began cooler.",
+        )));
+        fields.push(("times_as_long", Json::str(
+            "How many times as long as at 73 °F concrete needs to set, by its own temperature: by this rule, by the rule of thumb that 20 °F less doubles the time (`double_per_20f`), and by the same law with the number that is usual for strength (`kj_41_5`). The ready-mix association prints the rule of thumb for cold weather only; that 20 °F more halve the time is this project's reading of it.",
+        )));
+        fields.push(("told", Json::str(
+            "Null without options. `lab` repeats the times that were given. `by_temperature` tells both sets of this mix at steady temperatures. With a temperature, `expected` tells when each set comes, in hours from the mixing on, and `earliest` and `latest` are the ends of the range. `between_hours` is the time from the initial to the final set, with a range of its own. `other_rules` is what the two others say. In `concrete_f` the last temperature holds on.",
+        )));
+        fields.push(("checks", Json::str(
+            "Errors are ln(told/measured) times 100, about percent: `off` is the root of their mean square, and `mean` is above 0 where too long a time was told. `all` counts every document once, and `laboratories_only` leaves out the paving sites; `no_correction` takes the laboratory's times as they stand. `in_range` counts the tests between `earliest` and `latest`, the one beside `tests` and `mixes` those of all documents, `sooner_than_range` and `later_than_range` those that set before or after. `in_laboratories` and `at_paving_sites` count every test once. In `by_document`, `coldest_f` and `warmest_f` are the ends of the tests' temperatures, `others` how far off the other rules are, and `left_out` judges a document by the number and the range that the others give; the `left_out` and `left_out_in_range` beside it are that for all documents. `by_side` parts the tests by set, colder and warmer than 73 °F, and has every document once in `each_document_once`. `between` is about the time from initial to final set. `keiths_cements` compares ten mixes with two cements, the one of 1.0% alkalis with more water reducer; most of their temperatures are assumed. `two_numbers`: one number for colder and one for warmer concrete, or one for each set, and how far off they are on documents left out. `own_second_test`: how far off a number is that a second test of the same mix gives, asked for the same side of 73 °F or for the other, beside this rule on the same tests (`own_number`, `rule`).",
+        )));
+    }
     if id == "FMT-MIX-WAIT-OUT-1" {
         fields.push(("rule", Json::str(
             "A day at F °F counts as (F - `datum_f`) / (`lab_f` - `datum_f`) days in the laboratory. The days are added up, and the strength at that age is read from the laboratory's tests, on a straight line against the logarithm of age between two of them. This is Nurse and Saul's rule with a datum of 32 °F; nothing in it is fitted. Nothing is told below `floor_percent` of the strength at 28 days, or above `warm_ceiling_percent` of it if the concrete ever has `warm_f` or more. `half_width` is half the width of the range in ln(strength).",
@@ -1420,7 +1789,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "What each of the producer's mix codes meant from `from_us` until `until_us`: {code, from_us, until_us, design}. `design` is {constituents, admixtures, specified_psi, required_average_psi, at_days, specifications}, and a material {name, class, source, mass_ug_per_yd3, moisture}, with OvenDry, Ssd or AsBatched. The mix version is the BLAKE3 digest of the design, its lists sorted by name. A code that means two designs at once refuses 230.",
         )));
         fields.push(("loads", Json::str(
-            "{load_id, events}, oldest first. Each event is {at_us, revolutions, event} and its own fields: Ordered {order_id, rev, customer_id, project_id}; Allocated {plant_id, truck_id, driver_id}; Batched {batch_id, scale_id, first_contact_us, components of {name, lot_id, mass_ug, moisture}}; Ticketed {ticket_id, rev, mix_version_id, mix_code, quantity, discharge_limit, e_ticket_ref}; WaterAdded {mass_ug, requested_by, initials}; AdmixtureAdded, which has a lot_id too; Sampled {sample_id}; Tested {property, value, unit, sample_id}; Discharged {quantity}; Rejected {reason}; Returned {mass_ug, reason_code, disposition}; Split {children of {load_id, mass_ug}}; and Departed, Arrived, PourStarted and Washed, which have none. `revolutions` counts the drum's turns since first contact.",
+            "{load_id, events}, oldest first. Each event is {at_us, revolutions, event} and its own fields: Ordered {order_id, rev, customer_id, project_id}; Allocated {plant_id, truck_id, driver_id}; Batched {batch_id, scale_id, first_contact_us, components of {name, lot_id, mass_ug, moisture}}; Ticketed {ticket_id, rev, mix_version_id, mix_code, quantity, discharge_limit, e_ticket_ref}; WaterAdded {mass_ug, requested_by, initials}; AdmixtureAdded, which has a lot_id too; Sampled {sample_id}; Tested {property, value, unit, sample_id}; Discharged {quantity}; Rejected {reason}; Returned {mass_ug, reason_code, disposition of {code, permit}}; Split {children of {load_id, mass_ug}}; and Departed, Arrived, PourStarted and Washed, which have none. `revolutions` counts the drum's turns since first contact.",
         )));
         fields.push(("discharge_limit", Json::str(
             "{source, source_id, edition, edition_id, valid_from_us, valid_until_us, clock, limit_min, limit_revolutions}. `source` is Purchaser, ProducerSet, or Specification with its source_id; `clock` is FirstContact, Departed, Arrived or PourStarted; `edition` is a dated edition of ASTM C94, such as C94-21. Without a limit or an edition it refuses 102: no limit is assumed.",
@@ -1511,7 +1880,7 @@ fn conditional_fields(id: &str) -> &'static [(&'static str, &'static [&'static s
             &[("set_kind is AdmittedFinite", &["members"]), ("set_kind is ConservativeOuter", &["outer_box"])]
         }
         "FMT-RAWMIX-SOLVE-OUT-1" => &[
-            ("the least cost is proved", &["minimum_cost_usd", "certificate", "limitation"]),
+            ("the least cost is proved", &["minimum_cost_usd", "about_usd", "certificate", "limitation"]),
             ("the least cost is proved for TestedMembers", &["members"]),
             ("the least cost is proved for a ConservativeOuter box", &["outer_box"]),
             (

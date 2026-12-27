@@ -1,0 +1,1709 @@
+# Federal rules that touch cement plants and ready-mixed concrete: what each asks, and what was known when (plan §23,
+# §44.44; FMT-STATUS-1). `fconc reg binding` reads it through archive/twin/rules.json, which
+# tools/twin/rules_table.py builds and checks.
+#
+# One [[rule]] is one requirement in one wording. Its [[rule.fact]] rows say what a document made known, and when:
+#   known        the day from which it could be known: the day the Federal Register printed it, or a court gave its order
+#   doc          the document, by its Federal Register number, or an edition of the Code (CFR-year)
+#   quote        words of that document, letter for letter
+#   met_from     the first day on which the rule must be met
+#   met_until    the first day on which it no longer must; "never" takes back an end that was announced
+#   again        with met_from: the rule came back after it had ended
+#   stayed_from  the first day on which a court's stay covers it; no end is known
+#   paused_from  a day on which the agency said that it is not enforcing the rule; that changes nothing about what binds
+#   dropped      the rule was replaced before anyone had to meet it
+#   code_from    the first day on which its text stands in the Code
+#   code_until   the first day on which it no longer does
+# A later fact about the same thing takes the place of the earlier one, from the day it was known. A document can be
+# younger than `known`: some tell of a law or of a court's order of an earlier day.
+#
+# A rule may also carry
+#   dust         the place of its limit among those on dust, from 1, the weakest, to 5
+#   work         "too": a kiln that was modified after `begun_after` falls under it as well; "only": only such a kiln does
+#
+# [[overlap]] says which of two limits for the same thing counts where a kiln is under both 40 CFR 60 and 40 CFR 63:
+#   counts       "part 63": the one of part 63; "stronger": the stronger; "stronger, once met": both, until the stronger is met
+# [[leaves]] says when a kiln that burns waste is no longer under a rule:
+#   from, by     the first day on which that can be so, and the first on which it is; between them it hangs on `needs`.
+#                A later row can tell more about the same days: `from` may then lie before `known`, `by` never
+#   modified_after  the row is also about kilns that were modified after that day
+#
+# `print` is what the Code must show while the text stands there. It was written from the documents before any edition was
+# read, except for the rules whose first `doc` is an edition: the Federal Register's own files begin in 1994.
+# Not here: permits, state rules, operating limits, monitoring, opacity, dryers, coolers, open piles of clinker, and the
+# rules of their own for kilns that burn waste (40 CFR 63 subpart EEE; 40 CFR 60 subparts CCCC and DDDD).
+
+schema = "FMT-STATUS-1"
+first = "1997-07-01"
+checked = "2026-12-25"
+
+# --------------------------------------------------------------- 40 CFR 63 subpart LLL: hazardous air pollutants of kilns
+
+[[rule]]
+id = "lll-pm-1999"
+topic = "kiln dust (PM)"
+who = "cement-plant"
+epa_rule = "LLL"
+dust = 1
+asks = "at most 0.30 pounds of particulate matter for each ton of dry feed to the kiln"
+cite = "40 CFR 63.1343(b)(1) and (c)(1), later table 2"
+plant_class = "major"
+section = "40-63.1343"
+print = '0\.15 kg per Mg \(0\.30 lb per ton\) of feed|PM.{0,3}0\.3\b'
+[[rule.fact]]
+known = "1999-06-14"
+doc = "99-12893"
+quote = "(1) Contain particulate matter (PM) in excess of 0.15 kg per Mg (0.30 lb per ton) of feed (dry basis) to the kiln."
+code_from = "1999-06-14"
+[[rule.fact]]
+known = "1999-06-14"
+doc = "99-12893"
+quote = "The compliance date for an owner or operator of an existing affected source subject to the provisions of this subpart is June 10, 2002."
+met_from = "2002-06-10"
+begun_upto = "1998-03-24"
+[[rule.fact]]
+known = "1999-06-14"
+doc = "99-12893"
+quote = "commences new construction or reconstruction after March 24, 1998 is June 9, 1999 or immediately upon startup of operations, whichever is later"
+met_from = "1999-06-09"
+begun_after = "1998-03-24"
+[[rule.fact]]
+known = "2002-04-05"
+doc = "02-8161"
+quote = "The compliance date for an owner or operator of an existing affected source subject to the provisions of this subpart is June 14, 2002."
+met_from = "2002-06-14"
+begun_upto = "1998-03-24"
+[[rule.fact]]
+known = "2002-04-05"
+doc = "02-8161"
+quote = "construction or reconstruction after March 24, 1998 is June 14, 1999 or upon startup of operations, whichever is later."
+met_from = "1999-06-14"
+begun_after = "1998-03-24"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "These final rules are effective on November 8, 2010."
+code_until = "2010-11-08"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for existing sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) which became effective in November 8, 2010 will be September 9, 2013."
+met_until = "2013-09-09"
+begun_upto = "2009-05-06"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for new sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) is November 8, 2010 or startup, whichever is later."
+met_until = "2010-11-08"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "subject to a PM, mercury, THC, D/F, or opacity emissions limit prior to September 9, 2010, must continue to meet the limits shown in Table 2 to this section until September 9, 2013."
+code_from = "2011-03-21"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "(d) The compliance date for new sources is November 9, 2010 or startup, whichever is later."
+met_until = "2010-11-09"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "Section 63.1343 is revised to read as follows:"
+code_until = "2013-02-12"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "must continue to meet the limits shown in Table 2 to this section until September 9, 2015"
+met_until = "2015-09-09"
+begun_upto = "2009-05-06"
+[[rule.fact]]
+known = "2015-07-27"
+doc = "2015-16811"
+quote = "Table 2--Emissions Limits in Effect Prior to September 9, 2010, For Kilns (Rows 1-4), Clinker Coolers (Row 5), and Raw Material Dryers (Rows 6-9)"
+code_from = "2015-07-27"
+[[rule.fact]]
+known = "2018-07-25"
+doc = "2018-15718"
+quote = "Section 63.1343 is amended by removing paragraph (d) and Table 2."
+code_until = "2018-07-25"
+
+[[rule]]
+id = "lll-pm-2010-existing"
+topic = "kiln dust (PM)"
+who = "cement-plant"
+epa_rule = "LLL"
+dust = 3
+asks = "at most 0.04 pounds of particulate matter for each ton of clinker, as a mean of 30 days"
+cite = "40 CFR 63.1343(b), table 1"
+begun_upto = "2009-05-06"
+section = "40-63.1343"
+print = 'PM.{0,3}0\.04 '
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "An existing kiln.. Normal operation.. At a major or area PM--0.04.......... lb/ton clinker"
+code_from = "2010-11-08"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for existing sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) which became effective in November 8, 2010 will be September 9, 2013."
+met_from = "2013-09-09"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "For PM, the limit for existing sources changes from 0.04 lb/ton clinker 30-day average to 0.07 lb/ton clinker based on stack testing."
+dropped = true
+code_until = "2013-02-12"
+
+[[rule]]
+id = "lll-pm-2010-new"
+topic = "kiln dust (PM)"
+who = "cement-plant"
+epa_rule = "LLL"
+dust = 5
+asks = "at most 0.01 pounds of particulate matter for each ton of clinker, as a mean of 30 days"
+cite = "40 CFR 63.1343(b), table 1"
+begun_after = "2009-05-06"
+section = "40-63.1343"
+print = 'PM.{0,3}0\.01 '
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "A new kiln........ Normal operation.. At a major or area PM--0.01.......... lb/ton clinker"
+code_from = "2010-11-08"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for new sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) is November 8, 2010 or startup, whichever is later."
+met_from = "2010-11-08"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "(d) The compliance date for new sources is November 9, 2010 or startup, whichever is later."
+met_from = "2010-11-09"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The PM limit for new sources also changed: To 0.02 lb/ ton clinker stack test from 0.01 lb/ton clinker 30-day average."
+met_until = "2013-02-12"
+code_until = "2013-02-12"
+
+[[rule]]
+id = "lll-pm-2013-existing"
+topic = "kiln dust (PM)"
+who = "cement-plant"
+epa_rule = "LLL"
+dust = 2
+asks = "at most 0.07 pounds of particulate matter for each ton of clinker, as a mean of three test runs"
+cite = "40 CFR 63.1343(b), table 1"
+begun_upto = "2009-05-06"
+section = "40-63.1343"
+print = 'PM.{0,6}0\.07 '
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "This final rule is effective on February 12, 2013."
+code_from = "2013-02-12"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for existing sources for all the requirements that became effective on February 12, 2013, except for the open clinker pile requirements will be September 9, 2015."
+met_from = "2015-09-09"
+
+[[rule]]
+id = "lll-pm-2013-new"
+topic = "kiln dust (PM)"
+who = "cement-plant"
+epa_rule = "LLL"
+dust = 4
+asks = "at most 0.02 pounds of particulate matter for each ton of clinker, as a mean of three test runs"
+cite = "40 CFR 63.1343(b), table 1"
+begun_after = "2009-05-06"
+section = "40-63.1343"
+print = 'PM.{0,6}0\.02 '
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "This final rule is effective on February 12, 2013."
+code_from = "2013-02-12"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for new sources is February 12, 2013, or startup, whichever is later."
+met_from = "2013-02-12"
+
+[[rule]]
+id = "lll-df-1999"
+topic = "dioxins and furans"
+who = "cement-plant"
+epa_rule = "LLL"
+asks = "at most 0.20 nanograms of dioxins and furans (TEQ) in a dry standard cubic metre at 7% oxygen, or 0.40 where the gas enters the dust collector at 400 °F or less"
+cite = "40 CFR 63.1343"
+section = "40-63.1343"
+print = '0\.20 ng per dscm|D/F.{0,8}0\.2.{0,40}ng/dscm'
+[[rule.fact]]
+known = "1999-06-14"
+doc = "99-12893"
+quote = "(i) 0.20 ng per dscm (8.7 x 10-11 gr per dscf) (TEQ) corrected to seven percent oxygen"
+code_from = "1999-06-14"
+[[rule.fact]]
+known = "1999-06-14"
+doc = "99-12893"
+quote = "The compliance date for an owner or operator of an existing affected source subject to the provisions of this subpart is June 10, 2002."
+met_from = "2002-06-10"
+begun_upto = "1998-03-24"
+[[rule.fact]]
+known = "1999-06-14"
+doc = "99-12893"
+quote = "commences new construction or reconstruction after March 24, 1998 is June 9, 1999 or immediately upon startup of operations, whichever is later"
+met_from = "1999-06-09"
+begun_after = "1998-03-24"
+[[rule.fact]]
+known = "2002-04-05"
+doc = "02-8161"
+quote = "The compliance date for an owner or operator of an existing affected source subject to the provisions of this subpart is June 14, 2002."
+met_from = "2002-06-14"
+begun_upto = "1998-03-24"
+[[rule.fact]]
+known = "2002-04-05"
+doc = "02-8161"
+quote = "construction or reconstruction after March 24, 1998 is June 14, 1999 or upon startup of operations, whichever is later."
+met_from = "1999-06-14"
+begun_after = "1998-03-24"
+
+[[rule]]
+id = "lll-thc-1999"
+topic = "total hydrocarbons"
+who = "cement-plant"
+epa_rule = "LLL"
+asks = "at most 50 parts of total hydrocarbons in a million (dry, as propane, 7% oxygen), for a kiln on a site that had none before March 24, 1998"
+cite = "40 CFR 63.1343(c)(4)"
+begun_after = "1998-03-24"
+only_if = "the site had no kiln before March 24, 1998"
+section = "40-63.1343"
+print = '50 ppmvd? |THC.{0,3}50 '
+[[rule.fact]]
+known = "1999-06-14"
+doc = "99-12893"
+quote = "(4) Contain total hydrocarbon (THC), from the main exhaust of the kiln or in-line kiln/raw mill, in excess of 50 ppmvd as propane, corrected to seven percent oxygen."
+code_from = "1999-06-14"
+[[rule.fact]]
+known = "1999-06-14"
+doc = "99-12893"
+quote = "commences new construction or reconstruction after March 24, 1998 is June 9, 1999 or immediately upon startup of operations, whichever is later"
+met_from = "1999-06-09"
+[[rule.fact]]
+known = "2002-04-05"
+doc = "02-8161"
+quote = "construction or reconstruction after March 24, 1998 is June 14, 1999 or upon startup of operations, whichever is later."
+met_from = "1999-06-14"
+[[rule.fact]]
+known = "2006-12-20"
+doc = "E6-21405"
+quote = "If the source is a greenfield kiln that commenced construction on or prior to December 2, 2005, then the THC limit is 50 ppmv."
+met_until = "2006-12-20"
+begun_after = "2005-12-02"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "These final rules are effective on November 8, 2010."
+code_until = "2010-11-08"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for existing sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) which became effective in November 8, 2010 will be September 9, 2013."
+met_until = "2013-09-09"
+begun_upto = "2005-12-02"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "subject to a PM, mercury, THC, D/F, or opacity emissions limit prior to September 9, 2010, must continue to meet the limits shown in Table 2 to this section until September 9, 2013."
+code_from = "2011-03-21"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "Section 63.1343 is revised to read as follows:"
+code_until = "2013-02-12"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "must continue to meet the limits shown in Table 2 to this section until September 9, 2015"
+met_until = "2015-09-09"
+begun_upto = "2005-12-02"
+[[rule.fact]]
+known = "2015-07-27"
+doc = "2015-16811"
+quote = "Table 2--Emissions Limits in Effect Prior to September 9, 2010, For Kilns (Rows 1-4), Clinker Coolers (Row 5), and Raw Material Dryers (Rows 6-9)"
+code_from = "2015-07-27"
+[[rule.fact]]
+known = "2018-07-25"
+doc = "2018-15718"
+quote = "Section 63.1343 is amended by removing paragraph (d) and Table 2."
+code_until = "2018-07-25"
+
+[[rule]]
+id = "lll-thc-2006"
+topic = "total hydrocarbons"
+who = "cement-plant"
+epa_rule = "LLL"
+asks = "at most 20 parts of total hydrocarbons in a million (dry, as propane, 7% oxygen), or 98% less than what leaves the kiln"
+cite = "40 CFR 63.1343(c)(4)"
+begun_after = "2005-12-02"
+section = "40-63.1343"
+print = '20 ppmv|THC.{0,3}20 '
+[[rule.fact]]
+known = "2006-12-20"
+doc = "E6-21405"
+quote = "in excess of 20 ppmv if the source is a new or reconstructed source that commenced construction after December 2, 2005"
+code_from = "2006-12-20"
+[[rule.fact]]
+known = "2006-12-20"
+doc = "E6-21405"
+quote = "will be December 21, 2009"
+met_from = "2009-12-21"
+begun_upto = "2006-12-20"
+[[rule.fact]]
+known = "2006-12-20"
+doc = "E6-21405"
+quote = "This final rule is effective on December 20, 2006."
+met_from = "2006-12-20"
+begun_after = "2006-12-20"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "These final rules are effective on November 8, 2010."
+code_until = "2010-11-08"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for existing sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) which became effective in November 8, 2010 will be September 9, 2013."
+met_until = "2013-09-09"
+begun_upto = "2009-05-06"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for new sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) is November 8, 2010 or startup, whichever is later."
+met_until = "2010-11-08"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "subject to a PM, mercury, THC, D/F, or opacity emissions limit prior to September 9, 2010, must continue to meet the limits shown in Table 2 to this section until September 9, 2013."
+code_from = "2011-03-21"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "(d) The compliance date for new sources is November 9, 2010 or startup, whichever is later."
+met_until = "2010-11-09"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "Section 63.1343 is revised to read as follows:"
+code_until = "2013-02-12"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "must continue to meet the limits shown in Table 2 to this section until September 9, 2015"
+met_until = "2015-09-09"
+begun_upto = "2009-05-06"
+[[rule.fact]]
+known = "2015-07-27"
+doc = "2015-16811"
+quote = "Table 2--Emissions Limits in Effect Prior to September 9, 2010, For Kilns (Rows 1-4), Clinker Coolers (Row 5), and Raw Material Dryers (Rows 6-9)"
+code_from = "2015-07-27"
+[[rule.fact]]
+known = "2018-07-25"
+doc = "2018-15718"
+quote = "Section 63.1343 is amended by removing paragraph (d) and Table 2."
+code_until = "2018-07-25"
+
+[[rule]]
+id = "lll-thc-2010"
+topic = "total hydrocarbons"
+who = "cement-plant"
+epa_rule = "LLL"
+asks = "at most 24 parts of total hydrocarbons in a million (dry, as propane, 7% oxygen), or a limit on organic hazardous pollutants instead"
+cite = "40 CFR 63.1343(b), table 1"
+section = "40-63.1343"
+print = 'THC.{0,8}24'
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "These final rules are effective on November 8, 2010."
+code_from = "2010-11-08"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for existing sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) which became effective in November 8, 2010 will be September 9, 2013."
+met_from = "2013-09-09"
+begun_upto = "2009-05-06"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for new sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) is November 8, 2010 or startup, whichever is later."
+met_from = "2010-11-08"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "(d) The compliance date for new sources is November 9, 2010 or startup, whichever is later."
+met_from = "2010-11-09"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for existing sources for all the requirements that became effective on February 12, 2013, except for the open clinker pile requirements will be September 9, 2015."
+met_from = "2015-09-09"
+begun_upto = "2009-05-06"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for new sources is February 12, 2013, or startup, whichever is later."
+met_until = "2013-02-12"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for new sources is February 12, 2013, or startup, whichever is later."
+met_from = "2013-02-12"
+again = true
+begun_after = "2009-05-06"
+
+[[rule]]
+id = "lll-hg-2006"
+topic = "mercury"
+who = "cement-plant"
+epa_rule = "LLL"
+asks = "at most 41 micrograms of mercury in a dry standard cubic metre at 7% oxygen, or a wet scrubber and its own limit"
+cite = "40 CFR 63.1343(c)(5)"
+begun_after = "2005-12-02"
+section = "40-63.1343"
+print = '41 ?(\[?mu\]?|µ|μ) ?g/dscm|Mercury.{0,3}41 '
+[[rule.fact]]
+known = "2006-12-20"
+doc = "E6-21405"
+quote = "if the source is a new or reconstructed source that commenced construction after December 2, 2005. As an alternative to meeting the 41"
+code_from = "2006-12-20"
+[[rule.fact]]
+known = "2006-12-20"
+doc = "E6-21405"
+quote = "will be December 21, 2009"
+met_from = "2009-12-21"
+begun_upto = "2006-12-20"
+[[rule.fact]]
+known = "2006-12-20"
+doc = "E6-21405"
+quote = "This final rule is effective on December 20, 2006."
+met_from = "2006-12-20"
+begun_after = "2006-12-20"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "These final rules are effective on November 8, 2010."
+code_until = "2010-11-08"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for existing sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) which became effective in November 8, 2010 will be September 9, 2013."
+met_until = "2013-09-09"
+begun_upto = "2009-05-06"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for new sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) is November 8, 2010 or startup, whichever is later."
+met_until = "2010-11-08"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "subject to a PM, mercury, THC, D/F, or opacity emissions limit prior to September 9, 2010, must continue to meet the limits shown in Table 2 to this section until September 9, 2013."
+code_from = "2011-03-21"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "(d) The compliance date for new sources is November 9, 2010 or startup, whichever is later."
+met_until = "2010-11-09"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "Section 63.1343 is revised to read as follows:"
+code_until = "2013-02-12"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "must continue to meet the limits shown in Table 2 to this section until September 9, 2015"
+met_until = "2015-09-09"
+begun_upto = "2009-05-06"
+[[rule.fact]]
+known = "2015-07-27"
+doc = "2015-16811"
+quote = "Table 2--Emissions Limits in Effect Prior to September 9, 2010, For Kilns (Rows 1-4), Clinker Coolers (Row 5), and Raw Material Dryers (Rows 6-9)"
+code_from = "2015-07-27"
+[[rule.fact]]
+known = "2018-07-25"
+doc = "2018-15718"
+quote = "Section 63.1343 is amended by removing paragraph (d) and Table 2."
+code_until = "2018-07-25"
+
+[[rule]]
+id = "lll-hg-2010-existing"
+topic = "mercury"
+who = "cement-plant"
+epa_rule = "LLL"
+asks = "at most 55 pounds of mercury for each million tons of clinker, as a mean of 30 days"
+cite = "40 CFR 63.1343(b), table 1"
+begun_upto = "2009-05-06"
+section = "40-63.1343"
+print = 'Mercury.{0,3}55 '
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "These final rules are effective on November 8, 2010."
+code_from = "2010-11-08"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for existing sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) which became effective in November 8, 2010 will be September 9, 2013."
+met_from = "2013-09-09"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for existing sources for all the requirements that became effective on February 12, 2013, except for the open clinker pile requirements will be September 9, 2015."
+met_from = "2015-09-09"
+
+[[rule]]
+id = "lll-hg-2010-new"
+topic = "mercury"
+who = "cement-plant"
+epa_rule = "LLL"
+asks = "at most 21 pounds of mercury for each million tons of clinker, as a mean of 30 days"
+cite = "40 CFR 63.1343(b), table 1"
+begun_after = "2009-05-06"
+section = "40-63.1343"
+print = 'Mercury.{0,3}21 '
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "These final rules are effective on November 8, 2010."
+code_from = "2010-11-08"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for new sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) is November 8, 2010 or startup, whichever is later."
+met_from = "2010-11-08"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "(d) The compliance date for new sources is November 9, 2010 or startup, whichever is later."
+met_from = "2010-11-09"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for new sources is February 12, 2013, or startup, whichever is later."
+met_until = "2013-02-12"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for new sources is February 12, 2013, or startup, whichever is later."
+met_from = "2013-02-12"
+again = true
+
+[[rule]]
+id = "lll-hcl-2010"
+topic = "hydrogen chloride"
+who = "cement-plant"
+epa_rule = "LLL"
+asks = "at most 3 parts of hydrogen chloride in a million (dry, 7% oxygen)"
+cite = "40 CFR 63.1343(b), table 1"
+plant_class = "major"
+section = "40-63.1343"
+print = 'HCl.{0,3}3'
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "These final rules are effective on November 8, 2010."
+code_from = "2010-11-08"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for existing sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) which became effective in November 8, 2010 will be September 9, 2013."
+met_from = "2013-09-09"
+begun_upto = "2009-05-06"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "The compliance date for new sources with the PM, mercury, THC, and HCl emissions limits in Sec. 63.1343(b) is November 8, 2010 or startup, whichever is later."
+met_from = "2010-11-08"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2011-01-18"
+doc = "2011-759"
+quote = "(d) The compliance date for new sources is November 9, 2010 or startup, whichever is later."
+met_from = "2010-11-09"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for existing sources for all the requirements that became effective on February 12, 2013, except for the open clinker pile requirements will be September 9, 2015."
+met_from = "2015-09-09"
+begun_upto = "2009-05-06"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for new sources is February 12, 2013, or startup, whichever is later."
+met_until = "2013-02-12"
+begun_after = "2009-05-06"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "The compliance date for new sources is February 12, 2013, or startup, whichever is later."
+met_from = "2013-02-12"
+again = true
+begun_after = "2009-05-06"
+
+# ------------------------------------------------------------------------- 40 CFR 60 subpart F: new and rebuilt kilns
+
+[[rule]]
+id = "nsps-pm-1971"
+topic = "kiln dust (PM), standard for new kilns"
+who = "cement-plant"
+epa_rule = "F"
+dust = 1
+asks = "at most 0.30 pounds of particulate matter for each ton of dry feed to the kiln"
+cite = "40 CFR 60.62(a)(1)"
+work = "too"
+begun_after = "1971-08-17"
+section = "40-60.62"
+print = '0\.15 kg per metric ton of feed|0\.30 ?(lb per|pounds? per|lb/) ?ton of feed'
+[[rule.fact]]
+known = "1997-07-01"
+doc = "CFR-1997-40-60.62"
+quote = "Contain particulate matter in excess of 0.15 kg per metric ton of feed (dry basis) to the kiln (0.30 lb per ton)."
+code_from = "1997-07-01"
+met_from = "1997-07-01"
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "(i) 0.30 pound per ton of feed (dry basis) to the kiln if construction, reconstruction, or modification of the kiln commences after August 17, 1971 but on or before June 16, 2008."
+met_until = "2010-11-08"
+begun_after = "2008-06-16"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "a. Removing and reserving paragraph (a)(1)(i), revising paragraph (a)(1)(ii) and adding paragraph (a)(1)(iii);"
+code_until = "2013-02-12"
+met_until = "2013-02-12"
+begun_upto = "2008-06-16"
+[[rule.fact]]
+known = "2015-07-27"
+doc = "2015-16811"
+quote = "(i) 0.30 pounds per ton of feed (dry basis) to the kiln for kilns constructed, reconstructed, or modified after August 17, 1971 but on or before June 16, 2008."
+code_from = "2015-07-27"
+met_from = "2015-07-27"
+again = true
+begun_upto = "2008-06-16"
+
+[[rule]]
+id = "nsps-pm-2010"
+topic = "kiln dust (PM), standard for new kilns"
+who = "cement-plant"
+epa_rule = "F"
+dust = 5
+asks = "at most 0.01 pounds of particulate matter for each ton of clinker, as a mean of 30 days"
+cite = "40 CFR 60.62(a)(1)(ii)"
+work = "too"
+begun_after = "2008-06-16"
+section = "40-60.62"
+print = '0\.01 pound per ton of clinker on a 30-operating day rolling average if construction, reconstruction, or modification of the kiln'
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "(ii) 0.01 pound per ton of clinker on a 30-operating day rolling average if construction, reconstruction, or modification of the kiln commenced after June 16, 2008."
+code_from = "2010-11-08"
+met_from = "2010-11-08"
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "(ii) 0.02 pound per ton of clinker if construction or reconstruction of the kiln commenced after June 16, 2008."
+code_until = "2013-02-12"
+met_until = "2013-02-12"
+
+[[rule]]
+id = "nsps-pm-2013"
+topic = "kiln dust (PM), standard for new kilns"
+who = "cement-plant"
+epa_rule = "F"
+dust = 4
+asks = "at most 0.02 pounds of particulate matter for each ton of clinker"
+cite = "40 CFR 60.62(a)(1)(ii)"
+begun_after = "2008-06-16"
+section = "40-60.62"
+print = '0\.02 pound per ton of clinker if construction or reconstruction of the kiln commenced after June 16, 2008'
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "(ii) 0.02 pound per ton of clinker if construction or reconstruction of the kiln commenced after June 16, 2008."
+code_from = "2013-02-12"
+met_from = "2013-02-12"
+
+[[rule]]
+id = "nsps-pm-modified"
+topic = "kiln dust (PM), standard for new kilns"
+who = "cement-plant"
+epa_rule = "F"
+dust = 2
+asks = "at most 0.07 pounds of particulate matter for each ton of clinker"
+cite = "40 CFR 60.62(a)(1)(iii)"
+work = "only"
+begun_after = "2008-06-16"
+section = "40-60.62"
+print = 'Kilns that have undergone a modification may not discharge.{0,80} 0\.07 pound per ton of clinker'
+[[rule.fact]]
+known = "2013-02-12"
+doc = "2012-31633"
+quote = "(iii) Kilns that have undergone a modification may not discharge into the atmosphere any gases which contain PM in excess of 0.07 pound per ton of clinker."
+code_from = "2013-02-12"
+met_from = "2013-02-12"
+
+[[rule]]
+id = "nsps-nox-2010"
+topic = "nitrogen oxides"
+who = "cement-plant"
+epa_rule = "F"
+asks = "at most 1.50 pounds of nitrogen oxides for each ton of clinker, as a mean of 30 operating days"
+cite = "40 CFR 60.62(a)(3)"
+work = "too"
+begun_after = "2008-06-16"
+section = "40-60.62"
+print = '1\.50 pounds of nitrogen oxides?'
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "(3) Exceed 1.50 pounds of nitrogen oxide (NOX) per ton of clinker on a 30-operating day rolling average"
+code_from = "2010-11-08"
+met_from = "2010-11-08"
+
+[[rule]]
+id = "nsps-so2-2010"
+topic = "sulfur dioxide"
+who = "cement-plant"
+epa_rule = "F"
+asks = "at most 0.4 pounds of sulfur dioxide for each ton of clinker, as a mean of 30 operating days, or 90% removed"
+cite = "40 CFR 60.62(a)(4)"
+work = "too"
+begun_after = "2008-06-16"
+section = "40-60.62"
+print = '0\.4 pounds of sulfur dioxide'
+[[rule.fact]]
+known = "2010-09-09"
+doc = "2010-21102"
+quote = "(4) Exceed 0.4 pounds of sulfur dioxide (SO2) per ton of clinker on a 30-operating day rolling average"
+code_from = "2010-11-08"
+met_from = "2010-11-08"
+
+# ------------------------------------------------------------------------------- 40 CFR 98: greenhouse gas reports
+
+[[rule]]
+id = "ghgrp-cement"
+needs_kiln = true
+topic = "greenhouse gas report"
+who = "cement-plant"
+asks = "a report to EPA each year of the greenhouse gases of the year before (subpart H for the kilns)"
+cite = "40 CFR 98.3(b), subpart H"
+section = "40-98.3"
+print = 'March 31 of each calendar year'
+[[rule.fact]]
+known = "2009-10-30"
+doc = "E9-23315"
+quote = "Reporters must begin collecting data on January 1, 2010."
+code_from = "2009-12-29"
+met_from = "2010-01-01"
+
+[[report]]
+year = "each"
+[[report.fact]]
+known = "2009-10-30"
+doc = "E9-23315"
+quote = "The annual GHG report must be submitted no later than March 31 of each calendar year for GHG emissions in the previous calendar year."
+due = "03-31"
+
+[[report]]
+year = "weekend"
+[[report.fact]]
+known = "2011-11-29"
+doc = "2011-29742"
+quote = "Unless otherwise stated, if the final day of any time period falls on a weekend or a federal holiday, the time period shall be extended to the next business day."
+due = "next business day"
+print = 'if the final day of any time period falls on a weekend or a federal holiday, the time period shall be extended to the next business day'
+code_from = "2011-12-29"
+
+[[report]]
+year = "2010"
+[[report.fact]]
+known = "2009-10-30"
+doc = "E9-23315"
+quote = "The first annual GHG report is due on March 31, 2011"
+due = "2011-03-31"
+[[report.fact]]
+known = "2011-03-18"
+doc = "2011-6417"
+quote = "EPA is promulgating this final rule to extend until September 30, 2011 the reporting deadline for year 2010 data"
+due = "2011-09-30"
+print = 'September 30, 2011'
+code_from = "2011-03-18"
+
+[[report]]
+year = "2024"
+[[report.fact]]
+known = "2025-03-20"
+doc = "2025-04724"
+quote = "reporting year 2024 data from March 31, 2025, to May 30, 2025"
+due = "2025-05-30"
+print = 'May 30, 2025'
+code_from = "2025-03-20"
+
+[[report]]
+year = "2025"
+[[report.fact]]
+known = "2026-02-27"
+doc = "2026-03995"
+quote = "reporting year 2025 from March 31, 2026 to October 30, 2026"
+due = "2026-10-30"
+[[report.fact]]
+known = "2026-10-14"
+doc = "2026-20982"
+quote = "(6) The annual GHG report for reporting year 2025 must be submitted no later than March 10, 2027."
+due = "2027-03-10"
+
+# ----------------------------------------------------------------------------------------- crystalline silica at work
+
+[[rule]]
+id = "msha-silica-1973"
+topic = "silica dust at work"
+who = "cement-plant"
+asks = "MSHA's older limits: the 1973 threshold limit values, which hold quartz to about 100 micrograms in a cubic metre"
+cite = "30 CFR 56.5001 and 57.5001"
+section = "30-56.5001"
+print = '1973'
+[[rule.fact]]
+known = "1997-07-01"
+doc = "CFR-1997-30-56.5001"
+quote = "the threshold limit values adopted by the American Conference of Governmental Industrial Hygienists, as set forth and explained in the 1973 edition of the Conference's publication"
+code_from = "1997-07-01"
+met_from = "1997-07-01"
+[[rule.fact]]
+known = "2024-04-18"
+doc = "2024-06920"
+quote = "Compliance with this final rule is required April 14, 2025 for coal mine operators and April 8, 2026 for metal and nonmetal mine operators."
+met_until = "2026-04-08"
+[[rule.fact]]
+known = "2025-04-11"
+doc = "2026-06584"
+quote = "On April 11, 2025, the Court issued an order staying the 2024 Silica Rule's compliance deadlines until the Court completes a substantive review of the petition."
+met_until = "never"
+[[rule.fact]]
+known = "2026-04-06"
+doc = "2026-06584"
+quote = "MSHA will continue to enforce the existing standards in 30 CFR 56.5001, 56.5005, 57.5001, and 57.5005 indefinitely"
+met_until = "never"
+
+[[rule]]
+id = "msha-silica-2024"
+topic = "silica dust at work"
+who = "cement-plant"
+asks = "at most 50 micrograms of respirable crystalline silica in a cubic metre over a full shift, action from 25"
+cite = "30 CFR 60.10"
+section = "30-60.10"
+print = '50 ?(\[?mu\]?|micro|µ|μ) ?g/m'
+[[rule.fact]]
+known = "2024-04-18"
+doc = "2024-06920"
+quote = "airborne concentration of respirable crystalline silica in excess of 50"
+code_from = "2024-06-17"
+[[rule.fact]]
+known = "2024-04-18"
+doc = "2024-06920"
+quote = "Compliance with this final rule is required April 14, 2025 for coal mine operators and April 8, 2026 for metal and nonmetal mine operators."
+met_from = "2026-04-08"
+[[rule.fact]]
+known = "2025-04-11"
+doc = "2026-06584"
+quote = "On April 11, 2025, the Court issued an order staying the 2024 Silica Rule's compliance deadlines until the Court completes a substantive review of the petition."
+stayed_from = "2025-04-11"
+[[rule.fact]]
+known = "2026-11-12"
+doc = "2026-23048"
+quote = "In accordance with the judicial directive, MSHA continues to temporarily pause enforcement of the requirements in the 2024 Silica Final Rule for mine operators."
+paused_from = "2025-04-11"
+
+[[rule]]
+id = "osha-silica-1971"
+topic = "silica dust at work"
+who = "ready-mix"
+asks = "OSHA's older limit for quartz: 10 milligrams of respirable dust in a cubic metre divided by the percentage of quartz plus 2"
+cite = "29 CFR 1910.1000, table Z-3"
+[[rule.fact]]
+known = "1997-07-01"
+doc = "CFR-1997-29-1910.1000"
+quote = "Silica: Crystalline 250 b 10 mg/m 3 e Quartz (Respirable)"
+met_from = "1997-07-01"
+[[rule.fact]]
+known = "2016-03-25"
+doc = "2016-04800"
+quote = "all obligations of this section commence June 23, 2018"
+met_until = "2018-06-23"
+
+[[rule]]
+id = "osha-silica-2016"
+topic = "silica dust at work"
+who = "ready-mix"
+asks = "at most 50 micrograms of respirable crystalline silica in a cubic metre as a mean of 8 hours, action from 25"
+cite = "29 CFR 1910.1053"
+section = "29-1910.1053"
+print = 'in excess of 50 ?(\[?mu\]?|micro|µ|μ) ?g/m'
+[[rule.fact]]
+known = "2016-03-25"
+doc = "2016-04800"
+quote = "(1) This section is effective June 23, 2016."
+code_from = "2016-06-23"
+[[rule.fact]]
+known = "2016-03-25"
+doc = "2016-04800"
+quote = "all obligations of this section commence June 23, 2018"
+met_from = "2018-06-23"
+
+# -------------------------------------------------------------------------- hours of drivers of ready-mixed concrete
+
+[[rule]]
+id = "hos-100-12"
+topic = "a driver's day without a logbook"
+who = "ready-mix"
+asks = "stay within 100 air-miles of the plant and be released within 12 hours, or keep a record of duty"
+cite = "49 CFR 395.1(e)(1)"
+section = "49-395.1"
+print = '\(e\).{0,60}100 air-mile radius driver(?!.{0,900}ready-mixed)'
+[[rule.fact]]
+known = "1997-07-01"
+doc = "CFR-1996-49-395.1"
+quote = "returns to the work reporting location and is released from work within 12 consecutive hours"
+code_from = "1996-10-01"
+met_from = "1997-07-01"
+[[rule.fact]]
+known = "2015-12-04"
+doc = "2016-17114"
+quote = "(FAST Act) enacted on December 4, 2015. The statutory changes went into effect on October 1, 2015, retroactively"
+met_until = "2015-10-01"
+[[rule.fact]]
+known = "2016-07-22"
+doc = "2016-17114"
+quote = "(B) The driver of a ready-mixed concrete delivery vehicle returns to the work reporting location and is released from work within 14 consecutive hours;"
+code_until = "2016-07-22"
+
+[[rule]]
+id = "hos-100-14"
+topic = "a driver's day without a logbook"
+who = "ready-mix"
+asks = "stay within 100 air-miles of the plant and be released within 14 hours, or keep a record of duty"
+cite = "49 CFR 395.1(e)(1)(ii)(B)"
+section = "49-395.1"
+print = 'driver of a ready-mixed concrete delivery vehicle returns to the work reporting location and is released from work within 14 consecutive hours'
+[[rule.fact]]
+known = "2015-12-04"
+doc = "2016-17114"
+quote = "(FAST Act) enacted on December 4, 2015. The statutory changes went into effect on October 1, 2015, retroactively"
+met_from = "2015-10-01"
+[[rule.fact]]
+known = "2016-07-22"
+doc = "2016-17114"
+quote = "(B) The driver of a ready-mixed concrete delivery vehicle returns to the work reporting location and is released from work within 14 consecutive hours;"
+code_from = "2016-07-22"
+[[rule.fact]]
+known = "2020-06-01"
+doc = "2020-11469"
+quote = "(1) 150 air-mile radius driver."
+met_until = "2020-09-29"
+code_until = "2020-09-29"
+
+[[rule]]
+id = "hos-150-14"
+topic = "a driver's day without a logbook"
+who = "ready-mix"
+asks = "stay within 150 air-miles (172.6 miles) of the plant and be released within 14 hours, or keep a record of duty"
+cite = "49 CFR 395.1(e)(1)"
+section = "49-395.1"
+print = '150 air-mile radius driver'
+[[rule.fact]]
+known = "2020-06-01"
+doc = "2020-11469"
+quote = "(i) The driver operates within a 150 air-mile radius (172.6 statute miles) of the normal work reporting location;"
+code_from = "2020-09-29"
+met_from = "2020-09-29"
+
+# ------------------------------------------------------------------------------------- scrap tires as fuel in a kiln
+
+[[rule]]
+id = "nhsm-tires-2011"
+needs_kiln = true
+topic = "scrap tires as fuel"
+who = "cement-plant"
+asks = "scrap tires that an established collection program takes from vehicles are fuel and not waste; a kiln that burns waste falls under the rules for incinerators"
+cite = "40 CFR 241.3(b)(2)(i), since 2013 241.4(a)(1)"
+only_if = "the kiln burns scrap tires"
+section = "40-241.4"
+print = 'Scrap tires that are not discarded and are managed under the oversight of established tire collection programs'
+[[rule.fact]]
+known = "2011-03-21"
+doc = "2011-4492"
+quote = "Whole tires removed from vehicles under established tire collection programs still meet the legitimacy criteria"
+met_from = "2011-05-20"
+[[rule.fact]]
+known = "2013-02-07"
+doc = "2012-31632"
+quote = "(1) Scrap tires that are not discarded and are managed under the oversight of established tire collection programs, including tires removed from vehicles and off-specification tires."
+code_from = "2013-04-08"
+
+# ------------------------------------------------------------------------- two limits at once, and kilns that burn waste
+# The exemption of 1999 is taken to count for a kiln from the day on which it must meet the dust limit of part 63. At a
+# smaller source that part had no dust limit, and the exemption left the older standard in force.
+
+[[overlap]]
+known = "1999-06-14"
+from = "1999-06-14"
+counts = "part 63"
+doc = "99-12893"
+quote = "any affected source subject to the provisions of this subpart is exempted from any otherwise applicable new source performance standard contained in 40 CFR part 60, subpart F."
+
+[[overlap]]
+known = "2010-09-09"
+from = "2010-11-08"
+counts = "stronger"
+doc = "2010-21102"
+quote = "you must comply with the most stringent emission limit or requirement and are not subject to the less stringent requirement."
+
+[[overlap]]
+known = "2015-07-27"
+from = "2015-07-27"
+counts = "stronger, once met"
+doc = "2015-16811"
+quote = "Until you are in compliance with the more stringent limit, the less stringent limit continues to apply."
+
+[[leaves]]
+rules = "lll-"
+waste = "hazardous"
+known = "1999-06-14"
+from = "1999-06-14"
+by = "1999-06-14"
+doc = "99-12893"
+quote = "except for kilns and in-line kiln/ raw mills that burn hazardous waste and are subject to and regulated under subpart EEE of this part;"
+
+[[leaves]]
+rules = "nsps-pm-"
+waste = "hazardous"
+known = "1999-09-30"
+from = "1999-09-30"
+needs = "whether the kiln meets the dust limit for kilns that burn hazardous waste (40 CFR 63 subpart EEE), which frees it from this one"
+doc = "99-20430"
+quote = "we exempt these sources from the New Source Performance Standard to avoid duplicative regulation."
+
+# EPA's first version of the rule for kilns that burn other waste, of March 21, 2011, is left out. Old kilns came under
+# the rule by a plan of their state; EPA's own plan for the others took effect in January 2025.
+[[leaves]]
+rules = "lll-"
+waste = "other"
+known = "2013-02-07"
+from = "2013-02-07"
+needs = "whether a plan of the state or of EPA already holds the kiln to the rule for kilns that burn other waste (40 CFR 60 subpart DDDD)"
+begun_upto = "2010-06-04"
+doc = "2012-31632"
+quote = "approval of a revised state plan or February 7, 2018, for CISWI units that commenced construction on or before June 4, 2010."
+
+[[leaves]]
+rules = "lll-"
+waste = "other"
+known = "2024-12-11"
+from = "2013-02-07"
+by = "2025-01-10"
+needs = "whether a plan of the state or of EPA already holds the kiln to the rule for kilns that burn other waste (40 CFR 60 subpart DDDD)"
+begun_upto = "2010-06-04"
+doc = "2024-26650"
+quote = "the EPA is establishing the final compliance date to be the effective date of this final action, which is January 10, 2025."
+
+[[leaves]]
+rules = "lll-"
+waste = "other"
+known = "2013-02-07"
+from = "2013-08-07"
+by = "2013-08-07"
+begun_after = "2010-06-04"
+modified_after = "2013-08-07"
+doc = "2012-31632"
+quote = "For new sources, the effective date is either August 7, 2013, or the date of startup of the source, whichever is later. New sources are defined as sources that began construction on or after June 4, 2010, or commenced reconstruction or modification after August 7, 2013."
+
+# The dust limit for those kilns, in EPA's own conversion to pounds for each ton of clinker: 0.026 for old ones, 0.013 for
+# new ones.
+[[leaves]]
+rules = "nsps-pm-1971"
+waste = "other"
+known = "2013-02-07"
+from = "2013-02-07"
+needs = "whether the kiln is held to the dust limit for kilns that burn other waste (40 CFR 60 subparts CCCC and DDDD), which is stronger, and meets it: then this one falls away"
+doc = "2012-31632"
+quote = "PM (lb/ton clinker)................................. 0.026 0.013"
+
+[[leaves]]
+rules = "nsps-pm-modified"
+waste = "other"
+known = "2013-02-07"
+from = "2013-02-07"
+needs = "whether the kiln is held to the dust limit for kilns that burn other waste (40 CFR 60 subparts CCCC and DDDD), which is stronger, and meets it: then this one falls away"
+doc = "2012-31632"
+quote = "PM (lb/ton clinker)................................. 0.026 0.013"
+
+[[leaves]]
+rules = "nsps-pm-2013"
+waste = "other"
+known = "2013-02-07"
+from = "2013-02-07"
+needs = "whether the kiln is held to the dust limit for kilns that burn other waste (40 CFR 60 subparts CCCC and DDDD), which is stronger, and meets it: then this one falls away"
+begun_after = "2010-06-04"
+modified_after = "2013-08-07"
+doc = "2012-31632"
+quote = "PM (lb/ton clinker)................................. 0.026 0.013"
+
+# ------------------------------------------------------------------------------------------------- whom the rules mean
+# `rules` are the beginnings of the ids of the rules that it is about.
+
+[[reach]]
+rules = ["lll-"]
+says = "every kiln at a plant that makes portland cement, but for those that burn hazardous waste under 40 CFR 63 subpart EEE"
+doc = "99-12893"
+quote = "(1) Each kiln and each in-line kiln/raw mill at any major or area source, including alkali bypasses, except for kilns and in-line kiln/ raw mills that burn hazardous waste and are subject to and regulated under subpart EEE of this part;"
+
+[[reach]]
+rules = ["lll-"]
+says = "a kiln under a standard for burning other solid waste (section 129 of the Clean Air Act) is no longer under these limits"
+doc = "99-12893"
+quote = "Any waste burning cement kiln subject to a section 129 standard would no longer be subject to these section 112 (d) MACT standards."
+
+[[reach]]
+rules = ["lll-"]
+says = "that standard holds kilns begun after June 4, 2010, or modified or rebuilt after August 7, 2013, from August 7, 2013, or their start; a kiln rebuilt between those two days counts there as an older one, and this answer takes it for a new one"
+doc = "2012-31632"
+quote = "New sources are defined as sources that began construction on or after June 4, 2010, or commenced reconstruction or modification after August 7, 2013."
+
+[[reach]]
+rules = ["lll-"]
+says = "it holds older kilns by a plan of their state or of EPA; EPA's plan for those that no state's plan covers is in effect since January 10, 2025"
+doc = "2024-26650"
+quote = "the EPA is establishing the final compliance date to be the effective date of this final action, which is January 10, 2025."
+
+[[reach]]
+rules = ["lll-"]
+says = "a kiln that stops burning other solid waste stays under that standard for at least 6 months"
+doc = "2012-31632"
+quote = "Units that cease combusting solid waste remain subject to CISWI for at least 6 months after solid waste is last added to the combustion chamber."
+
+[[reach]]
+rules = ["ghgrp-"]
+says = "every kiln at a plant that makes portland cement, whatever it emits"
+doc = "E9-23315"
+quote = "The cement production source category consists of each kiln and each in-line kiln/raw mill at any portland cement manufacturing"
+
+[[reach]]
+rules = ["osha-"]
+says = "OSHA quotes a union on drivers of ready-mixed concrete: the rule for industry in general is theirs, and the one for construction where they do construction work"
+doc = "2016-04800"
+quote = "These workers are typically covered by the general industry standard; however, they may work at construction sites and perform certain tasks that could be considered construction work"
+
+# ----------------------------------------------------------------------------------------------------------- proposals
+# A proposal binds nobody. `closed` is the final rule that answered it, `closed_by` that rule's document.
+
+[[proposal]]
+doc = "98-6678"
+known = "1998-03-24"
+topics = ["kiln dust (PM)", "dioxins and furans", "total hydrocarbons"]
+says = "first limits on hazardous air pollutants for cement kilns"
+closed = "1999-06-14"
+closed_by = "99-12893"
+
+[[proposal]]
+doc = "05-23419"
+known = "2005-12-02"
+topics = ["total hydrocarbons", "mercury"]
+says = "limits on mercury and hydrocarbons for new kilns, after a court sent the rule of 1999 back"
+closed = "2006-12-20"
+closed_by = "E6-21405"
+
+[[proposal]]
+doc = "E6-21404"
+known = "2006-12-20"
+topics = ["total hydrocarbons", "mercury"]
+says = "a second look at the limits for new kilns that were printed the same day"
+closed = "2010-09-09"
+closed_by = "2010-21102"
+
+[[proposal]]
+doc = "E8-12619"
+known = "2008-06-16"
+topics = ["kiln dust (PM), standard for new kilns", "nitrogen oxides", "sulfur dioxide"]
+says = "tighter standards for new kilns"
+closed = "2010-09-09"
+closed_by = "2010-21102"
+
+[[proposal]]
+doc = "E9-10206"
+known = "2009-05-06"
+topics = ["kiln dust (PM)", "total hydrocarbons", "mercury", "hydrogen chloride"]
+says = "tighter limits for all kilns, and first limits on mercury for older ones"
+closed = "2010-09-09"
+closed_by = "2010-21102"
+
+[[proposal]]
+doc = "2012-16166"
+known = "2012-07-18"
+topics = ["kiln dust (PM)", "total hydrocarbons", "mercury", "hydrogen chloride", "kiln dust (PM), standard for new kilns"]
+says = "a looser dust limit and two more years for older kilns"
+closed = "2013-02-12"
+closed_by = "2012-31633"
+
+[[proposal]]
+doc = "2014-26905"
+known = "2014-11-19"
+topics = ["kiln dust (PM)", "kiln dust (PM), standard for new kilns", "hydrogen chloride"]
+says = "corrections, and the dust limit for kilns of 1971 to 2008 put back"
+closed = "2015-07-27"
+closed_by = "2015-16811"
+
+[[proposal]]
+doc = "2017-19448"
+known = "2017-09-21"
+topics = ["kiln dust (PM)", "dioxins and furans", "total hydrocarbons", "mercury", "hydrogen chloride"]
+says = "the review that the law asks for after eight years; no limit changed"
+closed = "2018-07-25"
+closed_by = "2018-15718"
+
+[[proposal]]
+doc = "E9-5711"
+known = "2009-04-10"
+topics = ["greenhouse gas report"]
+says = "the first duty to report greenhouse gases"
+closed = "2009-10-30"
+closed_by = "E9-23315"
+
+[[proposal]]
+doc = "2025-17923"
+known = "2025-09-16"
+topics = ["greenhouse gas report"]
+says = "an end to reports from most kinds of plants, cement among them"
+
+[[proposal]]
+doc = "2013-20997"
+known = "2013-09-12"
+topics = ["silica dust at work"]
+who = "ready-mix"
+says = "one silica limit of 50 micrograms for workshops and building sites"
+closed = "2016-03-25"
+closed_by = "2016-04800"
+
+[[proposal]]
+doc = "2023-14199"
+known = "2023-07-13"
+topics = ["silica dust at work"]
+who = "cement-plant"
+says = "one silica limit of 50 micrograms for all mines"
+closed = "2024-04-18"
+closed_by = "2024-06920"
+
+[[proposal]]
+doc = "2026-23048"
+known = "2026-11-12"
+topics = ["silica dust at work"]
+who = "cement-plant"
+says = "changes to how mines measure, protect and record under the rule of 2024, which a court has stayed"
+
+[[proposal]]
+doc = "2010-10837"
+known = "2010-06-04"
+topics = ["scrap tires as fuel"]
+says = "which materials count as waste when they are burned"
+closed = "2011-03-21"
+closed_by = "2011-4492"
+
+[[proposal]]
+doc = "2011-31648"
+known = "2011-12-23"
+topics = ["scrap tires as fuel"]
+says = "a list of materials that are no waste, tires from collection programs among them"
+closed = "2013-02-07"
+closed_by = "2012-31632"
+
+[[proposal]]
+doc = "2019-17810"
+known = "2019-08-22"
+topics = ["a driver's day without a logbook"]
+says = "150 air-miles and 14 hours for every short-haul driver"
+closed = "2020-06-01"
+closed_by = "2020-11469"
+
+[[proposal]]
+doc = "2026-05586"
+known = "2026-03-23"
+topics = ["scrap tires as fuel"]
+says = "tires recovered from old piles would count as fuel too"
+
+# ----------------------------------------------------------------------------------------------------------- documents
+# `sha256` is that of the text as the publisher served it on 2026-12-25: `text` for the Federal Register, `url` for the Code.
+# Those texts name contact persons and stay out of the repository; the editions of the Code are in
+# archive/twin/rules/editions.zip.
+
+[[document]]
+id = "CFR-1996-49-395.1"
+printed = "1996-10-01"
+citation = "49 CFR 395.1 (1996)"
+url = "https://www.govinfo.gov/link/cfr/49/395?sectionnum=1&year=1996&link-type=xml"
+sha256 = "9b49d793099922132abc7d1fabed7814d34eddf5ee2be535d80475190d7b4494"
+
+[[document]]
+id = "CFR-1997-29-1910.1000"
+printed = "1997-07-01"
+citation = "29 CFR 1910.1000 (1997)"
+url = "https://www.govinfo.gov/link/cfr/29/1910?sectionnum=1000&year=1997&link-type=xml"
+sha256 = "9c37ac95cf7fec1ec46b7e37a482d8384e239c5922218e7ba5c15b081add40bf"
+
+[[document]]
+id = "CFR-1997-30-56.5001"
+printed = "1997-07-01"
+citation = "30 CFR 56.5001 (1997)"
+url = "https://www.govinfo.gov/link/cfr/30/56?sectionnum=5001&year=1997&link-type=xml"
+sha256 = "a75090009da64a3893a38b85330717468016bc6d21877863852691cc0b2c4808"
+
+[[document]]
+id = "CFR-1997-40-60.62"
+printed = "1997-07-01"
+citation = "40 CFR 60.62 (1997)"
+url = "https://www.govinfo.gov/link/cfr/40/60?sectionnum=62&year=1997&link-type=xml"
+sha256 = "d2b23850f3dd0648c91a5f7711a8a7deffed2bc75ddf6bf4165da622ad232c92"
+
+[[document]]
+id = "98-6678"
+printed = "1998-03-24"
+citation = "63 FR 14182"
+url = "https://www.federalregister.gov/documents/1998/03/24/98-6678/national-emission-standards-for-hazardous-air-pollutants-proposed-standards-for-hazardous-air"
+text = "https://www.federalregister.gov/documents/full_text/text/1998/03/24/98-6678.txt"
+sha256 = "d5a0e312dd40154ea6f2390360636c209ff5110f2bd3735c1f9a2e5f47ed67af"
+
+[[document]]
+id = "99-12893"
+printed = "1999-06-14"
+citation = "64 FR 31898"
+url = "https://www.federalregister.gov/documents/1999/06/14/99-12893/national-emission-standards-for-hazardous-air-pollutants-for-source-categories-portland-cement"
+text = "https://www.federalregister.gov/documents/full_text/text/1999/06/14/99-12893.txt"
+sha256 = "5ca5d48d315efad7fa9acbd75256a3fea3fa0f9f364c4120553d4e9f6ccef8c3"
+
+[[document]]
+id = "99-20430"
+printed = "1999-09-30"
+citation = "64 FR 52828"
+url = "https://www.federalregister.gov/documents/1999/09/30/99-20430/neshaps-final-standards-for-hazardous-air-pollutants-for-hazardous-waste-combustors"
+text = "https://www.federalregister.gov/documents/full_text/text/1999/09/30/99-20430.txt"
+sha256 = "7cc042b975d32be4ae6e093a4f9a8fc549adf6abf5f61827df8e1d1b4a6fd9f4"
+
+[[document]]
+id = "02-8161"
+printed = "2002-04-05"
+citation = "67 FR 16614"
+url = "https://www.federalregister.gov/documents/2002/04/05/02-8161/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2002/04/05/02-8161.txt"
+sha256 = "e2fc2144de02520c3ad869099d911d09c8da57cfd3f918b63645144699867082"
+
+[[document]]
+id = "05-23419"
+printed = "2005-12-02"
+citation = "70 FR 72330"
+url = "https://www.federalregister.gov/documents/2005/12/02/05-23419/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2005/12/02/05-23419.txt"
+sha256 = "85bba2de1639de3ac812ef1f8efd91dc1ba71e1ce91da88351b8e08c799627c1"
+
+[[document]]
+id = "E6-21404"
+printed = "2006-12-20"
+citation = "71 FR 76553"
+url = "https://www.federalregister.gov/documents/2006/12/20/E6-21404/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2006/12/20/E6-21404.txt"
+sha256 = "278a056015efbc0d034205224ece4f0b3b9ee6e36fc900bd3ff7084e833df3a1"
+
+[[document]]
+id = "E6-21405"
+printed = "2006-12-20"
+citation = "71 FR 76518"
+url = "https://www.federalregister.gov/documents/2006/12/20/E6-21405/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2006/12/20/E6-21405.txt"
+sha256 = "48e38abbb38af7098b9d35ed04c6a7039079cb71f9520be8047a7a7f3d3ce2b3"
+
+[[document]]
+id = "E8-12619"
+printed = "2008-06-16"
+citation = "73 FR 34072"
+url = "https://www.federalregister.gov/documents/2008/06/16/E8-12619/standards-of-performance-for-portland-cement-plants"
+text = "https://www.federalregister.gov/documents/full_text/text/2008/06/16/E8-12619.txt"
+sha256 = "de40693238050a6ee07337cc6038a3536f6690d19b5f9e606c32889c2b89524c"
+
+[[document]]
+id = "E9-5711"
+printed = "2009-04-10"
+citation = "74 FR 16448"
+url = "https://www.federalregister.gov/documents/2009/04/10/E9-5711/mandatory-reporting-of-greenhouse-gases"
+text = "https://www.federalregister.gov/documents/full_text/text/2009/04/10/E9-5711.txt"
+sha256 = "0f93bc42551c579bd65b433e9d64b40f7dc38903b71417f8bc99c4c8969711a1"
+
+[[document]]
+id = "E9-10206"
+printed = "2009-05-06"
+citation = "74 FR 21136"
+url = "https://www.federalregister.gov/documents/2009/05/06/E9-10206/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2009/05/06/E9-10206.txt"
+sha256 = "beb7a59bb799cf8944ca0a5e0c18710164cca2834b0a70a06e010bc19faae798"
+
+[[document]]
+id = "E9-23315"
+printed = "2009-10-30"
+citation = "74 FR 56260"
+url = "https://www.federalregister.gov/documents/2009/10/30/E9-23315/mandatory-reporting-of-greenhouse-gases"
+text = "https://www.federalregister.gov/documents/full_text/text/2009/10/30/E9-23315.txt"
+sha256 = "9c724870bd479c077eb109143dee7d3c178b365efa9cfa2878c04db464d634a3"
+
+[[document]]
+id = "2010-10837"
+printed = "2010-06-04"
+citation = "75 FR 31844"
+url = "https://www.federalregister.gov/documents/2010/06/04/2010-10837/identification-of-non-hazardous-secondary-materials-that-are-solid-waste"
+text = "https://www.federalregister.gov/documents/full_text/text/2010/06/04/2010-10837.txt"
+sha256 = "82ce6b7636f43efe7beec1d545056c9c83f18596f58011975a393aebac1baeb0"
+
+[[document]]
+id = "2010-21102"
+printed = "2010-09-09"
+citation = "75 FR 54970"
+url = "https://www.federalregister.gov/documents/2010/09/09/2010-21102/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2010/09/09/2010-21102.txt"
+sha256 = "5b190463ca5b6f797a2b6e3c2e54455418d44856da74f089fd2c212185b121f2"
+
+[[document]]
+id = "2011-759"
+printed = "2011-01-18"
+citation = "76 FR 2832"
+url = "https://www.federalregister.gov/documents/2011/01/18/2011-759/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2011/01/18/2011-759.txt"
+sha256 = "528b4974c6c408b631591210a731e791c42978b9a21dce88add72717e7f2dc8e"
+
+[[document]]
+id = "2011-6417"
+printed = "2011-03-18"
+citation = "76 FR 14812"
+url = "https://www.federalregister.gov/documents/2011/03/18/2011-6417/final-regulation-extending-the-reporting-deadline-for-year-2010-data-elements-required-under-the"
+text = "https://www.federalregister.gov/documents/full_text/text/2011/03/18/2011-6417.txt"
+sha256 = "d57c876f111c384dcb37b2540d6e0b0d9251c902ae50ee12c46c613c0a5ebb6f"
+
+[[document]]
+id = "2011-4492"
+printed = "2011-03-21"
+citation = "76 FR 15456"
+url = "https://www.federalregister.gov/documents/2011/03/21/2011-4492/identification-of-non-hazardous-secondary-materials-that-are-solid-waste"
+text = "https://www.federalregister.gov/documents/full_text/text/2011/03/21/2011-4492.txt"
+sha256 = "78ae6dd625ca3fd6069558daccc656833d5e72f91e344721e6cb990c440574a9"
+
+[[document]]
+id = "2011-29742"
+printed = "2011-11-29"
+citation = "76 FR 73886"
+url = "https://www.federalregister.gov/documents/2011/11/29/2011-29742/mandatory-reporting-of-greenhouse-gases"
+text = "https://www.federalregister.gov/documents/full_text/text/2011/11/29/2011-29742.txt"
+sha256 = "22d6701f384be12c9743c907de330a402d9713b42e4aa17b04f1bc19e426f535"
+
+[[document]]
+id = "2011-31648"
+printed = "2011-12-23"
+citation = "76 FR 80452"
+url = "https://www.federalregister.gov/documents/2011/12/23/2011-31648/commercial-and-industrial-solid-waste-incineration-units-reconsideration-and-proposed-amendments"
+text = "https://www.federalregister.gov/documents/full_text/text/2011/12/23/2011-31648.txt"
+sha256 = "dc8d11c0a9b59023710098a1133132bc2bc5cebc5c2d7a2c7fd3123a4a0a454e"
+
+[[document]]
+id = "2012-16166"
+printed = "2012-07-18"
+citation = "77 FR 42368"
+url = "https://www.federalregister.gov/documents/2012/07/18/2012-16166/national-emission-standards-for-hazardous-air-pollutants-for-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2012/07/18/2012-16166.txt"
+sha256 = "54c421d3064f831283954c746b8d1ab44f9e697d56b6bdc49f7a4234c3eba216"
+
+[[document]]
+id = "2012-31632"
+printed = "2013-02-07"
+citation = "78 FR 9112"
+url = "https://www.federalregister.gov/documents/2013/02/07/2012-31632/commercial-and-industrial-solid-waste-incineration-units-reconsideration-and-final-amendments"
+text = "https://www.federalregister.gov/documents/full_text/text/2013/02/07/2012-31632.txt"
+sha256 = "82760fee743bd0009f3835fac40b010cf3f0f4b3d49c163347f11a813465f9df"
+
+[[document]]
+id = "2012-31633"
+printed = "2013-02-12"
+citation = "78 FR 10006"
+url = "https://www.federalregister.gov/documents/2013/02/12/2012-31633/national-emission-standards-for-hazardous-air-pollutants-for-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2013/02/12/2012-31633.txt"
+sha256 = "8fcddb661cb2c44ae77126da699b89ce3ac820133a7ca14d5e30cc7e94857007"
+
+[[document]]
+id = "2013-20997"
+printed = "2013-09-12"
+citation = "78 FR 56274"
+url = "https://www.federalregister.gov/documents/2013/09/12/2013-20997/occupational-exposure-to-respirable-crystalline-silica"
+text = "https://www.federalregister.gov/documents/full_text/text/2013/09/12/2013-20997.txt"
+sha256 = "5711746966983549153c9f79b3f4d410fde57703c80200e3774727f2891f6e9e"
+
+[[document]]
+id = "2014-26905"
+printed = "2014-11-19"
+citation = "79 FR 68821"
+url = "https://www.federalregister.gov/documents/2014/11/19/2014-26905/national-emission-standards-for-hazardous-air-pollutants-for-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2014/11/19/2014-26905.txt"
+sha256 = "dff9aee04c5b0109c064dee3352c2e1fb4f63eaf9f5ce4ffb0d9d1b7910f9e8c"
+
+[[document]]
+id = "2015-16811"
+printed = "2015-07-27"
+citation = "80 FR 44772"
+url = "https://www.federalregister.gov/documents/2015/07/27/2015-16811/national-emission-standards-for-hazardous-air-pollutants-for-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2015/07/27/2015-16811.txt"
+sha256 = "3bb36e72ae5298882ef84e14390df3df6e3c95a9a9287e16b0063f4279630177"
+
+[[document]]
+id = "2016-04800"
+printed = "2016-03-25"
+citation = "81 FR 16286"
+url = "https://www.federalregister.gov/documents/2016/03/25/2016-04800/occupational-exposure-to-respirable-crystalline-silica"
+text = "https://www.federalregister.gov/documents/full_text/text/2016/03/25/2016-04800.txt"
+sha256 = "b42b8f3bf965b2ecf47e12be97971bf185c476e4df665196ce5c8c811b4b541a"
+
+[[document]]
+id = "2016-17114"
+printed = "2016-07-22"
+citation = "81 FR 47714"
+url = "https://www.federalregister.gov/documents/2016/07/22/2016-17114/amendments-to-implement-certain-provisions-of-the-fixing-americas-surface-transportation-act-or-fast"
+text = "https://www.federalregister.gov/documents/full_text/text/2016/07/22/2016-17114.txt"
+sha256 = "1e570282631ff6461093a847812a7ae5baa6b36b84c47e01e972e13daf534611"
+
+[[document]]
+id = "2017-19448"
+printed = "2017-09-21"
+citation = "82 FR 44254"
+url = "https://www.federalregister.gov/documents/2017/09/21/2017-19448/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2017/09/21/2017-19448.txt"
+sha256 = "f1f0129bc4ebc05c08401d32154e47fa83988f355319ce442614bdf2cd359e57"
+
+[[document]]
+id = "2018-15718"
+printed = "2018-07-25"
+citation = "83 FR 35122"
+url = "https://www.federalregister.gov/documents/2018/07/25/2018-15718/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing"
+text = "https://www.federalregister.gov/documents/full_text/text/2018/07/25/2018-15718.txt"
+sha256 = "44c0745e930ee4d7f8a6d5f8f994cbd4ae9b4a362eae4ca689b7b02295447864"
+
+[[document]]
+id = "2019-17810"
+printed = "2019-08-22"
+citation = "84 FR 44190"
+url = "https://www.federalregister.gov/documents/2019/08/22/2019-17810/hours-of-service-of-drivers"
+text = "https://www.federalregister.gov/documents/full_text/text/2019/08/22/2019-17810.txt"
+sha256 = "aabca7f32c6eb6fba7badb1127d0242325c94740a27f7caa09b82e5dd88c68e6"
+
+[[document]]
+id = "2020-11469"
+printed = "2020-06-01"
+citation = "85 FR 33396"
+url = "https://www.federalregister.gov/documents/2020/06/01/2020-11469/hours-of-service-of-drivers"
+text = "https://www.federalregister.gov/documents/full_text/text/2020/06/01/2020-11469.txt"
+sha256 = "c32bec405dbfe2f560c6317a790f5ee35691d7d28aba59c1aa1626a273b2dc4c"
+
+[[document]]
+id = "2023-14199"
+printed = "2023-07-13"
+citation = "88 FR 44852"
+url = "https://www.federalregister.gov/documents/2023/07/13/2023-14199/lowering-miners-exposure-to-respirable-crystalline-silica-and-improving-respiratory-protection"
+text = "https://www.federalregister.gov/documents/full_text/text/2023/07/13/2023-14199.txt"
+sha256 = "3d078b0d4f1b20940c089399463aa30ce5cf93ea413249fae4253e575b6bf07c"
+
+[[document]]
+id = "2024-06920"
+printed = "2024-04-18"
+citation = "89 FR 28218"
+url = "https://www.federalregister.gov/documents/2024/04/18/2024-06920/lowering-miners-exposure-to-respirable-crystalline-silica-and-improving-respiratory-protection"
+text = "https://www.federalregister.gov/documents/full_text/text/2024/04/18/2024-06920.txt"
+sha256 = "289bedc17610595585fb2f7dcd8e02c33f4b1b4d96b52cf8b98e172a6a9d4640"
+
+[[document]]
+id = "2024-26650"
+printed = "2024-12-11"
+citation = "89 FR 100092"
+url = "https://www.federalregister.gov/documents/2024/12/11/2024-26650/federal-plan-requirements-for-commercial-and-industrial-solid-waste-incineration-units-that"
+text = "https://www.federalregister.gov/documents/full_text/text/2024/12/11/2024-26650.txt"
+sha256 = "08599a4b57c59df883b8a5127d6295f746528ad3be28297bf3d6252cde92cfb9"
+
+[[document]]
+id = "2025-04724"
+printed = "2025-03-20"
+citation = "90 FR 13085"
+url = "https://www.federalregister.gov/documents/2025/03/20/2025-04724/extending-the-reporting-deadline-under-the-greenhouse-gas-reporting-rule-for-2024-data"
+text = "https://www.federalregister.gov/documents/full_text/text/2025/03/20/2025-04724.txt"
+sha256 = "b6e5e7746d6a245c99785e40e0279d4bddc7d2c12472c7bb18db434d19d4f01a"
+
+[[document]]
+id = "2025-17923"
+printed = "2025-09-16"
+citation = "90 FR 44591"
+url = "https://www.federalregister.gov/documents/2025/09/16/2025-17923/reconsideration-of-the-greenhouse-gas-reporting-program"
+text = "https://www.federalregister.gov/documents/full_text/text/2025/09/16/2025-17923.txt"
+sha256 = "cef781726c4621d3bc03622d15fc7731e050c4e69d512f4c62f6942190bebaf3"
+
+[[document]]
+id = "2026-03995"
+printed = "2026-02-27"
+citation = "91 FR 9712"
+url = "https://www.federalregister.gov/documents/2026/02/27/2026-03995/extending-the-reporting-deadline-under-the-greenhouse-gas-reporting-rule-for-2025"
+text = "https://www.federalregister.gov/documents/full_text/text/2026/02/27/2026-03995.txt"
+sha256 = "9b28321c54b30a26012cb9353b69423cec1970623421d6c14dd340a496972216"
+
+[[document]]
+id = "2026-05586"
+printed = "2026-03-23"
+citation = "91 FR 13804"
+url = "https://www.federalregister.gov/documents/2026/03/23/2026-05586/protecting-public-health-and-unleashing-american-energy-by-facilitating-scrap-tire-pile-cleanups"
+text = "https://www.federalregister.gov/documents/full_text/text/2026/03/23/2026-05586.txt"
+sha256 = "a40f7a9dda74c215abfb914be570a9ecf58cb50d3f5bab0f3ed2a4ca41ea9ae0"
+
+[[document]]
+id = "2026-06584"
+printed = "2026-04-06"
+citation = "91 FR 17143"
+url = "https://www.federalregister.gov/documents/2026/04/06/2026-06584/lowering-miners-exposure-to-respirable-crystalline-silica-and-improving-respiratory-protection-delay"
+text = "https://www.federalregister.gov/documents/full_text/text/2026/04/06/2026-06584.txt"
+sha256 = "e243705031680027a4afb896c88e41b90c6206d0939f29b5cad24d43d1701918"
+
+[[document]]
+id = "2026-20982"
+printed = "2026-10-14"
+citation = "91 FR 65112"
+url = "https://www.federalregister.gov/documents/2026/10/14/2026-20982/extending-the-reporting-deadline-under-the-greenhouse-gas-reporting-rule-for-reporting-year-2025-to"
+text = "https://www.federalregister.gov/documents/full_text/text/2026/10/14/2026-20982.txt"
+sha256 = "41d8ec3e6ab544f41bd8cf970f2c8e9ec5c66741d0d634e02e617d0452b6e367"
+
+[[document]]
+id = "2026-23048"
+printed = "2026-11-12"
+citation = "91 FR 73062"
+url = "https://www.federalregister.gov/documents/2026/11/12/2026-23048/respirable-crystalline-silica-and-respiratory-protection"
+text = "https://www.federalregister.gov/documents/full_text/text/2026/11/12/2026-23048.txt"
+sha256 = "ae3c250bc4fc5ffc0bbc339d54a0e9c3d5f50266389728981ae7f5335bc0d664"

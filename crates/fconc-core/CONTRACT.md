@@ -116,6 +116,12 @@ is integral and produces a receipt. Evidence digests identify inputs; they do no
     named 161. There is no `Unknown` origin and no unit `"ton"`.
 13. **Exact integers cross JSON as canonical strings** (INV-UNIT-5). The form is `-?(0|[1-9][0-9]*)`. Anything else
     refuses 175, and a canonical value outside `i128` refuses 172.
+14. **Civil time names its calendar** (INV-UNIT-6). A projection carries its site's tzdb version and the rule for the
+    hour that comes twice and the one that is missing. An unpinned one refuses 237, and an hour that the rule does not
+    settle 238 (GATE-TZ-01).
+15. **The basis guard is no pass of its own** (G-BASIS-1). The checks of 9 to 14 sit in the functions that make and
+    combine these types, so what renders, exports, scores or decides with them never gets a mixed quantity. It does not
+    cover commands that work on plain whole numbers and name the unit in the field (`_lb`, `_us`, `_usd`).
 
 ## Refusals
 
@@ -181,9 +187,9 @@ The plant calculations return `units::UnitError` with the following domain meani
   Dimensions are checked at compile time.
 - **That a conversion measures anything** (plan §8.11). An exact bridge is exact arithmetic on a reported value, and a
   receipted quantization is exact bookkeeping of a rounding.
-- **The rest of §8.** The exact backend implements largest-remainder allocation (FX-QTY-ALLOC-01); BD-056 still owns numeric profiles, admitted tzdb source ingestion and GATE-TZ-01 evidence, and the JSON codec path (GATE-WIRE-LOSSLESS-01). `Estimated` bridges need claims
-  (BD-006). Specimen and cure bridges do not exist (OPEN-UNIT-2), so pooling across them refuses 164. The
-  `fconc units` verbs are not built, so 172's `fix_cmd` names a verb that does not exist yet.
+- **The rest of §8.** The exact backend implements largest-remainder allocation (FX-QTY-ALLOC-01); BD-056 still owns numeric profiles, admitted tzdb source ingestion and GATE-TZ-01 evidence.
+  `fconc-wire::quantity` holds the JSON form of a quantity and of a rounding's receipt. `Estimated` bridges need claims
+  (BD-006). Specimen and cure bridges do not exist (OPEN-UNIT-2), so pooling across them refuses 164.
 - **That `QuadStamp::new` uses the right code.** A validity period that ends before it starts refuses 169, which
   the registry describes as failed time arithmetic. The registry has no closer code.
 - **Bitwise identity across targets.** Records carry the target triple, so the same gate built for two targets
@@ -799,6 +805,40 @@ inverse curve, instrument error bounds and elapsed-time drift. A replacement cur
 Readings outside the active curve's load or effective-time range retain their raw evidence and prevent a
 period-wide calibrated estimate. Independent weighing remains a separate comparison.
 
+## Causes of a yield difference
+
+`yield_causes::causes` takes the readings of one silo and fits them by least squares to two series: the book stock
+(received, less batched, less other withdrawals) and the cement batched so far. If the scale shows 1 + b times the
+truth, the deliveries lack a share s of their tickets and the cement weighs 1 + d times what its level is taken for,
+the first coefficient is (1 - s) / (1 + d) and the second, divided by the first, 1 - 1 / ((1 + b)(1 - s)). So the
+pattern that grows with the batching is b - s(1 + b), the sum of both faults, and a shortage of 1% also looks like
+cement that is 1% heavier. Fresh concrete gives its extra water from its weight and air.
+
+Ranges are Student's t at 99%. Where the errors of the readings last, the range is widened by the correlation k that
+is left after the fit, and t counts n(1 - k)/(1 + k) readings. On simulated plants it holds the truth 99 times in 100
+for independent errors, 97 where four fifths of an error are left a day later (43 readings), and 92 where nine tenths
+are (22 readings).
+
+Invariants:
+
+- A pattern alone never makes a cause `Shown`. Only `ScaleTest` (scale, dosing), `DrawDown` (silo) and a water meter's
+  count (field water) do, and `DeliveriesOrLosses` is never shown, because no measurement here separates it.
+- One test shows the scale of its day. For the whole period the scale's error is taken to lie anywhere between the
+  test and the range of the pattern, and the dosing follows from that. A scale that showed the same on a second day,
+  at least four fifths of the period away, is taken at its test. One that was adjusted within the period is refused
+  (171).
+- A meter shows water only beyond its stated error, and rules it out only if the weight of the concrete leaves room
+  for no more than 2 gallons beside it.
+- A scale counts as off beyond 0.2% (one division at 500 divisions of load: NIST Handbook 44, 2.20, Table 6, Class III
+  L), dosing beyond 0.5%, water beyond 0.3 gallons a cubic yard. The silo is ruled out if its density lies within 2%,
+  and shown if it is surely off and its likeliest value lies beyond 2%.
+- Where `kill_cons` refuses attribution, every state that rests on the readings is `Unknown`.
+- All numbers are exact fractions of any length (`wide_lp::Long`); a square root is rounded up at the tenth decimal.
+
+Refusals: 110, 171, 172 and 190, as `causes` documents them. Non-claims: a level sensor that drifts cannot be told
+from a scale that is off or from short deliveries; two faults that cancel are not seen; a test shows the scale of its
+day; nothing here is a finding about a real plant. That the levels are read at rest is the caller's to keep.
+
 ## Thermal maturity and curing applicability
 
 `maturity` integrates a contiguous, logged thermal history by the exact Nurse–Saul relation. A calibrated
@@ -818,6 +858,17 @@ service phase. Trace records preserve generated times and filtering counts.
 back the public `fconc-solve` interface. Primal/dual equality, Farkas infeasibility and recession
 certificates are rechecked on the caller's original rows. `solver::lp::rawmix` uses these certificates
 for the declared dry-assay blend, and `Program::inspect` evaluates a supplied point independently of search.
+
+`wide_lp` solves the same programs with whole numbers of any length when `solver::lp` outgrows `i128` on the way to an
+answer that fits. Both choose rows and columns by the same rule; their answers, incumbents and refusals agree at every
+pivot budget wherever `solver::lp` can answer. `wide_lp::verify` is separate from both tableaus and works on the
+caller's original rows. No floating point is used. `solve` and `solve_wide` refuse an answer that does not itself fit
+two `i128` with 172. `solve_long`, `blend` and `blend_in_box` give it as a `Proof`, whose numbers (`Long`) have any
+length; `verify_long` and `inspect` take such numbers, and `Long::read` reads up to 1,000 digits (172 beyond, 175 for a
+fraction that is not in lowest terms). GATE-SOLVE-01 (`fixtures/solver/oracle.json`) holds the solver to HiGHS on 120
+mixes and to a simplex on Python's fractions on 120 hard problems of six kinds.
+`fixtures/solver/wide.json` holds nine raw-mix programs with the answers of `tools/recomp/wide_lp.py`, a simplex on
+Python's fractions that shares no code with either solver.
 
 ## Absolute-volume concrete mix proportions (BD-020 bounded slice)
 

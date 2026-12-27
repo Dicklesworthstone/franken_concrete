@@ -1,0 +1,9 @@
+Spending on commercial and on office building, November against October 2026, as the release of 4 January 2027 first
+gives them. A guess by hand, made as an example for `fconc forecast register`.
+
+What it rests on: Table 1 of the Census workbook with the SHA-256 that the forecast names as its input. From June to
+October commercial building changed by 0.3, -0.4, -0.3 and -0.5% a month, and office building rose by 6.0, 6.1, 5.1 and
+4.3%.
+
+The guess: both go on about like that. Commercial -0.2%, and four times in five between -1.5 and 1.1%. Office 5%, and
+four times in five between 2 and 8%. The ranges are wider than the four months were, because four months are few.

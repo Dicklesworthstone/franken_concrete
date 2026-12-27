@@ -48,9 +48,18 @@ The workspace uses the pinned stable Rust 1.95.0 toolchain. Build the binary onc
 
 ```bash
 cargo build --locked -p fconc-cli
-./target/debug/fconc capabilities
 ./target/debug/fconc robot-docs guide
+./target/debug/fconc robot-docs mix
+./target/debug/fconc robot-docs mix solve
+./target/debug/fconc robot-docs file fixtures/mix/absolute_volume.json
 ```
+
+`robot-docs guide` lists every command with one line on each. `robot-docs mix` shows the commands of a group, and
+`robot-docs mix solve` one whole command: its options, examples, usual mistakes and refusals, and what each field of
+its input file and of its answer means. `fconc mix solve --help` prints the same. `robot-docs file` prints the input
+files of the examples from the program itself, so a copy without this repository can show how such a file looks. The
+guide and each command's help fit in one read of 32 KB. After a slip of the hand (`mix sovle`, `--imput`) the error
+names what was probably meant.
 
 Without Rust you can run the website's engine with Node 20 or newer. The script fetches 3 MB once and keeps it beside
 itself. That engine is older than this repository: it has the calculators, but not the twin.
@@ -84,13 +93,13 @@ Evaluate tests assembled from standard-cured cylinders. Semicolons separate test
   --age-days 28 --protocol-age-days 28
 ```
 
-The first series meets both inclusive mathematical thresholds. The second produces a
-`StrengthTrendNonconformance` trigger and its initial process-correction obligation. Low results are successful
-calculations with typed triggers and follow-up obligations; invalid
-specimen assembly and protocol age are refusals. A 6×12 test needs at least two cylinders; a 4×8 test needs at
-least three. Protocol ages are 7, 28, 56 or 90 days. Actual decimal ages remain exact to microseconds, with
-`--tolerance-seconds` available explicitly. The CLI preregisters a complete synthetic specimen plan before
-assembling each test, then uses the same immutable protocol and criterion engine as the core API.
+The first series meets both inclusive mathematical thresholds. The second produces a `StrengthTrendNonconformance`
+trigger and its initial process-correction obligation. Low results are successful calculations with typed triggers and
+follow-up obligations, and each says what it means: "the code requires steps; the building official judges
+significance". Invalid specimen assembly and protocol age are refusals. A 6×12 test needs at least two cylinders; a
+4×8 test needs at least three. Protocol ages are 7, 28, 56 or 90 days. Actual decimal ages remain exact to
+microseconds, with `--tolerance-seconds` available explicitly. The CLI preregisters a complete synthetic specimen plan
+before assembling each test, then uses the same immutable protocol and criterion engine as the core API.
 
 Every command writes one JSON envelope. Exact strengths use reduced numerator/denominator **strings**, with an
 explicit unit, so values beyond JavaScript's integer precision remain intact. Results bind the actual binary
@@ -255,6 +264,19 @@ The worked example needs 100 dry tonnes. The first assay alone allows 50 tonnes 
 Satisfying both assays requires 25 tonnes of limestone and 75 tonnes of corrective for a minimum of $1,300
 in the example's nominal USD basis. The calculation describes the supplied pre-fuel assay members.
 
+A quarry usually has more to mix. `fixtures/rawmix/five_lots.json` blends limestone, marl, clay, sand and iron ore
+so that three weekly assays at two decimals all stay inside their windows. The exact numbers on the way to such an
+answer outgrow 38 digits, so a second solver counts with whole numbers of any length and takes the same steps. Its
+answer is checked against the original constraints like any other. An answer that itself needs more than 38 digits
+is written out in full; `about_t` and `about_usd` always give the tonnes and the cost to three decimals.
+
+Another program has judged the solver. `xtask check-solve` takes 100 made-up raw mixes and concretes that have a least
+cost, and twenty that no recipe meets, and compares each answer with that of HiGHS, an open solver that computes in
+rounded numbers. HiGHS answers rows that a Python script wrote out by itself. Then come twenty small problems of each
+of six kinds on which rounding goes wrong: two limits that miss each other by a trillionth, rows that are nearly the
+same twice, coefficients below 10⁻¹². A simplex on Python's fractions proved their answers, and the solver has to give
+exactly those. HiGHS misses 33 of them.
+
 For independently bounded assays, use `fixtures/rawmix/outer_box.json`. The solver checks the limiting
 oxide combinations for each modulus and denominator and reports their exact ranges. A failure applies to
 the declared outer box. Correlated physical assays can occupy a smaller, feasible region inside it.
@@ -293,9 +315,11 @@ exactly `1/2`; the certified cost is `11307/250` USD in the supplied price year.
 
 A completed optimum includes named original-row dual multipliers. Certified infeasibility returns refusal
 454 with a Farkas explanation. If the pivot budget expires after finding a feasible batch, exit 4 retains that
-batch with `verified_optimal: false` and a checked lower bound and gap only when a valid proof is available.
+batch with `verified_optimal: false`. Its checked lower bound is then 0, as no price may be negative.
 A budget exhausted before a feasible point returns refusal 451. A well-formed but infeasible plain recipe
-is a completed audit with `feasible: false`, signed constraint slacks and no reconstructed batch. Altered
+is a completed audit with `feasible: false`, signed constraint slacks and no reconstructed batch. Recipes in whole
+kilograms nearly always miss the exact volume and water, so `as_batched` tells what any recipe really makes: its
+volume and yield, its own water and water/cementitious ratio, and whether it meets the other limits. Altered
 saved scenario bytes, physical fields or certificates are rejected.
 
 These commands evaluate supplied Sim material properties and project constraints. They establish neither
@@ -303,21 +327,21 @@ strength, workability or durability nor source authentication, material qualific
 
 ## Bound supplied plant output without inventing identified measurements
 
-`twin bounds` computes exact feasible-set bounds for linear functionals of a supplied plant population.
-The common basis names Clinker or Cement output in metric tonnes over an explicit period, with finite
-nonnegative bounds for every asset. Exact disclosures constrain the physical feasible set; noisy disclosures
-contribute to observation-operator identification without being converted into exact physical equalities.
-Copies from one provenance cluster are fitted once. Conflicting operators, values or noise within a cluster
-refuse the model.
+`twin bounds` computes exact feasible-set bounds for linear functionals of a supplied plant population. The common
+basis names Clinker or Cement output in metric tonnes over an explicit period, with finite nonnegative bounds for
+every asset. Exact disclosures constrain the physical feasible set; noisy disclosures contribute to
+observation-operator identification without being converted into exact physical equalities. Copies from one provenance
+cluster are fitted once. Conflicting operators, values or noise within a cluster refuse the model.
 
 ```sh
 fconc twin bounds --input fixtures/twin/district_bounds.json
+fconc twin bounds --input fixtures/twin/capacity_bounds.json
 fconc robot-docs schema FMT-TWIN-BOUNDS-IN-1
 fconc robot-docs schema FMT-TWIN-BOUNDS-OUT-1
 ```
 
-The fixture supplies upper bounds of 1500, 1200 and 1000 tonnes for A, B and C, an exact district total
-`A + B = 2000`, a copy of that same disclosure, and a noisy observation of C. Its results are:
+The fixture supplies upper bounds of 1500, 1200 and 1000 tonnes for A, B and C, an exact district total `A + B =
+2000`, a copy of that same disclosure, and a noisy observation of C. Its results are:
 
 | Requested functional | Exact feasible-set interval, metric tonnes | Data identifiability |
 | --- | --- | --- |
@@ -327,23 +351,29 @@ The fixture supplies upper bounds of 1500, 1200 and 1000 tonnes for A, B and C, 
 | A − B | [−400, 1000] | `UnidentifiedDirection` |
 | C | [0, 1000] | `IdentifiedFunctional` from the noisy observation operator |
 
-The last row separates statistical identification from exact physical bounds: observing C through a noisy
-operator does not turn its supplied value of 600 into a measured point. No prior enters these bounds;
-`posterior_contraction` is null and `empirical_calibration` remains `NotAssessed`.
+The last row separates statistical identification from exact physical bounds: observing C through a noisy operator
+does not turn its supplied value of 600 into a measured point. No prior enters these bounds; `posterior_contraction`
+is null and `empirical_calibration` remains `NotAssessed`.
 
-Every `CertifiedBounds` result contains exact rational endpoints and independently checked optimality proofs
-against the original constraint rows. The upper-endpoint proof minimizes the **negative** functional.
-Contradictory exact disclosures return `InfeasibleCertified` with a verified Farkas certificate, no interval
-and no identifiability status. This is a completed audit with exit 0; inspect each result's state to determine
-whether the supplied model is feasible. A pivot-budget stop returns `Incomplete`, preserves only verified
-endpoint or incumbent progress, leaves interval and identifiability null, and produces degraded exit 4.
-It does not establish infeasibility.
+The second file asks the same of capacities. There every figure names its year and, where it is not the basis's, its
+own measure: clinker or cement, nameplate or permitted or another kind, the ton, the period, the operating hours and
+which kilns it takes in. Plant B's 990,000 tonnes are the total of a year with 7,920 operating hours, so they count as
+3,000 tonnes a day, and the district's 2,310,000 as 7,000. With at most 3,300 for A and 2,000 for C, A must have at
+least 2,000 tonnes a day, B 1,700 and C 700. A figure for another product or in another ton than the basis's is
+refused and never converted, and so is a yearly total whose source does not state its operating hours.
 
-The command admits up to 32 assets, 128 supplied disclosures, 128 resulting inequalities and 32 requested
-functionals, with explicit per-endpoint and whole-request pivot limits. Exact input bytes, declared scope
-references, fitted provenance clusters and original constraint identities remain in the report. This is a
-supplied Sim calculation; source authentication, measured plant output, EnSRF inference, empirical calibration
-and qualification of real assets remain outside this slice of BD-063/BD-072.
+Every `CertifiedBounds` result contains exact rational endpoints and independently checked optimality proofs against
+the original constraint rows. The upper-endpoint proof minimizes the **negative** functional. Contradictory exact
+disclosures return `InfeasibleCertified` with a verified Farkas certificate, no interval and no identifiability
+status. This is a completed audit with exit 0; inspect each result's state to determine whether the supplied model is
+feasible. A pivot-budget stop returns `Incomplete`, preserves only verified endpoint or incumbent progress, leaves
+interval and identifiability null, and produces degraded exit 4. It does not establish infeasibility.
+
+The command admits up to 32 assets, 128 supplied disclosures, 128 resulting inequalities and 32 requested functionals,
+with explicit per-endpoint and whole-request pivot limits. Exact input bytes, declared scope references, fitted
+provenance clusters and original constraint identities remain in the report. This is a supplied Sim calculation;
+source authentication, measured plant output, EnSRF inference, empirical calibration and qualification of real assets
+remain outside this slice of BD-063/BD-072.
 
 ## Dispatch a simulated ready-mix day
 
@@ -477,6 +507,37 @@ minutes, or when the slump is off, so none begins late. Of the 58 loads that wer
 counts are in the answer, because contracts differ in which one the limit is for.
 
 The tickets say what the events say. Nobody checks here whether those are true.
+
+## Check the invoices against the tickets
+
+A concrete producer charges for more than concrete: for small orders, trucks that wait, Saturdays and leftovers. Such
+charges are easy to forget. `recon run` holds the invoices and credit memos against the delivery tickets and the
+contracts, and lists what does not fit:
+
+```sh
+fconc recon run --loads fixtures/tickets/morning.json --billing fixtures/recon/morning.json
+```
+
+The loads are those of the invented morning above, a Saturday. One customer pays the prices and most of the extra
+charges that a supplier in St. Louis quoted to the state in 2015 (`fixtures/recon/NOTICE.md`). Everything else is made
+up, and the bills have mistakes on purpose. For the 30.5 cubic yards that were delivered, customers were charged
+$914.00 too little and $60.50 too much:
+
+- **Forgotten.** A load of 6 cubic yards is on no invoice at all: $801.00.
+- **Left out.** One bill lacks the charge for a Saturday, $50. Another lacks $30 for half a cubic yard of leftover
+  concrete and $6 for a truck that waited 3 minutes longer than is free.
+- **An old price.** One load was billed at the price from before June 1, $27 too little.
+- **Too much.** A bill is for 8 cubic yards, and the site signed for 7.5.
+- **To ask.** A credit of $25 does not say why it was given.
+
+Each item names its tickets, the events with their times, the invoice lines and the credits, and says in words why it
+is there. A refused load that was billed and then credited in full is right, and so it is no item. Contracts rarely
+say how a part of a minute or a cent is rounded, so an amount counts only if no way of rounding makes it right. What
+the records leave open stands under `unsettled`, such as a truck that nobody signed for.
+
+An item is no claim. People decide what to bill, and there may be good reasons for a lower bill. The command reads
+simulated loads only. No producer's records have been compared, so nothing here says how much money producers lose in
+this way.
 
 ## Give the day US-sized orders
 
@@ -640,6 +701,50 @@ Mill hours measure activity, not tonnes. No plant publishes its clinker or cemen
 
 `python3 -I tools/twin/plant_table.py --check` rebuilds the table and compares it byte for byte.
 `python3 -I tools/twin/test_plant_table.py` traces its cells to the source lines. `xtask check-twin-table` runs both.
+
+## See who owned a cement plant, and when
+
+`twin owners` tells which company was behind each US cement plant on any day since the end of 1994. The names and days
+come from the Mine Safety and Health Administration (MSHA), which writes down who controls and who runs each mine and
+mill. The U.S. Geological Survey (USGS) tells of sales in its yearbooks, and the days were held against all of these.
+
+```sh
+fconc twin owners
+fconc twin owners --as-of 2015-07-09
+fconc twin owners --as-of 2015-07-10
+fconc twin owners --id 1300125
+fconc twin owners --company lafarge
+```
+
+The first command lists the companies of today with their plants. The next two are the day before and the day of the
+merger of Holcim and Lafarge: Holcim goes from 9 plants to 16. The fourth is the plant in Davenport, Iowa. It went from
+Martin Marietta to Lafarge in 1983, was Holcim's for eight days in July 2015, then Summit's, and has been Quikrete's
+since February 2025. The last finds every plant that a company with "lafarge" in its name ever controlled or ran.
+
+- **A third of the days are off by more than a month.** USGS tells of 60 sales in which control of a plant or a
+  company passed, with 146 changes of owner. MSHA's day lies in the time that USGS gives for 83 of them, within 31
+  days of it for 101, and within a year for 131. It is further off for 7, and at 8 the change never shows. `record`
+  has these counts, and `--id` shows each sale of a plant with the Survey's own words and page.
+- **Large takeovers come late.** Cemex bought Southdown at the end of September 2000, and eight of the twelve plants
+  stand under Southdown until some time in 2001 or 2002. The merger of Argos and Summit stands a year too early: USGS has
+  it completed in 2024, and MSHA on 12 January 2023.
+- **A partner's share mostly does not show.** Of 13 changes in which only a partner's share in a plant was sold, MSHA
+  has 3 within a year and 9 never. So one name does not mean one owner.
+- **There are about as many plants as USGS counted.** In each of 15 years from 1994 to 2025 the two are at most 4 apart
+  (`counts`). One plant, Victorville, counts twice since 2007, because its kiln has a number of its own.
+- **Old names are gone.** When a company takes a new name, MSHA writes it over the old one. LaSalle, Illinois, stands
+  under Eagle Materials from the beginning, though Eagle was split off from Centex in 2004 only. So look a company up by
+  its last name.
+- **Some names stand for two companies.** MSHA has Buda, Texas, under "Eagle Materials Inc & Heidelberger Zement Ag".
+  The spells keep that name, and the plant counts under each of the two.
+- **The controller is not always the company at the top.** `limitation` names cases.
+- **Where a whole company was sold,** USGS often names the company and not each plant. The plants are then those that
+  MSHA had under it before. So the days have been checked there, and the list of plants has not.
+- **It is about owners and not about markets.** Nobody publishes how much a plant makes, and a number of plants is no
+  share of anything. Where a person controlled a plant, the name is left out.
+
+`python3 -I tools/twin/owners_table.py --check` rebuilds the table in a second from the files in `archive/twin/owners/`.
+`NOTICE.md` there tells where they come from and what was left out.
 
 ## List the real US cement terminals
 
@@ -1198,6 +1303,48 @@ The agencies entered 663 high-priority violations, and settlements came to $56.9
 `python3 -I tools/twin/air_table.py --check` rebuilds the table from the lines of EPA's file, and
 `python3 -I tools/twin/test_air_table.py` counts everything again. `xtask check-snap` runs both.
 
+## See which federal rules bind a plant
+
+Rules change, and so does what is known about them. `reg binding` tells which federal rules a US cement plant, or a
+ready-mixed concrete plant, is under on a day: limits on what its kiln gives off, the yearly greenhouse gas report,
+silica dust, drivers' hours and scrap tires as fuel. It asks for two days, the one in question (`--valid`) and the one
+on which that was known (`--record`).
+
+```sh
+fconc reg binding --site 1300095 --kiln-begun 1970-05-01 --kiln-modified no --valid 2014-06-30 --record 2012-01-01
+fconc reg binding --site 1300095 --kiln-begun 1970-05-01 --kiln-modified no --valid 2014-06-30 --record 2014-06-30
+fconc reg binding --site 1300095 --valid 2026-12-25 --record 2026-12-25
+fconc reg binding --site ready-mix --valid 2026-12-25 --record 2026-12-25
+```
+
+The first two ask about the same day in June 2014 at the plant in Mason City, Iowa, for a kiln begun in 1970:
+
+| What the kiln may give off | As known at the start of 2012 | As known on the day itself |
+|---|---|---|
+| Dust | 0.04 pounds a ton of clinker | 0.30 pounds a ton of dry feed |
+| Mercury | 55 pounds a million tons of clinker | no limit yet |
+| Hydrocarbons | 24 parts in a million | no limit yet |
+| Hydrogen chloride | 3 parts in a million | no limit yet |
+
+In February 2013 EPA had raised the limit on dust to 0.07 pounds and given old kilns two more years for all four. Who
+planned in 2012 could not know that, and `--record` keeps it out of the answer.
+
+- **Every rule comes with its documents:** the words, the address and a digest of the text, from the Federal Register.
+- **It asks for what it does not know.** The third command names no day on which the kiln was begun. The answer for
+  many limits is then `Indeterminate`, and `needs` says which option would settle it. `--rule ID` shows one rule and
+  all documents on it.
+- **A proposal binds nobody** and stands under `watch`. EPA proposed in 2025 to end the greenhouse gas report. It is
+  still due; the one for 2025 was put off twice, to March 10, 2027.
+- **Cement and concrete plants have different limits on silica dust.** Ready-mixed concrete is under OSHA's 50
+  micrograms in a cubic metre since 2018. Cement plants count as mines. A court stayed the mines' new limit of 50 in
+  April 2025, and the one of 1973, about 100, goes on.
+- **It never says that a plant complies.** Permits and states can ask for more, and neither is in it. Nor are the
+  limits for kilns that burn waste, or the duties to monitor. This is no legal advice.
+
+The rules were written down from the Federal Register first and then compared with the yearly printed editions of the
+Code of Federal Regulations. `python3 -I tools/twin/rules_table.py --check` rebuilds the table, and `python3 -I
+tools/twin/test_rules_table.py` repeats the comparison. The registry is `registries/regulatory_status.toml`.
+
 ## Look up the weather a plant really had
 
 Weather decides how concrete warms, cools and dries. `archive/twin/weather.json` gives 99 of the 100 cement plants the
@@ -1310,6 +1457,50 @@ adds 25 pounds of water to a mix without ash or slag, and 5,630 psi become 5,070
 `python3 -I tools/twin/mix_table.py --check` rebuilds the table in seconds from the four files in `archive/twin/mix/`.
 `NOTICE.md` there names their authors and licences.
 
+## Tell when concrete sets on a cold or hot day
+
+A crew that finishes a slab waits for the concrete to set: not at all for the first hours, and then all at once. On a
+cold day that takes much longer than in the laboratory, on a hot one it comes early. `mix setting` takes the two times
+that a laboratory measured for a mix, initial and final set by ASTM C403, and the temperature of the concrete. It
+tells when both sets come, with a range.
+
+```sh
+fconc mix setting
+fconc mix setting --lab 4.7:6.3
+fconc mix setting --lab 4.7:6.3 --concrete-f 50
+fconc mix setting --lab 4.7:6.3 --hourly-f 62,58,55,52,50,48,46
+```
+
+The first command shows the rule and how it was tried. The second gives a table for one mix, from 41 to 121 °F. The
+third asks for 50 °F. This mix set after 4.7 and 6.3 hours in the laboratory; at 50 °F it is expected to after 8.1 and
+10.9. The first set may come after 5.4 hours or only after 12.2. The fourth gives a temperature for each hour, and the
+last one holds on. There the two sets are expected after 7.6 and 10.7 hours.
+
+- **One number stands for all mixes.** It comes from 228 measured times of 55 mixes, plain and with fly ash or slag,
+  in eight reports and theses. Each document was also judged by the number that the other seven give, and that is off
+  by 17.4%. Without any correction it is off by 57.7%.
+- **The usual rule of thumb fits some mixes only.** The ready-mix association's cold-weather sheet says that 20 °F
+  less doubles the time. For 50 °F that gives 10.4 hours to the first set where this rule gives 8.1. In the cold it is
+  off by 36.5% for the first set and 39.5% for the final one, this rule by 19.7% and 23.4%. But ten concretes with one
+  cement, rich in alkalis, kept to the rule of thumb at 45 °F (off by 11.6%). They took 1.2 to 1.4 times as long as
+  this rule tells, by how warm their mortar is taken to have been. The same mixes with another cement and less water
+  reducer kept to this rule (10.6%).
+- **So test your mix once at the temperature that you expect.** That tells more than any rule. It is the answer
+  itself: `--lab` is only for a test at 68 to 78 °F. A test on the other side of 73 °F misleads: a number from it was
+  off by 27.9% where this rule was off by 21.0%.
+- **The range is wide because of that.** `latest` is up to half as long again, and `earliest` two thirds. It is the
+  narrowest that holds nine of ten tests of each set, in the cold and in the heat; 219 of the 228 lie in it.
+- **On hot jobs be ready early.** On five paving jobs in Texas, mortar beside the road set about a seventh sooner than
+  told.
+- **It tells the time for finishing badly.** At 50 °F it expects 2.8 hours between the two sets, but 1.1 to 4.2 are
+  possible. On warm concrete that time was shorter than told in 45 of 62 tests.
+- **It knows no crew.** The sets are those of mortar against a needle. When a finisher can walk on a slab, or a saw
+  can cut it, differs from them: note it once for your mix. It refuses concrete colder than 41 °F or hotter than 121
+  °F, and it is not leave to take down forms.
+
+`python3 -I tools/twin/setting_table.py --check` rebuilds the table in a second from the files in
+`archive/twin/setting/`. They were read from eight public reports and theses, which the table names with their pages.
+
 ## Tell how long cold concrete needs
 
 A laboratory tests concrete at 73 °F. On a cold site the same concrete gains strength more slowly, and on a hot one
@@ -1347,6 +1538,49 @@ that room.
 `archive/twin/ripe/tests.csv`. They were typed from five public reports and theses, which the table names with their
 pages.
 
+## Tell how deep the sea's salt gets
+
+Salt from sea water slowly moves into concrete, and once enough of it is at the steel, the steel can rust. `mix salt`
+tells from the mix how deep a level of chloride gets with the years, when it is at a cover, and which of two mixes keeps
+it out better. It is for sound concrete that stands in the sea: under water, in the tide or in the splash.
+
+```sh
+fconc mix salt
+fconc mix salt --exposure sea --cement 700 --water 280 --level 0.4 --cover-in 1.5
+fconc mix salt --exposure sea --cement 700 --water 280 --level 0.4 --cover-in 1.5 --new-cement 280 --new-slag 420 --new-water 266
+```
+
+The first command lists the concretes behind the rule. The second asks when 0.4% of chloride, counted on the weight of
+the cement, is 1.5 inches deep in a plain mix. The rule expects it after 4.4 years, but it may be 2 or less, and it may
+be 18.7. The third puts 420 lb of slag in place of as much cement and takes out 14 lb of water. The level is then 0.47
+times as deep at any age, or 0.33 to 0.66 times. After 20 years it is expected at 1.2 inches, and at the earliest it is
+at the cover after 9.4.
+
+- **What it learned from.** 40 concretes: slabs on Sweden's west coast for up to 20 years, blocks in the splash at
+  Zhanjiang in southern China, and cores from twelve bridges in Florida. More water lets salt in. Silica fume, ash and
+  most of all slag keep it out.
+- **It was tried on coasts that it did not know.** Fitted without Sweden, it misses the depths there by 16.0%; without
+  Florida, the ones there by 31.4%. A single number for all mixes misses by 33.1% and 41.2%. In 10 of Sweden's 17 slabs
+  the salt had reached the middle, so they cannot show that too much is told. In the 7 others the rule misses by 23.7%
+  and the single number by 14.9%. At a level of 1% the rule tells too little there and misses by 35.7%.
+- **Its form was chosen by the same trials,** which flatters it. One setting matters: with the other choice Sweden is
+  missed by 28.3%.
+- **It compares two mixes better than it tells a depth.** It named the better one in 75 of 77 pairs of different mixes
+  in Sweden and in 40 of 51 in Florida. If the range of `new_over_old` reaches past 1, the two cannot be told apart.
+- **A usual program compares as well.** The coefficient of Life-365, with this rule's salt at the surface, named 76 and
+  40 of the same pairs. It misses Sweden's depths by 14.7% and Florida's by 68.0%, where the water is warm and it tells
+  far too much.
+- **Cracks undo it.** In Florida 0.4% was found deeper than 2 inches in 17 of 41 cores on cracks, and in 1 of 68 beside
+  them. At the one bridge without ash or slag it was in all 9 on cracks. The command knows only sound concrete.
+- **It refuses road decks.** In Virginia, 16 decks of one specification took up salt at rates from 0.18 to 2.62 · 10⁻¹²
+  m²/s. The mix on paper does not tell which. It also refuses concrete that only the sea's wind reaches, Class C ash,
+  covers of more than 2 inches and mixes unlike those that were measured, such as slag with a water ratio of 0.40.
+- **It is no service life.** Which level matters is for you to say, and the answer ends when the salt is there. It says
+  nothing about rust, and it qualifies no mix and no cover.
+
+`python3 -I tools/twin/salt_table.py --check` rebuilds the table in a second from the files in `archive/twin/salt/`.
+`NOTICE.md` there names the four publications they were read from.
+
 ## Compare a real kiln and real columns with physics
 
 [`workers/fsim/`](workers/fsim/) holds the twin's heat physics. Its results travel as files: nothing in the main
@@ -1370,6 +1604,118 @@ python3 reference/section2d.py cases/austin-column-8.json --sun 0.45
 No input is adjusted to the measurements that a result is compared with. The Rust version, on FrankenSim's conduction
 solver, is written and has not been compiled yet.
 
+## Tell what a fuel's ash does to the clinker
+
+Coal, coke and tires leave their ash in the clinker. Ash is mostly silica, alumina and iron, so a kiln that changes
+its fuel needs a feed with more or less lime.
+
+```sh
+fconc kiln ash --input fixtures/kiln/ash.json
+```
+
+The file gives the kiln's feed, its heat for a tonne of clinker and five choices of fuel. Lime saturation compares the
+lime with what silica, alumina and iron can bind; here the feed has 100.5. Kentucky coal leaves 14.1 kg of ash in a
+tonne of clinker and brings its saturation down to 97.5. Coal from the Powder River leaves 10.3 kg, and its ash has so
+much lime that the clinker keeps 99.6. Natural gas leaves nothing. For a clinker of 95 the feed needs 97.9 with
+Kentucky coal, but only 95.0 with gas.
+
+Coke depends on its ash. Half coal and half of a coke with next to no ash leave 7.3 kg. With a coke of 11% ash, such
+as a kiln in Alabama burned, it is 15.1 kg, more than with coal alone.
+
+- **The coals are U.S. averages.** The table has eleven coals by state and rank, and petroleum coke. Heat and ash are
+  what the middle power plant got in 2025, from EIA. What a coal's ash holds comes from USGS's samples of beds in the
+  counties that sold it. For West Virginia and North Dakota these cover only part of the tons. Kilns do not report
+  where their coal is from. If you have an analysis of your own fuel, give that, above all for coke.
+- **It was held against thirteen burns at one kiln.** Two theses print the feed, the fuels and the clinker of a plant
+  in Alabama, with tires, plastics, wood, litter and railway ties among the fuels. The feed's own saturation lies 6.3
+  points above the clinker's on average. With the ash, the rule is 2.0 points too high at the heat that the plant's
+  rates give, and 0.1 too low at the heat usual for U.S. dry kilns. Nothing was fitted.
+- **It did not tell one burn from the next.** Without its average the rule is off by 2.5 points. The kiln kept its
+  clinker so nearly alike that naming the mean every time would be off by only 1.0. So the burns agree with the size
+  of the effect, but they do not show that the difference between two fuels is told right. That rests on adding up.
+- **Potassium does tell the burns apart.** Give the feed's potassium and sodium, and the answer has the clinker's
+  alkalis. In the thirteen burns 96 to 99% of the potassium told was found in the clinker, and the rule follows it
+  from burn to burn. Sodium was too little and too roughly measured to say.
+- **It leaves things out.** Dust that leaves the kiln is richer in lime than the feed, and sulfur circles inside. The
+  phases are Bogue's, a rule of thumb.
+
+`from_ash` is the lime and magnesia that came with the ash and gave off no carbon dioxide; `kiln clinker` asks for
+them. `python3 -I tools/twin/clinker_table.py --check` rebuilds the table in seconds from the files in
+`archive/twin/clinker/`. The table names their sources, and `burns.csv` the pages of the theses.
+
+## Find the raw mix for a wanted clinker
+
+`rawmix solve` keeps the feed inside its windows. A kiln wants its clinker inside them, and the fuel's ash joins on
+the way. `rawmix clinker` counts it in and finds the cheapest mix for each choice of fuel.
+
+```sh
+fconc rawmix clinker --input fixtures/rawmix/clinker.json
+```
+
+The file has the five materials of the kiln in Alabama as the plant analyzed them in three months of 2006 and 2007.
+The thesis keeps their names secret, so they are called by what they look like. Stocks and prices are made up. The
+clinker is to have a lime saturation of 94 to 98, and one recipe has to do for all three months.
+
+- **The fuel decides the feed.** With Kentucky coal a tonne of clinker takes 1,518 kg of dry feed for $9.81: 72%
+  quarry stone, 21% high-grade stone, 4% of what looks like coal ash, 2% like steel slag and 1% sand. To give a
+  clinker of 94.0 in July, that feed has a lime saturation of 96.9. Gas brings no ash. The kiln then has to buy its
+  clay and iron and more good lime with it, and the same clinker costs $11.02.
+- **One recipe for all is dearer.** For April 2006 alone it would cost $8.35 with Kentucky coal, for July $8.64 and
+  for April 2007 $8.85. That is what it is worth to know the stone before it is ground.
+- **Every limit has its price.** Letting the alumina ratio go to 1.8 instead of 1.7 saves $0.99 a tonne, and a lime
+  saturation of 93 instead of 94 saves $0.06. Each price comes from working the recipe out again.
+- **If there is no mix, it says what is in the way:** the limits that clash, and how far each of them alone would have
+  to give.
+
+It also keeps limits on the clinker's magnesia and alkalis and on the feed's sulfur and chloride. The answer is exact
+for the numbers in the file and has been compared with no plant's recipe; the thesis prints none. A cheapest recipe
+lies on its limits, so leave room for sampling and weighing. Whether the feed can be ground and burned it does not
+say.
+
+## Work out what a kiln line burns
+
+How much fuel does a sixth preheater stage save, or a tighter kiln inlet, or drier fuel? `kiln line` works a whole
+line out, from the raw meal through the preheater, the calciner and the kiln to the cooler, and compares changes to
+it.
+
+```sh
+fconc kiln line --input fixtures/kiln/line.json
+```
+
+The file starts from a line of the table, a European reference plant with five stages and coal. A tonne of its clinker
+takes 3.161 GJ of fuel, counted by the lower heating value. Of that, 1,745 MJ go into making clinker of the meal, 607
+leave with the exhaust gas, 344 with the cooler's waste air, 72 with the clinker, and 391 through the walls.
+
+| Change | MJ for a tonne of clinker |
+|---|---|
+| A sixth stage | −56 |
+| One stage less | +87 |
+| 100 kg of cold air leaking into the tower | +23 |
+| One point more oxygen in the gas | +20 |
+| A cooler that brings the clinker out 50 °C colder | −92 |
+| A fifth of the calciner's fuel is water | +35 |
+
+You can give your own line instead: how well each cyclone catches, leaks, meal, fuels, oxygen, temperatures, losses.
+The answer has the temperature of each stage, the gas and its carbon dioxide, the hot air and all flows of heat.
+
+- **Fuel is never an input.** It follows from the heat that each substance holds, by the tables of the U.S. Geological
+  Survey (for two phases of the clinker, by a paper of 2020), and from the balance of every part. The cooler has one
+  number of its own, found from the clinker's temperature behind it.
+- **Four lines to compare with.** Two programs had worked out the reference plant at 3.197 and 3.135 GJ; this one
+  tells 3.161 and 3.173. A plant in Brazil was measured at 3.183, and it tells 3.184. A plant in Ethiopia was measured
+  at 3.417, and it tells 3.518.
+- **The stages come out as the European reference document has them:** about 60 MJ less with a sixth, 90 more with
+  four and 250 more with three; here 56, 87 and 241.
+- **The parts are worse than the sum.** At the two measured plants the exhaust held 133 and 155 MJ more than told. The
+  cooler's waste air held 90 less in Brazil and 134 more in Ethiopia. The program puts 23 to 28% of the fuel into the
+  kiln, where the sources have 38 to 40%. So use it to compare changes, and not to split the fuel.
+- **What you give stays as you gave it.** A sixth stage also needs more power for the fan, and a hotter calciner may
+  leak more. The program does not know that. It leaves out alkalis, chlorine and a gas bypass.
+
+`python3 -I tools/twin/kiln_line.py --check` works everything out a second time, in whole numbers like the program,
+and rebuilds the table. `archive/twin/kiln_line/lines.json` has the four lines with their sources, and says for each
+what was not printed and had to be assumed.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.
@@ -1384,6 +1730,53 @@ fconc batch water --cementitious-kg 400 --metered-kg 160 --ice-kg 0 \
 
 The first example releases 44.0095 kg of process CO₂ and splits it equally between stack and modeled storage. In the second, 1,000 kg of oven-dry aggregate at 4% moisture and 2% absorption contributes 20 kg to dosage water. The batch starts with 180 kg of dosage water and a w/cm of 0.45. Binding 10 kg leaves 170 kg mobile and preserves the dosage ratio. Use `--uptake delayed` and an event such as `uptake:1:6` to transfer 6 kg to an undersaturated first aggregate lot. Field additions use `field:record:authority:kg` and contribute once per distinct record.
 
+## Convert units, and wet mass to dry
+
+A short ton is 9% lighter than a metric one, sand is weighed wet and specified dry, and a moisture of 6% can mean two
+things. `units convert` turns an amount into another unit exactly, and asks when it is not clear what is meant.
+
+```sh
+fconc units convert --value 100 --from st --to t
+fconc units convert --value 564 --from lb/yd3 --to kg/m3
+fconc units convert --value 0.05 --from fraction:wet --to fraction:dry
+```
+
+100 short tons are 90.718474 metric tons, 564 lb of cement in a cubic yard are 334.6079 kg in a cubic metre, and water
+that is 0.05 of the wet mass is 0.0526 of the dry one. A plain `ton` is refused, because it does not say which.
+
+A mix asks for 1,300 lb of sand in the state in which its pores are full and its surface is dry (SSD). In the bin each
+pound of dry sand holds 0.06 lb of water, and its pores take 0.012 lb of that. How much sand goes on the scale?
+
+```sh
+fconc units convert --value 1300 --from lb --to lb --material aggregate --state ssd --support load,instant \
+  --to-state as_batched --moisture dry:0.06 --absorption dry:0.012
+fconc units convert --value 39500 --from lb --to yd3 --material concrete --state as_batched --support load,instant \
+  --unit-weight-pcf 144
+```
+
+1,361.66 lb, and 61.66 lb of that is water that the batch must not get a second time (`free_water`). The second command
+tells what 39,500 lb of concrete yield at 144 lb a cubic foot: 10.16 cubic yards. An amount in another state, or a
+volume from a mass, has to say what it is an amount of and what it holds for; plain units need neither. The unit
+weight has to be that of the concrete as it was weighed.
+
+```sh
+fconc units explain --input fixtures/units/ssd_sand.json
+fconc units explain --value 8 --from yd3 --material concrete --support load,instant
+fconc units bridges
+```
+
+`units explain` gives an amount in every unit and says whether amounts like it add up. Eight cubic yards on a ticket do
+not, because nobody knows their mass. `units bridges` lists the 16 units and the 9 registered ways between bases, each
+with its reason. One of them is shut: the constant 2000/2205 of EPA's Subpart H, which has only been quoted so far.
+
+- **Every answer is exact.** It is a fraction of two whole numbers, with the decimals beside it. An amount with a basis
+  is held in whole micrograms, or in steps as small for volumes and energies. If it falls between two of them it is
+  rounded, and `receipts` shows what was lost.
+- **`quantity` is a file format** (`FMT-QTY-1`): the number of quanta in quotes, the dimension, the unit and the whole
+  basis. Save it, and `--input` takes it. A number without quotes, a missing field or another unit is refused.
+- **What it does not do.** It checks no scale and no moisture probe. There is no way from a volume back to a mass, from
+  a higher to a lower heating value, or between test cylinders of two sizes, because no rule for these is registered.
+
 ## Evaluate a supplied curing history
 
 `fconc maturity applicability --input fixtures/quality/curing_applicability.json` integrates a temperature
@@ -1397,11 +1790,51 @@ Results describe a simulated mix and its supplied calibration.
 `fconc yield audit --input fixtures/batch/yield_audit.json` compares truck net weight with the summed component
 weights and calculates cubic yards using measured and reference concrete densities. It reconciles the loads with
 opening stock, receipts, other withdrawals and closing stock for the declared plant, silo and period.
-An independently weighed cement sample with matching coverage can distinguish scale indication error from actual
+A second, independent weighing of all the cement in the same loads can distinguish scale indication error from actual
 overbatch. The optional `calibrations` input also accepts dated multipoint scale checkweights and their uncertainty.
 `fixtures/batch/checkweight_audit.json` shows how a supported scale correction changes the inferred cement use.
 The report preserves raw indications, flags batches outside calibration support, and exposes disagreement
 between the calibrated result and an independent weighing.
+
+## Find out where a plant's cement goes
+
+A concrete plant knows what its delivery tickets say, what its batch scale showed and how full the silo is. The three
+never quite agree, and there are several reasons why. `yield causes` says which of them fit a month of records, how
+large they are, and which measurement would settle what stays open:
+
+```sh
+fconc yield causes --input fixtures/batch/causes.json
+```
+
+The plant is simulated. In 43 readings of its silo it used 50,078 lb more cement than its mix designs ask for, $3,756
+at $150 a ton. The scale showed 0.64% less than was used (0.54 to 0.75%), and the gap grows with the cement batched.
+The scale may show too little, deliveries may be lighter than their tickets, or cement is lost: all of this looks the
+same, so each stays `Indeterminate`. The fresh concrete of 42 loads was a little lighter than its batches allow, as if
+each cubic yard had 1.2 gallons more water. The range runs from 0.3 to 2.1, too wide to tell.
+
+```sh
+fconc yield causes --input fixtures/batch/causes_settled.json
+```
+
+Here the same month has two more measurements. Test weights show that the scale reads 0.65 to 0.75% too little. That
+explains the pattern, and what is left for the deliveries is too small for these records. It also means that the
+batches really got 0.92 to 1.14% more cement than designed, where the scale itself admits 0.38%. And the trucks' water
+meters counted water in 21 loads that no ticket names.
+
+A cause is `Shown` only by its own measurement, never by a pattern. How soon a pattern can be seen depends on the
+level sensor and on how much cement goes through the silo. Take a silo that holds three days' cement and readings that
+are off by 1% of the full silo. A scale error of 0.7% then stands out after 22 readings in two plants of three, and
+after 43 in all of them. With readings off by 3%, 43 are enough in three plants of four. Where the silo holds eight
+days' cement, 22 good readings show the error in one plant of twelve. Cement that lies 3% lighter in the silo than
+assumed is harder to see: 43 good readings show it in half of the busy plants and in a third of the slow ones.
+`least_percent` gives this limit for your own records.
+
+Some things fool it. A level sensor that drifts by 3% of the silo in a month looks like a scale that is off. A scale
+that shows too much hides deliveries that are short by the same share. And a test of the scale says little about the
+days before an adjustment, so the command asks whether there was one.
+
+All of this was tried on simulated plants only, and the errors of their sensors are assumptions. Real cement packs in
+a full silo and swells when air is blown in, which shows up as a wrong density. No producer's records have been read.
 
 ## Check a simulated load ticket
 
@@ -1879,11 +2312,11 @@ evidence fails, preserving the first truck's started work and occupancy. The nex
 qualified second load at a later start, and the final revision retains both completed loads after all
 current alternatives and load-evidence entries have been removed.
 
-The outer schema is `fconc.dispatch.qualified-replan.v1`. Its `initial` snapshot and every revision's
-`scenario` must use `fconc.dispatch.load-qualified-routes.v1`, including the complete ticket and measured-load
-evidence. The initial selection must name alternatives that passed both checks. Each revision regenerates
-the applicable candidates and applies the same qualification before replanning; a finite or ticket-only
-snapshot is rejected in this mode.
+The outer schema is `fconc.dispatch.qualified-replan.v1`. Its `initial` snapshot and every revision's `scenario` must
+use `fconc.dispatch.load-qualified-routes.v1`, `return-qualified-routes.v1` or `driver-qualified-routes.v1`, including
+the complete ticket and measured-load evidence. The initial selection must name alternatives that passed both checks.
+Each revision regenerates the applicable candidates and applies the same qualification before replanning; a finite or
+ticket-only snapshot is rejected in this mode.
 
 A tentative trip that loses qualification can move to a qualified alternative. A started, imminent or
 explicitly frozen trip retains its exact history and remaining occupied capacity when revised evidence
@@ -2119,7 +2552,7 @@ No probability clipping, sorting or automatic repair occurs.
 
 This is the exact-arithmetic slice of BD-058. These Sim calculations do not register or witness a forecast,
 authenticate an observed outcome, count skill, or implement CRPS, log score or inference. The eight claim-limit
-flags remain false. All five complete command examples are available through `fconc robot-docs`.
+flags remain false. `fconc robot-docs forecast score` shows every example.
 
 ## Replay complete supplied scenarios
 
@@ -2196,8 +2629,8 @@ responses bind both the exact file-byte digest and the complete result, includin
 
 These commands replay supplied Sim inputs. They perform no durable writes, authenticate no source or witness,
 and grant no operational or sealer authority. Forecast replay contributes **zero** to skill and performs no
-inference. Exact label matching does not establish physical measurand/support equivalence. See `robot-docs`
-and the core/ledger contracts for the APIs and remaining boundaries.
+inference. Exact label matching does not establish physical measurand/support equivalence. `robot-docs COMMAND`
+and the core/ledger contracts tell the APIs and remaining boundaries.
 
 ## Certify an answer and run it again
 
@@ -2320,6 +2753,31 @@ write to the old ledger after that: one ledger has one writer, and two histories
 wrote it. `fconc-verify backup FILE` does the same for a file in the backup folder, so you can check a copy without
 restoring it. Both take the four parts of the checkpoint;
 without them, an older copy that is whole passes too.
+
+### Have a ledger's state signed
+
+Whoever can write to a ledger's folder can write all of it again, with other entries and digests that fit. Then
+`ledger verify` finds nothing wrong. A time stamp from outside makes that visible:
+
+```bash
+cargo run --locked -p fconc-cli -- ledger anchor --store ./toy-ledger --json
+cargo run --locked -p fconc-cli -- ledger anchor --store ./toy-ledger \
+  --anchor fixtures/ledger/toy_anchor.txt --token fixtures/ledger/toy_anchor.tsr \
+  --as-of 2027-01-26T00:00:00Z --within 31 --json
+```
+
+The first command prints the ledger's state as one line (`anchor.text`) and a request that holds only the line's
+digest. An authority signs the digest together with the time; `authority.how` is a shell line that sends the request
+to DigiCert and keeps line and answer in a new folder. The program itself uses no network.
+
+The second command holds the practice ledger against its line, which DigiCert signed on December 27, 2026 (UTC). The
+ledger still begins with those two entries, so the answer is good, and later entries would do no harm. If an entry is
+gone, another stands in its place or it is another ledger, it refuses (**239**). An anchor more than `--within` days
+old at the time you give is refused too (**225**).
+
+Keep the line and the authority's answer apart from the ledger. They show that exactly these entries existed at that
+time, and not that they are true. Someone who writes a ledger again can have the new one signed as well, but only with
+a later time.
 
 ### Persist conserved inventory
 
@@ -2548,6 +3006,57 @@ The command checks the timestamps with a verifier written in Rust. The scripts u
 `archive/forecasts` stay the originals.
 
 
+## Put your own forecast on a public lane
+
+The project forecasts public figures: cement shipments, producer prices, construction spending, ready-mix sales.
+`fconc forecast register` lets you, or an agent of yours, forecast the same figures under the same terms, so that
+nobody can doubt later when the forecast was made. You give three quantiles for each series. The lane adds what is
+forecast, the publication that settles it, the score and the cutoff.
+
+```bash
+cargo run --locked -p fconc-cli -- forecast register --lane RL-CON-04 --period 2026-11 \
+  --artifact fixtures/forecast/round_guess.json
+cargo run --locked -p fconc-cli -- forecast register --lane RL-CON-04 --period 2026-11 \
+  --artifact fixtures/forecast/round_guess.json --tokens fixtures/forecast/round_guess
+```
+
+The example guesses by hand how commercial and office building changed from October to November 2026. Census publishes
+that on 4 January 2027, so the cutoff is 2 January. The first command prints each forecast's digest and a request for
+a time stamp. The second one also has the answers of DigiCert's time stamp authority, which signed both digests on 26
+December, and both forecasts count. With `--store DIR` they are kept in a ledger, which can hold the project's own
+beside them.
+
+The program sends nothing and does not know what time it is. `authority.how` in its answer is a shell line that sends
+the requests with `curl` and puts the answers where `--tokens` finds them. Only the digests leave your machine. A
+forecast that changes afterwards has another digest and needs another time stamp, and a ledger refuses a second
+version by the same method with 222.
+
+`fconc robot-docs file archive/forecasts/terms.json` lists the lanes with their series, and `fconc robot-docs forecast
+register` tells every field of the file. A forecast that counts is one that was made in time. That says nothing about
+skill, and it enters none of the project's own tests: such a test has to be sealed before the first figure that it
+uses.
+
+## See how the forecasts did
+
+Once a figure is out, `fconc forecast results` holds the forecasts in a ledger against it: the project's, and yours if
+you put them there. Beside each score stand the project's own and that of the lane's baseline, a simple rule.
+
+```bash
+cargo run --locked -p fconc-cli -- forecast import-preledger \
+  --tape archive/forecasts/rl-con-07-rmx.jsonl --store ./results-cell
+cargo run --locked -p fconc-cli -- forecast results --store ./results-cell --period 2026-10
+```
+
+So far that is one month of ready-mix sales in three Canadian provinces, whose
+[table](#inspect-the-public-forecast-lanes) is above: a mean score of 0.1893 for the project's forecast and
+0.1857 for the baseline, and less is better.
+
+A forecast is scored only if it was written and signed before the lane's cutoff and names the lane's own measurand,
+publication and weights. A line from elsewhere may state a later release date; the true one decides. What has no score
+is listed with the reason. For the producer prices of November the project missed the first print, so nobody's
+forecast of them is scored. The program knows the figures that were settled before it was built, in
+`archive/forecasts/outcomes.json`, and looks nothing up.
+
 ## Replay a complete low-strength investigation
 
 `quality investigate` carries a supplied individual-deficiency case through the existing acceptance engine:
@@ -2569,6 +3078,31 @@ These files demonstrate supplied Sim cases. Their references do not authenticate
 confer acceptance authority, and the command does not persist a case or perform remediation. The complete
 input and output bind to the result digest. This exposes the substantive BD-015/BD-059 investigation path;
 authenticated determinations, arbitrary graph execution and durable case storage remain open.
+
+## Check which approvals cover a pour
+
+```sh
+fconc quality approvals --input fixtures/quality/approvals.json
+```
+
+An approval covers one version of a mix, on its conditions and between two days, and it can be revoked. This command
+takes a file with approvals and a list of uses. For each use it names the approval that covers it, or tells what is in
+the way. In the example the approval of version 3 of a mix was revoked from September 15, 2026, and the letter that
+says so came on file on September 21:
+
+| Use | Covered? |
+| --- | --- |
+| A pour on August 11 | Yes, and the approval runs through February 28, 2027 |
+| A pour on September 18, as known that day | Yes: nobody had the letter yet |
+| The same pour, as known in October | No: revoked from September 15 |
+| A pour of version 4 on September 10 | No: the approval on file is for version 3, and what a software agent wrote about version 4 is no approval |
+| Fly ash delivered on December 31, and on January 1 | Yes, and no: the approval of its source ended with the year |
+| Sending a truck | No: no approval is a permission to dispatch |
+
+A use may name the day whose knowledge counts (`known_on`); without it, that is the day of the use. The names have to
+match to the letter, so write the version of a mix into its name. An approval that software issued, that nobody
+checked against its document, or that ends before it begins is listed as not recorded and covers nothing. The command
+takes the file's word for all of this: it reads no letter, checks no signature and approves nothing itself.
 
 ## Audit source rights before using data
 
@@ -2593,7 +3127,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 54 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 56 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page
@@ -2741,18 +3275,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 507 beads: 506 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 514 beads: 513 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 135 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 142 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 791 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 807 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 
@@ -2785,7 +3319,7 @@ python3 -I tools/quick_types.py                 # wrong types and unknown names 
 python3 -I tools/head_green.py                  # all of this block but its last line at one commit, as one remote rch job (GATE-HEAD-GREEN-01); --keep saves its gate records
 python3 -I tools/readme_examples.py --build     # every `fconc` command in this file, and the results stated beside them
 python3 -I tools/one_point.py run ledger --seed 7  # puts one small mistake at a time into the ledger's code, 59 drawn at random, and counts those that no test notices; also seal, conservation, rights, witness, calibration
-cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer killed mid-publish and after each step, and the states a power failure may leave), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0, no verdict types in fconc-wire, Sim-only values stay in Sim), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -DATA-02 (M0, both dates of each core source), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation), -TWIN-TABLE-01, -TWIN-CLOSE-01 (M1 leg), -TWIN-TERM-01, -SNAP-01 (in part: fly ash, cement, trends, bids and air records), -TWIN-WX-01, -TWIN-HAUL-01, -TWIN-RMX-01, -TAPE-SETTLE-01, -RIGHTS-EV-01 (M0, the real source rights and the terms behind them); records in target/gate-records/
+cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer killed mid-publish and after each step, and the states a power failure may leave), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0, no verdict types in fconc-wire, Sim-only values stay in Sim), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -DATA-02 (M0, both dates of each core source), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation), -TWIN-TABLE-01, -TWIN-CLOSE-01 (M1 leg), -TWIN-TERM-01, -SNAP-01 (in part: fly ash, cement, trends, bids and air records), -TWIN-WX-01, -TWIN-HAUL-01, -TWIN-RMX-01, -TAPE-SETTLE-01, -SOLVE-01 (M1, the exact solver against HiGHS on 120 mixes and against fractions on 120 hard problems), -RIGHTS-EV-01 (M0, the real source rights and the terms behind them), -REC-KEEP-01 (M0, a kept record of a whole run for every closed gate); records in target/gate-records/
 cargo run -p xtask -- check-gym-loop            # GATE-LOOP-01: the 200 reported dispatch days; its record holds the comparison
 cargo run -p xtask -- check-day-rules           # GATE-DSP-INVAR-01: the day engine's property tests
 cargo run -p xtask -- check-twin-load           # GATE-TWIN-LOAD-01: each load's concrete against its sources and the Python reference

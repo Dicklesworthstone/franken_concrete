@@ -1,0 +1,305 @@
+{
+ "summary": {
+  "tickets": "6",
+  "delivered": "4",
+  "yd3": "30.5",
+  "undercharged_usd": "914.00",
+  "overcharged_usd": "60.50",
+  "to_ask_usd": "25.00",
+  "conceded_usd": "40.00",
+  "undercharged_usd_per_yd3": "29.967",
+  "billed_usd": "4149.00",
+  "credited_usd": "1037.00",
+  "items": "7",
+  "unsettled": "2"
+ },
+ "contracts": [
+  {
+   "contract_id": "C-13",
+   "delivered": "1",
+   "yd3": "8",
+   "undercharged_usd": "50.00",
+   "overcharged_usd": "0.00",
+   "to_ask_usd": "25.00",
+   "conceded_usd": "0.00"
+  },
+  {
+   "contract_id": "C-14",
+   "delivered": "3",
+   "yd3": "22.5",
+   "undercharged_usd": "864.00",
+   "overcharged_usd": "60.50",
+   "to_ask_usd": "0.00",
+   "conceded_usd": "40.00"
+  }
+ ],
+ "plants": [
+  {
+   "plant_id": "plant:00000000000000010000000000000001",
+   "delivered": "4",
+   "yd3": "30.5",
+   "undercharged_usd": "914.00",
+   "overcharged_usd": "60.50",
+   "to_ask_usd": "25.00",
+   "conceded_usd": "40.00"
+  }
+ ],
+ "items": [
+  {
+   "kind": "credit_without_cause",
+   "side": "ask",
+   "usd": "25.00",
+   "charge": "haul",
+   "contract_id": "C-13",
+   "order_id": "order:00000000000000010000000000000015",
+   "plant_id": "plant:00000000000000010000000000000001",
+   "ticket_ids": [
+    "ticket:0000000000000001000000000000001b"
+   ],
+   "due_usd": null,
+   "billed_usd": "0.00",
+   "events": [],
+   "invoice_lines": [],
+   "credit_ids": [
+    "K-3"
+   ]
+  },
+  {
+   "kind": "charge_missing",
+   "side": "undercharged",
+   "usd": "50.00",
+   "charge": "after_hours",
+   "contract_id": "C-13",
+   "order_id": "order:00000000000000010000000000000015",
+   "plant_id": "plant:00000000000000010000000000000001",
+   "ticket_ids": [
+    "ticket:0000000000000001000000000000001b"
+   ],
+   "due_usd": {
+    "least": "50.00",
+    "most": "50.00"
+   },
+   "billed_usd": "0.00",
+   "events": [
+    {
+     "load_id": "load:0000000000000001000000000000001c",
+     "event": "Arrived",
+     "at_us": "1781354460000000",
+     "local": "2026-06-13T07:41:00"
+    }
+   ],
+   "invoice_lines": [],
+   "credit_ids": []
+  },
+  {
+   "kind": "billed_short",
+   "side": "undercharged",
+   "usd": "27.00",
+   "charge": "concrete",
+   "contract_id": "C-14",
+   "order_id": "order:00000000000000010000000000000016",
+   "plant_id": "plant:00000000000000010000000000000001",
+   "ticket_ids": [
+    "ticket:0000000000000001000000000000001e"
+   ],
+   "due_usd": {
+    "least": "1089.00",
+    "most": "1089.00"
+   },
+   "billed_usd": "1062.00",
+   "events": [
+    {
+     "load_id": "load:0000000000000001000000000000001f",
+     "event": "Ticketed",
+     "at_us": "1781356080000000",
+     "local": "2026-06-13T08:08:00"
+    },
+    {
+     "load_id": "load:0000000000000001000000000000001f",
+     "event": "Discharged",
+     "at_us": "1781359500000000",
+     "local": "2026-06-13T09:05:00"
+    }
+   ],
+   "invoice_lines": [
+    {
+     "invoice_id": "I-2",
+     "line": "1"
+    }
+   ],
+   "credit_ids": []
+  },
+  {
+   "kind": "billed_over",
+   "side": "overcharged",
+   "usd": "60.50",
+   "charge": "concrete",
+   "contract_id": "C-14",
+   "order_id": "order:00000000000000010000000000000018",
+   "plant_id": "plant:00000000000000010000000000000001",
+   "ticket_ids": [
+    "ticket:00000000000000010000000000000022"
+   ],
+   "due_usd": {
+    "least": "907.50",
+    "most": "907.50"
+   },
+   "billed_usd": "968.00",
+   "events": [
+    {
+     "load_id": "load:00000000000000010000000000000023",
+     "event": "Ticketed",
+     "at_us": "1781359200000000",
+     "local": "2026-06-13T09:00:00"
+    },
+    {
+     "load_id": "load:00000000000000010000000000000023",
+     "event": "Discharged",
+     "at_us": "1781362680000000",
+     "local": "2026-06-13T09:58:00"
+    }
+   ],
+   "invoice_lines": [
+    {
+     "invoice_id": "I-2",
+     "line": "4"
+    }
+   ],
+   "credit_ids": []
+  },
+  {
+   "kind": "charge_missing",
+   "side": "undercharged",
+   "usd": "30.00",
+   "charge": "returned",
+   "contract_id": "C-14",
+   "order_id": "order:00000000000000010000000000000018",
+   "plant_id": "plant:00000000000000010000000000000001",
+   "ticket_ids": [
+    "ticket:00000000000000010000000000000022"
+   ],
+   "due_usd": {
+    "least": "30.00",
+    "most": "30.00"
+   },
+   "billed_usd": "0.00",
+   "events": [
+    {
+     "load_id": "load:00000000000000010000000000000023",
+     "event": "Ticketed",
+     "at_us": "1781359200000000",
+     "local": "2026-06-13T09:00:00"
+    },
+    {
+     "load_id": "load:00000000000000010000000000000023",
+     "event": "Discharged",
+     "at_us": "1781362680000000",
+     "local": "2026-06-13T09:58:00"
+    },
+    {
+     "load_id": "load:00000000000000010000000000000023",
+     "event": "Returned",
+     "at_us": "1781363100000000",
+     "local": "2026-06-13T10:05:00"
+    }
+   ],
+   "invoice_lines": [],
+   "credit_ids": []
+  },
+  {
+   "kind": "charge_missing",
+   "side": "undercharged",
+   "usd": "6.00",
+   "charge": "waiting",
+   "contract_id": "C-14",
+   "order_id": "order:00000000000000010000000000000018",
+   "plant_id": "plant:00000000000000010000000000000001",
+   "ticket_ids": [
+    "ticket:00000000000000010000000000000022"
+   ],
+   "due_usd": {
+    "least": "6.00",
+    "most": "6.00"
+   },
+   "billed_usd": "0.00",
+   "events": [
+    {
+     "load_id": "load:00000000000000010000000000000023",
+     "event": "Arrived",
+     "at_us": "1781360700000000",
+     "local": "2026-06-13T09:25:00"
+    },
+    {
+     "load_id": "load:00000000000000010000000000000023",
+     "event": "Discharged",
+     "at_us": "1781362680000000",
+     "local": "2026-06-13T09:58:00"
+    }
+   ],
+   "invoice_lines": [],
+   "credit_ids": []
+  },
+  {
+   "kind": "ticket_not_billed",
+   "side": "undercharged",
+   "usd": "801.00",
+   "charge": null,
+   "contract_id": "C-14",
+   "order_id": "order:00000000000000010000000000000016",
+   "plant_id": "plant:00000000000000010000000000000001",
+   "ticket_ids": [
+    "ticket:00000000000000010000000000000028"
+   ],
+   "due_usd": {
+    "least": "801.00",
+    "most": "801.00"
+   },
+   "billed_usd": "0.00",
+   "events": [
+    {
+     "load_id": "load:00000000000000010000000000000025",
+     "event": "Ticketed",
+     "at_us": "1781361480000000",
+     "local": "2026-06-13T09:38:00"
+    },
+    {
+     "load_id": "load:00000000000000010000000000000025",
+     "event": "Arrived",
+     "at_us": "1781362920000000",
+     "local": "2026-06-13T10:02:00"
+    },
+    {
+     "load_id": "load:00000000000000010000000000000025",
+     "event": "Discharged",
+     "at_us": "1781364300000000",
+     "local": "2026-06-13T10:25:00"
+    }
+   ],
+   "invoice_lines": [],
+   "credit_ids": []
+  }
+ ],
+ "conceded": [
+  {
+   "credit_id": "K-2",
+   "ticket_id": "ticket:00000000000000010000000000000022",
+   "charge": "concrete",
+   "usd": "40.00",
+   "cause": "late"
+  }
+ ],
+ "unsettled": [
+  {
+   "load_id": "load:00000000000000010000000000000026",
+   "ticket_id": "ticket:00000000000000010000000000000029",
+   "charge": null,
+   "billed_usd": "0.00"
+  },
+  {
+   "load_id": "load:0000000000000001000000000000002b",
+   "ticket_id": null,
+   "charge": null,
+   "billed_usd": "0.00"
+  }
+ ]
+}

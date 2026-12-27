@@ -1,6 +1,7 @@
 //! Read the raw-mix outer-box support and report its tight per-modulus faces.
-use super::{Assay, CliError, Json, MODULI, array, exact, qty, s, text};
-use fconc_core::solver::lp::rawmix::outer::{FaceCheck, LotBox, OuterBox};
+use super::{Assay, CliError, Json, MODULI, array, qty, s, text, whole};
+use fconc_core::solver::lp::rawmix::outer::{LotBox, OuterBox};
+use fconc_core::wide_lp::Face;
 use std::collections::BTreeMap;
 
 fn endpoint(obj: &Json) -> Result<Assay, CliError> {
@@ -21,7 +22,7 @@ pub(super) fn read(obj: &Json) -> Result<OuterBox, CliError> {
     Ok(OuterBox { support: text(obj, "support")?.into(), assays })
 }
 
-pub(super) fn evidence(domain: &OuterBox, checks: Option<[FaceCheck; 3]>) -> Json {
+pub(super) fn evidence(domain: &OuterBox, checks: Option<[Face; 3]>) -> Json {
     let names = [("cao", "sio2, al2o3, fe2o3"), ("sio2", "al2o3, fe2o3"), ("al2o3", "fe2o3")];
     let mut results = Vec::new();
     if let Some(checks) = checks {
@@ -29,9 +30,9 @@ pub(super) fn evidence(domain: &OuterBox, checks: Option<[FaceCheck; 3]>) -> Jso
             results.push((
                 *name,
                 Json::obj(vec![
-                    ("minimum", exact(check.minimum)),
-                    ("maximum", exact(check.maximum)),
-                    ("min_denominator_pct", exact(check.min_denominator_pct)),
+                    ("minimum", whole(&check.minimum)),
+                    ("maximum", whole(&check.maximum)),
+                    ("min_denominator_pct", whole(&check.min_denominator_pct)),
                     ("lower_face", Json::str(&format!("low {numerator}; high {denominator}"))),
                     ("upper_face", Json::str(&format!("high {numerator}; low {denominator}"))),
                     ("floor_face", Json::str(&format!("low {denominator}"))),

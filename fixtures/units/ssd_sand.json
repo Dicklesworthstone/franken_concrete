@@ -1,0 +1,14 @@
+{
+  "q": "589670081000",
+  "dim": "mass",
+  "unit": "ug",
+  "basis": {
+    "material": "Aggregate",
+    "moisture": "Ssd",
+    "support": {
+      "spatial": "Load",
+      "temporal": "Instant"
+    },
+    "co2": null
+  }
+}

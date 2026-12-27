@@ -1,0 +1,62 @@
+{
+  "schema": "fconc.kiln.line.v1",
+  "heat_basis": "Net",
+  "like": "CEMCAP-GS",
+  "changes": [
+    {
+      "id": "a sixth stage",
+      "line": {
+        "cyclones_pct": ["95.2", "86.01", "85.97", "85.74", "85.74", "75.6"],
+        "false_air_kg": ["0", "0", "0", "0", "0", "0"]
+      }
+    },
+    {
+      "id": "one stage less",
+      "line": {
+        "cyclones_pct": ["95.2", "85.97", "85.74", "75.6"],
+        "false_air_kg": ["0", "0", "0", "0"]
+      }
+    },
+    {
+      "id": "100 kg of false air in the tower",
+      "line": {
+        "false_air_kg": ["25", "25", "25", "25", "0"]
+      }
+    },
+    {
+      "id": "a point more oxygen",
+      "line": {
+        "kiln_o2_pct": "3.03",
+        "calciner_o2_pct": "3.84"
+      }
+    },
+    {
+      "id": "clinker 50 degrees colder behind the cooler",
+      "line": {
+        "clinker_out_c": "64.9"
+      }
+    },
+    {
+      "id": "a fifth of the calciner's fuel is water",
+      "line": {
+        "calciner_fuel": {
+          "c": "55.5",
+          "h": "3.22",
+          "s": "0.4",
+          "n": "0.39",
+          "o": "7.24",
+          "water": "20",
+          "ash": "13.25",
+          "gj_per_t": "21.23",
+          "ash_oxides": {
+            "cao": "4",
+            "sio2": "60",
+            "al2o3": "25",
+            "fe2o3": "9",
+            "mgo": "2"
+          }
+        }
+      }
+    }
+  ]
+}

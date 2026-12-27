@@ -1,0 +1,249 @@
+{
+ "schema": "fconc.recon.billing.v1",
+ "world": "Sim",
+ "clock": [
+  {
+   "at_us": "1781326800000000",
+   "local": "2026-06-13T00:00"
+  }
+ ],
+ "contracts": [
+  {
+   "contract_id": "C-13",
+   "orders": [
+    "order:00000000000000010000000000000015",
+    "order:00000000000000010000000000000017"
+   ],
+   "from": "2026-04-01",
+   "until": "2026-12-01",
+   "prices": [
+    {
+     "mix_code": "4000-AE",
+     "from": "2026-04-01",
+     "usd_per_yd3": "121.50"
+    }
+   ],
+   "short_load": {
+    "per": "order",
+    "below_yd3": "6",
+    "steps": [
+     {
+      "up_to_yd3": "2.75",
+      "usd": "100.00"
+     },
+     {
+      "up_to_yd3": "3.75",
+      "usd": "75.00"
+     },
+     {
+      "up_to_yd3": "4.75",
+      "usd": "50.00"
+     },
+     {
+      "up_to_yd3": "5.75",
+      "usd": "25.00"
+     }
+    ],
+    "usd_per_missing_yd3": null
+   },
+   "waiting": {
+    "free_min": "0",
+    "free_min_per_yd3": "5",
+    "usd": "2.00",
+    "per": "minute"
+   },
+   "winter": {
+    "from": "12-01",
+    "until": "04-01",
+    "usd_per_yd3": "5.00"
+   },
+   "after_hours": {
+    "after": "15:30",
+    "before": null,
+    "saturday": true,
+    "sunday": true,
+    "usd": "50.00",
+    "per": "load"
+   },
+   "returned": null,
+   "each_load": [
+    {
+     "charge": "haul",
+     "usd": "25.00"
+    }
+   ]
+  },
+  {
+   "contract_id": "C-14",
+   "orders": [
+    "order:00000000000000010000000000000016",
+    "order:00000000000000010000000000000018"
+   ],
+   "from": "2026-01-01",
+   "until": "2027-01-01",
+   "prices": [
+    {
+     "mix_code": "4000-AE",
+     "from": "2026-01-01",
+     "usd_per_yd3": "118.00"
+    },
+    {
+     "mix_code": "4000-AE",
+     "from": "2026-06-01",
+     "usd_per_yd3": "121.00"
+    }
+   ],
+   "short_load": {
+    "per": "order",
+    "below_yd3": "6",
+    "steps": [
+     {
+      "up_to_yd3": "2.75",
+      "usd": "100.00"
+     },
+     {
+      "up_to_yd3": "3.75",
+      "usd": "75.00"
+     },
+     {
+      "up_to_yd3": "4.75",
+      "usd": "50.00"
+     },
+     {
+      "up_to_yd3": "5.75",
+      "usd": "25.00"
+     }
+    ],
+    "usd_per_missing_yd3": null
+   },
+   "waiting": {
+    "free_min": "0",
+    "free_min_per_yd3": "4",
+    "usd": "2.00",
+    "per": "minute"
+   },
+   "winter": {
+    "from": "12-01",
+    "until": "04-01",
+    "usd_per_yd3": "5.00"
+   },
+   "after_hours": {
+    "after": "15:30",
+    "before": null,
+    "saturday": true,
+    "sunday": true,
+    "usd": "50.00",
+    "per": "load"
+   },
+   "returned": {
+    "from_yd3": "0",
+    "usd": "60.00",
+    "per": "yd3"
+   },
+   "each_load": [
+    {
+     "charge": "haul",
+     "usd": "25.00"
+    }
+   ]
+  }
+ ],
+ "invoices": [
+  {
+   "invoice_id": "I-1",
+   "lines": [
+    {
+     "ticket_id": "ticket:0000000000000001000000000000001b",
+     "charge": "concrete",
+     "quantity": "8",
+     "usd_each": "121.50",
+     "usd": "972.00"
+    },
+    {
+     "ticket_id": "ticket:0000000000000001000000000000001b",
+     "charge": "haul",
+     "quantity": "1",
+     "usd_each": "25.00",
+     "usd": "25.00"
+    },
+    {
+     "ticket_id": "ticket:00000000000000010000000000000021",
+     "charge": "concrete",
+     "quantity": "8",
+     "usd_each": "121.50",
+     "usd": "972.00"
+    }
+   ]
+  },
+  {
+   "invoice_id": "I-2",
+   "lines": [
+    {
+     "ticket_id": "ticket:0000000000000001000000000000001e",
+     "charge": "concrete",
+     "quantity": "9",
+     "usd_each": "118.00",
+     "usd": "1062.00"
+    },
+    {
+     "ticket_id": "ticket:0000000000000001000000000000001e",
+     "charge": "haul",
+     "quantity": "1",
+     "usd_each": "25.00",
+     "usd": "25.00"
+    },
+    {
+     "ticket_id": "ticket:0000000000000001000000000000001e",
+     "charge": "after_hours",
+     "quantity": "1",
+     "usd_each": "50.00",
+     "usd": "50.00"
+    },
+    {
+     "ticket_id": "ticket:00000000000000010000000000000022",
+     "charge": "concrete",
+     "quantity": "8",
+     "usd_each": "121.00",
+     "usd": "968.00"
+    },
+    {
+     "ticket_id": "ticket:00000000000000010000000000000022",
+     "charge": "haul",
+     "quantity": "1",
+     "usd_each": "25.00",
+     "usd": "25.00"
+    },
+    {
+     "ticket_id": "ticket:00000000000000010000000000000022",
+     "charge": "after_hours",
+     "quantity": "1",
+     "usd_each": "50.00",
+     "usd": "50.00"
+    }
+   ]
+  }
+ ],
+ "credits": [
+  {
+   "credit_id": "K-1",
+   "ticket_id": "ticket:00000000000000010000000000000021",
+   "charge": "concrete",
+   "usd": "972.00",
+   "cause": "rejected"
+  },
+  {
+   "credit_id": "K-2",
+   "ticket_id": "ticket:00000000000000010000000000000022",
+   "charge": "concrete",
+   "usd": "40.00",
+   "cause": "late"
+  },
+  {
+   "credit_id": "K-3",
+   "ticket_id": "ticket:0000000000000001000000000000001b",
+   "charge": "haul",
+   "usd": "25.00",
+   "cause": null
+  }
+ ]
+}

@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Build an offline catalog of the committed public forecasts and their verified timestamp witnesses."""
+"""Build an offline catalog of the committed public forecasts and their verified timestamp witnesses.
+
+`--write` also writes `terms.json`: what each lane fixes for every forecast on it, read from the lane's own tape.
+`fconc forecast register` puts a forecast of somebody else on a lane by those terms. And it writes `outcomes.json`: the
+published figures that have settled the project's own forecasts, with both scores. `fconc forecast results` holds the
+forecasts of a ledger against them.
+"""
 import argparse
 from collections import defaultdict
 import datetime as dt
@@ -22,6 +28,8 @@ import wx_testspec
 wx_preledger.join(bids_preledger.join(witness))
 ARCHIVE = HERE.parents[1] / "archive/forecasts"
 CATALOG = ARCHIVE / "lanes.json"
+TERMS = ARCHIVE / "terms.json"
+OUTCOMES = ARCHIVE / "outcomes.json"
 # The tapes that hold sealed tests.
 SEALS = {seal.TAPE.name: seal for seal in (day1_testspec, bids_testspec, wx_testspec)}
 
@@ -197,20 +205,92 @@ def catalog(directory):
     }
 
 
+def terms(directory):
+    """What each lane fixes, from its newest forecasts, and the release dates that its tape names.
+
+    A second registration forecasts another lane's figures, so it has no terms of its own.
+    """
+    lanes = []
+    for tape in sorted(p for p in directory.glob("*.jsonl") if not p.name.endswith(".witness.jsonl")):
+        if tape.name in SEALS:
+            continue
+        rows = [json.loads(line)["registration"] for line in tape.read_bytes().splitlines()]
+        lane = rows[0]["lane"]
+        if LANES[lane][0] == "second_registration":
+            continue
+        newest = [row for row in rows if row["target_period"] == max(row["target_period"] for row in rows)]
+        kept = {"lane": lane, "subject": LANES[lane][1], "cutoff_rule": newest[0].get("cutoff_rule", "T-2d")}
+        for key in ("basis", "measurand", "resolution", "score", "unit"):
+            (kept[key],) = {row[key] for row in newest}
+        (levels,) = {tuple(q["level"] for q in row["quantiles"]) for row in newest}
+        kept["levels"] = list(levels)
+        kept["releases"] = {row["target_period"]: row["posted_release_at"] for row in rows if row["posted_release_at"]}
+        kept["series"] = sorted({row["series"] for row in newest})
+        lanes.append(kept)
+    if len({kept["lane"] for kept in lanes}) != len(lanes):
+        raise ValueError("two tapes hold one lane")
+    return {"scope": "What each lane of the public forecasts fixes, from its newest forecasts", "lanes": lanes}
+
+
+def outcomes(directory):
+    """Every settled pair of the project's forecasts, by publication: the figure, and both scores.
+
+    `catalog` has recomputed the logs from the archived sources before anything is written. The cutoff and the terms are
+    those of the project's own registrations, so a forecast that names others is not held against the figure.
+    """
+    groups, seen = {}, set()
+    for log in sorted((directory / "settlements").glob("*.jsonl")):
+        tape = {row["sha256"]: row["registration"]
+                for row in map(json.loads, (directory / log.name).read_bytes().splitlines())}
+        for row in settle.read_log(log).values():
+            pair = [tape[row[side]] for side in ("candidate_sha256", "baseline_sha256")]
+            (fixed,) = {witness.canonical({
+                "lane": reg["lane"], "period": reg["target_period"], "cutoff": reg["information_cutoff"],
+                "terms": {key: reg[key] for key in ("basis", "measurand", "resolution", "score", "unit")},
+                "levels": [{"level": q["level"], "weight": q["weight"]} for q in reg["quantiles"]],
+            }) for reg in pair}
+            rule = pair[1]["learning_protocol"]
+            key = row["lane"], row["target_period"], row["series"]
+            if key in seen or {(reg["lane"], reg["target_period"], reg["series"]) for reg in pair} != {key}:
+                raise ValueError(f"settled twice, or by another pair's figure: {' '.join(key)}")
+            seen.add(key)
+            group = groups.setdefault((fixed, rule, row["published_at"] or "", row["snapshot_sha256"] or ""), {
+                **json.loads(fixed), "baseline_rule": rule, "published_at": row["published_at"],
+                "published_at_basis": row["published_at_basis"], "source_sha256": row["snapshot_sha256"],
+                "series": []})
+            group["series"].append({
+                "series": row["series"], "status": row["status"], "figure": row["outcome"],
+                **{name: row[side] and f"{row[side]['numerator']}/{row[side]['denominator']}"
+                   for name, side in (("project", "candidate_score"), ("baseline", "baseline_score"))},
+            })
+    for group in groups.values():
+        group["series"].sort(key=lambda row: row["series"])
+    order = sorted(groups.values(), key=lambda group: (group["period"], group["lane"], group["published_at"] or "",
+                                                       group["series"][0]["series"]))
+    return {"scope": "Published figures that settled the project's forecasts, each on its lane's own measurand",
+            "publications": order}
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--write", action="store_true", help="replace the compiled catalog after verification")
     action.add_argument("--check", action="store_true", help="compare the compiled catalog against verified inputs")
     args = parser.parse_args()
-    text = json.dumps(catalog(ARCHIVE), indent=2, ensure_ascii=False) + "\n"
+    def rendered(doc):
+        return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+
+    texts = {CATALOG: rendered(catalog(ARCHIVE)), TERMS: rendered(terms(ARCHIVE)),
+             OUTCOMES: rendered(outcomes(ARCHIVE))}
     if args.check:
-        if not CATALOG.is_file() or CATALOG.read_text(encoding="utf-8") != text:
-            raise ValueError("compiled catalog differs; run forecast_lanes.py --write")
+        for path, text in texts.items():
+            if not path.is_file() or path.read_text(encoding="utf-8") != text:
+                raise ValueError(f"compiled {path.name} differs; run forecast_lanes.py --write")
     elif args.write:
-        CATALOG.write_text(text, encoding="utf-8")
+        for path, text in texts.items():
+            path.write_text(text, encoding="utf-8")
     else:
-        sys.stdout.write(text)
+        sys.stdout.write(texts[CATALOG])
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ import tempfile
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+OLDEST = "nightly-2026-08-31"  # the rust-analyzer that this was tried with
 HOME = pathlib.Path.home()
 CFG = ["debug_assertions", "unix", 'panic="unwind"', 'target_family="unix"', 'target_os="macos"', 'target_arch="aarch64"',
        'target_endian="little"', 'target_pointer_width="64"', 'target_has_atomic="64"', 'target_has_atomic="ptr"']
@@ -160,9 +161,11 @@ def errors(said):
 
 
 def toolchain():
-    """The newest toolchain that has both rust-analyzer and the standard library's sources, or None."""
+    """The newest toolchain that has both rust-analyzer and the standard library's sources, or None. An older one does
+    not count: that of nightly-2026-07-05 passed over one of the errors that test_quick_types.py plants."""
     for folder in sorted((HOME / ".rustup/toolchains").glob("nightly-20*"), reverse=True):
-        if (folder / "bin/rust-analyzer").exists() and (folder / "lib/rustlib/src/rust/library").exists():
+        parts = (folder / "bin/rust-analyzer", folder / "lib/rustlib/src/rust/library")
+        if folder.name[:len(OLDEST)] >= OLDEST and all(part.exists() for part in parts):
             return folder
     return None
 
@@ -292,7 +295,7 @@ def look(tree, fsim=False):
     """[(file, line, column, code, what)] of every error in a checkout, and the number of crates read."""
     chain = toolchain()
     if chain is None:
-        raise SystemExit("no toolchain here has both rust-analyzer and rust-src")
+        raise SystemExit(f"no toolchain here from {OLDEST} on has both rust-analyzer and rust-src")
     folders = [tree / "workers/fsim"] if fsim else [
         tree / m for m in tomllib.loads((tree / "Cargo.toml").read_text())["workspace"]["members"]]
     lock_file = (folders[0] if fsim else tree) / "Cargo.lock"

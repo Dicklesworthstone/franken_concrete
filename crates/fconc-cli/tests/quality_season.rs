@@ -220,6 +220,6 @@ fn robot_docs_expose_the_actual_output_and_complete_input_contract() {
     for field in ["protocol", "roster", "reports", "as_of_us", "season_end_us"] {
         assert!(items(get(get(&schema, "data"), "fields")).contains(&Json::str(field)));
     }
-    let guide = discover(&["robot-docs", "guide"]);
-    assert!(get(&guide, "data").encode().contains("unreported middle test"));
+    let help = discover(&["robot-docs", "quality", "season"]);
+    assert!(get(&help, "data").encode().contains("unreported middle test"));
 }

@@ -18,7 +18,11 @@
 #
 # `meaning` says when a code is refused, without its exit. The import had left 117 of them empty and cut others short.
 # On 2026-12-25 92 were filled in from the plan's code tables, and 39 were written from the rule that the plan states
-# for the code elsewhere (`meaning_authored = true`).
+# for the code elsewhere (`meaning_authored = true`). On 2026-12-26 four more got plain words for the plan's.
+#
+# On that day 26 codes that a command can raise got a hint that its user can follow, because the plan's named commands
+# that are not built or said "none": `fix_source = "authored:2026-12-26"`, or `fix_hint_authored = true` where the
+# plan's command stays in `fix_cmd`. The program shows a command or hint only if it has every command named there.
 
 schema_version = 1
 
@@ -171,7 +175,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc return dispose"
+fix_hint = "load later or send the truck sooner, so that the load is discharged within the order's limit; only whoever set the limit can change it"
 fix_source = "plan:5513"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-102"
@@ -184,7 +190,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc order set-discharge-term <order>"
+fix_hint = "add the limit or the reading that the message names; if the load is late, only whoever set the limit can accept it"
 fix_source = "plan:5512"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-103"
@@ -197,7 +205,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc load-limit show --state <s> --axles <cfg>"
+fix_hint = "take load off, use a truck or a route that allows the weight, or weigh more exactly"
 fix_source = "plan:5492, plan:5512"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-104"
@@ -235,7 +245,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc qc specimens show --test <t>"
+fix_hint = "assign every specimen before its result is known, and report all of them"
 fix_source = "plan:6195"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-107"
@@ -247,8 +259,8 @@ section = "§19.13"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_cmd = "fconc load adjust --protocol <p>"
-fix_source = "plan:5514"
+fix_cmd = "fconc load adjust --input <path>"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-108"
@@ -277,7 +289,8 @@ code = "FCONC-REF-110"
 crate = "fconc-core"
 forwarded_by = ["fconc-cli"]
 name = "BatchToleranceExceeded"
-meaning = "outside C94 tolerance, or no calibration curve over the used range"
+meaning = "a batch outside its weighing tolerance, or a scale calibration that is not usable or does not cover the reading"
+meaning_authored = true
 section = "§19.13"
 status = "active"
 exit = 3
@@ -335,13 +348,16 @@ fix_source = "authored:2026-11-29"
 code = "FCONC-REF-115"
 crate = "fconc-core"
 name = "SpecFieldUnconfirmed"
-meaning = "SpecField lacks current VerifyAgainstSource or AdoptForDecision"
+meaning = "a rule of the standard has no confirmed value for this case, such as a number of tests for which no factor is registered"
+meaning_authored = true
 section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc spec verify --field"
+fix_hint = "take a case for which the rule has a value; for a number of tests that is the next lower of 15, 20, 25 and 30, so 18 tests count as 15"
 fix_source = "plan:6215"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-116"
@@ -353,7 +369,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc qc case show <case>"
+fix_hint = "do the steps in their order; the message names the one that is missing"
 fix_source = "plan:6195, plan:6218"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-117"
@@ -413,7 +431,7 @@ section = "§23.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_cmd = "fconc reg binding --explain"
+fix_cmd = "fconc robot-docs schema FMT-REG-BINDING-OUT-1"
 fix_source = "plan:7420"
 
 [[refusal]]
@@ -462,6 +480,7 @@ fix_source = "plan:7424"
 
 [[refusal]]
 code = "FCONC-REF-126"
+crate = "fconc-cli"
 name = "SingleTimeQuery"
 meaning = "a status query without both t_valid and t_record"
 section = "§23.6"
@@ -791,6 +810,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 fix_hint = "bring both operands to the same dimension before combining them"
 fix_source = "authored:2026-11-29"
 
@@ -804,7 +824,8 @@ exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
 forwarded_by = ["fconc-wire", "fconc-ledger", "fconc-cli"]
-fix_hint = "convert one operand through a registered BasisBridge before the cross-basis operation"
+fix_cmd = "fconc units bridges"
+fix_hint = "bring both sides to one basis through a registered bridge; `fconc units bridges` lists them"
 fix_source = "authored:2026-11-29"
 
 [[refusal]]
@@ -818,7 +839,7 @@ exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
 forwarded_by = ["fconc-cli"]
-fix_hint = "state the ton basis (short, metric or long) on the quantity"
+fix_hint = "say which ton it is, short (2,000 lb) or metric (1,000 kg); `fconc units bridges` lists both, as st and t"
 fix_source = "authored:2026-11-29"
 
 [[refusal]]
@@ -830,7 +851,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
-fix_hint = "register a BasisBridge for the conversion, or convert through an existing one"
+forwarded_by = ["fconc-wire", "fconc-cli"]
+fix_cmd = "fconc units bridges"
+fix_hint = "use a registered unit, and change a basis only through a registered bridge; `fconc units bridges` lists both"
 fix_source = "authored:2026-11-29"
 
 [[refusal]]
@@ -945,9 +968,10 @@ exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
 forwarded_by = ["fconc-ledger", "fconc-wire", "fconc-sealer", "fconc-cli"]
-fix_cmd = "fconc units explain"
-fix_hint = "rescale the unit, or split the operation (`fconc units explain`)"
+fix_cmd = "fconc units explain --value <N> --from <UNIT>"
+fix_hint = "use fewer digits or a larger unit, such as tonnes for kilograms, or split the calculation"
 fix_source = "plan:2291"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-173"
@@ -1003,8 +1027,8 @@ section = "§13.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_hint = "`units convert --bridge`"
-fix_source = "plan:2877"
+fix_hint = "state the basis and the LSF convention in the words of the command's help, and give every lot on that basis"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-178"
@@ -1016,12 +1040,13 @@ section = "§13.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_hint = "`rawmix solve --set`"
-fix_source = "plan:2878"
+fix_hint = "give the assays or ranges to be checked, so that the answer can say for which of them it holds"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-179"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "KilnFeedWithoutCustody"
 meaning = "draw without custody into a kiln-feed node"
 section = "§13.6"
@@ -1066,14 +1091,17 @@ fix_source = "plan:3317"
 
 [[refusal]]
 code = "FCONC-REF-183"
+crate = "fconc-cli"
 name = "EnergyBasisUnstated"
 meaning = "fuels compared without usable-energy basis"
 section = "§14.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_cmd = "fconc fuel show"
+fix_cmd = "fconc robot-docs kiln"
+fix_hint = "give the kiln's heat and every fuel's heating value by the basis that the command asks for: gross for kiln ash and rawmix clinker, net for kiln line"
 fix_source = "plan:3318"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-184"
@@ -1084,8 +1112,8 @@ section = "§14.7"
 status = "active"
 exit = 8
 effect_state = "NoEffect"
-fix_hint = "`co2 explain`"
-fix_source = "plan:3319"
+fix_hint = "state every residual and noncarbonate share, 0 where there is none, and a route from the command's help"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-185"
@@ -1147,13 +1175,14 @@ code = "FCONC-REF-190"
 crate = "fconc-core"
 forwarded_by = ["fconc-cli"]
 name = "OutsideValidityBox"
-meaning = "card outside its validity box, or equal-mass SCM family swap (P3A)"
+meaning = "an input outside the range for which a model, curve or record holds, or one kind of slag or fly ash put in place of another as if they were the same"
+meaning_authored = true
 section = "§18.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_hint = "`material evidence`"
-fix_source = "plan:4889"
+fix_hint = "stay inside the range that the message names, or give a record of this very material"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-191"
@@ -1164,8 +1193,8 @@ section = "§18.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_hint = "`maturity calibrate`"
-fix_source = "plan:4890"
+fix_hint = "give a strength curve that was calibrated for this very mix, and a temperature history that it covers"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-192"
@@ -1242,8 +1271,8 @@ section = "§18.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_hint = "`physics balance check`"
-fix_source = "plan:4897"
+fix_hint = "give every source of water, 0 for what the batch does not have"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-200"
@@ -1419,7 +1448,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc qc evidence buy companion"
+fix_hint = "add the second measurement that can tell the causes apart, or leave the cause open"
 fix_source = "plan:6217"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-214"
@@ -1555,6 +1586,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-225"
+crate = "fconc-ledger"
+forwarded_by = ["fconc-cli"]
 name = "AnchorStale"
 meaning = "a ledger is checked against an anchor that is out of date"
 meaning_authored = true
@@ -1562,7 +1595,7 @@ section = "§11.6"
 status = "active"
 exit = 6
 effect_state = "NoEffect"
-fix_hint = "refresh the ledger anchor, then retry"
+fix_hint = "have the ledger's present state signed, then ask with the new anchor"
 fix_source = "authored:2026-11-29"
 
 [[refusal]]
@@ -1615,7 +1648,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc mix version show"
+fix_hint = "name the exact version of the mix, not only its code"
 fix_source = "plan:1608"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-230"
@@ -1660,19 +1695,22 @@ fix_source = "plan:2297"
 [[refusal]]
 code = "FCONC-REF-233"
 name = "DeterminationUnverified"
-meaning = "no verified source, or an Agent or Service issuer"
+meaning = "an approval that nobody checked against its document, or that a program issued and not a person or an organization"
+meaning_authored = true
 section = "§11.6"
 status = "active"
 exit = 7
 effect_state = "NoEffect"
 fix_cmd = "fconc determination record --source"
-fix_hint = "`fconc determination record --source` and a human verification"
+fix_hint = "have a person check the approval against its document and record who did; a program cannot issue one"
 fix_source = "plan:2298"
+fix_hint_authored = true
 crate = "fconc-core"
 
 [[refusal]]
 code = "FCONC-REF-234"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "DeterminationOutOfScope"
 meaning = "other subject version, scope, condition or validity"
 section = "§11.6"
@@ -1715,8 +1753,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_hint = "register `SiteCivilTime` for the interval"
-fix_source = "plan:2302"
+fix_hint = "name in `tzdb` where the clock changes come from"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-238"
@@ -2015,8 +2053,9 @@ status = "active"
 exit = 8
 effect_state = "NoEffect"
 fix_cmd = "fconc mirror sync --source <id>"
-fix_hint = "Run `fconc mirror sync --source <id>` and verify SHA-256 against manifest."
+fix_hint = "fetch the file from its source again and check its SHA-256; nothing else may stand in for it"
 fix_source = "plan:12695"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-273"
@@ -2080,8 +2119,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc mirror availability --facet <f>"
-fix_hint = "Cite `fconc mirror availability --facet <f>`, or restate as \"not found in catalog <digest> as of <date>\"."
+fix_hint = "say which catalogue was searched, on which day and what was left out, or only that it was not found there"
 fix_source = "plan:12700"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-278"
@@ -2746,8 +2786,8 @@ section = "§31.6"
 status = "active"
 exit = 4
 effect_state = "NoEffect"
-fix_hint = "raise budget or accept"
-fix_source = "plan:11913"
+fix_hint = "allow more steps, such as a larger `max_pivots`, or give fewer lots or assays"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-452"
@@ -2772,8 +2812,8 @@ section = "§31.6"
 status = "active"
 exit = 8
 effect_state = "NoEffect"
-fix_hint = "report a solver defect"
-fix_source = "plan:11915"
+fix_hint = "this is a fault of the program and not of the input; please report it with the input file"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-454"
@@ -2785,8 +2825,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc solve explain <id>"
-fix_hint = "relax the named rows"
+fix_hint = "ease one of the limits that the message names"
 fix_source = "plan:11916, plan:11940"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-455"
@@ -3721,8 +3762,8 @@ section = "§27.19"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_hint = "none / `what` names the limit and a feasible alternative"
-fix_source = "plan:9882"
+fix_hint = "change the input so that the limit holds which the message names"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-607"
@@ -3986,8 +4027,8 @@ section = "§27.19"
 status = "active"
 exit = 8
 effect_state = "NoEffect"
-fix_hint = "none / harness defect"
-fix_source = "plan:9903"
+fix_hint = "book each loss once; a second one needs another subject, component, party or period"
+fix_source = "authored:2026-12-26"
 
 [[refusal]]
 code = "FCONC-REF-635"
@@ -5019,8 +5060,9 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 fix_cmd = "fconc maturity applicability"
-fix_hint = "`maturity applicability`"
+fix_hint = "give a curve that was tested under such curing; beyond it no strength can be told"
 fix_source = "plan:4898, plan:6567"
+fix_hint_authored = true
 
 [[refusal]]
 code = "FCONC-REF-862"

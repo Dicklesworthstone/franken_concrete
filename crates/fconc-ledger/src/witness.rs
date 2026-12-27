@@ -15,8 +15,8 @@ mod der;
 mod rsa;
 
 use der::{
-    BIT_STRING, BOOLEAN, CONTEXT_0, CONTEXT_1, CONTEXT_3, GENERALIZED_TIME, INTEGER, Node, OCTET_STRING, OID, Parts,
-    SEQUENCE, SET, UTC_TIME, one, unsigned,
+    BIT_STRING, BOOLEAN, CONTEXT_0, CONTEXT_1, CONTEXT_3, GENERALIZED_TIME, INTEGER, NULL, Node, OCTET_STRING, OID,
+    Parts, SEQUENCE, SET, UTC_TIME, one, unsigned,
 };
 use fconc_core::sha256::sha256;
 use fconc_core::source_registry::micros;
@@ -241,6 +241,58 @@ pub fn base64(text: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// Writes base64 with its padding, as [`base64`] reads it.
+#[must_use]
+pub fn to_base64(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for group in bytes.chunks(3) {
+        let mut bits = [0; 4];
+        bits[1..=group.len()].copy_from_slice(group);
+        let bits = u32::from_be_bytes(bits);
+        for place in 0..4 {
+            let digit = DIGITS[((bits >> (18 - 6 * place)) & 63) as usize];
+            out.push(if place <= group.len() { char::from(digit) } else { '=' });
+        }
+    }
+    out
+}
+
+/// A DER element of fewer than 128 bytes.
+fn element(tag: u8, parts: &[&[u8]]) -> Vec<u8> {
+    let body = parts.concat();
+    let length = u8::try_from(body.len()).ok().filter(|length| *length < 0x80).expect("a request has short parts");
+    [&[tag, length][..], &body].concat()
+}
+
+/// The request for a timestamp of a SHA-256 digest (RFC 3161 §2.4.1). It asks for the authority's certificate too.
+#[must_use]
+pub fn request(digest: &[u8; 32], nonce: u64) -> Vec<u8> {
+    // A DER number has no needless zero in front, and one where its first bit would make it negative.
+    let number = [&[0], &nonce.to_be_bytes()[..]].concat();
+    let spare = number.windows(2).take_while(|pair| pair[0] == 0 && pair[1] < 0x80).count();
+    let hash = element(SEQUENCE, &[&element(OID, &[SHA256]), &element(NULL, &[])]);
+    let imprint = element(SEQUENCE, &[&hash, &element(OCTET_STRING, &[digest])]);
+    let (version, number) = (element(INTEGER, &[&[1]]), element(INTEGER, &[&number[spare..]]));
+    element(SEQUENCE, &[&version, &imprint, &number, &element(BOOLEAN, &[&[0xFF]])])
+}
+
+/// The token in a timestamp authority's answer (RFC 3161 §2.4.2).
+///
+/// # Errors
+/// If the bytes are no answer, or the authority did not grant the request.
+pub fn token(answer: &[u8]) -> Result<Vec<u8>, String> {
+    let mut parts = Parts::of(one(answer)?.expect(SEQUENCE, "the authority's answer")?);
+    let status = Parts::of(parts.next(SEQUENCE, "the answer's status")?.body).next(INTEGER, "the answer's status")?;
+    // 0 is granted, 1 granted with changes; the caller checks the token itself in either case.
+    if !matches!(status.body, [0 | 1]) {
+        return Err("the authority did not grant the request".to_owned());
+    }
+    let token = parts.next(SEQUENCE, "the token")?.whole.to_vec();
+    parts.end("the authority's answer")?;
+    Ok(token)
+}
+
 /// The certificate in a PEM file.
 fn pem(text: &str) -> Option<Vec<u8>> {
     let (_, rest) = text.split_once("-----BEGIN CERTIFICATE-----")?;
@@ -431,6 +483,49 @@ mod tests {
         assert_eq!(base64("Zm9vYmE=").unwrap(), b"fooba");
         for bad in ["Zg=", "Zh==", "Zm9=", "Zm 9", "Z===", "Zg==Zg=="] {
             assert_eq!(base64(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn base64_is_written_as_it_is_read() {
+        let bytes: Vec<u8> = (0..=255).rev().collect();
+        for length in 0..bytes.len() {
+            assert_eq!(base64(&to_base64(&bytes[..length])).as_deref(), Some(&bytes[..length]));
+        }
+        assert_eq!(to_base64(b"fooba"), "Zm9vYmE=");
+        assert_eq!(to_base64(&[0xFB, 0xFF]), "+/8=");
+    }
+
+    #[test]
+    fn requests_are_those_of_the_python_script() {
+        // tools/week1/witness.py `request` for the bytes 0 to 31 and these numbers.
+        let digest: [u8; 32] = std::array::from_fn(|place| place as u8);
+        let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+        for (nonce, length, number) in [
+            (0, "3c", "020100"),
+            (0x7F, "3c", "02017f"),
+            (0x80, "3d", "02020080"),
+            (50_917_834_779_754_201, "43", "020800b4e5803ec77ed9"),
+            (u64::MAX, "44", "020900ffffffffffffffff"),
+        ] {
+            let made: String = request(&digest, nonce).iter().map(|byte| format!("{byte:02x}")).collect();
+            let wanted = format!("30{length}0201013031300d060960864801650304020105000420{hex}{number}0101ff");
+            assert_eq!(made, wanted, "{nonce}");
+        }
+    }
+
+    #[test]
+    fn an_answer_gives_its_token_only_if_the_request_was_granted() {
+        let answer = |status: u8, rest: &[u8]| {
+            let status = element(SEQUENCE, &[&element(INTEGER, &[&[status]])]);
+            element(SEQUENCE, &[&status, rest])
+        };
+        let body = element(SEQUENCE, &[&element(OID, &[SIGNED_DATA])]);
+        assert_eq!(token(&answer(0, &body)), Ok(body.clone()));
+        assert_eq!(token(&answer(1, &body)), Ok(body.clone()));
+        assert_eq!(token(&answer(2, &body)), Err("the authority did not grant the request".to_owned()));
+        for bad in [answer(0, &[]), answer(0, &[&body[..], &body].concat()), body, b"<html>".to_vec(), Vec::new()] {
+            assert!(token(&bad).is_err(), "{bad:02x?}");
         }
     }
 

@@ -10,8 +10,9 @@ once. The job is sent from a fresh export of the commit, so edits in the working
 earlier build is reused.
 
 This script judges nothing. The worker writes `run.json` and one log per step; then `xtask check-head-green` applies the
-pass rule to `run.json` and writes the gate record. Everything comes back to `target/head-green/<commit>/`. A step has
-two outcomes:
+pass rule to `run.json` and writes the gate record. Everything comes back to `target/head-green/<commit>/`. The job also
+prints its results, packed, because rch may end a job for its disk or time before it copies them. A step has two
+outcomes:
 
 - `Ran`: the command ran to its end, and its exit code is recorded.
 - `NotRun`: it was refused, never started, or was cut off by a time limit. It is never a pass.
@@ -21,7 +22,10 @@ head-green record is a pass. To test edits before committing them, give `--commi
 (`git commit-tree`); its records cannot be kept.
 """
 import argparse
+import base64
 import hashlib
+import io
+import itertools
 import json
 import os
 import pathlib
@@ -30,6 +34,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 
@@ -38,7 +43,8 @@ OUT = "head-green-out"  # on the worker, and brought back
 RESULT = re.compile(r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;", re.M)
 PY_RAN = re.compile(r"^Ran (\d+) tests? in [\d.]+s\n\n(OK|FAILED)(?: \((.*)\))?$", re.M)
 # The lines of a failed step that say why: a failed test, a compiler error, a panic, a gate's violation.
-WHY = re.compile(r"^test .* FAILED$|^error|panicked at|\(exit \d+\)|^(FAIL|ERROR): ")
+WHY = re.compile(r"^test .* FAILED$|^error|panicked at|\(exit \d+\)|^(FAIL|ERROR): |^\w*(Error|Exception|Refusal): ")
+PACKED = "head-green-out, packed: "  # begins the line before the results that a job prints
 BUILD = "head-green-build"  # on the worker, and deleted there at the end
 JOB_LIMIT_S = 6 * 3600  # one job for everything needs more than rch's 5 to 30 minute default limits
 RETRY_S = 8  # a place in a full queue opens about twice a minute and is taken within seconds
@@ -60,12 +66,15 @@ def unittest_counts(text):
 
 
 def why(text):
-    """The lines of a failed step that say why it failed, a compiler error with its place; else the last lines."""
+    """The lines of a failed step that say why it failed, a compiler error with its place and a panic with its words;
+    else the last lines."""
     said = text.splitlines()
     found = []
-    for line, after in zip(said, [*said[1:], ""]):
+    for i, (line, after) in enumerate(zip(said, [*said[1:], ""])):
         if WHY.search(line):
             found.append(line + (f"  {after.strip()}" if after.lstrip().startswith("-->") else ""))
+            if "panicked at" in line:
+                found += itertools.takewhile(lambda more: more and not more.startswith("note: "), said[i + 1:i + 5])
     return "\n".join("  | " + line[:300] for line in found[:40] or said[-12:])
 
 
@@ -91,14 +100,42 @@ def steps(commit):
     return out
 
 
+def pack(folder):
+    """A folder as lines of text. rch may end a job before it copies the results; what the job printed has arrived."""
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as tar:
+        tar.add(folder, arcname=OUT)
+    text = base64.b64encode(data.getvalue()).decode()
+    lines = [text[i:i + 4000] for i in range(0, len(text), 4000)]
+    digest = hashlib.sha256(data.getvalue()).hexdigest()
+    return "\n".join([f"{PACKED}{len(lines)} lines, sha256 {digest}", *lines])
+
+
+def unpack(said, dest):
+    """Puts the results that a job printed into `dest`, only if they are whole."""
+    lines = said.splitlines()
+    for i, line in enumerate(lines):
+        if m := re.fullmatch(re.escape(PACKED) + r"(\d+) lines, sha256 ([0-9a-f]{64})", line):
+            try:
+                data = base64.b64decode("".join(lines[i + 1:i + 1 + int(m[1])]), validate=True)
+            except ValueError:
+                return False
+            if hashlib.sha256(data).hexdigest() == m[2]:
+                with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+                    tar.extractall(dest, filter="data")
+                return True
+    return False
+
+
 def on_worker(commit, wanted):
     """The remote half: runs the wanted steps, saves run.json after each one, then has xtask judge the whole."""
     out = ROOT / OUT
     out.mkdir(exist_ok=True)
     # A job has to name its own build folder: a worker's default one is read-only inside a job.
     build = os.environ.get("CARGO_TARGET_DIR") or str(ROOT / BUILD)
+    # No debug data: rch ends a job whose folders grow by more than 10 GiB, and a panic names its line without it.
     env = {**os.environ, "CARGO_TARGET_DIR": build, "CARGO_BUILD_BUILD_DIR": build,
-           "CARGO_PROFILE_DEV_DEBUG": "line-tables-only", "CARGO_PROFILE_TEST_DEBUG": "line-tables-only"}
+           "CARGO_PROFILE_DEV_DEBUG": "0", "CARGO_PROFILE_TEST_DEBUG": "0"}
     print(f"building in {build} with {shutil.disk_usage(ROOT).free >> 30} GiB free", flush=True)
     rows = [{"name": name, "package": package, "command": argv, "outcome": "NotRun", "reason": "not reached"}
             for name, package, argv in steps(commit)]
@@ -124,6 +161,7 @@ def on_worker(commit, wanted):
     judge = [*XTASK, "check-head-green", "--run", f"{OUT}/run.json", "--commit", commit, "--records",
              f"{OUT}/gate-records"]
     code = subprocess.run(judge, cwd=ROOT, env=env).returncode
+    print(pack(out), flush=True)
     shutil.rmtree(ROOT / BUILD, ignore_errors=True)
     return code
 
@@ -213,6 +251,8 @@ def main():
     print(f"rch: {e.get('outcome', 'no result')} on {e.get('worker_id')}, exit {code}")
     print(f"logs in {dest.relative_to(ROOT)}")
     run = dest / OUT / "run.json"
+    if not run.exists() and unpack((dest / "rch.log").read_text(errors="replace"), dest):
+        print("rch copied no results; these are the ones that the job printed")
     if not run.exists():
         print("NotRun: the worker sent no run.json back")
         return 3
@@ -224,7 +264,8 @@ def main():
             print(f"  {r['name']}: " + (r["reason"] if r["outcome"] == "NotRun" else
                                         f"exit {r['exit']}, {r['passed']} passed, {r['failed']} failed"))
     if args.keep:
-        if code != 0 or e.get("outcome") != "completed":
+        judged = dest / OUT / "gate-records/GATE-HEAD-GREEN-01__M0__check-head-green.gaterec.json"
+        if not judged.exists() or json.loads(judged.read_text())["verdict"] != {"kind": "Pass"}:
             print("not kept: check-head-green did not pass")
             return 8
         git("merge-base", "--is-ancestor", commit, "main")

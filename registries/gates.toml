@@ -959,6 +959,19 @@ kill = "none: a list that does not rebuild is not shown"
 fallback = "none: rebuild it from the archived files"
 
 [[gate]]
+id = "GATE-SOLVE-01"
+leg = "M1"
+from = "M0"
+section = "§31.8"
+commands = ["check-solve"]
+pass_rule = "fixtures/solver/oracle.json follows byte for byte from tools/recomp/solver_oracle.py, whose tests pass on mixes worked out by hand. 100 random raw mixes and concretes with a least cost and 20 without a recipe go through the program's own rows and solver; HiGHS answered rows that the script wrote out by itself. 100/100 least costs agree within 10^-9 of the cost and 20/20 have no recipe in both. At least 20 problems each that are infeasible, unbounded, degenerate, ill-conditioned (condition number at least 10^10, computed exactly), without an objective, and with a pivot below 10^-12 come out exactly as a simplex on Python's fractions proved them, in both ways of counting. Every answer's proof, also of a negative one, holds on the original rows. HiGHS's own misses on these families are counted and are no failure: the agreement with it is a smoke check and not the exactness claim. Its answers are stored; a machine with SciPy asks it again. An M1 gate, enforced from M0 because the solver exists"
+prerequisites = ["fixtures/solver/oracle.json", "tools/recomp/solver_oracle.py", "tools/recomp/wide_lp.py", "tools/recomp/test_solver_oracle.py", "python3"]
+data_clock = "every change to fconc-core's solvers"
+ie_allowed = false
+kill = "none: without it no least cost is called exact"
+fallback = "none: the solver is repaired"
+
+[[gate]]
 id = "GATE-TWIN-HAUL-01"
 leg = "M1"
 from = "M0"

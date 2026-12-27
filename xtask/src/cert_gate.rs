@@ -54,18 +54,21 @@ pub const LEAST: usize = 100;
 const PLANTS: usize = 7;
 /// The commands that can have no certificate: they are about certificates or about this machine, talk over standard
 /// input, read a whole folder, or write.
-pub const LEFT_OUT: [&str; 12] = [
+pub const LEFT_OUT: [&str; 15] = [
     "certify",
     "replay",
     "doctor",
     "gym env",
     "ledger verify",
     "ledger restore-verify",
+    "ledger anchor",
     "ledger recover",
     "ledger recover-apply",
     "ledger backup",
     "ledger restore",
     "forecast import-preledger",
+    "forecast register",
+    "forecast results",
     "mirror verify",
 ];
 /// How production code names the kernels with floating point (GATE-QTY-EXACT-01's `KERNELS`). `capest` calls `twin`, and

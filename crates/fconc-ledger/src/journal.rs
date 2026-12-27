@@ -246,6 +246,16 @@ impl Journal {
         let seq = self.rows.len() as u64;
         Checkpoint { cell: self.writer.cell, seq, last: self.last, root: self.frontier.root(seq) }
     }
+    /// The checkpoint that the first `seq` entries had, or nothing if there are fewer.
+    pub fn prefix(&self, seq: u64) -> Option<Checkpoint> {
+        let rows = self.rows.get(..usize::try_from(seq).ok()?)?;
+        let (mut last, mut frontier) = (GENESIS, Frontier::default());
+        for row in rows {
+            last = entry_hash(row);
+            frontier.push(last);
+        }
+        Some(Checkpoint { cell: self.writer.cell, seq, last, root: frontier.root(seq) })
+    }
     /// Committed encoded rows in append order.
     pub fn rows(&self) -> &[Vec<u8>] { &self.rows }
     /// Content-addressed objects.

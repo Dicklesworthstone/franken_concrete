@@ -1,0 +1,102 @@
+{
+  "schema": "fconc.quality.approvals.v1",
+  "approvals": [
+    {
+      "id": "A1",
+      "kind": "MixApproval",
+      "subject": "4000-ash v3",
+      "issuer": {"kind": "Organization", "name": "example state materials office"},
+      "conditions": ["fly ash from the listed source", "placed by pump or chute"],
+      "valid_from": "2026-03-01",
+      "valid_through": "2027-02-28",
+      "document": "1111111111111111111111111111111111111111111111111111111111111111",
+      "verified": {"by": "Signature", "record": "letter of 2026-02-24"},
+      "on_file": "2026-03-04",
+      "revocations": [
+        {
+          "document": "2222222222222222222222222222222222222222222222222222222222222222",
+          "effective": "2026-09-15",
+          "on_file": "2026-09-21"
+        }
+      ]
+    },
+    {
+      "id": "A2",
+      "kind": "SourceApproval",
+      "subject": "fly ash, plant 12",
+      "issuer": {"kind": "Organization", "name": "example state materials office"},
+      "conditions": [],
+      "valid_from": "2026-01-01",
+      "valid_through": "2026-12-31",
+      "document": "3333333333333333333333333333333333333333333333333333333333333333",
+      "verified": {"by": "VerifyAgainstSource", "record": "approved list, page 4"},
+      "on_file": "2026-01-05",
+      "revocations": []
+    },
+    {
+      "id": "A3",
+      "kind": "MixApproval",
+      "subject": "4000-ash v4",
+      "issuer": {"kind": "Agent", "name": "mix assistant"},
+      "conditions": [],
+      "valid_from": "2026-09-01",
+      "valid_through": "2027-08-31",
+      "document": "4444444444444444444444444444444444444444444444444444444444444444",
+      "verified": null,
+      "on_file": "2026-09-01",
+      "revocations": []
+    }
+  ],
+  "uses": [
+    {
+      "id": "pour of 11 August",
+      "needs": "MixApproval",
+      "subject": "4000-ash v3",
+      "meets": ["fly ash from the listed source", "placed by pump or chute"],
+      "on": "2026-08-11"
+    },
+    {
+      "id": "pour of 18 September, as known that day",
+      "needs": "MixApproval",
+      "subject": "4000-ash v3",
+      "meets": ["fly ash from the listed source", "placed by pump or chute"],
+      "on": "2026-09-18"
+    },
+    {
+      "id": "pour of 18 September, as known in October",
+      "needs": "MixApproval",
+      "subject": "4000-ash v3",
+      "meets": ["fly ash from the listed source", "placed by pump or chute"],
+      "on": "2026-09-18",
+      "known_on": "2026-10-01"
+    },
+    {
+      "id": "the next version of the mix",
+      "needs": "MixApproval",
+      "subject": "4000-ash v4",
+      "meets": ["fly ash from the listed source"],
+      "on": "2026-09-10"
+    },
+    {
+      "id": "ash delivered on New Year's Eve",
+      "needs": "SourceApproval",
+      "subject": "fly ash, plant 12",
+      "meets": [],
+      "on": "2026-12-31"
+    },
+    {
+      "id": "ash delivered on New Year's Day",
+      "needs": "SourceApproval",
+      "subject": "fly ash, plant 12",
+      "meets": [],
+      "on": "2027-01-01"
+    },
+    {
+      "id": "sending a truck",
+      "needs": "Dispatch",
+      "subject": "4000-ash v3",
+      "meets": ["fly ash from the listed source", "placed by pump or chute"],
+      "on": "2026-08-11"
+    }
+  ]
+}

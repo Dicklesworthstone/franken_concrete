@@ -477,13 +477,13 @@ fn one_command_discovers_all_strict_input_and_output_schema_variants() {
     let out = discover(&["capabilities"]);
     let verbs = items(get(get(&out, "data"), "verbs"));
     assert_eq!(verbs.iter().filter(|verb| get(verb, "name") == &Json::str("dispatch simulate")).count(), 1);
-    let guide = discover(&["robot-docs", "guide"]);
-    let guide = get(&guide, "data");
-    assert!(guide.get("dispatch_simulation_inputs").is_some());
-    assert!(guide.get("dispatch_route_simulation_inputs").is_some());
-    assert!(guide.get("dispatch_ticketed_simulation_inputs").is_some());
-    assert!(guide.get("dispatch_actual_load_qualification_inputs").is_some());
-    assert!(guide.get("dispatch_actual_driver_qualification_inputs").is_some());
+    let help = discover(&["robot-docs", "dispatch", "simulate"]);
+    let notes = get(get(&help, "data"), "notes");
+    assert!(notes.get("dispatch_simulation_inputs").is_some());
+    assert!(notes.get("dispatch_route_simulation_inputs").is_some());
+    assert!(notes.get("dispatch_ticketed_simulation_inputs").is_some());
+    assert!(notes.get("dispatch_actual_load_qualification_inputs").is_some());
+    assert!(notes.get("dispatch_actual_driver_qualification_inputs").is_some());
 }
 
 #[test]

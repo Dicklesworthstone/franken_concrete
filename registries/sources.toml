@@ -160,6 +160,21 @@ captured_at = "2026-12-25T20:55:40Z"
 file = "archive/terms/0963e9b8f86c16a4a9be9fecdc5c2102bb704d9a0ab3910afe36bb3b2957ac7b/page.html"
 sha256 = "0963e9b8f86c16a4a9be9fecdc5c2102bb704d9a0ab3910afe36bb3b2957ac7b"
 
+[[terms]]
+id = "FEDERAL-REGISTER"
+publisher = "Office of the Federal Register"
+url = "https://www.federalregister.gov/reader-aids/government-policy-and-ofr-procedures/about-this-site"
+captured_at = "2026-12-26T00:01:31Z"
+file = "archive/terms/d3017b3a2d98dec5e25e9551bbf9ddf594e061ecb796fdcc08cd9c78a03b246a/page.html"
+sha256 = "d3017b3a2d98dec5e25e9551bbf9ddf594e061ecb796fdcc08cd9c78a03b246a"
+
+[[clause]]
+id = "FR-REUSE"
+terms = "FEDERAL-REGISTER"
+quote = "Any person may reproduce or republish any material appearing in any regular or special edition of the Federal Register"
+grants = ["CacheForReuse", "RedistributeSource"]
+imposes = []
+
 [[clause]]
 id = "USC-105"
 terms = "USC-17-105"
@@ -1053,6 +1068,26 @@ redistribute_database = "GrantedWithObligation"
 redistribute_derived_database = "GrantedWithObligation"
 
 [[source]]
+source_id = "MSHA-08"
+family = "MSHA"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "77f3e530660103c4079df8233260041988ddde1181dd8b929f7f663d9023892a"
+clauses = ["DOL-PD", "USC-105"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
 source_id = "EPA-01"
 family = "EPA-FRS"
 tier = "T1PublicDomain"
@@ -1240,6 +1275,26 @@ work_kind = "SourceMaterial"
 spdx_or_terms = "US public domain (federal work); cite publisher"
 terms_sha256 = "d6a40d40a34d6fc8409318de58f0aa860fb37e3a9454221b26853c45bea18855"
 clauses = ["USC-105"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "FR-CFR"
+family = "CFR"
+tier = "T1PublicDomain"
+work_kind = "SourceMaterial"
+spdx_or_terms = "US public domain (federal work); 1 CFR 2.6; cite publisher"
+terms_sha256 = "d3017b3a2d98dec5e25e9551bbf9ddf594e061ecb796fdcc08cd9c78a03b246a"
+clauses = ["FR-REUSE", "USC-105"]
 is_matdb = false
 obligations = ["Attribution"]
 access = "Granted"

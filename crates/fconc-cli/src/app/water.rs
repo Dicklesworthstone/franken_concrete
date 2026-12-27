@@ -28,6 +28,12 @@ pub(super) fn balance(args: &[String]) -> Result<VerbOutput, CliError> {
         "delayed" => UptakeTiming::Delayed,
         _ => return Err(CliError::usage("--uptake requires immediate or delayed")),
     };
+    let fraction = |text: &str, name: &str| match decimal(text, "aggregates")? {
+        value if value > Rational::ONE => Err(CliError::usage(format!(
+            "--aggregates: a {name} of {text} is more water than stone; give a fraction of the oven-dry mass, 0.04 for 4%"
+        ))),
+        value => Ok(value),
+    };
     let mut aggregates = Vec::new();
     let raw = opts.required("aggregates")?;
     if raw != "none" {
@@ -42,8 +48,8 @@ pub(super) fn balance(args: &[String]) -> Result<VerbOutput, CliError> {
             };
             aggregates.push(AggregateMoisture {
                 oven_dry_kg: decimal(dry, "aggregates")?,
-                moisture: decimal(moisture, "aggregates")?,
-                absorption: decimal(absorption, "aggregates")?,
+                moisture: fraction(moisture, "moisture")?,
+                absorption: fraction(absorption, "absorption")?,
             });
         }
     }

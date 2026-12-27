@@ -37,9 +37,11 @@
 //! `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-term`
 //! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: ash, cement, trends, bids, air), `check-twin-wx`
 //! (GATE-TWIN-WX-01), `check-twin-haul` (GATE-TWIN-HAUL-01), `check-twin-rmx` (GATE-TWIN-RMX-01), `check-tape-settle`
-//! (GATE-TAPE-SETTLE-01) and `check-all`. Ten checks are not part of `check-all`:
+//! (GATE-TAPE-SETTLE-01), `check-solve` (GATE-SOLVE-01, the exact solver against HiGHS and against fractions),
+//! `check-rec-keep` (GATE-REC-KEEP-01, the records kept from whole runs) and `check-all`.
+//! Nine checks are not part of `check-all`:
 //! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
-//! made, `check-all` included; `check-rec-keep` (GATE-REC-KEEP-01) checks the records kept from such runs;
+//! made, `check-all` included;
 //! `check-tape-ops [--now UTC]` (GATE-TAPE-OPS-01) checks what the forecast tapes owe, which changes with the clock;
 //! `check-gym-loop` (GATE-LOOP-01) plays the 200 reported days of the first closed loop; `check-day-rules`
 //! (GATE-DSP-INVAR-01) runs the day engine's property tests, which take minutes; `check-twin-load`
@@ -73,7 +75,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-rmx|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-certificates|check-seal-live|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-rmx|check-tape-settle|check-solve|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-certificates|check-seal-live|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -211,6 +213,7 @@ fn run() -> Result<i32, String> {
         "check-twin-haul" => &["check-twin-haul"],
         "check-twin-rmx" => &["check-twin-rmx"],
         "check-tape-settle" => &["check-tape-settle"],
+        "check-solve" => &["check-solve"],
         "check-rights-ev" => &["check-rights-ev"],
         "check-gym-loop" => &["check-gym-loop"],
         "check-day-rules" => &["check-day-rules"],
@@ -291,7 +294,9 @@ fn run() -> Result<i32, String> {
             "check-twin-haul",
             "check-twin-rmx",
             "check-tape-settle",
+            "check-solve",
             "check-rights-ev",
+            "check-rec-keep",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -435,6 +440,7 @@ fn run() -> Result<i32, String> {
             "check-twin-haul" => "GATE-TWIN-HAUL-01",
             "check-twin-rmx" => "GATE-TWIN-RMX-01",
             "check-tape-settle" => "GATE-TAPE-SETTLE-01",
+            "check-solve" => "GATE-SOLVE-01",
             "check-rights-ev" => "GATE-RIGHTS-EV-01",
             "check-gym-loop" => "GATE-LOOP-01",
             "check-day-rules" => "GATE-DSP-INVAR-01",
@@ -1023,7 +1029,7 @@ fn run() -> Result<i32, String> {
                 run
             }
             ("check-rec-keep", _) => {
-                let issues_in = input(&root, &root.join(".beads/issues.jsonl"))?;
+                let issues_in = input(&root, &root.join(head_gate::CLOSED))?;
                 let retired_in = input(&root, &root.join("planning/integrate/beads/retired.json"))?;
                 let retired: Vec<String> = match Json::parse(&String::from_utf8_lossy(&retired_in.1)) {
                     Ok(Json::Obj(pairs)) => {
@@ -1219,6 +1225,18 @@ fn run() -> Result<i32, String> {
                 }
                 let verify = run_script(&root, &[SCRIPT, "verify"]);
                 check_tape_settle(&verify, &run_script(&root, &[TESTS]), &logs)
+            }
+            ("check-solve", _) => {
+                use xtask::plants_gate::run_script;
+                use xtask::solve_gate::{BUILDER, FRACTIONS, PROBLEMS, TESTS, check_solve};
+                let problems = input(&root, &root.join(PROBLEMS))?;
+                let rebuild = run_script(&root, &[BUILDER, "--check"]);
+                let run = check_solve(&rebuild, &run_script(&root, &[TESTS]), &problems.1);
+                for p in [BUILDER, FRACTIONS, TESTS] {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                inputs.push(problems);
+                run
             }
             ("check-gym-loop" | "check-day-rules" | "check-twin-load" | "check-day-ceiling", _) => {
                 use xtask::loop_gate::{REPORTED, check_day_ceiling, check_day_rules, check_twin_load};

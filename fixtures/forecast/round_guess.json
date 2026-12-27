@@ -1,0 +1,27 @@
+{
+  "schema": "FMT-FORECAST-REGISTER-IN-1",
+  "forecaster": "example-round-guess",
+  "learning_protocol": "round-guess-v1",
+  "build_sha256": "ccf49515c6736b9e39ec739b4053e25b9372c25949b54c4108d1fcc60a4085fb",
+  "input_snapshot_sha256": "fc39f533221e43a82152181abe171027259ee1c7b0daa9daee59e39d5366f7d8",
+  "input_captured_at": "2026-12-01T16:18:33.681749Z",
+  "recorded_at": "2026-12-26T18:38:51Z",
+  "forecasts": [
+    {
+      "series": "C30:Commercial",
+      "quantiles": [
+        {"level": "0.1", "value": "-0.015"},
+        {"level": "0.5", "value": "-0.002"},
+        {"level": "0.9", "value": "0.011"}
+      ]
+    },
+    {
+      "series": "C30:Office",
+      "quantiles": [
+        {"level": "0.1", "value": "0.02"},
+        {"level": "0.5", "value": "0.05"},
+        {"level": "0.9", "value": "0.08"}
+      ]
+    }
+  ]
+}

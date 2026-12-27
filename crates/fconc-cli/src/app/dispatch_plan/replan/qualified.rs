@@ -1,5 +1,5 @@
 //! Qualification at every rolling snapshot, with immutable historical admission provenance.
-use super::super::{PreparedSnapshot, Trip, TripIdentity, drivers, prepare_snapshot, returns};
+use super::super::{PreparedSnapshot, Trip, TripIdentity, drivers, prepare_snapshot, returns, routes};
 use super::{CliError, Json, JsonDocument, Selection, VerbOutput, instant, replan, s, string};
 use fconc_core::blake3::hash_domain;
 use fconc_core::dispatch::routes::{Counts, History};
@@ -46,7 +46,7 @@ impl Work {
         }
         let mut starts = BTreeMap::new();
         for shift in s::array(s::required(doc, "shifts")?, "shifts")? {
-            let count = s::array(s::required(shift, "batch_starts_us")?, "batch starts")?.len();
+            let count = routes::starts(shift)?.len();
             if starts.insert(string(shift, "truck")?, count).is_some() {
                 return Err(CliError::usage("duplicate truck shift"));
             }

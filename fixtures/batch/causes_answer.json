@@ -1,0 +1,151 @@
+[
+ {
+  "period": {
+   "from": "2026-09-01",
+   "to": "2026-10-29",
+   "days": "58",
+   "readings": "43"
+  },
+  "totals": {
+   "received_lb": "5238000",
+   "other_lb": "0",
+   "batched_lb": "5169825",
+   "designed_lb": "5150124",
+   "stock_change_lb": "37798",
+   "used_lb": "5200202",
+   "batched_less_used_lb": "-30377",
+   "used_less_designed_lb": "50078",
+   "used_less_designed_usd": "3756"
+  },
+  "readings": {
+   "error_lb": "3240",
+   "lasting": "0.02"
+  },
+  "with_batching": {
+   "percent": "-0.64",
+   "low": "-0.75",
+   "high": "-0.54",
+   "seen": "Below",
+   "least_percent": "0.36"
+  },
+  "with_stock": {
+   "percent": "-0.32",
+   "low": "-2.55",
+   "high": "2.03",
+   "seen": "No",
+   "least_percent": "4.01"
+  },
+  "scale_test": null,
+  "draw_down": null,
+  "dosing": {
+   "batched_percent": "0.38",
+   "low": null,
+   "high": null
+  },
+  "water": {
+   "tests": "42",
+   "by_weight": {
+    "gal_per_yd3": "1.2",
+    "low": "0.3",
+    "high": "2.1",
+    "seen": "No",
+    "least_gal_per_yd3": "1.9"
+   },
+   "metered_loads": "0",
+   "loads_over": "0",
+   "metered_gal_per_yd3": null,
+   "not_metered": null
+  },
+  "noise_rule": {
+   "noise_percent": "0.17",
+   "at_least_percent": "0.15",
+   "attribution": "allowed"
+  },
+  "causes": {
+   "scale": "Indeterminate",
+   "deliveries_or_losses": "Indeterminate",
+   "silo": "NotSeen",
+   "dosing": "Indeterminate",
+   "field_water": "NotSeen"
+  }
+ },
+ {
+  "period": {
+   "from": "2026-09-01",
+   "to": "2026-10-29",
+   "days": "58",
+   "readings": "43"
+  },
+  "totals": {
+   "received_lb": "5238000",
+   "other_lb": "0",
+   "batched_lb": "5169825",
+   "designed_lb": "5150124",
+   "stock_change_lb": "37798",
+   "used_lb": "5200202",
+   "batched_less_used_lb": "-30377",
+   "used_less_designed_lb": "50078",
+   "used_less_designed_usd": "3756"
+  },
+  "readings": {
+   "error_lb": "3240",
+   "lasting": "0.02"
+  },
+  "with_batching": {
+   "percent": "-0.64",
+   "low": "-0.75",
+   "high": "-0.54",
+   "seen": "Below",
+   "least_percent": "0.36"
+  },
+  "with_stock": {
+   "percent": "-0.32",
+   "low": "-2.55",
+   "high": "2.03",
+   "seen": "No",
+   "least_percent": "4.01"
+  },
+  "scale_test": {
+   "low": "-0.75",
+   "high": "-0.65"
+  },
+  "draw_down": null,
+  "dosing": {
+   "batched_percent": "0.38",
+   "low": "0.92",
+   "high": "1.14"
+  },
+  "water": {
+   "tests": "42",
+   "by_weight": {
+    "gal_per_yd3": "1.2",
+    "low": "0.3",
+    "high": "2.1",
+    "seen": "No",
+    "least_gal_per_yd3": "1.9"
+   },
+   "metered_loads": "42",
+   "loads_over": "21",
+   "metered_gal_per_yd3": "0.7",
+   "not_metered": {
+    "gal_per_yd3": "0.5",
+    "low": "-0.4",
+    "high": "1.3",
+    "seen": "No",
+    "least_gal_per_yd3": "1.8"
+   }
+  },
+  "noise_rule": {
+   "noise_percent": "0.17",
+   "at_least_percent": "0.15",
+   "attribution": "allowed"
+  },
+  "causes": {
+   "scale": "Shown",
+   "deliveries_or_losses": "NotSeen",
+   "silo": "NotSeen",
+   "dosing": "Shown",
+   "field_water": "Shown"
+  }
+ }
+]

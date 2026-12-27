@@ -10,6 +10,7 @@ use fconc_core::refusal::RefusalCode;
 use fconc_core::sha256::sha256;
 use fconc_core::source_registry::{Registry, SourceRow, micros};
 use fconc_core::source_rights::{Operation, RightKind};
+use fconc_ledger::register::from_utc;
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 use std::collections::{BTreeMap, BTreeSet};
@@ -241,7 +242,7 @@ pub(super) fn clocks(args: &[String]) -> Result<VerbOutput, CliError> {
     let then = at
         .map(|at| {
             let usage = || CliError::usage(format!("--at takes a UTC time such as 2026-12-15T13:30:00Z, not {at:?}"));
-            micros(at).ok_or_else(usage)
+            from_utc(at).ok_or_else(usage)
         })
         .transpose()?;
     let rows = lines(MANIFEST_PATH, MANIFEST, |line| {

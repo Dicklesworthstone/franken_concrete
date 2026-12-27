@@ -1,0 +1,557 @@
+MINE_ID|MINE_NAME|CONTROLLER_ID|CONTROLLER_NAME|CONTROLLER_TYPE|CONTROLLER_START_DT|CONTROLLER_END_DT|OPERATOR_NAME|OPERATOR_START_DT|OPERATOR_END_DT
+1014	1100118|St. Mary's Cement -Dixon|0040950|VOTORANTIM CIMENTOS|COMPANY|08/01/2001||St. Marys Cement  (US)|04/01/2005|04/27/2009
+1015	1100118|St. Mary's Cement -Dixon|0040950|VOTORANTIM CIMENTOS|COMPANY|08/01/2001||St. Marys Cement U.S. LLC|01/07/2015|
+1016	2000038|St. Marys Cement-Charlevoix|0040950|VOTORANTIM CIMENTOS|COMPANY|08/01/2001||St. Marys Cement U.S. LLC|04/01/2005|
+1017	2002434|St Marys Cement-Detroit|0040950|VOTORANTIM CIMENTOS|COMPANY|08/01/2001||St. Marys Cement|08/01/2001|
+1019	1100118|St. Mary's Cement -Dixon|0040950|VOTORANTIM CIMENTOS|COMPANY|02/02/2008||VCNA Prairie, Inc.|04/28/2009|01/06/2015
+3502	0800046|Miami Cement Plant|0042039|Rinker Group Ltd|COMPANY|04/01/2003|07/09/2007|Rinker Materials Corp|09/01/1993|11/30/2002
+3503	0800046|Miami Cement Plant|0042039|Rinker Group Ltd|COMPANY|04/01/2003|07/09/2007|Rinker Materials  of Florida Inc.|12/01/2002|12/31/2007
+3525	0801287|Brooksville South Cement Plant|0042039|Rinker Group Ltd|COMPANY|04/01/2003|07/09/2007|Florida Crushed Stone Company|07/01/2000|03/04/2010
+4525	0801034|Florida Power Development LLC|0043225|Delta Power|COMPANY|07/17/2003||Central Power & Lime Inc|09/01/1985|12/29/2008
+4526	0801034|Florida Power Development LLC|0043225|Delta Power|COMPANY|12/30/2008||DPS Florida, LLC|12/30/2008|02/28/2015
+4946	0801318|SUWANNEE AMERICAN CEMENT|0044203|Votorantim Cimentos|COMPANY|12/01/2003|12/31/2017|Suwannee American Cement, LLC|02/11/2002|07/28/2019
+4947	0801318|SUWANNEE AMERICAN CEMENT|0044203|Anderson Columbia|COMPANY|12/01/2003|12/31/2017|Suwannee American Cement, LLC|02/11/2002|07/28/2019
+7457	4405046|Chesapeake Plant|0056749|Materis SA|COMPANY|11/01/2003|03/25/2014|Imerys Norfolk, Inc.|11/20/1985|
+10210	0801370|Sumterville Cement Plant|0071151|CRH PLC  et al|COMPANY|10/11/2007||American Cement Company LLC|09/12/2008|08/27/2019
+10211	0801370|Sumterville Cement Plant|0071151|Natural Resources of Central Florida Inc  et al|COMPANY|10/11/2007||American Cement Company LLC|09/12/2008|08/27/2019
+10649	0800159|Tampa Cement Grinding Plant|0071891|Vulcan Materials Company|COMPANY|11/16/2007||Florida Rock Industries Inc|08/13/2003|03/07/2014
+10674	0801101|Novada Cement FL |0071891|Vulcan Materials Company|COMPANY|11/16/2007||Florida Rock Industries Inc|08/13/2003|03/07/2014
+10684	0801277|Newberry Cement Plant|0071891|Vulcan Materials Company|COMPANY|11/16/2007||Florida Rock Industries Inc|09/01/1999|03/07/2014
+13325	0203243|Drake Cement|0084073|UNACEM Corp S A A|COMPANY|04/06/2009||Drake Cement LLC|04/06/2009|
+13342	0400196|Tehachapi Cement, LLC.|0084073|UNACEM Corp S A A|COMPANY|11/01/2023||Tehachapi Cement LLC|12/27/2022|
+17446	0100629|ARGOS ROBERTA PLANT|0101985|Cementos Argos S A|COMPANY|10/03/2011|01/11/2023|Quikrete Construction Materials, LLC|10/03/2011|
+17447	0800159|Tampa Cement Grinding Plant|0101985|Cementos Argos S A|COMPANY|10/03/2011|01/11/2023|Quikrete Construction Materials LLC|03/08/2014|
+17448	0801101|Novada Cement FL |0101985|Cementos Argos S A|COMPANY|10/03/2011|01/11/2023|Argos USA LLC|03/08/2014|12/06/2026
+17449	0801277|Newberry Cement Plant|0101985|Cementos Argos S A|COMPANY|10/03/2011|01/11/2023|Quikrete Construction Materials, LLC|03/08/2014|
+17450	0900182|Atlanta Plant|0101985|Cementos Argos S A|COMPANY|10/03/2011|01/11/2023|Quikrete Construction Materials, LLC|10/03/2011|
+17451	3800305|HARLEYVILLE MINE & PLANT|0101985|Cementos Argos S A|COMPANY|10/03/2011|01/11/2023|Quikrete Construction Materials, LLC |10/03/2011|
+17452	4600007|Martinsburg|0101985|Cementos Argos S A|COMPANY|10/03/2011|01/11/2023|Quikrete Construction Materials, LLC|12/01/2016|
+17453	5400120|Cantera Espinosa|0101985|Cementos Argos S A|COMPANY|02/09/2017||Argos Puerto Rico Corp|04/01/1991|
+22212	4405046|Chesapeake Plant|0116883|Astorg Partners|COMPANY|03/26/2014|07/08/2019|Imerys Norfolk, Inc.|11/20/1985|
+22904	0102343|Amrize Theodore Plant|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|12/12/2001|
+22917	0500037|Amrize Portland Plant |0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|12/19/2001|
+22918	0500039|FT COLLINS PLANT|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Holcim Inc|12/12/2001|
+22954	1100786|Amrize Joppa Plant|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|01/31/2018|
+22977	1300148|Mason City Plant & Quarry|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Holcim (US) Inc|01/01/2002|
+22984	1800019|Amrize Hagerstown Facility|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|01/01/2008|
+23001	2000022|DUNDEE PLANT|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Holcim (US) Incorporated|12/12/2001|
+23002	2000044|Amrize Alpena Plant|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|09/25/2018|
+23100	2200313|Holcim Artesia Plant|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Holcim (US) Incorporated|12/12/2001|
+23101	2300053|CLARKSVILLE PLANT|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Holcim (US) Incorporated|12/19/2001|
+23103	2300284|Amrize Ste Genevieve Plant|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|12/12/2001|
+23107	2400014|Trident Plant & Quarry |0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Holcim (US) Incorporated|12/12/2001|07/31/2015
+23133	3000006|AMRIZE RAVENA PLANT|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|01/01/2019|
+23136	3000073|Holcim (US) Inc|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Holcim (US) Inc|01/01/2008|
+23144	3300069|Amrize Paulding Plant|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|06/26/2018|
+23147	3400023|Amrize Ada Plant|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc|12/12/2001|
+23154	3600271| Amrize Whitehall Plant|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|01/29/2018|
+23157	3800014|Amrize Holly Hill Plant|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|12/15/2001|
+23161	4103307|Amrize Midlothian Plant|0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc.|04/30/2018|
+23169	4200013|Amrize Devil's Slide Plant |0119681|Holcim Ltd|COMPANY|07/10/2015|06/22/2025|Amrize Cement Inc|12/12/2001|
+23197	0100629|ARGOS ROBERTA PLANT|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge Building Materials Incorporated|07/12/2001|10/02/2011
+23241	0900182|Atlanta Plant|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge Building Materials|07/12/2001|10/02/2011
+23254	1100786|Amrize Joppa Plant|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge Midwest|09/01/2007|01/30/2018
+23256	1300125|Davenport Plant|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge North America|12/03/2002|07/17/2015
+23257	1400073|Lafarge Midwest Incorporated|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge Midwest Incorporated|11/12/1981|
+23263	2000044|Amrize Alpena Plant|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge North America|08/01/2003|09/24/2018
+23267	2300158|SUGAR CREEK CEMENT PLANT|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge North America|09/05/2002|11/30/2012
+23275	2302171|Sugar Creek Ug Mine|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge North America|09/05/2002|11/30/2012
+23281	3000006|AMRIZE RAVENA PLANT|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge Building Materials Incorporated|07/12/2001|12/31/2018
+23286	3300069|Amrize Paulding Plant|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge North America|03/11/2002|06/25/2018
+23291	3400026|Tulsa Plant|0119681|Holcim Ltd|COMPANY|07/10/2015||LaFarge Building Materials Incorporated|07/12/2001|04/18/2008
+23292	3400026|Tulsa Plant|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge North America|04/19/2008|11/29/2012
+23295	3600271| Amrize Whitehall Plant|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge North America|11/01/2002|01/28/2018
+23296	3800305|HARLEYVILLE MINE & PLANT|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge Building Materials Incorporated|07/12/2001|10/02/2011
+23297	4103307|Amrize Midlothian Plant|0119681|Holcim Ltd|COMPANY|07/10/2015||Holcim (Texas) LP|05/19/1993|04/29/2018
+23298	4500805|Seattle Plant|0119681|Holcim Ltd|COMPANY|07/10/2015||Lafarge North America Inc|04/11/2002|
+23847	0801034|Florida Power Development LLC|0122361|IHI Corporation |COMPANY|03/01/2015||IHI Power Services Corporation|03/01/2015|
+28391	3800007|HM Southeast Cement|0139981|Elementia Materiales|COMPANY|10/26/2016|03/31/2025|Giant Cement Company|12/10/1999|10/29/2026
+28394	1700022|THOMASTON CEMENT PLANT|0139981|Elementia Materiales|COMPANY|10/26/2016||Dragon Products Company, Inc.|10/04/1988|
+28408	3600125|KEYSTONE CEMENT COMPANY |0139981|Elementia Materiales|COMPANY|10/26/2016||Keystone Cement Company |12/10/1999|
+28484	3600166|Lehigh White Cement Company, LLC|0140381|Cemex SA  et al|COMPANY|04/01/2018||Lehigh White Cement Company, LLC|04/01/2018|
+28485	3600166|Lehigh White Cement Company, LLC|0140381|Cementir Holding et al|COMPANY|04/01/2018||Lehigh White Cement Company, LLC|04/01/2018|
+28486	4100079|Waco Plant|0140381|Cemex SA  et al|COMPANY|04/01/2018||Lehigh White Cement Company LLC|04/01/2018|
+28487	4100079|Waco Plant|0140381|Cementir Holding et al|COMPANY|04/01/2018||Lehigh White Cement Company LLC|04/01/2018|
+38043	5100056|Barbers Point Mill|0176802|Knife River Corporation|COMPANY|06/01/2023||Hawaiian Cement|10/01/1985|
+41329	0102343|Amrize Theodore Plant|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|12/12/2001|
+41342	0500037|Amrize Portland Plant |0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|12/19/2001|
+41343	0500039|FT COLLINS PLANT|0193740|Amrize Ltd|COMPANY|06/23/2025||Holcim Inc|12/12/2001|
+41379	1100786|Amrize Joppa Plant|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|01/31/2018|
+41402	1300148|Mason City Plant & Quarry|0193740|Amrize Ltd|COMPANY|06/23/2025||Holcim (US) Inc|01/01/2002|
+41409	1800019|Amrize Hagerstown Facility|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|01/01/2008|
+41426	2000022|DUNDEE PLANT|0193740|Amrize Ltd|COMPANY|06/23/2025||Holcim (US) Incorporated|12/12/2001|
+41427	2000044|Amrize Alpena Plant|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|09/25/2018|
+41525	2200313|Holcim Artesia Plant|0193740|Amrize Ltd|COMPANY|06/23/2025||Holcim (US) Incorporated|12/12/2001|
+41526	2300053|CLARKSVILLE PLANT|0193740|Amrize Ltd|COMPANY|06/23/2025||Holcim (US) Incorporated|12/19/2001|
+41528	2300284|Amrize Ste Genevieve Plant|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|12/12/2001|
+41532	2400014|Trident Plant & Quarry |0193740|Amrize Ltd|COMPANY|06/23/2025||Holcim (US) Incorporated|12/12/2001|07/31/2015
+41558	3000006|AMRIZE RAVENA PLANT|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|01/01/2019|
+41561	3000073|Holcim (US) Inc|0193740|Amrize Ltd|COMPANY|06/23/2025||Holcim (US) Inc|01/01/2008|
+41569	3300069|Amrize Paulding Plant|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|06/26/2018|
+41572	3400023|Amrize Ada Plant|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc|12/12/2001|
+41579	3600271| Amrize Whitehall Plant|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|01/29/2018|
+41582	3800014|Amrize Holly Hill Plant|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|12/15/2001|
+41586	4103307|Amrize Midlothian Plant|0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc.|04/30/2018|
+41594	4200013|Amrize Devil's Slide Plant |0193740|Amrize Ltd|COMPANY|06/23/2025||Amrize Cement Inc|12/12/2001|
+43375	0801101|Novada Cement FL |0204841|Novada Cement US Inc|COMPANY|12/07/2026||Novada Cement FL |12/07/2026|
+100890	0100043|Leeds Plant|M00004|Heidelberg Materials AG|COMPANY|01/01/1950||Lehigh Portland Cement Company|10/01/1980|01/31/2002
+100892	1200063|Mitchell Plant|M00004|Heidelberg Materials AG|COMPANY|01/01/1950||Lehigh Portland Cement Company|01/01/1950|02/01/2002
+100893	1200424|LEHIGH PORTLAND CEMENT CO., BUFF|M00004|Heidelberg Materials AG|COMPANY|01/01/1950||Lehigh Portland Cement Company|09/15/1980|
+100895	1300095|Mason City Plant|M00004|Heidelberg Materials AG|COMPANY|01/01/1950||Lehigh Portland Cement Company|01/01/1950|01/31/2002
+100897	1400162|INDEPENDENCE QUARRY & MILL|M00004|Heidelberg Materials AG|COMPANY|01/01/1950||Lehigh Portland Cement Company|10/16/1980|06/24/1986
+100899	1800017|UNION BRIDGE MD|M00004|Heidelberg Materials AG|COMPANY|01/01/1950||Lehigh Portland Cement Company|01/01/1950|01/31/2002
+100902	2300217|Hannibal Plant |M00004|Heidelberg Materials AG|COMPANY|01/01/1950||Lehigh Portland Cement Company|10/21/1980|11/19/1981
+100907	3600166|Lehigh White Cement Company, LLC|M00004|Heidelberg Materials AG|COMPANY|01/01/1950||Lehigh Portland Cement Company|10/05/1982|01/31/2002
+100908	3600185|EVANSVILLE PLANT|M00004|Heidelberg Materials AG|COMPANY|01/01/1950||Lehigh Portland Cement Company|01/01/2001|01/31/2002
+100911	4100079|Waco Plant|M00004|Heidelberg Materials AG|COMPANY|01/01/1950||Lehigh Portland Cement Company|10/08/1980|01/31/2002
+100920	0400034|Redding Plant|M00004|Heidelberg Materials AG|COMPANY|05/12/1999|09/30/2021|Lehigh Cement West LLC|05/01/2021|06/30/2022
+100921	0400196|Tehachapi Cement, LLC.|M00004|Heidelberg Materials AG|COMPANY|05/12/1999|09/30/2021|Lehigh Cement West LLC|05/01/2021|12/26/2022
+100928	0400034|Redding Plant|M00004|Heidelberg Materials AG|COMPANY|05/12/1999||Lehigh Southwest Cement Company|01/01/2000|04/30/2021
+100930	0400196|Tehachapi Cement, LLC.|M00004|Heidelberg Materials AG|COMPANY|05/12/1999||Lehigh Southwest Cement|05/12/1999|04/30/2021
+100931	0404075| Permanente Cement Plant & Quarry|M00004|Heidelberg Materials AG|COMPANY|05/12/1999||Lehigh Southwest Cement Co.|07/01/2008|
+100933	0100043|Leeds Plant|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Heidelberg Materials US Cement LLC|02/01/2002|
+100934	1200063|Mitchell Plant|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Heidelberg Materials US Cement LLC|02/02/2002|
+100935	1200065|Logansport Cement Plant|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Heidelberg Materials US Cement LLC|05/01/2017|
+100936	1200066|Speed Cement Plant|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Heidelberg Materials US Cement LLC|05/01/2017|
+100937	1300095|Mason City Plant|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Heidelberg Materials US Cement LLC|02/01/2002|
+100938	1800017|UNION BRIDGE MD|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Heidelberg Materials US Cement LLC|02/01/2002|
+100943	3000585|Glens Falls Plant|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Heidelberg Materials US Cement LLC|09/09/2022|
+100944	3600166|Lehigh White Cement Company, LLC|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Lehigh Cement Company, LLC|02/01/2002|03/31/2018
+100945	3600185|EVANSVILLE PLANT|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Heidelberg Materials US Cement LLC|02/01/2002|
+100947	3600190|Nazareth Plant I|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Heidelberg Materials US Cement LLC|05/01/2017|
+100951	4100079|Waco Plant|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Lehigh Cement Company LLC|02/01/2002|03/31/2018
+100960	4502166|Lehigh Northwest Cement Company|M00004|Heidelberg Materials AG|COMPANY|07/21/2000||Lehigh Cement Co|07/21/2000|01/02/2008
+100971	3000585|Glens Falls Plant|M00004|Heidelberg Materials AG|COMPANY|01/01/2006||Lehigh Northeast Cement Company|04/17/1999|09/08/2022
+101084	0404075| Permanente Cement Plant & Quarry|M00004|Heidelberg Materials AG|COMPANY|08/23/2007||Hanson Permanente Cement Inc|02/23/1987|06/30/2008
+101403	4502166|Lehigh Northwest Cement Company|M00004|Heidelberg Materials AG|COMPANY|01/03/2008||HM Northwest Cement Company|01/03/2008|
+101409	5400120|Cantera Espinosa|M00004|Heidelberg Materials AG|COMPANY|10/12/2016|02/08/2017|Argos Puerto Rico Corp|04/01/1991|
+101410	1200065|Logansport Cement Plant|M00004|Heidelberg Materials AG|COMPANY|10/12/2016||Essroc Cement Corp|03/10/1987|04/30/2017
+101411	1200066|Speed Cement Plant|M00004|Heidelberg Materials AG|COMPANY|10/12/2016||Essroc Cement Corp|08/29/1986|04/30/2017
+101412	1800001|ESSROC|M00004|Heidelberg Materials AG|COMPANY|10/12/2016||Essroc Cement|11/18/1982|
+101413	2002461|Essroc Cement Corp|M00004|Heidelberg Materials AG|COMPANY|10/12/2016||Essroc Cement Corp|01/01/1979|
+101416	3600136|Essroc Cement Corp Plant #3|M00004|Heidelberg Materials AG|COMPANY|10/12/2016||Essroc Cement Corporation|12/20/1994|
+101417	3600190|Nazareth Plant I|M00004|Heidelberg Materials AG|COMPANY|10/12/2016||Essroc Cement Corp.|01/01/1950|04/30/2017
+101420	3607463|Essroc Cement Corp - Bessemer PA|M00004|Heidelberg Materials AG|COMPANY|10/12/2016||Essroc Cement Corp|02/27/1990|
+101422	4600007|Martinsburg|M00004|Heidelberg Materials AG|COMPANY|10/12/2016||Essroc Cement Corp.|08/21/2003|11/30/2016
+101472	3800007|HM Southeast Cement|M00004|Heidelberg Materials AG|COMPANY|04/01/2025||Giant Cement Company|12/10/1999|10/29/2026
+101474	3800007|HM Southeast Cement|M00004|Heidelberg Materials AG|COMPANY|10/30/2026||HM Southeast Cement LLC|10/30/2026|
+101745	1800001|ESSROC|M00013|Alpha Portland Industries Inc|COMPANY|01/01/1950||Alpha Portland Cement Company|01/01/1950|11/17/1982
+102955	4502166|Lehigh Northwest Cement Company|M00049|Ashland Inc|COMPANY|01/01/1950|08/28/1985|Columbia Northwest Corp|01/01/1950|08/28/1985
+103343	0300256|Foreman Quarry & Plant|M00051|Ash Grove Cement Company|COMPANY|01/01/1950|06/20/2018|Ash Grove Cement Company|10/01/1985|
+103344	1000006|Inkom Plant|M00051|Ash Grove Cement Company|COMPANY|01/01/1950|06/20/2018|Ash Grove Cement Co|08/24/1983|
+103345	1400034|CHANUTE QUARRY|M00051|Ash Grove Cement Company|COMPANY|01/01/1950|06/20/2018|Ash Grove Cement Company|01/01/1950|
+103377	2400015|MONTANA CITY PLANT|M00051|Ash Grove Cement Company|COMPANY|01/01/1950|06/20/2018|Ash Grove Cement Company|04/16/1987|
+103378	2500002|Louisville Plant Quarry & Mill|M00051|Ash Grove Cement Company|COMPANY|01/01/1950|06/20/2018|Ash Grove Cement Company|01/01/1950|
+103423	3502970|Durkee Cement Plant|M00051|Ash Grove Cement Company|COMPANY|01/01/1950|06/20/2018|Ash Grove Cement Co|12/19/1983|
+103424	4100026|Ash Grove Cement Company|M00051|Ash Grove Cement Company|COMPANY|01/01/1950|06/20/2018|Ash Grove Cement Company|01/01/1950|
+103425	4201665|Leamington Cement Plant|M00051|Ash Grove Cement Company|COMPANY|01/01/1950|06/20/2018|Ash Grove Cement Company|05/08/1989|
+103427	4500359|Seattle Plant|M00051|Ash Grove Cement Company|COMPANY|01/01/1950|06/20/2018|Ash Grove Cement Company|03/23/1984|
+104598	1700022|THOMASTON CEMENT PLANT|M00103|(a person)|COMPANY|01/01/1950||Cianbro Corp|03/28/1983|03/03/1985
+104813	0400036|Mojave Plant & Quarry|M00112|Calmat Company|COMPANY|01/01/1950||California Portland Cement Company|07/19/1984|09/30/1990
+104814	0400037|Colton Plant & Quarry|M00112|Calmat Company|COMPANY|01/01/1950||California Portland Cement Company|07/01/1984|09/30/1990
+104863	0201138|RILLITO PLANT|M00112|Calmat Company|COMPANY|07/01/1984|09/30/1990|Arizona Portland Cement Company|07/01/1984|09/30/1990
+104975	1100114|Oglesby Cement Plant|M00120|Gulf + Western Industries Inc|COMPANY|01/01/1950||Marquette Company|01/01/1950|04/14/1982
+104978	1301722|Des Moines Plant|M00120|Gulf + Western Industries Inc|COMPANY|01/01/1950||Marquette Cement Manufacturing Company|01/01/1950|05/31/1979
+104979	1800019|Amrize Hagerstown Facility|M00120|Gulf + Western Industries Inc|COMPANY|01/01/1950||Marquette Company|01/01/1950|04/14/1982
+104982	2300134|Lone Star Quarry & Mill|M00120|Gulf + Western Industries Inc|COMPANY|01/01/1950||Marquette Cement Manufacturing Company|01/01/1950|04/14/1982
+104987	3000073|Holcim (US) Inc|M00120|Gulf + Western Industries Inc|COMPANY|01/01/1950||Marquette Company|01/01/1950|04/14/1982
+104992	3606078|COSMOS CEMENT CO. PITTSBURGH|M00120|Gulf + Western Industries Inc|COMPANY|01/01/1950||Marquette Company|01/01/1950|04/14/1982
+105016	3600136|Essroc Cement Corp Plant #3|M00122|Lone Star Industries Inc|COMPANY|01/01/1950|12/19/1994|Nazareth Cement Corp|01/01/1950|12/19/1994
+105031	0404056|Davenport Cement Plant|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Industries Inc|01/01/1950|12/31/1987
+105036	1100114|Oglesby Cement Plant|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Industries Inc|04/15/1982|10/03/1999
+105037	1100118|St. Mary's Cement -Dixon|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Industries Inc|04/01/1980|04/30/1984
+105038	1200064|Lone Star Industries|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Industries Inc|01/01/1950|10/03/1999
+105043	1800019|Amrize Hagerstown Facility|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Cement Inc|04/15/1982|08/28/1985
+105049	2300134|Lone Star Quarry & Mill|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Industries Inc|04/15/1982|10/03/1999
+105050	3000073|Holcim (US) Inc|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Industries Inc|04/15/1982|06/14/1984
+105057	3401289|LONE STAR PRYOR PLT MILL & QY|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Industries Inc|05/16/1980|12/31/2003
+105060	3606078|COSMOS CEMENT CO. PITTSBURGH|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Cement Inc|04/15/1982|06/26/1988
+105069	4100283|MARYNEAL QUARRY AND  MILL|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Industries Inc|01/01/1950|12/31/2003
+105091	4400068|ROANOKE CEMENT COMPANY|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Cement Inc|01/01/1950|12/31/1986
+105106	4405046|Chesapeake Plant|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Cement Inc|03/09/1978|06/17/1984
+105110	4500359|Seattle Plant|M00122|Lone Star Industries Inc|COMPANY|01/01/1950||Lone Star Industries Inc|01/01/1950|03/22/1984
+105113	0800051|PENNSUCO CEMENT PLANT|M00122|Lone Star Industries Inc|COMPANY|02/01/1978|03/08/1988|Lone Star Florida Cement Inc|02/01/1978|03/08/1988
+105120	5100056|Barbers Point Mill|M00122|Lone Star Industries Inc|COMPANY|10/01/1982|09/30/1985|Lone Star Hawaii Cement Corp|10/01/1982|09/30/1985
+105250	5100056|Barbers Point Mill|M00129|Cyprus Mines Corp|COMPANY|01/01/1950|09/21/1980|Cyprus Hawaiian Cement Corp|01/01/1950|09/21/1980
+105449	0400010|Crestmore Quarry|M00140|Amcord Inc|COMPANY|01/01/1950|12/06/1979|Riverside Cement Company|01/01/1950|12/06/1979
+105450	0400011|ORO GRANDE QUARRY|M00140|Amcord Inc|COMPANY|01/01/1950|12/06/1979|Riverside Cement Company|03/09/1978|12/06/1979
+105454	3600006|Hercules Cement LP|M00140|Amcord Inc|COMPANY|01/01/1950|12/06/1979|Hercules Cement Company|01/01/1950|12/06/1979
+105455	0200001|Clarkdale Facility|M00140|Amcord Inc|COMPANY|01/01/1950|12/14/1979|Phoenix Cement Company|01/01/1950|12/14/1979
+105457	2002434|St Marys Cement-Detroit|M00140|Amcord Inc|COMPANY|01/01/1979|12/06/1979|Peerless Cement Company|01/01/1979|12/06/1979
+105539	0500037|Amrize Portland Plant |M00151|Ideal Basic Industries Inc|COMPANY|01/01/1950|06/14/1989|Ideal Basic Industries Inc|01/01/1950|06/14/1989
+105540	3400023|Amrize Ada Plant|M00151|Ideal Basic Industries Inc|COMPANY|01/01/1950|06/14/1989|Ideal Basic Industries Inc|01/01/1950|06/08/1989
+105541	4200013|Amrize Devil's Slide Plant |M00151|Ideal Basic Industries Inc|COMPANY|01/01/1950|06/14/1989|Ideal Basic Industries Inc|01/01/1950|06/14/1989
+105543	0102343|Amrize Theodore Plant|M00151|Ideal Basic Industries Inc|COMPANY|01/01/1950|06/20/1989|Ideal Cement Company|07/01/1981|06/20/1989
+105544	2400014|Trident Plant & Quarry |M00151|Ideal Basic Industries Inc|COMPANY|01/01/1950|06/20/1989|Ideal Cement Company|01/01/1950|06/20/1989
+105548	0500039|FT COLLINS PLANT|M00151|Ideal Basic Industries Inc|COMPANY|01/01/1950||Ideal Basic Industries-Cement Division|01/01/1950|06/26/1989
+105554	2900013|Tijeras Plant & Quarry|M00151|Ideal Basic Industries Inc|COMPANY|01/01/1950||Ideal Basic Industries-Cement Division|01/01/1950|06/15/1989
+105560	4000840|Knoxville Cement Plant|M00151|Ideal Basic Industries Inc|COMPANY|01/01/1950||Ideal Basic Industries-Cement Division|01/01/1950|12/11/1983
+105568	4500805|Seattle Plant|M00151|Ideal Basic Industries Inc|COMPANY|01/01/1950||Ideal Basic Industries-Cement Division|01/01/1950|06/15/1989
+105888	3000006|AMRIZE RAVENA PLANT|M00165|Newmont Corporation|COMPANY|01/01/1950||Atlantic Cement Company Inc|01/01/1950|05/28/1985
+105929	0201138|RILLITO PLANT|M00168|California Portland Cement Company|COMPANY|01/01/1950|06/30/1984|Arizona Portland Cement Company|01/01/1950|06/30/1984
+105932	0400036|Mojave Plant & Quarry|M00168|California Portland Cement Company|COMPANY|01/01/1950|07/18/1984|California Portland Cement Company|01/01/1950|07/18/1984
+105933	0400037|Colton Plant & Quarry|M00168|California Portland Cement Company|COMPANY|01/01/1950|07/18/1984|California Portland Cement Company|01/01/1950|06/30/1984
+105958	1200065|Logansport Cement Plant|M00171|Louisville Cement Company|COMPANY|01/01/1950||Louisville Cement Company|01/01/1950|03/09/1987
+105959	1200066|Speed Cement Plant|M00171|Louisville Cement Company|COMPANY|01/01/1950||Louisville Cement Company|01/01/1950|08/28/1986
+105991	0100629|ARGOS ROBERTA PLANT|M00174|Martin Marietta Materials Inc|COMPANY|01/01/1950||Martin Marietta Cement|01/01/1950|05/17/1983
+106032	0500344|Lyons Cement Plant Cemex Inc|M00174|Martin Marietta Materials Inc|COMPANY|01/01/1950||Martin Marietta Cement|01/01/1950|04/02/1984
+106076	0900182|Atlanta Plant|M00174|Martin Marietta Materials Inc|COMPANY|01/01/1950||Martin Marietta Cement|01/01/1950|05/17/1983
+106204	1300125|Davenport Plant|M00174|Martin Marietta Materials Inc|COMPANY|01/01/1950||Martin Marietta Cement|01/01/1950|05/22/1983
+106384	1700022|THOMASTON CEMENT PLANT|M00174|Martin Marietta Materials Inc|COMPANY|01/01/1950||Martin Marietta Corp|01/01/1950|03/27/1983
+106661	3400026|Tulsa Plant|M00174|Martin Marietta Materials Inc|COMPANY|01/01/1950||Martin Marietta Cement|01/01/1950|05/17/1983
+106727	4201665|Leamington Cement Plant|M00174|Martin Marietta Materials Inc|COMPANY|01/01/1950||Martin Marietta Cement|03/01/1980|04/22/1984
+106752	4600007|Martinsburg|M00174|Martin Marietta Materials Inc|COMPANY|01/01/1950||Martin Marietta Cement|01/01/1950|03/13/1984
+106897	0400010|Crestmore Quarry|M00174|Martin Marietta Materials Inc|COMPANY|07/02/2014||Riverside Cement Co|01/15/1998|
+106898	0400011|ORO GRANDE QUARRY|M00174|Martin Marietta Materials Inc|COMPANY|07/02/2014||Riverside Cement Co|01/15/1998|09/30/2015
+106914	4100071|Midlothian Quarry and Plant |M00174|Martin Marietta Materials Inc|COMPANY|07/02/2014||Martin Marietta North Texas Cement, LLC|03/15/2005|03/04/2026
+106919	4102820|Hunter Cement Plant |M00174|Martin Marietta Materials Inc|COMPANY|07/02/2014||TXI Operations LP|03/15/2005|12/31/2022
+107001	0400034|Redding Plant|M00174|Martin Marietta Materials Inc|COMPANY|10/01/2021||Lehigh Cement West LLC|05/01/2021|06/30/2022
+107004	0400196|Tehachapi Cement, LLC.|M00174|Martin Marietta Materials Inc|COMPANY|10/01/2021||Lehigh Cement West LLC|05/01/2021|12/26/2022
+107070	0400196|Tehachapi Cement, LLC.|M00174|Martin Marietta Materials Inc|COMPANY|12/27/2022|10/31/2023|Tehachapi Cement LLC|12/27/2022|
+107071	4102820|Hunter Cement Plant |M00174|Martin Marietta Materials Inc|COMPANY|01/01/2023|10/22/2024|Ash Grove Cement South Texas LLC|01/01/2023|
+107146	3900022|GCC Dacotah Inc|M00177|State Of South Dakota|COMPANY|01/01/1950||Dacotah Cement|01/01/1950|03/15/2001
+107263	0900053|Clinchfield Plant|M00181|Crane Company|COMPANY|01/01/1979||Medusa Cement Company|01/01/1979|10/06/1988
+107265	1100118|St. Mary's Cement -Dixon|M00181|Crane Company|COMPANY|01/01/1979||Medusa Cement Company|01/01/1979|03/31/1980
+107267	2000038|St. Marys Cement-Charlevoix|M00181|Crane Company|COMPANY|01/01/1979||Medusa Cement Company|01/01/1979|10/06/1988
+107272	3600165|Wampum Plant Cemex Inc|M00181|Crane Company|COMPANY|01/01/1979||Medusa Cement Company|04/05/1979|10/06/1988
+107273	3600166|Lehigh White Cement Company, LLC|M00181|Crane Company|COMPANY|01/01/1979||Medusa Cement Company|01/01/1979|10/04/1982
+107340	1100118|St. Mary's Cement -Dixon|M00187|Medusa Corp|COMPANY|01/01/1950|12/31/1978|Medusa Cement Company|01/01/1950|12/31/1978
+107349	2000038|St. Marys Cement-Charlevoix|M00187|Medusa Corp|COMPANY|01/01/1950|12/31/1978|Medusa Cement Company|01/01/1950|12/31/1978
+107353	3600166|Lehigh White Cement Company, LLC|M00187|Medusa Corp|COMPANY|01/01/1950|12/31/1978|Medusa Cement Company|01/01/1950|12/31/1978
+107407	3600165|Wampum Plant Cemex Inc|M00187|Medusa Corp|COMPANY|01/01/1950|06/09/1998|Medusa-Crescent Inc|01/01/1950|04/04/1979
+107408	3600165|Wampum Plant Cemex Inc|M00187|Medusa Corp|COMPANY|01/01/1950|06/09/1998|Medusa-Crescent Inc|10/07/1988|06/09/1998
+107410	2000038|St. Marys Cement-Charlevoix|M00187|Medusa Corp|COMPANY|01/01/1950|06/29/1998|Medusa Portland Cement Company|10/07/1988|06/29/1998
+107448	0100016|Demopolis Plant Cemex Inc|M00187|Medusa Corp|COMPANY|10/07/1988|06/29/1998|Medusa-Citadel Inc|02/01/1993|06/29/1998
+107449	0900053|Clinchfield Plant|M00187|Medusa Corp|COMPANY|10/07/1988|06/29/1998|Medusa-Citadel Inc|10/07/1988|06/29/1998
+107450	0100015|Citadel Cement|M00187|Medusa Corp|COMPANY|06/29/1993||Medusa Corp|06/29/1993|
+107639	1200065|Logansport Cement Plant|M00199|Italcementi Spa|COMPANY|01/01/1950|10/11/2016|Essroc Cement Corp|03/10/1987|04/30/2017
+107640	1200066|Speed Cement Plant|M00199|Italcementi Spa|COMPANY|01/01/1950|10/11/2016|Essroc Cement Corp|08/29/1986|04/30/2017
+107641	1800001|ESSROC|M00199|Italcementi Spa|COMPANY|01/01/1950|10/11/2016|Essroc Cement|11/18/1982|
+107642	2002461|Essroc Cement Corp|M00199|Italcementi Spa|COMPANY|01/01/1950|10/11/2016|Essroc Cement Corp|01/01/1979|
+107645	3600136|Essroc Cement Corp Plant #3|M00199|Italcementi Spa|COMPANY|01/01/1950|10/11/2016|Essroc Cement Corporation|12/20/1994|
+107646	3600190|Nazareth Plant I|M00199|Italcementi Spa|COMPANY|01/01/1950|10/11/2016|Essroc Cement Corp.|01/01/1950|04/30/2017
+107649	3607463|Essroc Cement Corp - Bessemer PA|M00199|Italcementi Spa|COMPANY|01/01/1950|10/11/2016|Essroc Cement Corp|02/27/1990|
+107653	5400120|Cantera Espinosa|M00199|Italcementi Spa|COMPANY|04/01/1991|10/11/2016|Argos Puerto Rico Corp|04/01/1991|
+107660	4600007|Martinsburg|M00199|Italcementi Spa|COMPANY|05/21/2002||Capitol Cement Corp|03/14/1984|08/20/2003
+107664	4600007|Martinsburg|M00199|Italcementi Spa|COMPANY|08/21/2003|10/11/2016|Essroc Cement Corp.|08/21/2003|11/30/2016
+107694	0400281|Victorville Cement Plant|M00201|Southdown Inc|COMPANY|01/01/1950|11/02/2000|Southdown California Cement Llc|01/01/1950|11/02/2000
+107695	0100016|Demopolis Plant Cemex Inc|M00201|Southdown Inc|COMPANY|01/01/1950||Southdown Inc|06/30/1998|08/26/2001
+107697	0500344|Lyons Cement Plant Cemex Inc|M00201|Southdown Inc|COMPANY|01/01/1950||Southdown Inc|04/03/1984|02/27/2001
+107698	0800800|Brooksville Cement Plant|M00201|Southdown Inc|COMPANY|01/01/1950||Southdown Inc|09/06/1988|11/02/2000
+107700	0900053|Clinchfield Plant|M00201|Southdown Inc|COMPANY|01/01/1950||Southdown Inc|01/01/1950|12/31/1978
+107701	0900053|Clinchfield Plant|M00201|Southdown Inc|COMPANY|01/01/1950||Southdown Inc|06/30/1998|07/09/2001
+107709	2000038|St. Marys Cement-Charlevoix|M00201|Southdown Inc|COMPANY|01/01/1950||Southdown Inc|06/30/1998|11/02/2000
+107713	3300161|Fairborn Cement Plant|M00201|Southdown Inc|COMPANY|01/01/1950||Southdown Inc|01/01/1950|02/27/2001
+107716	3600165|Wampum Plant Cemex Inc|M00201|Southdown Inc|COMPANY|01/01/1950||Southdown Inc|06/10/1998|02/27/2001
+107720	4000840|Knoxville Cement Plant|M00201|Southdown Inc|COMPANY|01/01/1950||Southdown Inc|09/06/1988|02/27/2001
+107721	4100060|Odessa Cement Plant|M00201|Southdown Inc|COMPANY|01/01/1950||Southdown Inc|01/01/1950|05/22/2001
+107727	4201665|Leamington Cement Plant|M00201|Southdown Inc|COMPANY|01/01/1950||Southwestern Portland Cement Company|04/23/1984|05/07/1989
+107731	1504469|Kosmos Cement Plant|M00201|Southdown Inc|COMPANY|06/27/1988||Kosmos Cement Company|06/27/1988|02/28/2002
+107732	3606078|COSMOS CEMENT CO. PITTSBURGH|M00201|Southdown Inc|COMPANY|06/27/1988||Kosmos Cement Company|06/27/1988|11/05/2000
+108048	0100043|Leeds Plant|M00222|USX Corp (United States Steel Corp)|COMPANY|01/01/1950||United States Steel Corp|01/01/1950|09/30/1980
+108051	1200424|LEHIGH PORTLAND CEMENT CO., BUFF|M00222|USX Corp (United States Steel Corp)|COMPANY|01/01/1950||United States Steel Corp|01/01/1950|09/14/1980
+108052	1400162|INDEPENDENCE QUARRY & MILL|M00222|USX Corp (United States Steel Corp)|COMPANY|01/01/1950||Universal Atlas Cement Company|01/01/1950|10/15/1980
+108072	2300217|Hannibal Plant |M00222|USX Corp (United States Steel Corp)|COMPANY|01/01/1950||United States Steel Corp|01/01/1950|10/20/1980
+108083	4100079|Waco Plant|M00222|USX Corp (United States Steel Corp)|COMPANY|01/01/1950||United States Steel Corp|01/01/1950|10/07/1980
+108239	1100786|Amrize Joppa Plant|M00228|H K Porter Company Inc|COMPANY|01/01/1950||Missouri Portland Cement Company|01/01/1950|12/26/1985
+108240	2300158|SUGAR CREEK CEMENT PLANT|M00228|H K Porter Company Inc|COMPANY|01/01/1950||Missouri Portland Cement Company|01/01/1950|12/26/1985
+108306	2300284|Amrize Ste Genevieve Plant|M00233|Riverstone Group|COMPANY|01/01/1950||Moline Consumers Company|11/22/1983|10/22/2000
+109353	1300148|Mason City Plant & Quarry|M00286|(a person)|PERSON|01/01/1950||Northwestern States Portland Cement Company|01/01/1950|01/18/1990
+109409	0800159|Tampa Cement Grinding Plant|M00290|Florida Rock Industries Inc|COMPANY|01/01/1950|11/15/2007|Florida Rock Industries Inc|08/13/2003|03/07/2014
+109430	0801101|Novada Cement FL |M00290|Florida Rock Industries Inc|COMPANY|01/01/1950|11/15/2007|Florida Rock Industries Inc|08/13/2003|03/07/2014
+109438	0801277|Newberry Cement Plant|M00290|Florida Rock Industries Inc|COMPANY|01/01/1950|11/15/2007|Florida Rock Industries Inc|09/01/1999|03/07/2014
+109963	0400196|Tehachapi Cement, LLC.|M00336|Monolith Portland Cement Company|COMPANY|01/01/1950|03/30/1989|Monolith Portland Cement Company|01/01/1950|03/30/1989
+109966	4800007|Mountain Cement Company|M00336|Monolith Portland Cement Company|COMPANY|01/01/1950|03/30/1989|Monolith Portland Cement Company|01/01/1950|01/26/1986
+110062	2200313|Holcim Artesia Plant|M00344|Texas Industries Inc|COMPANY|01/01/1950||United Cement Company|01/01/1950|12/11/1990
+110067	4100071|Midlothian Quarry and Plant |M00344|Texas Industries Inc|COMPANY|01/01/1950||TXI (A/K/A Texas Industries Inc)|01/01/1950|03/14/2005
+110084	4102820|Hunter Cement Plant |M00344|Texas Industries Inc|COMPANY|01/01/1950||TXI (A/K/A Texas Industries Inc)|01/01/1979|03/14/2005
+110108	0400010|Crestmore Quarry|M00344|Texas Industries Inc|COMPANY|01/15/1998|07/01/2014|Riverside Cement Co|01/15/1998|
+110109	0400011|ORO GRANDE QUARRY|M00344|Texas Industries Inc|COMPANY|01/15/1998|07/01/2014|Riverside Cement Co|01/15/1998|09/30/2015
+110125	4100071|Midlothian Quarry and Plant |M00344|Texas Industries Inc|COMPANY|12/01/2004|07/01/2014|Martin Marietta North Texas Cement, LLC|03/15/2005|03/04/2026
+110130	4102820|Hunter Cement Plant |M00344|Texas Industries Inc|COMPANY|12/01/2004|07/01/2014|TXI Operations LP|03/15/2005|12/31/2022
+110144	0400034|Redding Plant|M00345|Flintkote Company|COMPANY|01/01/1950|04/06/1980|Flintkote Cement Company|01/01/1950|04/06/1980
+110165	3000585|Glens Falls Plant|M00345|Flintkote Company|COMPANY|01/01/1950|04/06/1980|Flintkote Cement Company|01/01/1950|04/06/1980
+110181	1504469|Kosmos Cement Plant|M00345|Flintkote Company|COMPANY|01/01/1950||Flintkote Company|01/01/1950|04/06/1980
+110443	3600215|Armstrong Cement & Supply Corp|M00357|Penn-Dixie Industries Inc|COMPANY|01/01/1950||Penn-Dixie Industries Inc|01/01/1950|08/25/1981
+111431	0400157|CUSHENBURY PLANT |M00446|Kaiser Cement Corp|COMPANY|01/01/1950||Kaiser Cement Corp|01/01/1950|03/02/1987
+111433	0404075| Permanente Cement Plant & Quarry|M00446|Kaiser Cement Corp|COMPANY|01/01/1950||Kaiser Cement Corp|01/01/1950|02/22/1987
+111436	2400015|MONTANA CITY PLANT|M00446|Kaiser Cement Corp|COMPANY|01/01/1950||Kaiser Cement Corp|01/01/1950|04/15/1987
+112329	0400213|LEBEC CEMENT PLANT |M00506|General Portland Inc|COMPANY|01/01/1950||General Portland Inc|01/01/1950|11/11/1981
+112333	0800159|Tampa Cement Grinding Plant|M00506|General Portland Inc|COMPANY|01/01/1950||General Portland Inc|01/01/1950|11/11/1981
+112334	1400073|Lafarge Midwest Incorporated|M00506|General Portland Inc|COMPANY|01/01/1950||General Portland Inc|01/01/1950|11/11/1981
+112336	3300069|Amrize Paulding Plant|M00506|General Portland Inc|COMPANY|01/01/1950||General Portland Inc|01/01/1950|11/11/1981
+112340	4000838|Signal Mountain Cement Co|M00506|General Portland Inc|COMPANY|01/01/1950||General Portland Inc|01/01/1950|11/11/1981
+112343	4102885|Balcones Plant|M00506|General Portland Inc|COMPANY|01/01/1950||General Portland Inc|01/01/1979|11/11/1981
+112439	3800305|HARLEYVILLE MINE & PLANT|M00521|Hanson PLC|COMPANY|01/01/1950|02/11/1991|Gifford-Hill Cement Co Of South Carolina|01/01/1950|02/11/1991
+112496	3600006|Hercules Cement LP|M00521|Hanson PLC|COMPANY|12/07/1979|12/13/1980|Hercules Cement Company|12/07/1979|12/13/1980
+112497	2002434|St Marys Cement-Detroit|M00521|Hanson PLC|COMPANY|12/07/1979|07/31/1984|Peerless Cement Company|12/07/1979|07/31/1984
+112498	0200001|Clarkdale Facility|M00521|Hanson PLC|COMPANY|12/07/1979|05/03/1987|Phoenix Cement Company|12/15/1979|05/03/1987
+112500	0400010|Crestmore Quarry|M00521|Hanson PLC|COMPANY|12/07/1979||Riverside Cement Company|12/07/1979|01/31/1995
+112501	0400011|ORO GRANDE QUARRY|M00521|Hanson PLC|COMPANY|12/07/1979||Riverside Cement Company|12/07/1979|01/31/1995
+112512	0404075| Permanente Cement Plant & Quarry|M00521|Hanson PLC|COMPANY|02/23/1987|08/22/2007|Hanson Permanente Cement Inc|02/23/1987|06/30/2008
+112513	0400157|CUSHENBURY PLANT |M00521|Hanson PLC|COMPANY|03/03/1987|03/30/1988|Kaiser Cement Corp|03/03/1987|03/30/1988
+113708	1000006|Inkom Plant|M00583|Oregon Portland Cement Company|COMPANY|01/01/1950|08/23/1983|Idaho Portland Cement Company|01/01/1950|08/23/1983
+113714	3502970|Durkee Cement Plant|M00583|Oregon Portland Cement Company|COMPANY|01/01/1950||Oregon Portland Cement Company|12/01/1979|12/18/1983
+114136	0404056|Davenport Cement Plant|M00649|RMC Group PLC|COMPANY|01/01/1988|02/28/2005|Cemex|01/01/1988|
+114978	3600215|Armstrong Cement & Supply Corp|M00734|Snyder Associated Companies Inc|COMPANY|07/12/1985||Armstrong Cement & Supply Corp|07/12/1985|
+115657	0801034|Florida Power Development LLC|M00838|(a person)|COMPANY|09/01/1985|07/16/2003|Central Power & Lime Inc|09/01/1985|12/29/2008
+116438	3401289|LONE STAR PRYOR PLT MILL & QY|M00945|OKC Corp|COMPANY|01/01/1950|10/19/1980|Okc Corp|01/01/1979|05/15/1980
+116444	2600015|Nevada Cement Co Cement Plant|M00946|Eagle Materials Inc|COMPANY|01/01/1950||Nevada Cement Company|01/01/1950|
+116450	4102781|Texas-Lehigh Cement Plant & Quarry|M00946|Eagle Materials Inc|COMPANY|03/09/1978|06/30/1986|Texas Cement Company|03/09/1978|06/30/1986
+116456	4800007|Mountain Cement Company|M00946|Eagle Materials Inc|COMPANY|01/27/1986||Mountain Cement Company LLC|01/27/1986|
+116465	3400026|Tulsa Plant|M00946|Eagle Materials Inc|COMPANY|11/30/2012||Central Plains Cement Co.|11/30/2012|
+116466	2300158|SUGAR CREEK CEMENT PLANT|M00946|Eagle Materials Inc|COMPANY|12/01/2012||Central Plains Cement Co|12/01/2012|
+116467	2302171|Sugar Creek Ug Mine|M00946|Eagle Materials Inc|COMPANY|12/01/2012||Central Plains Cement Co|12/01/2012|
+116473	3300161|Fairborn Cement Plant|M00946|Eagle Materials Inc|COMPANY|02/11/2017||Fairborn Cement Company|02/11/2017|
+116477	1504469|Kosmos Cement Plant|M00946|Eagle Materials Inc|COMPANY|03/07/2020||Kosmos Cement Company, LLC|03/07/2020|
+117092	2300188|Selma Plant Quarry & Mill|M01072|Missouri Pacific Corp|COMPANY|01/01/1950|07/14/1979|River Cement Company|01/01/1950|07/14/1979
+117414	0800800|Brooksville Cement Plant|M01139|Moore Mc Cormack Resources Inc|COMPANY|01/01/1950|09/05/1988|Florida Mining & Materials Corp|01/01/1950|09/05/1988
+117420	1504469|Kosmos Cement Plant|M01139|Moore Mc Cormack Resources Inc|COMPANY|12/01/1980|06/26/1988|Kosmos Cement Company Inc|12/01/1980|06/26/1988
+117423	3000585|Glens Falls Plant|M01139|Moore Mc Cormack Resources Inc|COMPANY|01/05/1981|07/14/1988|Glens Falls Portland Cement Company Inc|01/05/1981|07/14/1988
+117424	4000840|Knoxville Cement Plant|M01139|Moore Mc Cormack Resources Inc|COMPANY|12/12/1983|09/05/1988|Dixie Cement Company Inc|12/12/1983|09/05/1988
+120174	0102343|Amrize Theodore Plant|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|06/21/1989|12/11/2001
+120176	0500037|Amrize Portland Plant |M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|06/15/1989|12/18/2001
+120177	0500039|FT COLLINS PLANT|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|06/27/1989|12/11/2001
+120182	1300148|Mason City Plant & Quarry|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|01/19/1990|12/31/2001
+120183	2000022|DUNDEE PLANT|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|01/01/1950|12/11/2001
+120185	2200313|Holcim Artesia Plant|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|12/12/1990|12/11/2001
+120186	2300053|CLARKSVILLE PLANT|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|01/01/1950|12/18/2001
+120187	2300284|Amrize Ste Genevieve Plant|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|10/23/2000|12/11/2001
+120189	2400014|Trident Plant & Quarry |M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|06/21/1989|12/11/2001
+120190	2900013|Tijeras Plant & Quarry|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|06/16/1989|06/30/1994
+120191	3400023|Amrize Ada Plant|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|06/09/1989|12/11/2001
+120192	3800014|Amrize Holly Hill Plant|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|01/01/1950|12/14/2001
+120196	4200013|Amrize Devil's Slide Plant |M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|06/15/1989|12/11/2001
+120197	4500805|Seattle Plant|M01644|Holcim Ltd |COMPANY|01/01/1950||Holnam Inc|06/16/1989|10/15/1998
+120203	0102343|Amrize Theodore Plant|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|12/12/2001|
+120204	0500037|Amrize Portland Plant |M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|12/19/2001|
+120205	0500039|FT COLLINS PLANT|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Holcim Inc|12/12/2001|
+120209	1100786|Amrize Joppa Plant|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|01/31/2018|
+120210	1300148|Mason City Plant & Quarry|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Holcim (US) Inc|01/01/2002|
+120211	1800019|Amrize Hagerstown Facility|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|01/01/2008|
+120212	2000022|DUNDEE PLANT|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Holcim (US) Incorporated|12/12/2001|
+120213	2000044|Amrize Alpena Plant|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|09/25/2018|
+120214	2200313|Holcim Artesia Plant|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Holcim (US) Incorporated|12/12/2001|
+120215	2300053|CLARKSVILLE PLANT|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Holcim (US) Incorporated|12/19/2001|
+120216	2300284|Amrize Ste Genevieve Plant|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|12/12/2001|
+120217	2400014|Trident Plant & Quarry |M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Holcim (US) Incorporated|12/12/2001|07/31/2015
+120220	3000006|AMRIZE RAVENA PLANT|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|01/01/2019|
+120221	3000073|Holcim (US) Inc|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Holcim (US) Inc|01/01/2008|
+120222	3300069|Amrize Paulding Plant|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|06/26/2018|
+120223	3400023|Amrize Ada Plant|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc|12/12/2001|
+120224	3600271| Amrize Whitehall Plant|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|01/29/2018|
+120225	3800014|Amrize Holly Hill Plant|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|12/15/2001|
+120226	4103307|Amrize Midlothian Plant|M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc.|04/30/2018|
+120227	4200013|Amrize Devil's Slide Plant |M01644|Holcim Ltd |COMPANY|12/12/2001|07/09/2015|Amrize Cement Inc|12/12/2001|
+123346	1300125|Davenport Plant|M02046|Summit Materials LLC|COMPANY|05/31/2011|02/09/2025|Continental Cement Company, LLC|07/18/2015|
+123347	2300217|Hannibal Plant |M02046|Summit Materials LLC|COMPANY|05/31/2011|02/09/2025|Continental Cement Company LLC|06/21/1996|
+123350	2302434|Hannibal Underground|M02046|Summit Materials LLC|COMPANY|05/31/2011|02/09/2025|Continental Cement Company, LLC|05/11/2012|
+123351	4100071|Midlothian Quarry and Plant |M02046|Summit Materials LLC|COMPANY|05/31/2011|02/09/2025|Continental Cement Company, LLC|03/05/2026|
+123552	0100629|ARGOS ROBERTA PLANT|M02046|Summit Materials LLC|COMPANY|01/12/2023|08/03/2025|Quikrete Construction Materials, LLC|10/03/2011|
+123553	0800159|Tampa Cement Grinding Plant|M02046|Summit Materials LLC|COMPANY|01/12/2023|08/03/2025|Quikrete Construction Materials LLC|03/08/2014|
+123554	0801101|Novada Cement FL |M02046|Summit Materials LLC|COMPANY|01/12/2023|08/03/2025|Argos USA LLC|03/08/2014|12/06/2026
+123555	0801277|Newberry Cement Plant|M02046|Summit Materials LLC|COMPANY|01/12/2023|08/03/2025|Quikrete Construction Materials, LLC|03/08/2014|
+123556	0900182|Atlanta Plant|M02046|Summit Materials LLC|COMPANY|01/12/2023|08/03/2025|Quikrete Construction Materials, LLC|10/03/2011|
+123557	3800305|HARLEYVILLE MINE & PLANT|M02046|Summit Materials LLC|COMPANY|01/12/2023|08/03/2025|Quikrete Construction Materials, LLC |10/03/2011|
+123558	4600007|Martinsburg|M02046|Summit Materials LLC|COMPANY|01/12/2023|08/03/2025|Quikrete Construction Materials, LLC|12/01/2016|
+123605	0100015|Citadel Cement|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corp|01/01/1950|06/28/1993
+123606	0100016|Demopolis Plant Cemex Inc|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corp|01/01/1950|01/31/1993
+123616	1100786|Amrize Joppa Plant|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corporation|12/27/1985|08/31/2007
+123619	1300125|Davenport Plant|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corp|05/23/1983|12/02/2002
+123632	2000044|Amrize Alpena Plant|M02063|Lafarge S A|COMPANY|01/01/1950||National Gypsum Company|01/01/1950|12/29/1986
+123633	2000044|Amrize Alpena Plant|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corp|12/30/1986|07/31/2003
+123643	2300158|SUGAR CREEK CEMENT PLANT|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corp|12/27/1985|09/04/2002
+123646	2302171|Sugar Creek Ug Mine|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corp|06/01/1998|09/04/2002
+123651	3300069|Amrize Paulding Plant|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corp|11/12/1981|03/10/2002
+123660	3600185|EVANSVILLE PLANT|M02063|Lafarge S A|COMPANY|01/01/1950||National Gypsum Company|01/01/1950|06/13/1985
+123662	3600271| Amrize Whitehall Plant|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corp|04/04/1984|10/31/2002
+123677	4102885|Balcones Plant|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corp|11/12/1981|09/08/1994
+123684	4500805|Seattle Plant|M02063|Lafarge S A|COMPANY|01/01/1950||Lafarge Corp|10/16/1998|04/10/2002
+123688	1100786|Amrize Joppa Plant|M02063|Lafarge S A|COMPANY|11/12/1981|07/09/2015|Lafarge Midwest|09/01/2007|01/30/2018
+123689	1400073|Lafarge Midwest Incorporated|M02063|Lafarge S A|COMPANY|11/12/1981|07/09/2015|Lafarge Midwest Incorporated|11/12/1981|
+123690	0400213|LEBEC CEMENT PLANT |M02063|Lafarge S A|COMPANY|11/12/1981||General Portland Inc|11/12/1981|11/11/1987
+123693	0800159|Tampa Cement Grinding Plant|M02063|Lafarge S A|COMPANY|11/12/1981||Lafarge Florida Inc|11/12/1981|08/12/2003
+123694	0801101|Novada Cement FL |M02063|Lafarge S A|COMPANY|11/12/1981||Lafarge Florida Inc|09/27/1995|08/12/2003
+123698	4000838|Signal Mountain Cement Co|M02063|Lafarge S A|COMPANY|11/12/1981||General Portland Inc|11/12/1981|08/30/1982
+123701	4405046|Chesapeake Plant|M02063|Lafarge S A|COMPANY|11/20/1985|10/31/2003|Imerys Norfolk, Inc.|11/20/1985|
+123830	0100629|ARGOS ROBERTA PLANT|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge Building Materials Incorporated|07/12/2001|10/02/2011
+123841	0900182|Atlanta Plant|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge Building Materials|07/12/2001|10/02/2011
+123854	1300125|Davenport Plant|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge North America|12/03/2002|07/17/2015
+123857	2000044|Amrize Alpena Plant|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge North America|08/01/2003|09/24/2018
+123861	2300158|SUGAR CREEK CEMENT PLANT|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge North America|09/05/2002|11/30/2012
+123868	2302171|Sugar Creek Ug Mine|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge North America|09/05/2002|11/30/2012
+123874	3000006|AMRIZE RAVENA PLANT|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge Building Materials Incorporated|07/12/2001|12/31/2018
+123879	3300069|Amrize Paulding Plant|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge North America|03/11/2002|06/25/2018
+123884	3400026|Tulsa Plant|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|LaFarge Building Materials Incorporated|07/12/2001|04/18/2008
+123885	3400026|Tulsa Plant|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge North America|04/19/2008|11/29/2012
+123888	3600271| Amrize Whitehall Plant|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge North America|11/01/2002|01/28/2018
+123889	3800305|HARLEYVILLE MINE & PLANT|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge Building Materials Incorporated|07/12/2001|10/02/2011
+123890	4500805|Seattle Plant|M02063|Lafarge S A|COMPANY|07/12/2001|07/09/2015|Lafarge North America Inc|04/11/2002|
+124101	1800019|Amrize Hagerstown Facility|M02093|St Lawrence Cement LLC|COMPANY|06/15/1984||St Lawrence Cement Llc|08/29/1985|12/31/2007
+124102	3000073|Holcim (US) Inc|M02093|St Lawrence Cement LLC|COMPANY|06/15/1984||St Lawrence Cement LLC|06/15/1984|12/31/2007
+124636	0800046|Miami Cement Plant|M02177|(a person)|COMPANY|01/01/1950|08/31/1993|Rinker Portland Cement Corp|01/01/1950|08/31/1993
+125067	4100010|Capitol Cement Plant & Quarry|M02277|Zachry Corporation|COMPANY|01/01/1950||Capitol Aggregates, Inc.|01/01/1950|
+125932	5400120|Cantera Espinosa|M02448|(a person)|PERSON|01/01/1950||San Juan Cement Company Inc|01/01/1950|03/31/1991
+126016	5400001|Ponce Cement Plant|M02466|Puerto Rican Cement Company Inc|COMPANY|01/01/1950|11/29/2002|Cemex de Puerto Rico|01/01/1950|
+126634	2002434|St Marys Cement-Detroit|M02605|St Marys Cement Corp|COMPANY|08/01/1984|03/31/1997|St Marys Cement Company|08/01/1984|03/31/1997
+127123	3600185|EVANSVILLE PLANT|M02710|(a person)|PERSON|06/14/1985||Allentown Cement Company Inc|06/14/1985|02/03/1987
+127161	1301722|Des Moines Plant|M02727|Monarch Cement Company|COMPANY|01/01/1950||Monarch Cement Company|06/01/1979|
+127162	1400124|The Monarch Cement Company|M02727|Monarch Cement Company|COMPANY|01/01/1950||The Monarch Cement Company|01/01/1950|
+127343	3600125|KEYSTONE CEMENT COMPANY |M02791|Giant Group Ltd|COMPANY|01/01/1950|10/05/1994|Keystone Cement Company|01/01/1950|10/05/1994
+127344	3800007|HM Southeast Cement|M02791|Giant Group Ltd|COMPANY|01/01/1950|11/30/1994|Giant Cement Company|01/01/1950|11/30/1994
+127413	0100027|NATIONAL CEMENT COMPANY|M02802|Vicat S A|COMPANY|01/01/1950||National Cement Co. of AL., Inc.|01/01/1950|
+127418	0400213|LEBEC CEMENT PLANT |M02802|Vicat S A|COMPANY|11/12/1987||National Cement Company Of California Inc|11/12/1987|
+128569	0400034|Redding Plant|M03174|Cimenteries Cbr Cementbedrijven|COMPANY|04/07/1980||Calaveras Cement Company|04/07/1980|12/31/1999
+128570	0400196|Tehachapi Cement, LLC.|M03174|Cimenteries Cbr Cementbedrijven|COMPANY|04/07/1980||Calaveras Cement Company|03/31/1989|05/11/1999
+128579	1504469|Kosmos Cement Plant|M03174|Cimenteries Cbr Cementbedrijven|COMPANY|04/07/1980||Flintkote Cement Company|04/07/1980|11/30/1980
+128584	3000585|Glens Falls Plant|M03174|Cimenteries Cbr Cementbedrijven|COMPANY|04/07/1980||Flintkote Company|04/07/1980|01/04/1981
+128597	4502166|Lehigh Northwest Cement Company|M03174|Cimenteries Cbr Cementbedrijven|COMPANY|09/24/1987|07/20/2000|Tilbury Cement Company|09/24/1987|07/20/2000
+129387	1100003|LaSalle Quarry and Mill|M03395|Eagle Materials Inc |COMPANY|01/01/1950||Illinois Cement Company|01/01/1950|
+130042	5100056|Barbers Point Mill|M03644|Cyprus Amax Minerals Company|COMPANY|09/22/1980|09/30/1982|Cyprus Hawaiin Cement Corp|09/22/1980|09/30/1982
+132657	3600215|Armstrong Cement & Supply Corp|M04549|(a person)|PERSON|08/26/1981|12/07/1982|Penn-West Cement Company Inc|08/26/1981|12/07/1982
+132744	2300217|Hannibal Plant |M04584|Scancem Ans & Material Service Corp|COMPANY|11/20/1981||Continental Cement Company Inc|11/20/1981|06/20/1996
+133129	3607463|Essroc Cement Corp - Bessemer PA|M04764|(a person)|PERSON|05/01/1983|08/28/1988|Sme Bessemer Cement Inc|05/01/1983|08/28/1988
+133133	4502166|Lehigh Northwest Cement Company|M04764|(a person)|PERSON|08/29/1985|08/01/1993|Columbia Northwest Corp|08/29/1985|09/23/1987
+133470	0801318|SUWANNEE AMERICAN CEMENT|M04840|(a person)|PERSON|02/11/2002|11/30/2003|Suwannee American Cement, LLC|02/11/2002|07/28/2019
+133614	3600215|Armstrong Cement & Supply Corp|M04902|(a person)|PERSON|12/08/1982||Armstrong Cement & Supply Corp|12/08/1982|07/11/1985
+134720	0100629|ARGOS ROBERTA PLANT|M05332|Blue Circle Industries Plc|COMPANY|05/18/1983||Blue Circle Cement|05/18/1983|07/11/2001
+134723	0900182|Atlanta Plant|M05332|Blue Circle Industries Plc|COMPANY|05/18/1983||Blue Circle Cement|05/18/1983|07/11/2001
+134724	2002434|St Marys Cement-Detroit|M05332|Blue Circle Industries Plc|COMPANY|05/18/1983||Blue Circle Inc|04/01/1997|07/31/2001
+134725	3000006|AMRIZE RAVENA PLANT|M05332|Blue Circle Industries Plc|COMPANY|05/18/1983||Blue Circle Cement|05/29/1985|07/11/2001
+134726	3400026|Tulsa Plant|M05332|Blue Circle Industries Plc|COMPANY|05/18/1983||Blue Circle Inc|05/18/1983|07/11/2001
+134727	3800305|HARLEYVILLE MINE & PLANT|M05332|Blue Circle Industries Plc|COMPANY|05/18/1983||Blue Circle Cement|02/12/1991|07/11/2001
+134982	4600007|Martinsburg|M05413|Capitol Materials Corporation|COMPANY|03/14/1984|05/20/2002|Capitol Cement Corp|03/14/1984|08/20/2003
+135236	2300284|Amrize Ste Genevieve Plant|M05516|West Point Stone Company|COMPANY|01/01/1950|11/21/1983|West Point Stone Company|01/01/1950|11/21/1983
+135550	3600271| Amrize Whitehall Plant|M05667|(a person)|PERSON|01/01/1950|04/03/1984|Whitehall Cement Manufacturing Company|01/01/1950|04/03/1984
+135644	4405046|Chesapeake Plant|M05711|Lone Star Indus Inc & Lafarge Fondu International|COMPANY|06/18/1984|11/19/1985|Lone Star Lafarge Inc|06/18/1984|11/19/1985
+135700	1100118|St. Mary's Cement -Dixon|M05729|Prairie Group|COMPANY|05/01/1984||Dixon-Marquette Cement Inc|05/01/1984|09/24/2003
+136390	0200001|Clarkdale Facility|M06003|Salt River Pima-Maricopa Indian Community|COMPANY|05/04/1987||Phoenix Cement|05/04/1987|03/19/2008
+136391	0200001|Clarkdale Facility|M06003|Salt River Pima-Maricopa Indian Community|COMPANY|05/04/1987||Phoenix Cement|09/24/2009|
+136395	0200001|Clarkdale Facility|M06003|Salt River Pima-Maricopa Indian Community|COMPANY|03/20/2008||Salt River Materials Group|03/20/2008|09/23/2009
+136422	0800051|PENNSUCO CEMENT PLANT|M06014|Tarmac Plc|COMPANY|12/28/1984|10/02/2000|Tarmac America Inc|03/09/1988|10/02/2000
+136447	4400068|ROANOKE CEMENT COMPANY|M06014|Tarmac Plc|COMPANY|12/19/1988|12/13/1992|Roanoke Cement Company|12/19/1988|12/13/1992
+137997	2400014|Trident Plant & Quarry |M06183|CRH PLC|COMPANY|08/01/2015||CRH US |08/01/2015|06/22/2018
+138049	0801318|SUWANNEE AMERICAN CEMENT|M06183|CRH PLC|COMPANY|01/01/2018||Suwannee American Cement, LLC|02/11/2002|07/28/2019
+138051	0801318|SUWANNEE AMERICAN CEMENT|M06183|CRH PLC|COMPANY|04/16/2018||Suwannee American Cement Company, LLC|07/29/2019|
+138052	0801370|Sumterville Cement Plant|M06183|CRH PLC|COMPANY|04/16/2018||Suwannee American Cement|08/28/2019|
+138053	0300256|Foreman Quarry & Plant|M06183|CRH PLC|COMPANY|06/21/2018||Ash Grove Cement Company|10/01/1985|
+138054	1000006|Inkom Plant|M06183|CRH PLC|COMPANY|06/21/2018||Ash Grove Cement Co|08/24/1983|
+138055	1400034|CHANUTE QUARRY|M06183|CRH PLC|COMPANY|06/21/2018||Ash Grove Cement Company|01/01/1950|
+138107	2400015|MONTANA CITY PLANT|M06183|CRH PLC|COMPANY|06/21/2018||Ash Grove Cement Company|04/16/1987|
+138108	2500002|Louisville Plant Quarry & Mill|M06183|CRH PLC|COMPANY|06/21/2018||Ash Grove Cement Company|01/01/1950|
+138161	3502970|Durkee Cement Plant|M06183|CRH PLC|COMPANY|06/21/2018||Ash Grove Cement Co|12/19/1983|
+138162	4100026|Ash Grove Cement Company|M06183|CRH PLC|COMPANY|06/21/2018||Ash Grove Cement Company|01/01/1950|
+138163	4201665|Leamington Cement Plant|M06183|CRH PLC|COMPANY|06/21/2018||Ash Grove Cement Company|05/08/1989|
+138165	4500359|Seattle Plant|M06183|CRH PLC|COMPANY|06/21/2018||Ash Grove Cement Company|03/23/1984|
+138239	4102820|Hunter Cement Plant |M06183|CRH PLC|COMPANY|10/23/2024||Ash Grove Cement South Texas LLC|01/01/2023|
+138417	4103307|Amrize Midlothian Plant|M06207|Box Cement Company et al|COMPANY|04/01/1985|05/18/1993|Box-Crow Cement Company Lp|04/01/1985|05/18/1993
+138582	1700022|THOMASTON CEMENT PLANT|M06257|Passamaquoddy Tribe|COMPANY|03/04/1985|10/03/1988|Dragon Products Company|03/04/1985|10/03/1988
+139144	0300256|Foreman Quarry & Plant|M06444|Arkansas Louisiana Gas Company|COMPANY|01/01/1950|09/30/1985|Arkansas Cement Corp|01/01/1950|09/30/1985
+140353	4103019|1604 QUARRY & PLANT|M06982|Buzzi S p A|COMPANY|01/01/1950||Alamo Cement Company Ltd|06/01/1980|12/31/2010
+140354	2300188|Selma Plant Quarry & Mill|M06982|Buzzi S p A|COMPANY|07/15/1979||River Cement Company dba Buzzi Unicem USA|07/15/1979|
+140358	3600006|Hercules Cement LP|M06982|Buzzi S p A|COMPANY|12/14/1980||Buzzi Unicem USA |12/14/1980|
+140361	4000838|Signal Mountain Cement Co|M06982|Buzzi S p A|COMPANY|08/31/1982||Buzzi Unicem USA|08/31/1982|
+140364	1400162|INDEPENDENCE QUARRY & MILL|M06982|Buzzi S p A|COMPANY|06/12/1986||Buzzi Unicem USA|06/25/1986|
+140374	1100114|Oglesby Cement Plant|M06982|Buzzi S p A|COMPANY|01/01/2004||Buzzi Unicem USA|10/04/1999|
+140376	1200064|Lone Star Industries|M06982|Buzzi S p A|COMPANY|01/01/2004||Buzzi Unicem USA|10/04/1999|
+140378	2300134|Lone Star Quarry & Mill|M06982|Buzzi S p A|COMPANY|01/01/2004||Buzzi Unicem USA|10/04/1999|
+140379	3401289|LONE STAR PRYOR PLT MILL & QY|M06982|Buzzi S p A|COMPANY|01/01/2004||Buzzi Unicem USA|01/01/2004|
+140380	4100283|MARYNEAL QUARRY AND  MILL|M06982|Buzzi S p A|COMPANY|01/01/2004||Buzzi Unicem USA|01/01/2004|
+140383	4103019|1604 QUARRY & PLANT|M06982|Buzzi S p A|COMPANY|01/01/2011||Alamo Cement Company |01/01/2011|
+140682	4400068|ROANOKE CEMENT COMPANY|M07108|Lone Star Industries Inc & Tarmac Plc|COMPANY|01/01/1987|12/18/1988|Tarmac-Lonestar Inc|01/01/1987|12/18/1988
+141001	4102781|Texas-Lehigh Cement Plant & Quarry|M07250|Eagle Materials Inc & Heidelberger Zement Ag|COMPANY|07/01/1986||Texas Lehigh Cement Company LP|07/01/1986|
+141009	3600185|EVANSVILLE PLANT|M07254|Transtech Industries Inc|COMPANY|02/04/1987|10/02/1990|Allentown Cement Company Inc|02/04/1987|10/02/1990
+142768	0400157|CUSHENBURY PLANT |M07893|Mitsubishi Corp|COMPANY|03/31/1988||Mitsubishi Cement Corp|03/31/1988|
+142802	0201138|RILLITO PLANT|M07897|Taiheiyo Cement Corp|COMPANY|10/01/1990||CalPortland Company|10/01/1990|
+142814	0400011|ORO GRANDE QUARRY|M07897|Taiheiyo Cement Corp|COMPANY|10/01/1990||CalPortland|10/01/2015|
+142815	0400034|Redding Plant|M07897|Taiheiyo Cement Corp|COMPANY|10/01/1990||CalPortland Company|07/01/2022|
+142816	0400036|Mojave Plant & Quarry|M07897|Taiheiyo Cement Corp|COMPANY|10/01/1990||Calportland|10/01/1990|
+142817	0400037|Colton Plant & Quarry|M07897|Taiheiyo Cement Corp|COMPANY|10/01/1990||CalPortland|10/01/1990|
+143007	3000585|Glens Falls Plant|M07965|Dyckerhoff AG|COMPANY|07/15/1988||Glens Falls Cement Company Inc|07/15/1988|04/16/1999
+143008	1100114|Oglesby Cement Plant|M07965|Dyckerhoff AG|COMPANY|10/04/1999|12/31/2003|Buzzi Unicem USA|10/04/1999|
+143010	1200064|Lone Star Industries|M07965|Dyckerhoff AG|COMPANY|10/04/1999|12/31/2003|Buzzi Unicem USA|10/04/1999|
+143012	2300134|Lone Star Quarry & Mill|M07965|Dyckerhoff AG|COMPANY|10/04/1999|12/31/2003|Buzzi Unicem USA|10/04/1999|
+143013	3401289|LONE STAR PRYOR PLT MILL & QY|M07965|Dyckerhoff AG|COMPANY|10/04/1999|12/31/2003|Buzzi Unicem USA|01/01/2004|
+143014	4100283|MARYNEAL QUARRY AND  MILL|M07965|Dyckerhoff AG|COMPANY|10/04/1999|12/31/2003|Buzzi Unicem USA|01/01/2004|
+143175	3607463|Essroc Cement Corp - Bessemer PA|M08042|(a person)|PERSON|07/15/1988|09/10/1990|United States Cement Company|08/29/1988|02/26/1990
+143414	1700022|THOMASTON CEMENT PLANT|M08169|C D N - USA|COMPANY|10/01/1988|02/26/2007|Dragon Products Company, Inc.|10/04/1988|
+145053	0800046|Miami Cement Plant|M08942|CSR Ltd|COMPANY|10/27/1982|03/31/2003|Rinker Materials  of Florida Inc.|12/01/2002|12/31/2007
+145083	0800046|Miami Cement Plant|M08942|CSR Ltd|COMPANY|07/20/1988|03/31/2003|Rinker Materials Corp|09/01/1993|11/30/2002
+145191	0801287|Brooksville South Cement Plant|M08942|CSR Ltd|COMPANY|07/01/2000|03/31/2003|Florida Crushed Stone Company|07/01/2000|03/04/2010
+145308	3600185|EVANSVILLE PLANT|M08955|Scancem Ans|COMPANY|10/03/1990||Allentown Cement Company Inc|10/03/1990|12/31/2000
+145836	4102885|Balcones Plant|M09149|Cemex S A|COMPANY|09/09/1994|03/27/2002|Cemex Usa Cement Of Texas Inc|09/09/1994|03/27/2002
+145837	0100016|Demopolis Plant Cemex Inc|M09149|Cemex S A|COMPANY|09/09/1994||Cemex Inc|08/27/2001|07/21/2015
+145841	0500344|Lyons Cement Plant Cemex Inc|M09149|Cemex S A|COMPANY|09/09/1994||Cemex Inc|02/28/2001|07/21/2015
+145842	0800046|Miami Cement Plant|M09149|Cemex S A|COMPANY|09/09/1994||Cemex Corp|01/01/2008|03/04/2009
+145843	0800800|Brooksville Cement Plant|M09149|Cemex S A|COMPANY|09/09/1994||Brooksville Cement Cemex Inc|11/03/2000|03/04/2010
+145844	0900053|Clinchfield Plant|M09149|Cemex S A|COMPANY|09/09/1994||Cemex Inc|07/10/2001|08/22/2010
+145852	1504469|Kosmos Cement Plant|M09149|Cemex S A|COMPANY|09/09/1994||CEMEX INC.|02/14/2003|07/26/2015
+145855	2000038|St. Marys Cement-Charlevoix|M09149|Cemex S A|COMPANY|09/09/1994||Cemex Inc|11/03/2000|03/31/2005
+145859	3300161|Fairborn Cement Plant|M09149|Cemex S A|COMPANY|09/09/1994||Cemex Inc|02/28/2001|03/11/2010
+145860	3600165|Wampum Plant Cemex Inc|M09149|Cemex S A|COMPANY|09/09/1994||Cemex Inc|02/28/2001|03/04/2010
+145866	4000840|Knoxville Cement Plant|M09149|Cemex S A|COMPANY|09/09/1994||Cemex Inc|02/28/2001|03/08/2010
+145867	4100060|Odessa Cement Plant|M09149|Cemex S A|COMPANY|09/09/1994||Cemex Inc|05/23/2001|12/31/2009
+145870	4102885|Balcones Plant|M09149|Cemex S A|COMPANY|09/09/1994||Cemex Inc|03/28/2002|02/28/2010
+145872	4104543|Petroleum Coke Grinding, Inc.|M09149|Cemex S A|COMPANY|09/09/1994||Cemex, Inc.|07/25/2005|
+145874	0400281|Victorville Cement Plant|M09149|Cemex S A|COMPANY|11/03/2000||Cemex California Cement LLC|11/03/2000|12/31/2009
+145875	0405701|Black Mountain Quarry|M09149|Cemex S A|COMPANY|11/03/2000||Cemex California Cement LLC|01/01/2007|12/31/2009
+145878	1504469|Kosmos Cement Plant|M09149|Cemex S A|COMPANY|11/06/2000||Kosmos Cement Company|03/01/2002|02/13/2003
+145879	1504469|Kosmos Cement Plant|M09149|Cemex S A|COMPANY|11/06/2000||KOSMOS CEMENT CO.|07/27/2015|03/06/2020
+145880	3606078|COSMOS CEMENT CO. PITTSBURGH|M09149|Cemex S A|COMPANY|11/06/2000||Kosmos Cement Company|11/06/2000|
+145933	5400001|Ponce Cement Plant|M09149|Cemex S A|COMPANY|11/30/2002||Cemex de Puerto Rico|01/01/1950|
+145939	1100118|St. Mary's Cement -Dixon|M09149|Cemex S A|COMPANY|09/25/2003||Cemex Central Plains, L.L.C.|09/25/2003|03/31/2005
+145949	0404056|Davenport Cement Plant|M09149|Cemex S A|COMPANY|03/01/2005||Cemex|01/01/1988|
+146054	0800046|Miami Cement Plant|M09149|Cemex S A|COMPANY|07/10/2007||Rinker Materials Corp|09/01/1993|11/30/2002
+146055	0800046|Miami Cement Plant|M09149|Cemex S A|COMPANY|07/10/2007||Rinker Materials  of Florida Inc.|12/01/2002|12/31/2007
+146077	0801287|Brooksville South Cement Plant|M09149|Cemex S A|COMPANY|07/10/2007||Florida Crushed Stone Company|07/01/2000|03/04/2010
+146194	0400281|Victorville Cement Plant|M09149|Cemex S A|COMPANY|08/01/2008||CEMEX Construction Materials Pacific, LLC|01/01/2010|
+146207	0405701|Black Mountain Quarry|M09149|Cemex S A|COMPANY|08/01/2008||CEMEX Construction Materials Pacific, LLC|01/01/2010|
+146208	0500344|Lyons Cement Plant Cemex Inc|M09149|Cemex S A|COMPANY|08/01/2008||CEMEX Construction Materials South, LLC|07/22/2015|
+146220	4100060|Odessa Cement Plant|M09149|Cemex S A|COMPANY|08/01/2008||CEMEX Construction Materials South LLC|01/01/2010|11/27/2016
+146223	4102885|Balcones Plant|M09149|Cemex S A|COMPANY|08/01/2008||CEMEX Construction Materials South, LLC|03/01/2010|
+146245	3300161|Fairborn Cement Plant|M09149|Cemex S A|COMPANY|08/20/2008||Cemex Construction Materials Atlantic, LLC|03/12/2010|02/10/2017
+146246	3600165|Wampum Plant Cemex Inc|M09149|Cemex S A|COMPANY|08/20/2008||CEMEX Const Materials Atlantic, LLC|03/05/2010|
+146247	4000840|Knoxville Cement Plant|M09149|Cemex S A|COMPANY|08/20/2008||CEMEX Construction Materials Atlantic, LLC|03/09/2010|
+146250	0800046|Miami Cement Plant|M09149|Cemex S A|COMPANY|12/04/2008||CEMEX Construction Materials Florida, LLC|03/05/2009|
+146257	0800800|Brooksville Cement Plant|M09149|Cemex S A|COMPANY|12/04/2008||CEMEX Construction Materials Florida, LLC|03/05/2010|
+146265	0801287|Brooksville South Cement Plant|M09149|Cemex S A|COMPANY|12/04/2008||CEMEX Construction Materials Florida, LLC|03/05/2010|
+146275	0100016|Demopolis Plant Cemex Inc|M09149|Cemex S A|COMPANY|08/23/2010||CEMEX Southeast, LLC|07/22/2015|
+146276	0900053|Clinchfield Plant|M09149|Cemex S A|COMPANY|08/23/2010||Cemex Southeast LLC|08/23/2010|
+147600	5100056|Barbers Point Mill|M09717|MDU Resources Group Inc|COMPANY|10/01/1985|05/31/2023|Hawaiian Cement|10/01/1985|
+148632	4400068|ROANOKE CEMENT COMPANY|M09967|Titan Cement Co S A - Tarmac Plc Et Al|COMPANY|12/14/1992|03/07/2002|Roanoke Cement Co., LLC|12/14/1992|
+148707	4103307|Amrize Midlothian Plant|M09992|Holcim Ltd et al|COMPANY|05/19/1993|07/09/2015|Holcim (Texas) LP|05/19/1993|04/29/2018
+148708	4103307|Amrize Midlothian Plant|M09992|Crow Holdings  et al|COMPANY|05/19/1993|07/09/2015|Holcim (Texas) LP|05/19/1993|04/29/2018
+149624	0504822|Pueblo Plant & Quarry|M10343|GCC SAB de CV|COMPANY|07/01/1994||GCC Rio Grande Inc|07/11/2005|
+149626	2900013|Tijeras Plant & Quarry|M10343|GCC SAB de CV|COMPANY|07/01/1994||GCC Rio Grande, Inc.|07/01/1994|
+149629	3900022|GCC Dacotah Inc|M10343|GCC SAB de CV|COMPANY|03/16/2001||GCC Dacotah Inc|03/16/2001|
+149651	4100060|Odessa Cement Plant|M10343|GCC SAB de CV|COMPANY|11/28/2016||GCC Permian|11/28/2016|
+149652	2400014|Trident Plant & Quarry |M10343|GCC SAB de CV|COMPANY|06/23/2018||GCC Trident LLC|06/23/2018|
+150928	0400010|Crestmore Quarry|M10970|Ssangyong Corp|COMPANY|02/01/1995||Riverside Cement Company|02/01/1995|01/14/1998
+150929	0400011|ORO GRANDE QUARRY|M10970|Ssangyong Corp|COMPANY|02/01/1995||Riverside Cement Company|02/01/1995|01/14/1998
+151111	3600125|KEYSTONE CEMENT COMPANY |M11020|Giant Cement Holding Inc|COMPANY|10/06/1994|12/09/1999|Keystone Cement Company|10/06/1994|12/09/1999
+151112	3800007|HM Southeast Cement|M11020|Giant Cement Holding Inc|COMPANY|12/01/1994|12/09/1999|Giant Cement Company|12/01/1994|12/09/1999
+151372	1300125|Davenport Plant|M11143|Continental Cement Holding Company|COMPANY|06/21/1996|05/30/2011|Continental Cement Company, LLC|07/18/2015|
+151373	2300217|Hannibal Plant |M11143|Continental Cement Holding Company|COMPANY|06/21/1996|05/30/2011|Continental Cement Company LLC|06/21/1996|
+151376	2302434|Hannibal Underground|M11143|Continental Cement Holding Company|COMPANY|06/21/1996|05/30/2011|Continental Cement Company, LLC|05/11/2012|
+151377	4100071|Midlothian Quarry and Plant |M11143|Continental Cement Holding Company|COMPANY|06/21/1996|05/30/2011|Continental Cement Company, LLC|03/05/2026|
+152941	4405046|Chesapeake Plant|M11763|Imerys S A|COMPANY|07/09/2019||Imerys Norfolk, Inc.|11/20/1985|
+155189	1300125|Davenport Plant|M12812|Quikrete Holdings Inc.|COMPANY|02/10/2025||Continental Cement Company, LLC|07/18/2015|
+155190	2300217|Hannibal Plant |M12812|Quikrete Holdings Inc.|COMPANY|02/10/2025||Continental Cement Company LLC|06/21/1996|
+155193	2302434|Hannibal Underground|M12812|Quikrete Holdings Inc.|COMPANY|02/10/2025||Continental Cement Company, LLC|05/11/2012|
+155194	4100071|Midlothian Quarry and Plant |M12812|Quikrete Holdings Inc.|COMPANY|02/10/2025||Continental Cement Company, LLC|03/05/2026|
+155205	0100629|ARGOS ROBERTA PLANT|M12812|Quikrete Holdings Inc.|COMPANY|08/04/2025||Quikrete Construction Materials, LLC|10/03/2011|
+155206	0800159|Tampa Cement Grinding Plant|M12812|Quikrete Holdings Inc.|COMPANY|08/04/2025||Quikrete Construction Materials LLC|03/08/2014|
+155207	0801101|Novada Cement FL |M12812|Quikrete Holdings Inc.|COMPANY|08/04/2025||Argos USA LLC|03/08/2014|12/06/2026
+155208	0801277|Newberry Cement Plant|M12812|Quikrete Holdings Inc.|COMPANY|08/04/2025||Quikrete Construction Materials, LLC|03/08/2014|
+155209	0900182|Atlanta Plant|M12812|Quikrete Holdings Inc.|COMPANY|08/04/2025||Quikrete Construction Materials, LLC|10/03/2011|
+155224	3800305|HARLEYVILLE MINE & PLANT|M12812|Quikrete Holdings Inc.|COMPANY|08/04/2025||Quikrete Construction Materials, LLC |10/03/2011|
+155237	4600007|Martinsburg|M12812|Quikrete Holdings Inc.|COMPANY|08/04/2025||Quikrete Construction Materials, LLC|12/01/2016|
+155726	3000585|Glens Falls Plant|M13005|Dyckerhoff & Heidelberger Zement Ag|COMPANY|04/17/1999|12/31/2005|Lehigh Northeast Cement Company|04/17/1999|09/08/2022
+156345	3600125|KEYSTONE CEMENT COMPANY |M13214|Cementos Portland Valderrivas S A|COMPANY|12/10/1999|10/25/2016|Keystone Cement Company |12/10/1999|
+156346	3800007|HM Southeast Cement|M13214|Cementos Portland Valderrivas S A|COMPANY|12/10/1999|10/25/2016|Giant Cement Company|12/10/1999|10/29/2026
+156352	1700022|THOMASTON CEMENT PLANT|M13214|Cementos Portland Valderrivas S A|COMPANY|02/27/2007|10/25/2016|Dragon Products Company, Inc.|10/04/1988|
+157299	0800051|PENNSUCO CEMENT PLANT|M13647|Titan Cement International S A|COMPANY|10/03/2000||Tarmac Florida Inc|10/03/2000|03/31/2004
+157303	4400068|ROANOKE CEMENT COMPANY|M13647|Titan Cement International S A|COMPANY|03/08/2002||Roanoke Cement Co., LLC|12/14/1992|
+157304	0800051|PENNSUCO CEMENT PLANT|M13647|Titan Cement International S A|COMPANY|07/14/2003||Titan Florida LLC|04/01/2004|
+166353	0801101|Novada Cement FL |M36609|Uniland Et Al|COMPANY|06/01/1988|09/26/1995|National Portland Cement Company|06/01/1988|09/26/1995
+167954	2601977|ROYAL CEMENT COMPANY, INC.|M38025|(a person)|PERSON|09/01/1986||Royal Cement Company Inc|09/01/1986|

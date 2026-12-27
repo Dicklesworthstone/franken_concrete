@@ -1,11 +1,16 @@
-//! Integrity checks, recovery, backup and restore of local durable authority cells.
+//! Integrity checks, anchors, recovery, backup and restore of local durable authority cells.
 
+use super::scenario::bytes;
 use super::{CliError, Options, integer, options};
 use fconc_core::blake3::ContentHash;
 use fconc_core::gaterec::json::Json;
+use fconc_core::refusal::RefusalCode;
+use fconc_ledger::anchor::{self, Anchor, AnchorError};
 use fconc_ledger::archive::{file_name, held};
 use fconc_ledger::durable::{StoreError, backup, recover, recovery_plan, restore, restore_verify, verify};
 use fconc_ledger::journal::{CellId, Checkpoint};
+use fconc_ledger::register::{AUTHORITY_URL, from_utc, utc};
+use fconc_ledger::witness::{Verifier, to_base64};
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 use std::fmt::Write as _;
@@ -15,6 +20,137 @@ const LIMITATION: &str = "Local journal, CAS and MMR integrity only; no certific
 
 const BACKUP_LIMITATION: &str = "One checkpoint of one cell: later appends need another backup. It is neither encrypted nor signed, and it leaves out uncommitted bytes and the archives of recoveries.";
 const RESTORE_LIMITATION: &str = "The committed history that was backed up, and nothing that came later. Do not write to the old store again: one cell has one writer, and two histories of it cannot be joined.";
+
+const ANCHOR_LIMITATION: &str = "A signed anchor shows that exactly these entries, in this order, existed when the authority signed it. It says nothing about whether they are true, who wrote them, what came later, or whether another ledger was kept beside this one. Keep the anchor and the authority's answer apart from the ledger. The program does not know what time it is; `--as-of` is your word. Certificates are not checked for revocation.";
+/// A shell line that sends the request of an answer (saved as `answer.json`) to the authority, and keeps the line and
+/// what comes back in a new folder, so that no older proof is written over.
+fn how(state: Checkpoint) -> String {
+    let folder = format!("anchor-{}-{}", state.cell, state.seq);
+    format!(
+        "mkdir {folder} && jq -r .data.anchor.text answer.json > {folder}/anchor.txt && jq -r .data.anchor.request \
+         answer.json | base64 -d | curl -fsS -H 'Content-Type: application/timestamp-query' --data-binary @- \
+         {AUTHORITY_URL} -o {folder}/anchor.tsr"
+    )
+}
+
+/// What an earlier anchor shows about the store, which stands at `now`.
+struct Earlier {
+    anchor: Anchor,
+    signed_by: i64,
+    age_days: Option<i64>,
+    now: Checkpoint,
+}
+
+/// Holds the store against the anchor in `file` and the authority's answer in `token`.
+fn earlier(store: &str, file: &str, token: &str, options: &Options) -> Result<Earlier, CliError> {
+    let given = bytes("anchor", file)?;
+    let text = std::str::from_utf8(&given).map_err(|_| CliError::usage("--anchor must contain UTF-8 JSON"))?;
+    let anchor = Anchor::read(text).map_err(|error| match error {
+        AnchorError::Json(what) => {
+            CliError::domain(RefusalCode::NonCanonicalExactInteger, format!("Invalid --anchor JSON: {what}"))
+        }
+        AnchorError::Form => CliError::usage(format!(
+            "--anchor {file:?} is not a line that this command prints as `anchor.text`, byte for byte and with nothing \
+             after it but one newline"
+        )),
+    })?;
+    let most = options.optional("within").map(|days| {
+        u32::try_from(integer(days, "within")?).map_err(|_| CliError::usage("--within is a number of days"))
+    });
+    let most = most.transpose()?;
+    let as_of = options
+        .optional("as-of")
+        .map(|at| from_utc(at).ok_or_else(|| CliError::usage("--as-of is a time like 2027-01-31T00:00:00Z")));
+    let as_of = as_of.transpose()?;
+    if most.is_some() && as_of.is_none() {
+        return Err(CliError::usage("--within needs --as-of, since the program does not know what time it is"));
+    }
+    let stamp = anchor.signed(&bytes("token", token)?, &mut Verifier::digicert()).map_err(|what| {
+        CliError::domain(
+            RefusalCode::DigestMismatch,
+            format!("{token:?} is no timestamp of this anchor; the ledger was not looked at: {what}"),
+        )
+    })?;
+    if as_of.is_some_and(|at| at < stamp.made) {
+        let made = utc(stamp.made);
+        return Err(CliError::usage(format!("--as-of lies before the anchor was signed, at {made}")));
+    }
+    // A store that is not the signed one matters more than an old signature.
+    let now = anchor::held(Path::new(store), &anchor).map_err(|error| {
+        if error.refusal() != Some(RefusalCode::RestoreFrontierMismatch) {
+            return failure(store, error);
+        }
+        let Checkpoint { cell, seq, .. } = anchor.checkpoint;
+        CliError::domain(
+            RefusalCode::RestoreFrontierMismatch,
+            format!(
+                "Ledger store {store:?} does not begin with the {seq} entries of cell {cell} that were signed on {}: \
+                 it is another ledger, entries are gone, or others stand in their place",
+                utc(stamp.made)
+            ),
+        )
+    })?;
+    let age_days = as_of.map(|at| anchor::age(&stamp, at, most)).transpose().map_err(|code| {
+        CliError::domain(
+            code,
+            format!(
+                "The ledger holds what was signed on {}, and that is more than {} days before {}. Sign its present \
+                 state: the same command without --anchor gives the request",
+                utc(stamp.made),
+                most.unwrap_or_default(),
+                options.optional("as-of").unwrap_or_default()
+            ),
+        )
+    })?;
+    Ok(Earlier { anchor, signed_by: stamp.latest, age_days, now })
+}
+
+pub(super) fn anchored(args: &[String]) -> Result<VerbOutput, CliError> {
+    let options = options(args, &["store", "anchor", "token", "as-of", "within"], &[])?;
+    let store = options.required("store")?;
+    let earlier = match (options.optional("anchor"), options.optional("token")) {
+        (Some(file), Some(token)) => Some(earlier(store, file, token, &options)?),
+        (None, None) if options.optional("as-of").is_none() && options.optional("within").is_none() => None,
+        (None, None) => return Err(CliError::usage("--as-of and --within need --anchor and --token")),
+        _ => {
+            return Err(CliError::usage("--anchor and --token go together: the line and the authority's answer to it"));
+        }
+    };
+    let checkpoint = match &earlier {
+        Some(earlier) => earlier.now,
+        None => verify(store).map_err(|error| failure(store, error))?,
+    };
+    if checkpoint.seq == 0 {
+        return Err(CliError::usage(format!("Ledger store {store:?} has no entries yet, so there is nothing to sign")));
+    }
+    let next = Anchor::of(checkpoint);
+    let held = earlier.map_or(Json::Null, |earlier| {
+        Json::obj(vec![
+            ("digest", Json::Str(earlier.anchor.digest())),
+            ("signed_by", Json::Str(utc(earlier.signed_by))),
+            ("checkpoint", checkpoint_json(earlier.anchor.checkpoint)),
+            ("entries_since", Json::Str((checkpoint.seq - earlier.anchor.checkpoint.seq).to_string())),
+            ("age_days", earlier.age_days.map_or(Json::Null, |days| Json::Str(days.to_string()))),
+        ])
+    });
+    Ok(VerbOutput::LedgerAnchor(JsonDocument(Json::obj(vec![
+        ("scope", Json::str("LocalLedgerAnchor")),
+        ("store", Json::str(store)),
+        ("writes_performed", Json::Bool(false)),
+        ("checkpoint", checkpoint_json(checkpoint)),
+        (
+            "anchor",
+            Json::obj(vec![
+                ("text", Json::str(&next.text)),
+                ("digest", Json::Str(next.digest())),
+                ("request", Json::Str(to_base64(&next.request()))),
+            ]),
+        ),
+        ("authority", Json::obj(vec![("url", Json::str(AUTHORITY_URL)), ("how", Json::Str(how(checkpoint)))])),
+        ("held", held),
+        ("limitation", Json::str(ANCHOR_LIMITATION)),
+    ]))))
+}
 
 pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
     let options = options(args, &["store"], &[])?;

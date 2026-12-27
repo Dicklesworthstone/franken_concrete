@@ -944,6 +944,14 @@ residuals, typed issues and the next needed measurement (B2 §6.8).
   independent cylinder split. Each carries its predicted reduction in the decision-relevant uncertainty, its cost
   and its delay. P3B owns the measurement models (§19.8), and P5B owns the planner. The reconciler still never
   writes, and a candidate that repeats the same original observation earns no value.
+- **Built** (`fconc-wire::{billing, recon}`, `fconc recon run --loads <file> --billing <file>`), for simulated
+  records. It joins tickets, invoices, credit memos and contracts, and makes the checks above but one: it asks for the
+  reason of returned concrete and charges it by the contract, and does not look at what became of it. These things
+  differ from the design. Site dwell comes from the load's own events, not from GPS. The two files stand in for a
+  tenant and a period, since no tenant's records exist here. Sums are given for each contract and plant, not for each
+  customer and project. Every item already carries its evidence, so no second command explains one. And an item has no
+  confidence: what was due is a span in cents that holds every way of rounding, and what the records leave open is
+  listed apart. Not built: measurement candidates and the monthly summary for the books.
 
 ### 19.12 Types and interfaces (DESIGN)
 

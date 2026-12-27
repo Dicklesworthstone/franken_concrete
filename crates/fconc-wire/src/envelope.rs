@@ -26,6 +26,8 @@ pub struct Envelope {
     input_hash: String,
     as_of: ConcreteTime,
     epistemic: EpistemicSummary,
+    /// The words after `robot-docs` that a failure points to; empty for the ones that its verb gives.
+    help: Vec<&'static str>,
 }
 
 impl Envelope {
@@ -48,6 +50,7 @@ impl Envelope {
         let compiled_domain: Option<&[u8]> = match output {
             VerbOutput::ForecastLanes(_) => Some(b"\0fconc-compiled-lanes-v1\0"),
             VerbOutput::TwinPlants(_) => Some(b"\0fconc-compiled-plants-v1\0"),
+            VerbOutput::TwinOwners(_) => Some(b"\0fconc-compiled-owners-v1\0"),
             VerbOutput::TwinTerminals(_) => Some(b"\0fconc-compiled-terminals-v1\0"),
             VerbOutput::TwinAsh(_) => Some(b"\0fconc-compiled-ash-v1\0"),
             VerbOutput::TwinMarket(_) => Some(b"\0fconc-compiled-market-v1\0"),
@@ -69,6 +72,9 @@ impl Envelope {
             VerbOutput::MixChange(_) => Some(b"\0fconc-compiled-mix-v1\0"),
             VerbOutput::GymFleet(_) => Some(b"\0fconc-compiled-fleet-v1\0"),
             VerbOutput::MixWait(_) => Some(b"\0fconc-compiled-ripe-v1\0"),
+            VerbOutput::MixSalt(_) => Some(b"\0fconc-compiled-salt-v1\0"),
+            VerbOutput::MixSetting(_) => Some(b"\0fconc-compiled-setting-v1\0"),
+            VerbOutput::RegBinding(_) => Some(b"\0fconc-compiled-rules-v1\0"),
             VerbOutput::TwinClosings(_) => Some(b"\0fconc-compiled-closings-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
             VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) | VerbOutput::MirrorClocks(_) => {
@@ -88,9 +94,11 @@ impl Envelope {
                 VerbOutput::TwinStock(_) => data.get("stopped") != Some(&Json::Null),
                 VerbOutput::TwinEnergy(_) => data.get("swapped") != Some(&Json::Null),
                 VerbOutput::TwinSwing(_) => data.get("swung") != Some(&Json::Null),
-                VerbOutput::TwinPour(_) | VerbOutput::MixChange(_) | VerbOutput::MixWait(_) => {
-                    data.get("told") != Some(&Json::Null)
-                }
+                VerbOutput::TwinPour(_)
+                | VerbOutput::MixChange(_)
+                | VerbOutput::MixWait(_)
+                | VerbOutput::MixSalt(_)
+                | VerbOutput::MixSetting(_) => data.get("told") != Some(&Json::Null),
                 _ => false,
             };
             let (class, origin, state) = if asked_what_if
@@ -124,6 +132,8 @@ impl Envelope {
                     | VerbOutput::TwinPour(_)
                     | VerbOutput::MixChange(_)
                     | VerbOutput::MixWait(_)
+                    | VerbOutput::MixSalt(_)
+                    | VerbOutput::MixSetting(_)
             ) {
                 // From a sample, of the railroads' waybills or two kilns of a hundred, or between two yearly counts, or
                 // a survey that USGS completed with estimates, or tons of fuel times a usual heat, or measured peaks
@@ -138,11 +148,14 @@ impl Envelope {
             output,
             VerbOutput::LedgerVerify(_)
                 | VerbOutput::LedgerRestoreVerify(_)
+                | VerbOutput::LedgerAnchor(_)
                 | VerbOutput::LedgerRecover(_)
                 | VerbOutput::LedgerRecoverApply(_)
                 | VerbOutput::LedgerBackup(_)
                 | VerbOutput::LedgerRestore(_)
                 | VerbOutput::ForecastImportPreledger(_)
+                | VerbOutput::ForecastRegister(_)
+                | VerbOutput::ForecastResults(_)
         ) {
             // The same path and argv can inspect a different checkpoint or interruption on a later call.
             let mut anchored = input.to_vec();
@@ -171,6 +184,7 @@ impl Envelope {
             input_hash,
             as_of,
             epistemic,
+            help: Vec::new(),
         }
     }
 
@@ -200,7 +214,15 @@ impl Envelope {
             input_hash: hash_bytes(input).to_hex(),
             as_of: ConcreteTime::EPOCH,
             epistemic: calculator_summary(code.is_some()),
+            help: Vec::new(),
         }
+    }
+
+    /// The same failure, pointing to the help on these words, which name a registered command or group.
+    #[must_use]
+    pub fn with_help(mut self, words: &[&'static str]) -> Self {
+        self.help = words.to_vec();
+        self
     }
 
     /// A local ledger diagnostic may describe an existing partial publication declared by its verb.
@@ -222,11 +244,14 @@ impl Envelope {
                 verb,
                 Verb::LedgerVerify
                     | Verb::LedgerRestoreVerify
+                    | Verb::LedgerAnchor
                     | Verb::LedgerRecover
                     | Verb::LedgerRecoverApply
                     | Verb::LedgerBackup
                     | Verb::LedgerRestore
                     | Verb::ForecastImportPreledger
+                    | Verb::ForecastRegister
+                    | Verb::ForecastResults
             )
             && refusal.effect_state() == EffectState::PartialRecoverable
             && verb.spec().refusals.contains(&refusal.number())
@@ -245,6 +270,13 @@ impl Envelope {
     #[must_use]
     pub const fn data(&self) -> &Json {
         &self.data
+    }
+
+    /// How to mend a refusal: the registry's words, else its command if this program has it, else the command's help.
+    fn fix_hint(&self, code: RefusalCode) -> String {
+        let command = code.fix_cmd().filter(|fix| output::runnable(fix));
+        let help = if crate::verbs::lookup(&self.verb).is_some() { self.verb.as_str() } else { "guide" };
+        output::hint(code).or(command).map_or_else(|| format!("fconc robot-docs {help}"), str::to_owned)
     }
 
     /// The exact process exit class; never 1.
@@ -275,7 +307,7 @@ impl Envelope {
                 ("where", Json::Null),
                 ("why", Json::Str(format!("registries/refusals.toml#{}", code))),
                 ("requires_input", Json::Arr(Vec::new())),
-                ("fix_hint", Json::str(code.fix_hint().or(code.fix_cmd()).unwrap_or("fconc robot-docs guide"))),
+                ("fix_hint", Json::Str(self.fix_hint(code))),
                 ("alternatives", Json::Arr(Vec::new())),
                 ("docs", Json::str("robot-docs#refusals")),
             ]);
@@ -348,7 +380,7 @@ impl Envelope {
                 ]),
             ),
             ("refusal", refusal),
-            ("next_actions", contextual_next_actions(&self.verb, self.refusal)),
+            ("next_actions", contextual_next_actions(self)),
             ("receipts", Json::Arr(Vec::new())),
             ("x-fconc-untrusted", Json::Obj(Vec::new())),
         ])
@@ -361,8 +393,8 @@ impl Envelope {
     }
 }
 
-fn contextual_next_actions(verb: &str, refusal: Option<RefusalCode>) -> Json {
-    if let Some(code) = refusal {
+fn contextual_next_actions(envelope: &Envelope) -> Json {
+    if let Some(code) = envelope.refusal {
         return Json::Arr(vec![Json::obj(vec![
             ("verb", Json::str("refusal explain")),
             ("argv", Json::Arr(vec![Json::Str(code.to_string())])),
@@ -370,7 +402,19 @@ fn contextual_next_actions(verb: &str, refusal: Option<RefusalCode>) -> Json {
             ("unlocks", Json::Arr(Vec::new())),
         ])]);
     }
-    if let Some(registered) = crate::verbs::lookup(verb) {
+    let registered = crate::verbs::lookup(&envelope.verb);
+    // Whoever mistyped a command needs its help, which has the options, examples and usual mistakes.
+    let own = registered.filter(|verb| envelope.exit == 2 && *verb != Verb::RobotDocs).map(|verb| verb.spec().name);
+    let help: Vec<&str> = own.map_or_else(|| envelope.help.clone(), |name| name.split_whitespace().collect());
+    if !help.is_empty() {
+        return Json::Arr(vec![Json::obj(vec![
+            ("verb", Json::str(Verb::RobotDocs.spec().name)),
+            ("argv", Json::Arr(help.iter().map(|word| Json::str(word)).collect())),
+            ("why", Json::str("Read what it takes, with examples and usual mistakes.")),
+            ("unlocks", Json::Arr(Vec::new())),
+        ])]);
+    }
+    if let Some(registered) = registered {
         let next = registered.spec().next_action;
         let parts: Vec<&str> = next.split_whitespace().collect();
         if let Some((first, rest)) = parts.split_first() {
@@ -444,23 +488,28 @@ mod tests {
 
     #[test]
     fn supplied_file_outputs_bind_changed_bytes_and_results_at_the_same_path() {
-        let variants: [fn(JsonDocument) -> VerbOutput; 16] = [
+        let variants: [fn(JsonDocument) -> VerbOutput; 21] = [
             VerbOutput::EconReplay,
             VerbOutput::LedgerAudit,
             VerbOutput::ForecastReplay,
             VerbOutput::ForecastCalibration,
             VerbOutput::SourcesAudit,
             VerbOutput::QualityInvestigate,
+            VerbOutput::QualityApprovals,
+            VerbOutput::KilnAsh,
+            VerbOutput::KilnLine,
             VerbOutput::SourcesAvailability,
             VerbOutput::EnvelopeVerify,
             VerbOutput::TimeProject,
             VerbOutput::DispatchReservations,
             VerbOutput::MarketReserve,
             VerbOutput::YieldAudit,
+            VerbOutput::YieldCauses,
             VerbOutput::DispatchPlan,
             VerbOutput::RawmixSolve,
             VerbOutput::MaturityApplicability,
             VerbOutput::RawmixCheck,
+            VerbOutput::RawmixClinker,
         ];
         for wrap in variants {
             let original = Envelope::success(wrap(scenario(b"{}", "same calculation")), BUILD, ARGV);
@@ -536,14 +585,17 @@ mod tests {
     fn existing_inventory_and_ledger_domains_keep_precedence() {
         let inventory = Envelope::success(VerbOutput::ForecastLanes(ForecastLanes), BUILD, ARGV);
         assert_eq!(inventory.input_hash, anchored_hash(ARGV, b"\0fconc-compiled-lanes-v1\0", &inventory.data));
-        let diagnostics: [fn(JsonDocument) -> VerbOutput; 7] = [
+        let diagnostics: [fn(JsonDocument) -> VerbOutput; 10] = [
             VerbOutput::LedgerVerify,
             VerbOutput::LedgerRestoreVerify,
+            VerbOutput::LedgerAnchor,
             VerbOutput::LedgerRecover,
             VerbOutput::LedgerRecoverApply,
             VerbOutput::LedgerBackup,
             VerbOutput::LedgerRestore,
             VerbOutput::ForecastImportPreledger,
+            VerbOutput::ForecastRegister,
+            VerbOutput::ForecastResults,
         ];
         for wrap in diagnostics {
             // A future ledger diagnostic may expose a digest too; its established domain wins.

@@ -1,0 +1,421 @@
+{
+ "about": "Four kiln lines that others measured or worked out, with every setting. Read by tools/twin/kiln_line.py.",
+ "credit": "Heat contents: U.S. Geological Survey Bulletin 2131 (Robie and Hemingway, 1995) and Hanein, Glasser and Bannerman (2020). Lines: CEMCAP D4.1 (2017), a paper of the Universidade Federal da Paraíba (2017) and a thesis of Addis Ababa University.",
+ "lines": [
+  {
+   "id": "CEMCAP-GS",
+   "about": "A European reference plant, 3,000 t a day, five stages, coal, as worked out by the Politecnico di Milano (GS)",
+   "by": "CEMCAP deliverable D4.1, Design and performance of CEMCAP cement plant without CO2 capture, 2017; DOI 10.5281/zenodo.1001664, CC BY-NC 4.0",
+   "url": "https://zenodo.org/records/1001664",
+   "sha256": "cdb384dcef9b5ea0f99a7221c4c287ab8d1244e448b199d98dbd9b1ea8363204",
+   "pages": "tables 3.1 to 3.3, pages 7 to 12",
+   "set": "The report does not print the oxides of the coal's ash (a usual hard coal's are taken) nor the temperature of burning (1450 C). `duct` is what the tertiary air loses between its two printed temperatures.",
+   "line": {
+    "cyclones_pct": [
+     "95.2",
+     "86.01",
+     "85.97",
+     "85.74",
+     "75.6"
+    ],
+    "false_air_kg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "meal": {
+     "cao": "44.47",
+     "sio2": "13.81",
+     "al2o3": "3.30",
+     "fe2o3": "2.00",
+     "mgo": "0.72",
+     "loi": "35.69"
+    },
+    "meal_water_pct": "0",
+    "meal_c": "60",
+    "air_c": "15",
+    "kiln_fuel": {
+     "c": "69",
+     "h": "4",
+     "s": "0.5",
+     "n": "0.48",
+     "o": "9",
+     "water": "0.5",
+     "ash": "16.5",
+     "gj_per_t": "27",
+     "ash_oxides": {
+      "cao": "4",
+      "sio2": "60",
+      "al2o3": "25",
+      "fe2o3": "9",
+      "mgo": "2"
+     }
+    },
+    "calciner_fuel": {
+     "c": "69",
+     "h": "4",
+     "s": "0.5",
+     "n": "0.48",
+     "o": "9",
+     "water": "0.5",
+     "ash": "16.5",
+     "gj_per_t": "27",
+     "ash_oxides": {
+      "cao": "4",
+      "sio2": "60",
+      "al2o3": "25",
+      "fe2o3": "9",
+      "mgo": "2"
+     }
+    },
+    "calcined_pct": "94.2",
+    "calciner_c": "852",
+    "kiln_gas_c": "1078.5",
+    "burning_c": "1450",
+    "clinker_out_c": "114.9",
+    "kiln_o2_pct": "2.03",
+    "calciner_o2_pct": "2.84",
+    "kiln_primary_air_kg": "98",
+    "calciner_primary_air_kg": "22",
+    "cooling_air_kg": "2353",
+    "losses_mj": {
+     "tower": "19",
+     "calciner": "95.6",
+     "kiln": "180",
+     "duct": "85.1",
+     "cooler": "11.1"
+    },
+    "free_lime_pct": "0.76",
+    "kiln_dust_kg": "89"
+   },
+   "found": {
+    "fuel_gj_per_t": "3.197",
+    "kiln_share_pct": "38.0",
+    "stages_c": [
+     "313",
+     "484",
+     "623",
+     "743",
+     "852"
+    ],
+    "exhaust_kg": "2017",
+    "vent_c": "285",
+    "air_c": "1137",
+    "note": "Worked out by a program, not measured."
+   }
+  },
+  {
+   "id": "CEMCAP-VDZ",
+   "about": "The same plant as worked out by the VDZ, the German cement works' association",
+   "by": "CEMCAP deliverable D4.1, Design and performance of CEMCAP cement plant without CO2 capture, 2017; DOI 10.5281/zenodo.1001664, CC BY-NC 4.0",
+   "url": "https://zenodo.org/records/1001664",
+   "sha256": "cdb384dcef9b5ea0f99a7221c4c287ab8d1244e448b199d98dbd9b1ea8363204",
+   "pages": "tables 3.1, 3.2 and 3.4, pages 7 to 14",
+   "set": "As for CEMCAP-GS.",
+   "line": {
+    "cyclones_pct": [
+     "95.2",
+     "86.01",
+     "85.97",
+     "85.74",
+     "75.6"
+    ],
+    "false_air_kg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "meal": {
+     "cao": "44.26",
+     "sio2": "14.14",
+     "al2o3": "3.33",
+     "fe2o3": "2.02",
+     "mgo": "0.72",
+     "loi": "35.52"
+    },
+    "meal_water_pct": "1.0",
+    "meal_c": "60",
+    "air_c": "15",
+    "kiln_fuel": {
+     "c": "69",
+     "h": "4",
+     "s": "0.5",
+     "n": "0.48",
+     "o": "9",
+     "water": "0.5",
+     "ash": "16.5",
+     "gj_per_t": "27",
+     "ash_oxides": {
+      "cao": "4",
+      "sio2": "60",
+      "al2o3": "25",
+      "fe2o3": "9",
+      "mgo": "2"
+     }
+    },
+    "calciner_fuel": {
+     "c": "69",
+     "h": "4",
+     "s": "0.5",
+     "n": "0.48",
+     "o": "9",
+     "water": "0.5",
+     "ash": "16.5",
+     "gj_per_t": "27",
+     "ash_oxides": {
+      "cao": "4",
+      "sio2": "60",
+      "al2o3": "25",
+      "fe2o3": "9",
+      "mgo": "2"
+     }
+    },
+    "calcined_pct": "94.2",
+    "calciner_c": "860.1",
+    "kiln_gas_c": "1078.5",
+    "burning_c": "1450",
+    "clinker_out_c": "114.9",
+    "kiln_o2_pct": "1.60",
+    "calciner_o2_pct": "2.94",
+    "kiln_primary_air_kg": "98",
+    "calciner_primary_air_kg": "22",
+    "cooling_air_kg": "2471",
+    "losses_mj": {
+     "tower": "19",
+     "calciner": "95.6",
+     "kiln": "180",
+     "duct": "83.0",
+     "cooler": "11.1"
+    },
+    "free_lime_pct": "0.76",
+    "kiln_dust_kg": "87"
+   },
+   "found": {
+    "fuel_gj_per_t": "3.135",
+    "kiln_share_pct": "38.0",
+    "stages_c": [
+     "314",
+     "498",
+     "651",
+     "764",
+     "860"
+    ],
+    "exhaust_kg": "1961",
+    "vent_c": "285",
+    "air_c": "1137",
+    "note": "Worked out by a program that was tuned to kilns. The report's 104.47 MW over 33.51 kg/s of clinker are 3.118 GJ/t and not the 3.135 that it prints."
+   }
+  },
+  {
+   "id": "ELIZABETH",
+   "about": "A plant in northeastern Brazil, 2,900 t a day, five stages, petroleum coke, audited in 2017",
+   "by": "Balanço térmico do forno da Elizabeth Cimentos, final paper in chemical engineering, Universidade Federal da Paraíba, 2017",
+   "url": "https://repositorio.ufpb.br/jspui/bitstream/123456789/13534/1/VLM01122017.pdf",
+   "sha256": "d9838a6a1a8b2023313ccc289a982e75df021e7e4258983770b7681997f1452e",
+   "pages": "tables 6 to 24, pages 38 to 50",
+   "set": "Oxygen behind the calciner and the false air in the tower are set so that the cooler gives the air and the exhaust has the mass that were measured. The paper does not print how well the cyclones catch, how far the calciner goes (94%), the kiln gas's temperature (1100 C), the meal's moisture, the kiln's dust or the free lime. `duct` is what the tertiary air is colder than the secondary. The tower's losses are the sum of the paper's own rows, 39 MJ/t, where its total says 24.",
+   "line": {
+    "cyclones_pct": [
+     "95",
+     "86",
+     "86",
+     "86",
+     "76"
+    ],
+    "false_air_kg": [
+     "209",
+     "105",
+     "105",
+     "105",
+     "0"
+    ],
+    "meal": {
+     "cao": "41.8",
+     "sio2": "13.4",
+     "al2o3": "3.1",
+     "fe2o3": "1.9",
+     "mgo": "2.1",
+     "loi": "36.5"
+    },
+    "meal_water_pct": "0.5",
+    "meal_c": "76.7",
+    "air_c": "29.4",
+    "kiln_fuel": {
+     "c": "91.5",
+     "h": "3.7",
+     "s": "2.8",
+     "n": "1.9",
+     "o": "0",
+     "water": "0",
+     "ash": "0.3",
+     "gj_per_t": "35.04",
+     "ash_oxides": {
+      "cao": "10",
+      "sio2": "50",
+      "al2o3": "30",
+      "fe2o3": "10",
+      "mgo": "0"
+     }
+    },
+    "calciner_fuel": {
+     "c": "91.5",
+     "h": "3.7",
+     "s": "2.8",
+     "n": "1.9",
+     "o": "0",
+     "water": "0",
+     "ash": "0.3",
+     "gj_per_t": "35.04",
+     "ash_oxides": {
+      "cao": "10",
+      "sio2": "50",
+      "al2o3": "30",
+      "fe2o3": "10",
+      "mgo": "0"
+     }
+    },
+    "calcined_pct": "94",
+    "calciner_c": "895.7",
+    "kiln_gas_c": "1100",
+    "burning_c": "1450",
+    "clinker_out_c": "160",
+    "kiln_o2_pct": "4",
+    "calciner_o2_pct": "1.11",
+    "kiln_primary_air_kg": "50.1",
+    "calciner_primary_air_kg": "28.4",
+    "cooling_air_kg": "2111.8",
+    "losses_mj": {
+     "tower": "17.4",
+     "calciner": "21.9",
+     "kiln": "119.1",
+     "duct": "95.9",
+     "cooler": "1.8"
+    },
+    "free_lime_pct": "1",
+    "kiln_dust_kg": "90"
+   },
+   "found": {
+    "fuel_gj_per_t": "3.183",
+    "kiln_share_pct": null,
+    "stages_c": [
+     "323",
+     null,
+     null,
+     null,
+     "896"
+    ],
+    "exhaust_kg": "2384",
+    "vent_c": "278",
+    "air_c": "1061",
+    "note": "By the paper's heat balance. The coke that the control room counted comes to 3.043."
+   }
+  },
+  {
+   "id": "MUGHER",
+   "about": "A plant in Ethiopia at 2,460 m, 3,000 t a day, six stages, heavy oil, audited around 2012",
+   "by": "Energy audit of Mugher cement's line, master's thesis, Addis Ababa University",
+   "url": "https://etd.aau.edu.et/bitstreams/a7bdd63b-cd23-484e-baba-7bd458f447b5/download",
+   "sha256": "dc7f31e710897060246b9bc4682c471c770ef454550e856c9a44abac88627754",
+   "pages": "chapter 4",
+   "set": "The thesis counts the kiln's, the tower's and the ducts' walls twice, as 2 pi D L; the losses here are worked out again from its temperatures and sizes. It takes the oil's gross heat, 45.0 GJ/t; the net heat is 42.45. The oxygen behind the calciner follows from its 24% of excess air. Not printed: how well the cyclones catch, how far the calciner goes (about 95%), the kiln gas's temperature (1080 C), the kiln's dust and the free lime. 1400 C is the design's temperature of the clinker.",
+   "line": {
+    "cyclones_pct": [
+     "95",
+     "86",
+     "86",
+     "86",
+     "86",
+     "76"
+    ],
+    "false_air_kg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "meal": {
+     "cao": "42.5",
+     "sio2": "13.03",
+     "al2o3": "3.68",
+     "fe2o3": "2.14",
+     "mgo": "0.70",
+     "loi": "35.8"
+    },
+    "meal_water_pct": "0.6",
+    "meal_c": "25",
+    "air_c": "25",
+    "kiln_fuel": {
+     "c": "86.5",
+     "h": "11.7",
+     "s": "1.35",
+     "n": "0.24",
+     "o": "0.21",
+     "water": "0",
+     "ash": "0",
+     "gj_per_t": "42.45"
+    },
+    "calciner_fuel": {
+     "c": "86.5",
+     "h": "11.7",
+     "s": "1.35",
+     "n": "0.24",
+     "o": "0.21",
+     "water": "0",
+     "ash": "0",
+     "gj_per_t": "42.45"
+    },
+    "calcined_pct": "95",
+    "calciner_c": "856",
+    "kiln_gas_c": "1080",
+    "burning_c": "1400",
+    "clinker_out_c": "310",
+    "kiln_o2_pct": "4.45",
+    "calciner_o2_pct": "3.4",
+    "kiln_primary_air_kg": "63.3",
+    "calciner_primary_air_kg": "50",
+    "cooling_air_kg": "2310",
+    "losses_mj": {
+     "tower": "94.4",
+     "calciner": "117.4",
+     "kiln": "159.2",
+     "duct": "99.3",
+     "cooler": "9.4"
+    },
+    "free_lime_pct": "1",
+    "kiln_dust_kg": "90"
+   },
+   "found": {
+    "fuel_gj_per_t": "3.417",
+    "kiln_share_pct": "40",
+    "stages_c": [
+     "329",
+     "486",
+     "529",
+     "567",
+     "691",
+     "856"
+    ],
+    "exhaust_kg": "2100",
+    "vent_c": "450",
+    "air_c": null,
+    "note": "80.5 kg of oil for a tonne of clinker, so much of it in the kiln as the thesis says in words. The stages' temperatures are the meal's; the exhaust had 350 C. Its mass is told dry."
+   }
+  }
+ ],
+ "bref": {
+  "mj_per_t": {
+   "3": "250",
+   "4": "90",
+   "6": "-60"
+  },
+  "source": "European Commission, reference document on best available techniques in the cement, lime and magnesium oxide manufacturing industries, May 2010, page 98: a sixth stage saves \"about 60 MJ/tonne clinker\", four stages take \"an additional 90\", three \"above 250\"",
+  "url": "https://www.umweltbundesamt.de/system/files/medien/419/dokumente/clm_bref_0510.pdf",
+  "sha256": "fd03b7d041c422c3b6d4bb40c080333d79de23802dd5d5303730172cf940060f"
+ }
+}

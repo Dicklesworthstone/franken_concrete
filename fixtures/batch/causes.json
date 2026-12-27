@@ -1,0 +1,645 @@
+{
+ "schema": "fconc.yield.causes.v1",
+ "plant": "plant-A",
+ "silo": "cement-1",
+ "batch_scale": "hopper-1",
+ "readings": [
+  {
+   "day": "2026-09-01",
+   "stock_lb": "224899"
+  },
+  {
+   "day": "2026-09-02",
+   "stock_lb": "205839",
+   "received_lb": "108000",
+   "batched_lb": "125092",
+   "designed_lb": "124560"
+  },
+  {
+   "day": "2026-09-03",
+   "stock_lb": "298121",
+   "received_lb": "216000",
+   "batched_lb": "118235",
+   "designed_lb": "117720"
+  },
+  {
+   "day": "2026-09-04",
+   "stock_lb": "339165",
+   "received_lb": "162000",
+   "batched_lb": "119871",
+   "designed_lb": "119358"
+  },
+  {
+   "day": "2026-09-07",
+   "stock_lb": "272963",
+   "received_lb": "54000",
+   "batched_lb": "126618",
+   "designed_lb": "126180"
+  },
+  {
+   "day": "2026-09-08",
+   "stock_lb": "179571",
+   "received_lb": "54000",
+   "batched_lb": "141151",
+   "designed_lb": "140634"
+  },
+  {
+   "day": "2026-09-09",
+   "stock_lb": "305844",
+   "received_lb": "270000",
+   "batched_lb": "148709",
+   "designed_lb": "148176"
+  },
+  {
+   "day": "2026-09-10",
+   "stock_lb": "264334",
+   "received_lb": "54000",
+   "batched_lb": "93574",
+   "designed_lb": "93132"
+  },
+  {
+   "day": "2026-09-11",
+   "stock_lb": "197019",
+   "received_lb": "54000",
+   "batched_lb": "122563",
+   "designed_lb": "121968"
+  },
+  {
+   "day": "2026-09-14",
+   "stock_lb": "175994",
+   "received_lb": "108000",
+   "batched_lb": "123227",
+   "designed_lb": "122814"
+  },
+  {
+   "day": "2026-09-15",
+   "stock_lb": "188512",
+   "received_lb": "162000",
+   "batched_lb": "147129",
+   "designed_lb": "146538"
+  },
+  {
+   "day": "2026-09-16",
+   "stock_lb": "342833",
+   "received_lb": "270000",
+   "batched_lb": "117242",
+   "designed_lb": "116838"
+  },
+  {
+   "day": "2026-09-17",
+   "stock_lb": "202654",
+   "received_lb": "0",
+   "batched_lb": "143582",
+   "designed_lb": "143226"
+  },
+  {
+   "day": "2026-09-18",
+   "stock_lb": "375269",
+   "received_lb": "270000",
+   "batched_lb": "93391",
+   "designed_lb": "93132"
+  },
+  {
+   "day": "2026-09-21",
+   "stock_lb": "268584",
+   "received_lb": "0",
+   "batched_lb": "103750",
+   "designed_lb": "103302"
+  },
+  {
+   "day": "2026-09-22",
+   "stock_lb": "308532",
+   "received_lb": "162000",
+   "batched_lb": "121650",
+   "designed_lb": "121104"
+  },
+  {
+   "day": "2026-09-23",
+   "stock_lb": "209461",
+   "received_lb": "0",
+   "batched_lb": "102902",
+   "designed_lb": "102528"
+  },
+  {
+   "day": "2026-09-24",
+   "stock_lb": "301924",
+   "received_lb": "216000",
+   "batched_lb": "117211",
+   "designed_lb": "116802"
+  },
+  {
+   "day": "2026-09-25",
+   "stock_lb": "329082",
+   "received_lb": "162000",
+   "batched_lb": "134373",
+   "designed_lb": "133812"
+  },
+  {
+   "day": "2026-09-28",
+   "stock_lb": "226923",
+   "received_lb": "0",
+   "batched_lb": "102122",
+   "designed_lb": "101646"
+  },
+  {
+   "day": "2026-09-29",
+   "stock_lb": "353778",
+   "received_lb": "216000",
+   "batched_lb": "93636",
+   "designed_lb": "93168"
+  },
+  {
+   "day": "2026-09-30",
+   "stock_lb": "228348",
+   "received_lb": "0",
+   "batched_lb": "123172",
+   "designed_lb": "122814"
+  },
+  {
+   "day": "2026-10-01",
+   "stock_lb": "304301",
+   "received_lb": "216000",
+   "batched_lb": "137868",
+   "designed_lb": "137250"
+  },
+  {
+   "day": "2026-10-02",
+   "stock_lb": "182627",
+   "received_lb": "0",
+   "batched_lb": "120691",
+   "designed_lb": "120258"
+  },
+  {
+   "day": "2026-10-05",
+   "stock_lb": "304825",
+   "received_lb": "216000",
+   "batched_lb": "91778",
+   "designed_lb": "91458"
+  },
+  {
+   "day": "2026-10-06",
+   "stock_lb": "365979",
+   "received_lb": "216000",
+   "batched_lb": "159110",
+   "designed_lb": "158364"
+  },
+  {
+   "day": "2026-10-07",
+   "stock_lb": "177520",
+   "received_lb": "0",
+   "batched_lb": "183466",
+   "designed_lb": "182952"
+  },
+  {
+   "day": "2026-10-08",
+   "stock_lb": "189397",
+   "received_lb": "162000",
+   "batched_lb": "141031",
+   "designed_lb": "140562"
+  },
+  {
+   "day": "2026-10-09",
+   "stock_lb": "323923",
+   "received_lb": "216000",
+   "batched_lb": "83231",
+   "designed_lb": "83016"
+  },
+  {
+   "day": "2026-10-12",
+   "stock_lb": "283365",
+   "received_lb": "108000",
+   "batched_lb": "155708",
+   "designed_lb": "154998"
+  },
+  {
+   "day": "2026-10-13",
+   "stock_lb": "274360",
+   "received_lb": "108000",
+   "batched_lb": "112884",
+   "designed_lb": "112590"
+  },
+  {
+   "day": "2026-10-14",
+   "stock_lb": "303833",
+   "received_lb": "108000",
+   "batched_lb": "74766",
+   "designed_lb": "74520"
+  },
+  {
+   "day": "2026-10-15",
+   "stock_lb": "299432",
+   "received_lb": "108000",
+   "batched_lb": "121625",
+   "designed_lb": "121212"
+  },
+  {
+   "day": "2026-10-16",
+   "stock_lb": "289621",
+   "received_lb": "108000",
+   "batched_lb": "109007",
+   "designed_lb": "108360"
+  },
+  {
+   "day": "2026-10-19",
+   "stock_lb": "290283",
+   "received_lb": "162000",
+   "batched_lb": "161521",
+   "designed_lb": "160902"
+  },
+  {
+   "day": "2026-10-20",
+   "stock_lb": "218012",
+   "received_lb": "108000",
+   "batched_lb": "171710",
+   "designed_lb": "171090"
+  },
+  {
+   "day": "2026-10-21",
+   "stock_lb": "310808",
+   "received_lb": "162000",
+   "batched_lb": "78054",
+   "designed_lb": "77940"
+  },
+  {
+   "day": "2026-10-22",
+   "stock_lb": "143827",
+   "received_lb": "0",
+   "batched_lb": "162393",
+   "designed_lb": "161748"
+  },
+  {
+   "day": "2026-10-23",
+   "stock_lb": "222183",
+   "received_lb": "216000",
+   "batched_lb": "139436",
+   "designed_lb": "138870"
+  },
+  {
+   "day": "2026-10-26",
+   "stock_lb": "331173",
+   "received_lb": "216000",
+   "batched_lb": "107910",
+   "designed_lb": "107550"
+  },
+  {
+   "day": "2026-10-27",
+   "stock_lb": "325177",
+   "received_lb": "108000",
+   "batched_lb": "109646",
+   "designed_lb": "109206"
+  },
+  {
+   "day": "2026-10-28",
+   "stock_lb": "228361",
+   "received_lb": "0",
+   "batched_lb": "97883",
+   "designed_lb": "97470"
+  },
+  {
+   "day": "2026-10-29",
+   "stock_lb": "262697",
+   "received_lb": "162000",
+   "batched_lb": "130907",
+   "designed_lb": "130356"
+  }
+ ],
+ "fresh_tests": [
+  {
+   "day": "2026-09-02",
+   "load": "0902-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "146.4",
+   "air_percent": "4.9",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-09-03",
+   "load": "0903-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "147.6",
+   "air_percent": "4.3",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-09-04",
+   "load": "0904-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "144.7",
+   "air_percent": "6.4",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-09-07",
+   "load": "0907-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "145.1",
+   "air_percent": "6.2",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-09-08",
+   "load": "0908-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "143.1",
+   "air_percent": "6.5",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-09-09",
+   "load": "0909-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "146.2",
+   "air_percent": "5.3",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-09-10",
+   "load": "0910-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "146.4",
+   "air_percent": "3.7",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-09-11",
+   "load": "0911-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "145.1",
+   "air_percent": "5.5",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-09-14",
+   "load": "0914-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "148.4",
+   "air_percent": "4.7",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-09-15",
+   "load": "0915-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "143.4",
+   "air_percent": "6.7",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-09-16",
+   "load": "0916-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "145.7",
+   "air_percent": "5.3",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-09-17",
+   "load": "0917-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "144.8",
+   "air_percent": "7.1",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-09-18",
+   "load": "0918-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "145.0",
+   "air_percent": "4.2",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-09-21",
+   "load": "0921-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "144.6",
+   "air_percent": "6.1",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-09-22",
+   "load": "0922-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "141.4",
+   "air_percent": "7.1",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-09-23",
+   "load": "0923-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "143.3",
+   "air_percent": "6.9",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-09-24",
+   "load": "0924-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "146.9",
+   "air_percent": "3.7",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-09-25",
+   "load": "0925-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "146.3",
+   "air_percent": "5.0",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-09-28",
+   "load": "0928-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "146.5",
+   "air_percent": "4.1",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-09-29",
+   "load": "0929-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "144.2",
+   "air_percent": "7.3",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-09-30",
+   "load": "0930-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "144.5",
+   "air_percent": "6.1",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-10-01",
+   "load": "1001-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "143.3",
+   "air_percent": "6.0",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-10-02",
+   "load": "1002-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "145.5",
+   "air_percent": "5.1",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-10-05",
+   "load": "1005-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "149.2",
+   "air_percent": "4.5",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-10-06",
+   "load": "1006-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "144.2",
+   "air_percent": "6.5",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-10-07",
+   "load": "1007-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "146.5",
+   "air_percent": "5.4",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-10-08",
+   "load": "1008-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "149.1",
+   "air_percent": "4.1",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-10-09",
+   "load": "1009-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "144.6",
+   "air_percent": "6.3",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-10-12",
+   "load": "1012-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "147.2",
+   "air_percent": "5.1",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-10-13",
+   "load": "1013-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "143.0",
+   "air_percent": "6.3",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-10-14",
+   "load": "1014-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "147.4",
+   "air_percent": "3.5",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-10-15",
+   "load": "1015-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "145.5",
+   "air_percent": "5.5",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-10-16",
+   "load": "1016-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "144.2",
+   "air_percent": "6.6",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-10-19",
+   "load": "1019-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "143.4",
+   "air_percent": "6.2",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-10-20",
+   "load": "1020-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "143.8",
+   "air_percent": "7.2",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-10-21",
+   "load": "1021-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "145.3",
+   "air_percent": "4.6",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-10-22",
+   "load": "1022-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "146.1",
+   "air_percent": "6.4",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-10-23",
+   "load": "1023-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "144.5",
+   "air_percent": "5.6",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-10-26",
+   "load": "1026-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "143.9",
+   "air_percent": "6.4",
+   "airfree_pcf": "153.9"
+  },
+  {
+   "day": "2026-10-27",
+   "load": "1027-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "148.0",
+   "air_percent": "4.2",
+   "airfree_pcf": "154.6"
+  },
+  {
+   "day": "2026-10-28",
+   "load": "1028-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "145.0",
+   "air_percent": "6.2",
+   "airfree_pcf": "155.0"
+  },
+  {
+   "day": "2026-10-29",
+   "load": "1029-1",
+   "ticket_gal_per_yd3": "0",
+   "pcf": "145.1",
+   "air_percent": "5.4",
+   "airfree_pcf": "153.9"
+  }
+ ],
+ "cement_usd_per_ton": "150"
+}

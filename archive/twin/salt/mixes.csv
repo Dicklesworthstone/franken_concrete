@@ -1,0 +1,41 @@
+region,mix,water_ratio,binder_lb,silica_percent,ash_percent,slag_percent,note
+Sweden,1-35,0.350,758,0,0,0,
+Sweden,1-40,0.400,708,0,0,0,
+Sweden,2-35,0.350,758,0,0,0,
+Sweden,2-50,0.500,657,0,0,0,
+Sweden,3-35,0.350,758,5,0,0,
+Sweden,5-40,0.400,708,5,0,0,
+Sweden,6-35,0.350,758,5,0,0,
+Sweden,6-40,0.400,708,5,0,0,
+Sweden,7-35,0.350,758,0,0,0,
+Sweden,7-40,0.400,708,0,0,0,
+Sweden,8-35,0.350,792,0,0,0,
+Sweden,8-40,0.400,742,0,0,0,
+Sweden,12-35,0.326,758,5,10,0,
+Sweden,H1,0.300,843,5,0,0,
+Sweden,H2,0.300,843,10,0,0,
+Sweden,H5,0.250,929,5,0,0,
+Sweden,H8,0.258,1038,0,20,0,
+Sweden,30-5,0.300,843,5,0,0,
+Sweden,35-5,0.350,758,5,0,0,
+Zhanjiang,A02,0.400,738,0,0,0,
+Zhanjiang,A03,0.350,775,0,0,0,
+Zhanjiang,F30,0.350,770,0,30,0,
+Zhanjiang,F35,0.350,765,0,35,0,
+Zhanjiang,F40,0.350,765,0,40,0,
+Zhanjiang,K60,0.350,732,0,0,60,
+Zhanjiang,K70,0.350,732,0,0,70,
+Zhanjiang,K80,0.350,735,0,0,80,
+Florida,SSK,0.320,752,0,20,0,more than 752 lb
+Florida,HFB,0.410,658,0,35,0,"the least cement and the most water that the specification allowed; less than 35% ash, Class C"
+Florida,CCC,0.350,752,8,20,0,
+Florida,BLP,0.370,752,8,20,0,the least cement and the most water that the specification allowed
+Florida,MAC,0.330,732,0,20,0,
+Florida,DPE,0.380,658,0,0,70,the least cement that the specification allowed
+Florida,BSB piles,0.350,752,10,20,0,the least cement and the most water that the specification allowed
+Florida,BSB cast,0.410,658,0,20,0,the least cement and the most water that the specification allowed
+Florida,SHB,0.370,752,0,20,0,the least cement and the most water that the specification allowed
+Florida,NSB,0.410,658,0,0,0,the least cement and the most water that the specification allowed
+Florida,MIB,0.370,752,0,20,0,the least cement and the most water that the specification allowed
+Florida,BPB,0.370,752,0,20,0,the least cement and the most water that the specification allowed; ash of an unknown class
+Florida,NPB,0.410,658,0,20,0,"the least cement and the most water that the specification allowed; an unknown amount of ash of an unknown class, taken as 20%"

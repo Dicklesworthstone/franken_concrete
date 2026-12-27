@@ -88,3 +88,33 @@ fn planned_discharge_gate_filters_stale_expired_and_incomplete_forecasts_before_
     std::fs::write(&bad, raw.replace("C94-21", "C94")).unwrap();
     assert!(run(&bad, 3).get("refusal").unwrap().encode().contains("102"));
 }
+
+#[test]
+fn starts_in_equal_steps_are_the_same_as_each_start_by_itself() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/dispatch/routes.json");
+    let listed = std::fs::read_to_string(&fixture).unwrap();
+    let from = listed.rfind("\"batch_starts_us\": [").expect("the last truck's starts");
+    let to = from + listed[from..].find(']').expect("their end") + 1;
+    let again: String = listed[from..to].split_whitespace().collect();
+    assert_eq!(again, r#""batch_starts_us":["1440000000","1800000000"]"#);
+    let with = |steps: &str| {
+        let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("dispatch-equal-steps.json");
+        std::fs::write(&path, format!("{}\"batch_starts_us\": {steps}{}", &listed[..from], &listed[to..])).unwrap();
+        path
+    };
+    let plan = |body: &Json| {
+        let Some(Json::Obj(fields)) = body.get("data") else { panic!("data") };
+        fields.iter().filter(|(name, _)| name != "input_digest").cloned().collect::<Vec<_>>()
+    };
+    let expected = plan(&run(&fixture, 0));
+    // The last start is the last step that does not go beyond `to_us`.
+    for to in ["1800000000", "2159999999"] {
+        let steps = format!(r#"{{"from_us": "1440000000", "to_us": "{to}", "every_us": "360000000"}}"#);
+        assert_eq!(plan(&run(&with(&steps), 0)), expected, "{to}");
+    }
+    for (from, to, every) in [("0", "1", "0"), ("1", "0", "1"), ("0", "512", "1"), ("0", "1", "-1")] {
+        let steps = format!(r#"{{"from_us": "{from}", "to_us": "{to}", "every_us": "{every}"}}"#);
+        assert!(run(&with(&steps), 2).get("data").unwrap().encode().contains("batch_starts_us"), "{steps}");
+    }
+    run(&with(r#"{"from_us": "0", "to_us": "1"}"#), 2);
+}

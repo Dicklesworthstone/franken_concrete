@@ -97,10 +97,17 @@ const fn barred(verb: Verb) -> Option<&'static str> {
         Verb::Certify | Verb::Replay => "it is about a certificate itself",
         Verb::Doctor => "it describes this machine, and another one rightly says something else",
         Verb::GymEnv => "it is a talk over standard input; gym play and gym compare give days that can be certified",
-        Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecover | Verb::MirrorVerify => {
-            "it reads a whole folder, and a certificate names single files"
-        }
-        Verb::LedgerRecoverApply | Verb::LedgerBackup | Verb::LedgerRestore | Verb::ForecastImportPreledger => "it writes",
+        Verb::LedgerVerify
+        | Verb::LedgerRestoreVerify
+        | Verb::LedgerAnchor
+        | Verb::LedgerRecover
+        | Verb::MirrorVerify
+        | Verb::ForecastResults => "it reads a whole folder, and a certificate names single files",
+        Verb::LedgerRecoverApply
+        | Verb::LedgerBackup
+        | Verb::LedgerRestore
+        | Verb::ForecastImportPreledger
+        | Verb::ForecastRegister => "it writes",
         _ => return None,
     })
 }

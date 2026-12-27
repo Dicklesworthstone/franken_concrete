@@ -176,7 +176,6 @@ fn a_replay_reads_the_files_again() {
 fn what_cannot_be_repeated_gets_no_certificate() {
     for command in [
         &[][..],
-        &["--help"],
         &["doctor"],
         &["gym", "env"],
         &["certify", "triage"],

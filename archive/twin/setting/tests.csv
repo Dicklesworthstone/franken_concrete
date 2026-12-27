@@ -1,0 +1,174 @@
+document,mix,made,initial_h,final_h,celsius,final_celsius,initial_eq_h,final_eq_h,j_per_mol,eq_at_c,initial_f_days,history
+NRMCA-2008,Control,lab,4.7,8.5,23.1,,,,,,,
+NRMCA-2008,Control,test,7.8,15.0,6.2,,,,,,,
+NRMCA-2008,Control,test,2.9,4.1,37.4,,,,,,,
+NRMCA-2008,Control,test,1.8,2.5,49.6,,,,,,,
+NRMCA-2008,20% FA-A,lab,5.3,10.4,22.5,,,,,,,
+NRMCA-2008,20% FA-A,test,7.9,15.4,6.8,,,,,,,
+NRMCA-2008,20% FA-A,test,3.7,5.1,37.4,,,,,,,
+NRMCA-2008,20% FA-A,test,2.1,3.0,49.6,,,,,,,
+NRMCA-2008,35% FA-A,lab,6.6,13.2,22.3,,,,,,,
+NRMCA-2008,35% FA-A,test,10.2,17.1,7.3,,,,,,,
+NRMCA-2008,35% FA-A,test,5.0,7.1,36.3,,,,,,,
+NRMCA-2008,35% FA-A,test,3.0,4.2,48.9,,,,,,,
+NRMCA-2008,50% FA-A,lab,7.3,14.1,22.3,,,,,,,
+NRMCA-2008,50% FA-A,test,10.9,19.9,6.4,,,,,,,
+NRMCA-2008,50% FA-A,test,5.7,8.4,37.0,,,,,,,
+NRMCA-2008,50% FA-A,test,3.3,5.0,49.4,,,,,,,
+NRMCA-2008,35% FA-B,lab,6.4,12.0,23.0,,,,,,,
+NRMCA-2008,35% FA-B,test,9.5,16.4,6.0,,,,,,,
+NRMCA-2008,35% FA-B,test,4.5,6.2,37.7,,,,,,,
+NRMCA-2008,35% FA-B,test,2.7,3.7,48.7,,,,,,,
+NRMCA-2008,35% FA-C,lab,5.7,11.4,22.6,,,,,,,
+NRMCA-2008,35% FA-C,test,8.0,16.0,7.2,,,,,,,
+NRMCA-2008,35% FA-C,test,4.1,5.9,37.4,,,,,,,
+NRMCA-2008,35% FA-C,test,2.4,3.5,48.7,,,,,,,
+WEAKLEY,Control,lab,4.70,6.31,,,5.18,7.15,34600,23,,
+WEAKLEY,Control,test,9.35,14.02,,,4.80,7.21,34600,23,,
+WEAKLEY,Control,test,3.57,4.71,,,4.90,6.74,34600,23,,
+WEAKLEY,30% Class C ash,lab,8.43,10.51,,,8.58,11.01,36700,23,,
+WEAKLEY,30% Class C ash,test,17.22,22.61,,,8.39,11.06,36700,23,,
+WEAKLEY,30% Class C ash,test,5.63,7.01,,,8.43,11.00,36700,23,,
+WEAKLEY,30% Class F ash,lab,6.72,9.30,,,6.86,9.78,30600,23,,
+WEAKLEY,30% Class F ash,test,11.43,15.72,,,6.46,8.92,30600,23,,
+WEAKLEY,30% Class F ash,test,4.21,5.35,,,6.25,8.22,30600,23,,
+WEAKLEY,50% slag,lab,5.78,8.28,,,5.92,8.61,30500,23,,
+WEAKLEY,50% slag,test,11.87,16.96,,,6.38,9.26,30500,23,,
+WEAKLEY,50% slag,test,4.74,6.07,,,7.13,9.35,30500,23,,
+WEAKLEY,w/c 0.36,lab,4.18,5.50,,,4.20,5.75,28500,23,,
+WEAKLEY,w/c 0.36,test,6.48,9.90,,,3.72,5.71,28500,23,,
+WEAKLEY,w/c 0.36,test,2.80,3.79,,,3.83,5.32,28500,23,,
+WEAKLEY,w/c 0.40,lab,3.95,5.21,,,3.77,5.06,33900,23,,
+WEAKLEY,w/c 0.40,test,6.82,10.34,,,3.53,5.41,33900,23,,
+WEAKLEY,w/c 0.40,test,2.68,3.47,,,3.87,5.29,33900,23,,
+WEAKLEY,w/c 0.48,lab,3.94,5.55,,,3.68,5.41,31000,23,,
+WEAKLEY,w/c 0.48,test,7.89,9.74,,,4.39,5.44,31000,23,,
+WEAKLEY,w/c 0.48,test,3.05,4.05,,,4.19,5.79,31000,23,,
+NBSIR-81-2244,high w/c,lab,,,23,,,,,,14.64,
+NBSIR-81-2244,high w/c,test,,,5,,,,,,14.87,
+NBSIR-81-2244,high w/c,test,,,12,,,,,,14.96,
+NBSIR-81-2244,high w/c,test,,,32,,,,,,13.31,
+NBSIR-81-2244,high w/c,test,,,43,,,,,,11.87,
+NBSIR-81-2244,low w/c,lab,,,23,,,,,,11.54,
+NBSIR-81-2244,low w/c,test,,,5,,,,,,11.63,
+NBSIR-81-2244,low w/c,test,,,12,,,,,,12.12,
+NBSIR-81-2244,low w/c,test,,,32,,,,,,11.07,
+NBSIR-81-2244,low w/c,test,,,43,,,,,,9.99,
+EREN,high fly ash,lab,7.8,10.5,20,,,,,,,
+EREN,high fly ash,test,15.2,21.5,6,,,,,,,
+EREN,high fly ash,test,4.8,5.9,35,,,,,,,
+DODSON,one concrete,lab,4.68,6.38,23,,,,,,,
+DODSON,one concrete,test,6.03,8.02,10,,,,,,,
+DODSON,one concrete,test,3.52,4.60,28,,,,,,,
+DODSON,one concrete,test,3.13,4.13,32,,,,,,,
+TX-0-5550-1,1 cement only,lab,6.00,7.58,,,,,,,,medium
+TX-0-5550-1,1 cement only,test,10.68,13.83,,,,,,,,cold
+TX-0-5550-1,1 cement only,test,4.03,5.04,,,,,,,,hot
+TX-0-5550-1,2 20% ash 1,lab,7.44,9.03,,,,,,,,medium
+TX-0-5550-1,2 20% ash 1,test,12.28,16.59,,,,,,,,cold
+TX-0-5550-1,2 20% ash 1,test,4.72,6.21,,,,,,,,hot
+TX-0-5550-1,3 35% ash 1,lab,7.27,9.60,,,,,,,,medium
+TX-0-5550-1,3 35% ash 1,test,12.53,17.08,,,,,,,,cold
+TX-0-5550-1,3 35% ash 1,test,5.27,7.04,,,,,,,,hot
+TX-0-5550-1,4 20% ash 2,lab,6.16,7.94,,,,,,,,medium
+TX-0-5550-1,4 20% ash 2,test,10.63,14.80,,,,,,,,cold
+TX-0-5550-1,4 20% ash 2,test,4.16,5.12,,,,,,,,hot
+TX-0-5550-1,5 35% ash 2,lab,6.96,8.94,,,,,,,,medium
+TX-0-5550-1,5 35% ash 2,test,12.22,16.34,,,,,,,,cold
+TX-0-5550-1,5 35% ash 2,test,4.87,6.09,,,,,,,,hot
+TX-0-5550-1,6 35% slag,lab,5.78,8.31,,,,,,,,medium
+TX-0-5550-1,6 35% slag,test,10.60,13.81,,,,,,,,cold
+TX-0-5550-1,6 35% slag,test,3.72,5.21,,,,,,,,hot
+TX-0-5550-1,7 50% slag,lab,5.20,7.46,,,,,,,,medium
+TX-0-5550-1,7 50% slag,test,9.23,13.21,,,,,,,,cold
+TX-0-5550-1,7 50% slag,test,3.50,4.78,,,,,,,,hot
+TX-0-5550-1,8 ternary,lab,6.29,8.43,,,,,,,,medium
+TX-0-5550-1,8 ternary,test,11.00,14.29,,,,,,,,cold
+TX-0-5550-1,8 ternary,test,4.03,5.35,,,,,,,,hot
+TX-0-5550-1,9 ternary optimized,lab,6.45,8.57,,,,,,,,medium
+TX-0-5550-1,9 ternary optimized,test,11.09,15.60,,,,,,,,cold
+TX-0-5550-1,9 ternary optimized,test,4.07,5.32,,,,,,,,hot
+TX-0-5550-1,10 El Paso w/cm 0.40,lab,11.80,15.60,,,,,,,,medium
+TX-0-5550-1,10 El Paso w/cm 0.40,test,23.09,34.01,,,,,,,,cold
+TX-0-5550-1,10 El Paso w/cm 0.40,test,8.59,11.41,,,,,,,,hot
+TX-0-5550-1,11 El Paso w/cm 0.48,lab,13.84,24.82,,,,,,,,medium
+TX-0-5550-1,11 El Paso w/cm 0.48,test,29.54,35.58,,,,,,,,cold
+TX-0-5550-1,11 El Paso w/cm 0.48,test,9.63,14.58,,,,,,,,hot
+TX-0-5550-1,12 El Paso w/cm 0.52,lab,14.79,25.14,,,,,,,,medium
+TX-0-5550-1,12 El Paso w/cm 0.52,test,30.62,35.72,,,,,,,,cold
+TX-0-5550-1,12 El Paso w/cm 0.52,test,10.94,14.23,,,,,,,,hot
+TX-0-5550-1,13 El Paso w/cm 0.55,lab,17.78,33.53,,,,,,,,medium
+TX-0-5550-1,13 El Paso w/cm 0.55,test,29.95,40.38,,,,,,,,cold
+TX-0-5550-1,13 El Paso w/cm 0.55,test,11.71,18.25,,,,,,,,hot
+TX-0-1700-2,"3 Dallas, August",lab,4.1,5.4,,,5.7,7.78,45712,21.1,,
+TX-0-1700-2,"3 Dallas, August",site,2.6,3.3,,,5.0,7.8,45712,21.1,,
+TX-0-1700-2,"4 Houston, August",lab,5.8,8.7,,,7.0,10.36,35341,21.1,,
+TX-0-1700-2,"4 Houston, August",site,4.4,5.4,,,7.8,10.3,35341,21.1,,
+TX-0-1700-2,"4 Houston, August",site,3.3,4.7,,,7.3,10.8,35341,21.1,,
+TX-0-1700-2,"5 El Paso, August",lab,7.0,10.3,,,6.9,12.18,50600,21.1,,
+TX-0-1700-2,"5 El Paso, August",site,2.9,4.1,,,6.6,10.6,50600,21.1,,
+TX-0-1700-2,"5 El Paso, August",site,3.5,5.4,,,7.5,11.7,50600,21.1,,
+TX-0-1700-2,"6 Dallas, September",lab,7.2,9.1,,,5.9,7.67,39031,21.1,,
+TX-0-1700-2,"6 Dallas, September",site,3.3,4.2,,,5.4,7.9,39031,21.1,,
+TX-0-1700-2,"7 Houston, October",lab,5.1,6.8,,,6.4,8.99,38375,21.1,,
+TX-0-1700-2,"7 Houston, October",site,5.3,6.7,,,7.1,9.3,38375,21.1,,
+KEITH,CTRL42-LA,lab,4.33,5.71,21.2,22.1,,,,,,
+KEITH,CTRL42-LA,test,7.24,12.05,7.6,7.0,,,,,,
+KEITH,CTRL42-LA,test,3.24,4.17,32.3,33.3,,,,,,
+KEITH,CTRL44-LA,lab,4.51,6.03,21.2,22.1,,,,,,
+KEITH,CTRL44-LA,test,8.18,13.21,7.6,7.0,,,,,,
+KEITH,CTRL44-LA,test,3.24,4.17,32.3,33.3,,,,,,
+KEITH,LA-35FA-1%,lab,3.43,4.75,21.2,22.1,,,,,,
+KEITH,LA-35FA-1%,test,6.91,10.63,7.6,7.0,,,,,,
+KEITH,LA-35FA-1%,test,2.95,4.04,32.3,33.3,,,,,,
+KEITH,LA-35FA-15%,lab,4.47,6.16,,,4.30,6.15,30100,23,,
+KEITH,LA-35FA-15%,test,8.46,12.31,,,4.58,6.43,30100,23,,
+KEITH,LA-35FA-15%,test,3.07,4.04,,,4.30,5.95,30100,23,,
+KEITH,LA-35FA-24%,lab,4.91,6.33,21.2,22.1,,,,,,
+KEITH,LA-35FA-24%,test,9.37,14.36,7.6,7.0,,,,,,
+KEITH,LA-35FA-24%,test,3.76,4.50,32.3,33.3,,,,,,
+KEITH,LA-35FA-28%,lab,5.11,6.67,,,,,,,,keith_room
+KEITH,LA-35FA-28%,test,10.36,14.46,,,,,,,,keith_cold
+KEITH,LA-35FA-28%,test,3.51,4.39,,,,,,,,keith_hot
+KEITH,LA-50FA-1%,lab,3.50,5.00,21.2,22.1,,,,,,
+KEITH,LA-50FA-1%,test,5.04,8.35,7.6,7.0,,,,,,
+KEITH,LA-50FA-1%,test,2.85,4.12,32.3,33.3,,,,,,
+KEITH,LA-50FA-15%,lab,4.22,5.52,21.2,22.1,,,,,,
+KEITH,LA-50FA-15%,test,7.83,11.75,7.6,7.0,,,,,,
+KEITH,LA-50FA-15%,test,3.17,4.22,32.3,33.3,,,,,,
+KEITH,LA-50FA-24%,lab,6.10,7.71,21.2,22.1,,,,,,
+KEITH,LA-50FA-24%,test,11.56,16.03,7.6,7.0,,,,,,
+KEITH,LA-50FA-24%,test,3.86,5.39,32.3,33.3,,,,,,
+KEITH,LA-50FA-28%,lab,6.09,7.77,21.2,22.1,,,,,,
+KEITH,LA-50FA-28%,test,11.21,16.05,7.6,7.0,,,,,,
+KEITH,LA-50FA-28%,test,3.10,4.66,32.3,33.3,,,,,,
+KEITH,CTRL42-HA,lab,4.77,6.11,21.2,22.1,,,,,,
+KEITH,CTRL42-HA,test,12.41,16.89,7.6,7.0,,,,,,
+KEITH,CTRL42-HA,test,3.25,4.03,32.3,33.3,,,,,,
+KEITH,CTRL44-HA,lab,4.78,6.34,21.2,22.1,,,,,,
+KEITH,CTRL44-HA,test,11.48,16.32,7.6,7.0,,,,,,
+KEITH,CTRL44-HA,test,3.10,4.12,32.3,33.3,,,,,,
+KEITH,HA-35FA-1%,lab,5.38,7.03,21.2,22.1,,,,,,
+KEITH,HA-35FA-1%,test,11.44,15.99,7.6,7.0,,,,,,
+KEITH,HA-35FA-1%,test,3.10,4.02,32.3,33.3,,,,,,
+KEITH,HA-35FA-15%,lab,5.00,6.54,21.2,22.1,,,,,,
+KEITH,HA-35FA-15%,test,12.25,17.62,7.6,7.0,,,,,,
+KEITH,HA-35FA-15%,test,2.96,3.98,32.3,33.3,,,,,,
+KEITH,HA-35FA-24%,lab,6.33,7.78,21.2,22.1,,,,,,
+KEITH,HA-35FA-24%,test,17.73,22.54,7.6,7.0,,,,,,
+KEITH,HA-35FA-24%,test,3.81,5.32,32.3,33.3,,,,,,
+KEITH,HA-35FA-28%,lab,7.23,8.96,21.2,22.1,,,,,,
+KEITH,HA-35FA-28%,test,17.59,22.07,7.6,7.0,,,,,,
+KEITH,HA-35FA-28%,test,3.69,5.05,32.3,33.3,,,,,,
+KEITH,HA-50FA-1%,lab,5.31,7.02,,,4.68,6.49,36400,23,,
+KEITH,HA-50FA-1%,test,12.14,16.95,,,5.03,6.88,36400,23,,
+KEITH,HA-50FA-1%,test,3.35,4.65,,,5.34,7.49,36400,23,,
+KEITH,HA-50FA-15%,lab,5.54,7.35,21.2,22.1,,,,,,
+KEITH,HA-50FA-15%,test,15.87,20.58,7.6,7.0,,,,,,
+KEITH,HA-50FA-15%,test,4.19,4.97,32.3,33.3,,,,,,
+KEITH,HA-50FA-24%,lab,7.64,9.67,21.2,22.1,,,,,,
+KEITH,HA-50FA-24%,test,23.34,28.47,7.6,7.0,,,,,,
+KEITH,HA-50FA-24%,test,3.36,4.49,32.3,33.3,,,,,,
+KEITH,HA-50FA-28%,lab,7.57,9.48,21.2,22.1,,,,,,
+KEITH,HA-50FA-28%,test,20.22,26.11,7.6,7.0,,,,,,
+KEITH,HA-50FA-28%,test,2.84,3.83,32.3,33.3,,,,,,

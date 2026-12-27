@@ -1,0 +1,84 @@
+{
+  "schema": "fconc.kiln.ash.v1",
+  "heat_basis": "Gross",
+  "heat_gj_per_t": "4.4",
+  "feed": {
+    "cao": "43.0",
+    "sio2": "13.5",
+    "al2o3": "3.1",
+    "fe2o3": "2.05",
+    "mgo": "2.0"
+  },
+  "target_lsf": "95",
+  "fires": [
+    {
+      "id": "Kentucky coal",
+      "fuels": [
+        {
+          "id": "coal",
+          "coal": "KY-BIT",
+          "heat_share_pct": "100"
+        }
+      ]
+    },
+    {
+      "id": "Powder River coal",
+      "fuels": [
+        {
+          "id": "coal",
+          "coal": "WY-SUB",
+          "heat_share_pct": "100"
+        }
+      ]
+    },
+    {
+      "id": "coal and coke",
+      "fuels": [
+        {
+          "id": "coal",
+          "coal": "KY-BIT",
+          "heat_share_pct": "50"
+        },
+        {
+          "id": "coke",
+          "coal": "PETCOKE",
+          "heat_share_pct": "50"
+        }
+      ]
+    },
+    {
+      "id": "coal and a coke with ash",
+      "fuels": [
+        {
+          "id": "coal",
+          "coal": "KY-BIT",
+          "heat_share_pct": "50"
+        },
+        {
+          "id": "coke",
+          "heat_share_pct": "50",
+          "gj_per_t": "30.36",
+          "ash_pct": "11.08",
+          "ash": {
+            "cao": "24.30",
+            "sio2": "25.02",
+            "al2o3": "10.70",
+            "fe2o3": "5.64",
+            "mgo": "1.24"
+          }
+        }
+      ]
+    },
+    {
+      "id": "natural gas",
+      "fuels": [
+        {
+          "id": "gas",
+          "heat_share_pct": "100",
+          "gj_per_t": "52",
+          "ash_pct": "0"
+        }
+      ]
+    }
+  ]
+}

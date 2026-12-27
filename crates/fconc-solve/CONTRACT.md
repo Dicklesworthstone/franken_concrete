@@ -26,11 +26,19 @@ same core implementation directly. The two-phase simplex uses checked rational a
 rule and one pivot budget across both phases and artificial-variable cleanup. `Program::verify`
 checks every returned proof against the original objective, constraints and implicit nonnegativity.
 
+`wide_lp::solve`, `wide_lp::blend` and `wide_lp::blend_in_box` answer as `Program::solve_with_budget`,
+`Blend::solve_with_budget` and `Blend::solve_outer_with_budget` do. Where those refuse with 172 they solve once more
+with whole numbers of any length over one common denominator (Bareiss 1968), by the same choice of rows and columns.
+`wide_lp::verify` checks the proof against the original rows, in numbers of any length if `Program::verify` refuses
+with 172. A mix on the way that does not fit two `i128` counts as no mix yet: 451.
+
 ## Refusals
 
 Malformed dimensions or model inputs refuse with 455, budget exhaustion with 451, a false certificate
-with 453, and an unrepresentable rational operation with 172. Raw-mix inputs additionally require
-declared feed custody, a loss-on-ignition basis and positive denominator floors.
+with 453, and an unrepresentable rational operation with 172. `wide_lp::solve` refuses with 172 only where the answer
+itself or an input row does not fit two `i128`; `wide_lp::blend` and `wide_lp::blend_in_box` only for an input row, and
+give an answer of any length. Raw-mix inputs additionally require declared feed custody, a loss-on-ignition basis and
+positive denominator floors.
 
 ## What it does not claim
 

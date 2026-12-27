@@ -370,12 +370,20 @@ Block `260–269` is unassigned (IR-13); `279` is free. All codes are generated 
 - `fconc forecast register --lane <RL-CON-*> --period <YYYY-MM> --artifact <file>` — commits predictive quantiles
   and forecaster version digest with external timestamp witness before cutoff (pre-ledger JSONL in Week 1–M0;
   `fconc-ledger` from M0).
+  - *As built (BD-009, 2026-12-26):* for anybody's forecast on a public lane. The lane's own terms fix the measurand,
+    the resolution, the score and the cutoff. The command prints an RFC 3161 request for each forecast and takes the
+    authority's answers from a folder (`--tokens`), because no crate of the main closure opens a connection. `--store`
+    keeps the lines in a cell beside the project's own.
 - `fconc forecast score --lane <RL-CON-*> --snapshot <digest>` — scores registered forecasts against the verified
   first-print snapshot with the registration's proper score, never clipped pointwise: the log score for densities,
   `QuantileScore` for finite quantile sets, `WIS` for central intervals at registered α's, CRPS only when
   integrated over a full predictive distribution, and
   Brier for events; it also emits P2 §10's `CalibrationReport` (coverage with intervals, PIT method, dependence
   diagnostics; verdict `InsufficientEvidence | Calibrated | Miscalibrated`) (IR-19).
+  - *As built (BD-009, 2026-12-26):* three commands share this. `forecast score` stays the calculator for numbers that
+    the caller gives. `forecast results --store DIR [--lane] [--period]` scores the forecasts that a ledger holds. It
+    takes no snapshot digest: the figures are the project's own settlements of the first prints, compiled in, and each
+    names its snapshot. `forecast calibration` gives the report on coverage.
 - `fconc forecast lanes [--json]` — emits a `LaneStatus` row per lane and forecaster version (IR-08): P2's
   fields (`archive`, `rho_basis`, `n_eff_planning` interval, `n_req`, `alpha_i`, `test`, `test_family`, `counted`,
   `verdict`) and §33.4's (`estimand_part`, `forecaster_version`, `k_units`, `rho_d_ci`, `phi_d_ci`, `mde_24m_sd`,

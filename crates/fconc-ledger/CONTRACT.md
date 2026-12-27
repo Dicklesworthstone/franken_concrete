@@ -86,7 +86,26 @@ independently. By that model these flushes are needed, and no others:
 - in a recovery: each copy, the receipt, and the names in the archive and in `orphans`.
 
 No real power cut has been tested, and a disk that reports a flush it did not make is outside the model. Cross-ISA
-certificate replay, external anchors and outbox requirements are not covered. BD-057 and GATE-CRASH-01 remain open.
+certificate replay and outbox requirements are not covered. BD-057 and GATE-CRASH-01 remain open.
+
+## Anchors (ADR-LEDGER-05)
+
+`anchor::Anchor` is a checkpoint as one line of canonical JSON, `{"cell":…,"last":…,"root":…,
+"schema":"ledger-anchor/1","seq":…}`, all values as text. A timestamp authority signs the line's SHA-256; the nonce of
+the request is the first eight bytes, without the last bit, of SHA-256 over `fconc ledger anchor`, a zero byte and
+that digest. `tools/week1/anchor_example.py` makes the same bytes from this description.
+
+- **`Anchor::read`** takes only the text that `Anchor::of` writes, with at most one newline after it, since the
+  signature is over the bytes, and none without entries, which would hold for every cell. A key twice refuses 175.
+- **`Anchor::signed`** gives the authority's time, checked as for forecasts (`witness`): pinned DigiCert root,
+  certificates valid at that time, this digest, this nonce.
+- **`held`** checks the whole store under a shared lock and compares the checkpoint of its first `seq` entries with
+  the anchor's. All four parts must be equal; otherwise 239. Later entries do not matter.
+- **`age`** refuses 225 if the anchor is older than the days that the caller allows. No cadence is registered yet, so
+  there is no default.
+- **Not claimed:** that the entries are true, that no other ledger was kept, or that a certificate was not revoked.
+  Whoever writes the store again can get a new anchor, but only with a later time. Nothing here sends a request or
+  keeps an anchor.
 
 ## Replay a public forecast tape
 
@@ -406,6 +425,39 @@ Anything else refuses 222. A tape whose first line is no `FMT-PRELEDGER-1` forec
 expected verdicts. Both verifiers have one author, so their agreement is no independent review. Not checked: that a
 release date in a line is the publisher's, that the forecast follows from its input (the lane's Python reader checks
 both), revocation, and the signing-certificate attribute.
+
+## A forecast of one's own on a lane (BD-009)
+
+`register::draft(file, lane, period)` makes `FMT-PRELEDGER-1` lines from somebody else's quantiles and the lane's
+terms in `archive/forecasts/terms.json`, which `tools/week1/forecast_lanes.py --write` reads from the lanes' tapes.
+The lines are of the same form as the project's own, with `size_receipt` null, so `preledger` keeps and counts them by
+its rules.
+
+- **The cutoff** follows from the lane's rule. Where it counts from a release, the date in the project's own tape
+  decides; for a period without one the file's date is taken, and the result says so.
+- **The lane's series and levels** are the only ones taken (216, 244), and no name may begin with `week1-`.
+- **A request** (`Line::request`) is an RFC 3161 query for the forecast's digest. Its number follows from the digest,
+  so the same forecast always has the same request, and `Line::witness` can check an answer without having kept
+  anything. An old answer to it is no weaker: it shows that the forecast existed even earlier.
+
+`tools/week1/register_example.py` makes the same lines with other code. The two real timestamps in
+`fixtures/forecast/round_guess` were asked for with it, and `fconc-cli/tests/forecast_register.rs` needs the command
+to find them.
+
+## Forecasts against published figures (BD-009)
+
+`preledger::held` reads and checks all forecasts of a cell without a writer, and `results::fate` says what became of
+each. The figures are the project's settlements (`tools/week1/settle.py`), which `forecast_lanes.py --write` copies to
+`archive/forecasts/outcomes.json` with the lane's terms and cutoff.
+
+- **A score** needs the figure of the same lane, series and period; the lane's `basis`, `measurand`, `resolution`,
+  `score`, `unit`, levels and weights (INV-FCST-2, INV-FCST-6); and a line written, and signed, before its own cutoff
+  and the lane's (INV-FCST-1).
+- **The lane's cutoff** is the one in the project's own registration. `import` takes the release date that a line
+  states, so without this a forecast made after the publication could count.
+- **Known answer.** The scores of the project's own forecasts, worked out again here, equal those that the Python code
+  settled them with, as fractions.
+- **Not claimed:** skill. `Tally` adds up scores that go together within a month and counts nothing as independent.
 
 ## Durable supplied-Sim economic exposures (BD-008 / BD-025 bounded slice)
 

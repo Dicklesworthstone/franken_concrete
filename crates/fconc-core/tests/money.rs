@@ -1,10 +1,12 @@
 //! Material pricing and dated FX known answers and basis attacks.
 use fconc_core::blake3::hash_bytes;
-use fconc_core::money::{Currency, FxQuote, MaterialPrice, Money, PriceBasis, PricePerTon, PriceYear};
+use fconc_core::money::{
+    Currency, FxQuote, MaterialPrice, Money, PriceBasis, PricePerTon, PriceYear, QUANTA_PER_MINOR,
+};
 use fconc_core::refusal::RefusalCode;
 use fconc_core::time::{ConcreteTime, Interval};
 use fconc_core::units::measure::TonBasis;
-use fconc_core::units::rational::{Rational, Resolution};
+use fconc_core::units::rational::{Rational, Resolution, quantize_half_even};
 use fconc_core::units::{Mass, MassBasis, Material, MoistureState, Quantity, Spatial, Support, Temporal};
 
 fn r(n: i128, d: i128) -> Rational {
@@ -52,6 +54,30 @@ fn wide_mass_price_and_fx_known_answer() {
     assert_eq!(cad.year, cost.year);
     assert_eq!(p.evidence(), hash_bytes(b"price fixture"));
     assert_eq!(quote().evidence(), hash_bytes(b"FX fixture"));
+}
+
+/// The plan's ask UA-FDIS-3 is one table of money scales for all sibling projects. This is what works without it:
+/// `franken_distributor` keeps whole cents in an `i128`, and this project 10⁻⁴ of a cent.
+#[test]
+fn a_siblings_cents_cross_exactly_and_finer_amounts_go_back_only_with_a_receipt() {
+    let from_cents = |cents: i128| {
+        Money::from_major(r(cents, 100), Currency::Usd, PriceYear::Nominal { year: 2024 }, PriceBasis::Delivered)
+    };
+    let to_cents = |money: &Money| {
+        let whole = Resolution { quantum: QUANTA_PER_MINOR };
+        let event = quantize_half_even(Rational::integer(money.quanta()), whole).unwrap();
+        (event.output / QUANTA_PER_MINOR, event.residual)
+    };
+    let most = i128::MAX / QUANTA_PER_MINOR;
+    for cents in [0, 1, -1, 12_345, -99, 9_007_199_254_740_993, most, -most] {
+        let here = from_cents(cents).unwrap();
+        assert_eq!(here.quanta(), cents * QUANTA_PER_MINOR);
+        assert_eq!(to_cents(&here), (cents, Rational::integer(0)));
+    }
+    assert_eq!(from_cents(most + 1).unwrap_err().code, RefusalCode::QuantityOverflow);
+    // Half a cent goes to the even neighbour, and the receipt says what was left over.
+    assert_eq!(to_cents(&usd(123_455_000)), (12_346, Rational::integer(-5_000)));
+    assert_eq!(to_cents(&usd(123_445_000)), (12_344, Rational::integer(5_000)));
 }
 
 #[test]

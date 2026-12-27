@@ -13,7 +13,7 @@
 //! Not checked here: that a release date in a line is the publisher's own, and that the forecast follows from its
 //! input by the script it names. The lane's Python reader replays both.
 
-use crate::durable::{DurableJournal, LoadLimits, StoreError};
+use crate::durable::{DurableJournal, LoadLimits, StoreError, verified_snapshot_bounded};
 use crate::forecast_registry::{Quantile, QuantileForecast};
 use crate::journal::{CellId, Checkpoint, Journal, Principal, Stream, WorldKind};
 use crate::witness::{Verifier, base64};
@@ -27,8 +27,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::Path;
 
-const FORECAST: &str = "FMT-PRELEDGER-1";
-const WITNESS: &str = "preledger-witness/1";
+pub(crate) const FORECAST: &str = "FMT-PRELEDGER-1";
+pub(crate) const WITNESS: &str = "preledger-witness/1";
 const SECOND: i64 = 1_000_000;
 const DAY: i64 = 86_400 * SECOND;
 /// The tapes and their timestamps grow by about 3 MB a month; a cell far beyond that is not one of these.
@@ -108,6 +108,22 @@ pub struct Registration {
     pub recorded: i64,
     /// The last moment at which it could count.
     pub cutoff: i64,
+    /// Who made it.
+    pub forecaster: String,
+    /// The method, by the name its maker gave it.
+    pub protocol: String,
+    /// What it says.
+    pub quantiles: QuantileForecast,
+    /// What is forecast, from which publication it is settled and how it is scored: [`TERMS`], as far as it names them.
+    pub terms: Json,
+}
+
+/// The fields by which a forecast says what it is about.
+pub const TERMS: [&str; 5] = ["basis", "measurand", "resolution", "score", "unit"];
+
+/// Those fields of a line or of a lane.
+pub(crate) fn terms(row: &Json) -> Json {
+    Json::obj(TERMS.iter().filter_map(|key| Some((*key, row.get(key)?.clone()))).collect())
 }
 
 /// How many forecasts of one lane count.
@@ -153,16 +169,31 @@ pub struct Import {
     pub book: Book,
 }
 
-fn text<'a>(row: &'a Json, key: &str) -> Result<&'a str, String> {
+pub(crate) fn text<'a>(row: &'a Json, key: &str) -> Result<&'a str, String> {
     match row.get(key) {
         Some(Json::Str(value)) => Ok(value),
         _ => Err(format!("{key} is not a string")),
     }
 }
 
-fn instant(row: &Json, key: &str) -> Result<i64, String> {
+pub(crate) fn instant(row: &Json, key: &str) -> Result<i64, String> {
     let stamp = text(row, key)?;
-    micros(stamp).ok_or_else(|| format!("{key} is not a UTC time: {stamp:?}"))
+    let at = if in_form(stamp) { micros(stamp) } else { None };
+    at.ok_or_else(|| format!("{key} is not a UTC time: {stamp:?}"))
+}
+
+/// Whether a stamp has the form `2026-12-15T00:00:00Z`, with up to six decimals of a second. The count of
+/// microseconds must not be worked out for any other: a year or an hour of many digits doesn't fit in it.
+pub(crate) fn in_form(stamp: &str) -> bool {
+    let picture = b"0000-00-00T00:00:00";
+    let Some((moment, rest)) = stamp.as_bytes().split_at_checked(picture.len()) else { return false };
+    let alike = |(byte, wanted): (&u8, &u8)| if *wanted == b'0' { byte.is_ascii_digit() } else { byte == wanted };
+    let ended = match rest {
+        [b'Z'] => true,
+        [b'.', decimals @ .., b'Z'] => (1..=6).contains(&decimals.len()) && decimals.iter().all(u8::is_ascii_digit),
+        _ => false,
+    };
+    ended && moment.iter().zip(picture).all(alike)
 }
 
 /// Object keys in order at every depth, as the scripts write them.
@@ -175,7 +206,7 @@ fn sorted(value: &Json) -> bool {
 }
 
 /// The cutoff that a line's own rule gives for its target or release.
-fn cutoff(rule: Option<&str>, target: &str, release: Option<i64>) -> Option<i64> {
+pub(crate) fn cutoff(rule: Option<&str>, target: &str, release: Option<i64>) -> Option<i64> {
     // A number's reader would also take a sign, and one month would then have two names.
     if target.contains('+') {
         return None;
@@ -229,14 +260,35 @@ impl Book {
     /// Whether the forecast with this digest counts; `None` if there is none.
     #[must_use]
     pub fn standing(&self, digest: &str) -> Option<Standing> {
+        self.standing_at(digest, self.by_digest.get(digest)?.cutoff)
+    }
+
+    /// Whether the forecast with this digest would count if its cutoff had been this one.
+    pub(crate) fn standing_at(&self, digest: &str, cutoff: i64) -> Option<Standing> {
         let forecast = self.by_digest.get(digest)?;
-        Some(if forecast.recorded >= forecast.cutoff {
+        Some(if forecast.recorded >= cutoff {
             Standing::Late
-        } else if self.signed.get(digest).is_some_and(|by| *by <= forecast.cutoff) {
+        } else if self.signed.get(digest).is_some_and(|by| *by <= cutoff) {
             Standing::Counted
         } else {
             Standing::Unwitnessed
         })
+    }
+
+    /// The moment before which the authority signed this forecast's digest, in microseconds since 1970.
+    #[must_use]
+    pub fn signed_by(&self, digest: &str) -> Option<i64> {
+        self.signed.get(digest).copied()
+    }
+
+    /// Leaves only the forecasts for which `wanted` is true.
+    pub fn keep(&mut self, wanted: impl Fn(&Registration) -> bool) {
+        self.by_digest.retain(|_, forecast| wanted(forecast));
+    }
+
+    /// Every forecast with its digest, in the order of the digests.
+    pub fn forecasts(&self) -> impl Iterator<Item = (&str, &Registration)> {
+        self.by_digest.iter().map(|(digest, forecast)| (digest.as_str(), forecast))
     }
 
     /// The counts of every lane.
@@ -283,14 +335,17 @@ impl Book {
         if marked != wanted {
             return Err(format!("the line calls itself {marked:?}, which its own times contradict"));
         }
-        quantiles(row)?;
+        let quantiles = quantiles(row)?;
         let key = ["lane", "series", "target_period", "forecaster", "learning_protocol"];
         let [lane, series, target, forecaster, protocol] = key.map(|key| text(row, key).map(str::to_owned));
-        let (lane, series, target) = (lane?, series?, target?);
-        if !self.taken.insert([lane.clone(), series.clone(), target.clone(), forecaster?, protocol?]) {
+        let (lane, series, target, forecaster, protocol) = (lane?, series?, target?, forecaster?, protocol?);
+        let method = [&lane, &series, &target, &forecaster, &protocol].map(String::clone);
+        if !self.taken.insert(method) {
             return Err(format!("{lane} already has another forecast of {series} for {target} by the same method"));
         }
-        self.by_digest.insert(digest, Registration { lane, series, target, recorded, cutoff: stated });
+        let (cutoff, terms) = (stated, terms(row));
+        let forecast = Registration { lane, series, target, recorded, cutoff, forecaster, protocol, quantiles, terms };
+        self.by_digest.insert(digest, forecast);
         Ok(())
     }
 
@@ -362,12 +417,12 @@ impl Book {
     }
 }
 
-fn hex(digest: &[u8; 32]) -> String {
+pub(crate) fn hex(digest: &[u8; 32]) -> String {
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// A digest from its lower-case hexadecimal digits.
-fn bytes(digest: &str) -> Option<[u8; 32]> {
+pub(crate) fn bytes(digest: &str) -> Option<[u8; 32]> {
     let mut out = [0; 32];
     if digest.len() != 64 || !digest.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
         return None;
@@ -381,6 +436,15 @@ fn bytes(digest: &str) -> Option<[u8; 32]> {
 fn stream() -> Stream {
     let segment = hash_domain("org.frankenconcrete.forecast.preledger.v1", FORECAST.as_bytes());
     Stream { world: WorldKind::Shadow, segment }
+}
+
+/// Reads and checks every forecast and timestamp that the cell at `store` holds. It changes nothing.
+///
+/// # Errors
+/// A line that doesn't hold what it claims, or a store that is damaged, busy or was interrupted.
+pub fn held(store: &Path, verifier: &mut Verifier) -> Result<(Book, Checkpoint), ImportError> {
+    let journal = verified_snapshot_bounded(store, LIMITS)?;
+    Ok((Book::read(&journal, verifier)?, journal.checkpoint()))
 }
 
 /// Reads a tape and its witness file without keeping them.

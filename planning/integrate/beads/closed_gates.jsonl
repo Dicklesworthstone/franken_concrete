@@ -1,0 +1,50 @@
+{"id": "fcb-00v.10.1", "title": "GATE-ANCHOR-01: Counted registrations carry non-git witness before cutoff; 30/30 backdates uncounted (M0)", "status": "closed"}
+{"id": "fcb-00v.10.2", "title": "GATE-FCST-01: Lanes registered and witnessed, 0 late; Day-1 registration fixes test, α_i, δ_min, futility rule and size…", "status": "closed"}
+{"id": "fcb-00v.11.1", "title": "GATE-DATA-RHO-01 (record + lane classification; IR-19): Archive, covariance; fixes only scenarios, n_req, planning label; classifies lanes (M0, Month 3); report…", "status": "closed"}
+{"id": "fcb-00v.12.1", "title": "GATE-MAIN-STABLE-01: M0: main checks on Rust 1.95.0 with zero feature attributes in fconc-* crates", "status": "closed"}
+{"id": "fcb-00v.12.2", "title": "GATE-CORE-01: M0: each core crate's closure per target and closure equals its reviewed rows; PX-SUB-01 refuses", "status": "closed"}
+{"id": "fcb-00v.13.1", "title": "GATE-LIFT-01: M0: every lifted file has header, row, matching SHA-256 at origin and a guard test", "status": "closed"}
+{"id": "fcb-00v.14.1", "title": "GATE-ENV-01 (example decode, M0): examples decode at M0; envelopes validate; exit 9 exactly when effect state unknown; never 1", "status": "closed"}
+{"id": "fcb-00v.14.3", "title": "GATE-REF-01 (envelope leg): Registry, enum, docs, exits, effect states agree; exit 9 iff EffectUnknown; FX-ENV-EPI-01 (M0)", "status": "closed"}
+{"id": "fcb-00v.16.1", "title": "GATE-QUAL-FCR-01: f′cr calculator reproduces E242/E243, Snell rows, >5,000 branch; foils; FX-QC-SDINT-01", "status": "closed"}
+{"id": "fcb-00v.16.2", "title": "GATE-QUAL-CRIT-01: criterion evaluator passes E241 fixtures incl. −500 psi boundary; typed triggers", "status": "closed"}
+{"id": "fcb-00v.16.3", "title": "GATE-QC-LB-01 (toy): M0 branch fixtures; M1 20 planted cases, 5 trigger types: 0 double exposures; 116, 871 fire", "status": "closed"}
+{"id": "fcb-00v.17.1", "title": "GATE-OT-01 (M0 leg): scans, no Real handler, 12 honeypot writes refused (330), 12 legitimate flows succeed", "status": "closed"}
+{"id": "fcb-00v.19.1", "title": "GATE-ECON-01 (toy): FX-ECON-* boundary fixtures hold exactly (M0 toy; M1; IR-14)", "status": "closed"}
+{"id": "fcb-00v.19.2", "title": "GATE-POST-01 (toy): identity and discount fixtures; per-stratum calibration; budgeted e-process (M0, M1)", "status": "closed"}
+{"id": "fcb-00v.2.1", "title": "GATE-FCST-SIZE-01 (simulated): Null and alternative stress simulation of each lane's test, run before the Day-1 seal; exact-binomial band, P…", "status": "closed"}
+{"id": "fcb-00v.20.1", "title": "GATE-CONF-LATTICE-01: Exhaustive 6-atom ConfLabel laws; no join adds a reader; FX-CONF-JOIN/FENCE (M0)", "status": "closed"}
+{"id": "fcb-00v.20.3", "title": "GATE-UU-01 (toy): Good–Turing admissibility and UnmodeledRisk combination fixtures (M0 toy; M1 kernels)", "status": "closed"}
+{"id": "fcb-00v.21.1", "title": "GATE-QTY-EXACT-01: Allocation, moisture, price, negative and lossless-wire fixtures; no silent rounding (M0)", "status": "closed"}
+{"id": "fcb-00v.21.2", "title": "GATE-WIRE-LOSSLESS-01 (leg a): staged: (a) M0 CLI/JS, FC decoder; (b) M2 MCP sidecar; (c) M3 workbench; control refuses 175", "status": "closed"}
+{"id": "fcb-00v.21.3", "title": "GATE-NUMPROF-01 (toy): Cross-ISA threshold, cancellation, conditioning, reduction-order fixtures (M0 toy; M1)", "status": "closed"}
+{"id": "fcb-00v.21.4", "title": "GATE-TZ-01: DST fold/gap, rule-change and month-boundary civil-time fixtures; unpinned refuses (M0)", "status": "closed"}
+{"id": "fcb-00v.23.1", "title": "GATE-SCORE-01: Proper-score fixtures: floored log refused, grid propriety, CRPS known answers (M0)", "status": "closed"}
+{"id": "fcb-00v.23.2", "title": "GATE-DATA-AVAIL-01: M0 source-clock and scoped-availability fixtures FX-DATA-CLOCK-01..05, FX-DATA-AVAIL-01..02", "status": "closed"}
+{"id": "fcb-00v.23.3", "title": "GATE-ID-CONF-01: IdentityEvidence fixtures: zero, aging, cluster, contradiction and its persistence, staleness (M0)", "status": "closed"}
+{"id": "fcb-00v.24.1", "title": "GATE-QC-PROT-01 (toy algebra): M0 toy: FX-QC-AGE-01…03, season end a toy-algebra parameter; run-out from protocol age; M1: gym season fuzz…", "status": "closed"}
+{"id": "fcb-00v.24.2", "title": "GATE-QC-RECOMP-01 (toy): M0 toy, M1 Micro-Drum: recompute old-chain optima; fixes PC-GYM-4/5, FX-CTRL-*-DOM-01", "status": "closed"}
+{"id": "fcb-00v.25.1", "title": "GATE-SPEC-EXEC-01: M0: every registry example (FX-ENV-EX-01, FX-ENV-EPI-01, FMT-VERBS-1 examples) decodes as a fixture…", "status": "closed"}
+{"id": "fcb-00v.25.2", "title": "GATE-MS-DAG-01: M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream…", "status": "closed"}
+{"id": "fcb-00v.25.3", "title": "GATE-ATLAS-DAG-01: M0, every PR: 0 unsatisfiable atlas edges; FX-ATLAS-DAG-01 rejected on each old edge", "status": "closed"}
+{"id": "fcb-00v.25.4", "title": "GATE-CAPSULE-01: M0: clean checkout re-runs every capsule script; pinned outputs reproduce; each old conclusion listed (IR-22)", "status": "closed"}
+{"id": "fcb-00v.25.5", "title": "GATE-KILL-COHERENCE-01: M0 registry, each milestone: every kill fired in turn, every ie_allowed gate set in turn to IE, and every…", "status": "closed"}
+{"id": "fcb-00v.26.3", "title": "GATE-SUITE-CONF-01 (FC side): M0 FC side, M2-M3 sibling legs: one corpus decodes identically; MassLb and Cx schemas fail", "status": "closed"}
+{"id": "fcb-00v.26.4", "title": "GATE-FQ-MASS-01: M0: the four seam mass fixtures pass; 0 MassLb in FC types; PX-SEAM-02 refuses (GPR A07)", "status": "closed"}
+{"id": "fcb-00v.26.5", "title": "GATE-FQ-IFACE-00 (M0: `check-fq-schema`): each milestone, warn: schema copy diffed against the pinned sibling plan digest", "status": "closed"}
+{"id": "fcb-00v.26.6", "title": "GATE-FA-02: M0: zero fa* packages in every FC lock", "status": "closed"}
+{"id": "fcb-00v.26.7", "title": "GATE-PROV-01: M0: every golden receipt carries both provenance records; 0 readers of AgentProvenance", "status": "closed"}
+{"id": "fcb-00v.27.1", "title": "GATE-KILN-SPECIES-01 (M0): M0/M1: element, species, capture, scale-bias fixtures, KAT-KILN-03/04; same H-3 ASTs", "status": "closed"}
+{"id": "fcb-00v.28.2", "title": "GATE-TWIN-IDENT-01 (toy): M0/M1 identifiability fixtures: two plants one total; priors never change status (6/6)", "status": "closed"}
+{"id": "fcb-00v.33.1", "title": "GATE-RIGHTS-EV-01 (§44.6): M0: every terms digest in the real registry resolves to a stored file; every grant cites a clause", "status": "closed"}
+{"id": "fcb-00v.4.1", "title": "GATE-DATA-01: M0 licence/rights/CBI firewall: 0 leaks, 0 dropped obligations, 50/50 controls, FX-DATA-RIGHTS 5/5", "status": "closed"}
+{"id": "fcb-00v.4.2", "title": "GATE-DATA-02: M0 Week-1 mirror gate: core T1/T2 hashed, separated dates, FetchOutcome, 0 NWIS/HIFLD calls", "status": "closed"}
+{"id": "fcb-00v.5.1", "title": "GATE-SCOPE-01: through M1: main ≤ 12 and ingest ≤ 2 crates; after M1 a ≤ 8 WIP alarm", "status": "closed"}
+{"id": "fcb-00v.5.2", "title": "GATE-CONTRACT-01: every crate has CONTRACT.md headings; no unowned refusals or layer violations", "status": "closed"}
+{"id": "fcb-00v.5.3", "title": "GATE-REF-01 (registry leg): Registry, enum, docs, exits, effect states agree; exit 9 iff EffectUnknown; FX-ENV-EPI-01 (M0)", "status": "closed"}
+{"id": "fcb-00v.6.1", "title": "GATE-UNIT-01: 59/59 planted basis errors incl. FX-CAP-MEAS-01; Exact bridges round-trip on 10⁶ values (M0)", "status": "closed"}
+{"id": "fcb-00v.7.2", "title": "GATE-FLAGS-01: Flag names only in noclaim and golden file; 16/16 bad envelopes exit 8 (M0)", "status": "closed"}
+{"id": "fcb-00v.7.3", "title": "GATE-STACK-01: Planted verdict enum fails build; Shadow sim_only refuses 401; determinations scoped (M0)", "status": "closed"}
+{"id": "fcb-00v.8.1", "title": "GATE-TICKET-LIMIT-01: No code path constructs a default DischargeTerm (M0)", "status": "closed"}
+{"id": "fcb-00v.9.2", "title": "GATE-CONS-01 (types and toy ledger): 10⁶ fuzzed commits; calcination, capture, scale-bias, water fixtures (M0 types/toy; M1 kernels)", "status": "closed"}
+{"id": "fcb-u4k.18.2", "title": "GATE-TWIN-LANE-01 [BD-034]: TwinAdmission gate (M3, rerun M4): IUT, both lanes beat seasonal naive at one-sided 0.025 over 12…", "status": "closed"}

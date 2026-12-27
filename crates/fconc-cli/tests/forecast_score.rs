@@ -281,8 +281,8 @@ fn robot_docs_discover_the_complete_scoring_surface_and_shape() {
         let Json::Arr(fields) = data(&response).get("fields").unwrap() else { panic!("documented fields") };
         assert!(!fields.is_empty());
     }
-    let guide = run(&["robot-docs", "guide"], 0);
-    assert!(data(&guide).get("forecast_inputs").is_some());
+    let help = run(&["robot-docs", "forecast", "score"], 0);
+    assert!(data(&help).get("notes").is_some_and(|notes| notes.get("forecast_inputs").is_some()));
     let capabilities = run(&["capabilities"], 0);
     assert!(capabilities.stdout.contains("forecast score"));
     let refusal = run(&["refusal", "explain", "244"], 0);

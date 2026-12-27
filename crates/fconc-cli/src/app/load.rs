@@ -24,6 +24,38 @@ fn micros(opts: &Options, name: &str) -> Result<Span, CliError> {
 
 fn check_error(error: ConductError) -> CliError { CliError::domain(error.code, error.reason) }
 
+/// A load that is late: by how much. The core says only that it is.
+fn late(error: ConductError, term: &DischargeTerm, clock: LoadClock, now: LoadReading, stage: CheckStage) -> CliError {
+    if !error.reason.starts_with("discharge exceeds") {
+        return check_error(error);
+    }
+    let (ahead, turns_ahead) = match stage {
+        CheckStage::Release { to_discharge, latency, to_discharge_revs, latency_revs } => (
+            i128::from(to_discharge.0) + i128::from(latency.0),
+            i128::from(to_discharge_revs.unwrap_or(0)) + i128::from(latency_revs.unwrap_or(0)),
+        ),
+        CheckStage::Discharge => (0, 0),
+    };
+    let (from, turns_from) = clock.stated.map_or((0, 0), |(_, reading)| {
+        (i128::from(reading.at.0), i128::from(reading.revolutions.unwrap_or(0)))
+    });
+    let mut over = Vec::new();
+    // Tenths of a minute, rounded up, so that a second too late does not read as 0.0.
+    let minutes = |us: i128| {
+        let tenths = (us + 5_999_999).div_euclid(6_000_000);
+        format!("{}.{}", tenths / 10, tenths % 10)
+    };
+    let age = i128::from(now.at.0) + ahead - from;
+    if let Some(limit) = term.limit_min().map(i128::from).filter(|limit| age > limit * 60_000_000) {
+        over.push(format!("{} minutes, {} more than the {limit} allowed", minutes(age), minutes(age - limit * 60_000_000)));
+    }
+    let turns = i128::from(now.revolutions.unwrap_or(0)) + turns_ahead - turns_from;
+    if let Some(limit) = term.limit_revs().map(i128::from).filter(|limit| turns > *limit) {
+        over.push(format!("{turns} drum turns, {} more than the {limit} allowed", turns - limit));
+    }
+    CliError::domain(error.code, format!("{}: {}", error.reason, over.join("; ")))
+}
+
 fn measured(value: Option<impl ToString>) -> Json {
     value.map_or(Json::Null, |v| Json::Str(v.to_string()))
 }
@@ -83,7 +115,8 @@ pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
         }
         _ => return Err(CliError::usage("--stage must be release or discharge")),
     };
-    let result = check_sim_discharge(Some(&term), LoadClock { first_contact: ConcreteTime::EPOCH, stated }, current, stage).map_err(check_error)?;
+    let clock = LoadClock { first_contact: ConcreteTime::EPOCH, stated };
+    let result = check_sim_discharge(Some(&term), clock, current, stage).map_err(|error| late(error, &term, clock, current, stage))?;
     Ok(VerbOutput::LoadCheck(JsonDocument(Json::obj(vec![
         ("scope", Json::str("SimToy")), ("stage", Json::str(stage_name)), ("source", Json::str(source_name)),
         ("edition", Json::str(edition)), ("clock", Json::str(anchor_name)),

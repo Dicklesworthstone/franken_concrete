@@ -1,0 +1,61 @@
+{
+  "schema": "fconc.twin.bounds.v1",
+  "basis": {
+    "quantity": "Capacity",
+    "measure": {
+      "product": "Clinker",
+      "kind": "Nameplate",
+      "ton": "Metric",
+      "per": "Day",
+      "total_over_days": null,
+      "operating_hours_per_year": "7920",
+      "scope": "all kilns of the plant"
+    },
+    "population": "synthetic-plants-A-B-C"
+  },
+  "assets": [
+    {"id": "A", "upper": "3300", "year": "2021"},
+    {
+      "id": "B",
+      "upper": "990000",
+      "year": "2023",
+      "measure": {
+        "product": "Clinker",
+        "kind": "Nameplate",
+        "ton": "Metric",
+        "per": "Year",
+        "total_over_days": "365",
+        "operating_hours_per_year": "7920",
+        "scope": "all kilns of the plant"
+      }
+    },
+    {"id": "C", "upper": "2000", "year": "2023"}
+  ],
+  "disclosures": [
+    {
+      "id": "district-in-a-year",
+      "coefficients": ["1", "1", "1"],
+      "value": "2310000",
+      "noise_variance": "0",
+      "provenance_cluster": "1111111111111111111111111111111111111111111111111111111111111111",
+      "scope_evidence": "fixture:the-district-is-exactly-A-B-and-C",
+      "year": "2023",
+      "measure": {
+        "product": "Clinker",
+        "kind": "Nameplate",
+        "ton": "Metric",
+        "per": "Year",
+        "total_over_days": "365",
+        "operating_hours_per_year": "7920",
+        "scope": "all kilns of the plant"
+      }
+    }
+  ],
+  "functionals": [
+    {"id": "plant-A", "coefficients": ["1", "0", "0"]},
+    {"id": "plant-B", "coefficients": ["0", "1", "0"]},
+    {"id": "plant-C", "coefficients": ["0", "0", "1"]},
+    {"id": "district", "coefficients": ["1", "1", "1"]}
+  ],
+  "max_pivots_per_endpoint": "128"
+}

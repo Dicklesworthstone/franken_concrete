@@ -315,7 +315,11 @@ pub(super) fn execution_fields(report: &simulation::Report, strategy: &str) -> V
 pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&'static str>), CliError> {
     let prepared = prepare(&input.value, &input.digest.to_hex())?;
     let report = simulation::simulate(&prepared.expanded, &prepared.selection, &prepared.scenario)?;
-    let degraded = degraded(report.stop);
+    let degraded = degraded(report.stop).or(if prepared.planning_limited {
+        Some("The dispatch planner reached its search budget; the simulation describes only the plan that it had by then.")
+    } else {
+        None
+    });
     let execution_fields = execution_fields(&report, &prepared.strategy);
     let result_digest = hash_domain(
         "fconc.dispatch.simulate.routes.report.v1",

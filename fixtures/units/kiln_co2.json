@@ -1,0 +1,45 @@
+{
+  "q": "861000000000000000",
+  "dim": "mass",
+  "unit": "ug",
+  "basis": {
+    "material": "Co2",
+    "moisture": "OvenDry",
+    "support": {
+      "spatial": "Facility",
+      "temporal": "Period"
+    },
+    "co2": {
+      "origin": {
+        "kind": "Mixed",
+        "shares": [
+          {
+            "origin": {
+              "kind": "Process",
+              "source": "RawCarbonate"
+            },
+            "share": {
+              "numerator": "3",
+              "denominator": "5"
+            }
+          },
+          {
+            "origin": {
+              "kind": "FossilFuel"
+            },
+            "share": {
+              "numerator": "2",
+              "denominator": "5"
+            }
+          }
+        ]
+      },
+      "boundary": {
+        "kind": "FacilityGhgrp",
+        "edition": "2024"
+      },
+      "denominator": "FacilityYear",
+      "method": "Cems"
+    }
+  }
+}

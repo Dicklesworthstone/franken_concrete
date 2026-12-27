@@ -43,7 +43,7 @@ explanations read those generated definitions; tools/gen_verbs.py --check detect
   All these paths have zero charged latency,
   and the build hash identifies the running binary.
 - Status follows refusal/exit. Exit 1 is never emitted. Calculator failures cannot emit an effect-bearing refusal.
-  Ledger verify and restore-verify may describe an existing interrupted publication with code 240, exit 6 and
+  Ledger verify, restore-verify and anchor may describe an existing interrupted publication with code 240, exit 6 and
   partial_recoverable, as declared in their compiled verb contracts; the diagnostic itself performs no durable
   write. Recovery preview does not declare this refusal and cannot emit it through the diagnostic constructor.
   An explanation of an exit-9 refusal is still an ordinary successful read with no effect.
@@ -61,12 +61,12 @@ mismatch uses BasisMismatch; arithmetic retains UnitError's code. NoEffect domai
 The ordinary read-only envelope constructor converts an attempted effect-bearing failure to a verification
 failure. The separate ledger-diagnostic constructor admits a partial-recoverable failure only when the compiled
 ledger verb declares both that refusal and its registered exit. The current declarations admit the existing
-interrupted-publication code 240 for verify, restore-verify, recover-apply, backup, restore and
-`forecast import-preledger`: exit 6 and partial_recoverable describe the store's incomplete publication or recovery. The formatter does not originate ledger-domain refusals or
+interrupted-publication code 240 for verify, restore-verify, anchor, recover-apply, backup, restore,
+`forecast import-preledger`, `forecast register` and `forecast results`: exit 6 and partial_recoverable describe the store's incomplete publication or recovery. The formatter does not originate ledger-domain refusals or
 depend on the ledger crate. It does not admit unknown effects or undeclared effect-bearing refusals. Recovery
-preview retains effect state none; it performs no recovery itself. Four commands are of kind `write`, and
+preview retains effect state none; it performs no recovery itself. Five commands are of kind `write`, and
 tools/gen_verbs.py admits only their classes: a `local_repair` (`ledger recover-apply`), which must take the digests it
-confirms, a `local_import` (`forecast import-preledger`), which only adds checked records, and a `local_copy`
+confirms, a `local_import` (`forecast import-preledger`, `forecast register`), which only adds checked records, and a `local_copy`
 (`ledger backup`, `ledger restore`), which adds a file or a store. The envelope names the class in `charge_rule`.
 
 ## What it does not claim
@@ -91,6 +91,11 @@ complete JSON Schema.
   `AggPropertyRef`, `AggCustodyReceipt`, `AggOffer`, `AggSupplyEvent`, `SeamMode`/`CopiedProvenance`, and
   `FQ_SCHEMA_COPY`/`diff_fq_schema` refusing `FCONC-REF-560` on schema drift) with zero `MassLb` types and exact
   conservation / quantization receipts (`FX-FQ-MASS-01`, `-02`, `FX-FQ-MOIST-01`, `FX-FQ-CONS-01`, `PX-SEAM-02`).
+- `quantity`: `FMT-QTY-1` (`AnyQuantity`), a mass, volume or energy as whole quanta in a canonical decimal string, with
+  its dimension, its quantum's unit and its complete basis, both ways; and `receipt`, which writes `FMT-QUANT-1`. A
+  number that is no such string or a fraction that is not reduced refuses `FCONC-REF-175`, a unit that is not the
+  dimension's quantum `FCONC-REF-163`, and CO₂ without its own basis, or with an origin that cannot be named or shares
+  that do not make 1, `FCONC-REF-161`. A missing or unknown field, or a word that the format does not have, exits 8.
 - `fa_intent`: Cx-free FA intent/outbox exchange types (`IdemKey`, `SlotKey`, `FaOutcome`, `CommitState`,
   `Retry`, `FaFailureKind`, `EnvKind`, `FaCode`, `FaReceiptRef`).
 - `records`: `FMT-LOADEV-1` (`LoadBook`), what happened to each load, in order and by mass, with every field of plan
@@ -111,6 +116,24 @@ complete JSON Schema.
   for the stated volume beside the scale's, and no tolerance is applied. Not checked: whether the events are true, whether
   a truck or a driver has two loads at once, what became of concrete that was neither signed for nor returned, and whether
   a later ticket states a longer limit than the one before.
+- `billing`: `Billing`, what a producer agreed to charge, charged and gave back (`fconc.recon.billing.v1`). Every
+  field must be there, null where a contract has no such clause. Prices have at most four decimals, amounts two and
+  volumes three, all from 0 to less than a billion, as text; a JSON number refuses 175, another form exits 8. Local
+  days and hours come from the document's own `clock`, which maps instants to local time.
+- `recon`: `reconcile` holds a `Billing` against a `LoadBook`. A ticket counts as it was printed last; one that was
+  printed again after its trip was over stands for two trips, and neither is judged. Nothing is due on the ticket of a
+  load that was divided before it was unloaded: its parts have their own. Something is due only for a load that a site
+  signed for, by the contract that covers its order on the local day of the ticket: the concrete at the price in force
+  that day, and the clauses for small loads or orders, waiting, winter, odd hours, leftovers and each load. Lines and
+  credits count for the ticket that they name; for a clause by the order, any of its tickets will do. An order's size
+  is that of all its loads; a small one whose loads came under more than one contract stays open. A credit for a
+  refused or wrongly billed load takes back the charge; one for lateness (the ticket's limit was passed) or goodwill
+  is `conceded`; one without a cause, or with one that the records contradict, is an item to ask about. Two contracts
+  for an order on one day, and an instant before the clock's first reading, exit 8.
+- `recon` does not find what neither a ticket nor a contract says: a charge for an order that was cancelled, a wrong
+  mix, water added against the rules. A truck that waited behind another one of its order is due the charge by the
+  contract, and the item says so. What became of returned concrete is not looked at. A site that signed in cubic
+  metres, leftovers of a ticket in cubic metres, a mix code without a price and an open trip are `unsettled`.
 
 `evidence::DeriveOutput` is a typed explanation of hypothetical class inputs. Its constructor computes the
 result from the exact supplied inputs and transform; callers cannot substitute a different computed label.

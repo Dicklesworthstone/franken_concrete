@@ -1,0 +1,168 @@
+{
+ "about": "Heat held by each substance, as printed. Read by tools/twin/kiln_line.py.",
+ "bulletin": {
+  "title": "Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar and at higher temperatures",
+  "by": "R. A. Robie and B. S. Hemingway, U.S. Geological Survey Bulletin 2131, 1995",
+  "url": "https://pubs.usgs.gov/bul/2131/report.pdf",
+  "sha256": "ca89fc07fd110a0441f3bc01d5fe67d749a944da2e7f2537520dbaf367f49dd8",
+  "read": "The column (H_T - H_298)/T of each table at 400 to 1800 K in steps of 100 K, in J/(mol K), from the PDF's text layer. Every row was held against the row's own entropy, which is the sum of that column and the next, and against the heat capacities beside it. Steam at 900 K is unreadable in the text layer and was read off the page.",
+  "kaolinite_formation_kj_per_mol": "-4119.0",
+  "water_formation_kj_per_mol": "-285.8",
+  "pages_of_water_and_kaolinite": "the summary table of the bulletin"
+ },
+ "temperatures_k": [400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800],
+ "substances": [
+  {
+   "id": "N2",
+   "name": "nitrogen",
+   "g_per_mol": "28.013",
+   "formation_kj_per_mol": "0.0",
+   "pdf_page": 103,
+   "printed_j_per_mol_k": ["7.42", "11.83", "14.85", "17.09", "18.85", "20.29", "21.49", "22.52", "23.42", "24.22", "24.94", "25.58", "26.17", "26.71", "27.20"],
+   "last_heat_capacity": "35.71"
+  },
+  {
+   "id": "O2",
+   "name": "oxygen",
+   "g_per_mol": "31.999",
+   "formation_kj_per_mol": "0.0",
+   "pdf_page": 106,
+   "printed_j_per_mol_k": ["7.54", "12.15", "15.40", "17.85", "19.79", "21.37", "22.70", "23.82", "24.79", "25.64", "26.39", "27.06", "27.67", "28.21", "28.71"],
+   "last_heat_capacity": "37.32"
+  },
+  {
+   "id": "CO2",
+   "name": "carbon dioxide",
+   "g_per_mol": "44.010",
+   "formation_kj_per_mol": "-393.5",
+   "pdf_page": 187,
+   "printed_j_per_mol_k": ["9.98", "16.58", "21.49", "25.36", "28.51", "31.15", "33.40", "35.35", "37.06", "38.57", "39.92", "41.13", "42.23", "43.22", "44.13"],
+   "last_heat_capacity": "59.74"
+  },
+  {
+   "id": "H2O",
+   "name": "steam",
+   "g_per_mol": "18.015",
+   "formation_kj_per_mol": "-241.8",
+   "pdf_page": 200,
+   "printed_j_per_mol_k": ["8.59", "13.78", "17.43", "20.23", "22.49", "24.39", "26.04", "27.51", "28.83", "30.03", "31.15", "32.18", "33.15", "34.06", "34.93"],
+   "last_heat_capacity": "50.01"
+  },
+  {
+   "id": "SO2",
+   "name": "sulfur dioxide",
+   "g_per_mol": "64.065",
+   "formation_kj_per_mol": "-296.8",
+   "pdf_page": 217,
+   "printed_j_per_mol_k": ["10.61", "17.50", "22.55", "26.45", "29.59", "32.17", "34.34", "36.19", "37.78", "39.17", "40.39", "41.47", "42.44", "43.31", "44.09"],
+   "last_heat_capacity": "57.49"
+  },
+  {
+   "id": "CaCO3",
+   "name": "calcite",
+   "g_per_mol": "100.087",
+   "formation_kj_per_mol": "-1207.4",
+   "pdf_page": 274,
+   "printed_j_per_mol_k": ["23.18", "38.75", "50.18", "59.02", "66.15", "72.09", "77.17", "81.61", "85.57", null, null, null, null, null, null],
+   "last_heat_capacity": "130.53"
+  },
+  {
+   "id": "MgCO3",
+   "name": "magnesite",
+   "g_per_mol": "84.314",
+   "formation_kj_per_mol": "-1113.3",
+   "pdf_page": 277,
+   "printed_j_per_mol_k": ["21.39", "36.20", "47.46", "56.50", "64.07", "70.61", "76.42", null, null, null, null, null, null, null, null],
+   "last_heat_capacity": "131.54"
+  },
+  {
+   "id": "CaO",
+   "name": "lime",
+   "g_per_mol": "56.077",
+   "formation_kj_per_mol": "-635.1",
+   "pdf_page": 188,
+   "printed_j_per_mol_k": ["11.43", "18.80", "24.01", "27.90", "30.91", "33.32", "35.31", "36.97", "38.38", "39.61", "40.68", "41.63", "42.48", "43.25", "43.95"],
+   "last_heat_capacity": "55.96"
+  },
+  {
+   "id": "MgO",
+   "name": "periclase",
+   "g_per_mol": "40.304",
+   "formation_kj_per_mol": "-601.6",
+   "pdf_page": 203,
+   "printed_j_per_mol_k": ["10.26", "17.06", "21.97", "25.69", "28.62", "30.98", "32.94", "34.60", "36.02", "37.26", "38.35", "39.33", "40.22", "41.03", "41.78"],
+   "last_heat_capacity": "54.76"
+  },
+  {
+   "id": "SiO2",
+   "name": "quartz",
+   "g_per_mol": "60.084",
+   "formation_kj_per_mol": "-910.7",
+   "pdf_page": 220,
+   "printed_j_per_mol_k": ["12.52", "21.34", "28.18", "33.80", "38.58", "42.93", "45.52", "47.69", "49.56", "51.19", "52.65", "53.96", "55.16", "56.27", "62.89"],
+   "last_heat_capacity": "81.37"
+  },
+  {
+   "id": "Al2O3",
+   "name": "corundum",
+   "g_per_mol": "101.961",
+   "formation_kj_per_mol": "-1675.7",
+   "pdf_page": 180,
+   "printed_j_per_mol_k": ["22.60", "38.40", "50.23", "59.43", "66.82", "72.91", "78.02", "82.38", "86.16", "89.48", "92.41", "95.03", "97.39", "99.52", "101.47"],
+   "last_heat_capacity": "134.99"
+  },
+  {
+   "id": "Fe2O3",
+   "name": "hematite",
+   "g_per_mol": "159.692",
+   "formation_kj_per_mol": "-826.2",
+   "pdf_page": 198,
+   "printed_j_per_mol_k": ["28.59", "48.16", "62.75", "74.19", "83.79", "92.57", "100.16", "104.32", "107.45", "109.98", "112.16", "114.21", "116.26", "118.40", "120.71"],
+   "last_heat_capacity": "163.95"
+  },
+  {
+   "id": "C2S",
+   "name": "larnite",
+   "g_per_mol": "172.239",
+   "formation_kj_per_mol": "-2306.7",
+   "pdf_page": 330,
+   "printed_j_per_mol_k": ["35.02", "58.21", "75.24", "88.40", "98.97", "107.69", "115.05", "121.35", "126.84", "131.66", "135.95", "139.79", "143.26", "146.41", "160.60"],
+   "last_heat_capacity": "205.02"
+  },
+  {
+   "id": "C3S",
+   "name": "hatrurite",
+   "g_per_mol": "228.317",
+   "formation_kj_per_mol": "-2933.1",
+   "pdf_page": 332,
+   "printed_j_per_mol_k": ["46.67", "77.51", "100.10", "117.54", "131.50", "143.00", "152.66", "160.92", "168.09", "174.38", "179.94", "184.91", "189.38", "193.42", "197.10"],
+   "last_heat_capacity": "260.31"
+  }
+ ],
+ "fitted": {
+  "by": "T. Hanein, F. P. Glasser and M. N. Bannerman, Thermodynamic data for cement clinkering, Cement and Concrete Research 132 (2020) 106043, table III",
+  "url": "https://eprints.whiterose.ac.uk/id/eprint/159379/",
+  "sha256": "efbac8028ec1bf72e084b78d974cabeb2da48992b8a1450865a50a9cafae1042",
+  "read": "Heat of formation in J/mol and the heat capacity c0 + c1 T/1000 - c2 100000/T^2 in J/(mol K), good from 298 to 1800 K or higher.",
+  "substances": [
+   {
+    "id": "C3A",
+    "name": "tricalcium aluminate",
+    "g_per_mol": "270.193",
+    "formation_j_per_mol": "-3587800",
+    "c0": "260.57952",
+    "c1": "9.58136",
+    "c2": "50.24984"
+   },
+   {
+    "id": "C4AF",
+    "name": "ferrite",
+    "g_per_mol": "485.960",
+    "formation_j_per_mol": "-5076016",
+    "c0": "374.42616",
+    "c1": "36.4008",
+    "c2": "0"
+   }
+  ]
+ }
+}

@@ -31,16 +31,30 @@ the compiled lane inventory. Ledger diagnostics additionally bind their complete
 under a separate domain separator; identical path arguments do not hide a changed checkpoint or recovery plan.
 Scenario replays bind the complete canonical result, including the BLAKE3 digest of the exact input file bytes,
 so changed file contents at the same path change the envelope input hash. Low test outcomes
-remain successful calculations and carry typed triggers, initial obligations and overlapping trend episodes.
+remain successful calculations and carry typed triggers, initial obligations and overlapping trend episodes. Each test
+that sets something off says in `what_it_means` that the code requires steps and that the building official judges
+significance (plan §20.7); the others have null there.
 
-Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
-refusal explain, quality fcr, quality evaluate, quality cores, quality investigate, load check, evidence derive, forecast score,
-forecast lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay,
-forecast calibration, sources audit, sources availability, ledger verify, ledger restore-verify, ledger recover (preview),
-ledger recover-apply, ledger backup, ledger restore, forecast import-preledger, certify, replay, and envelope verify.
-Four commands write. `ledger recover-apply` and `forecast import-preledger` change only the local store that `--store`
-names, `ledger backup` adds one file to the folder that `--to` names, and `ledger restore` makes a new store.
-The single registry generates their metadata and typed outputs. Evidence requests name a transform and comma-separated
+Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs, refusal explain, quality
+fcr, quality evaluate, quality cores, quality investigate, load check, evidence derive, forecast score, forecast
+lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay, forecast calibration,
+forecast results, sources audit, sources availability, ledger verify, ledger restore-verify, ledger anchor, ledger
+recover (preview), ledger recover-apply, ledger backup, ledger restore, forecast import-preledger, forecast register,
+certify, replay, and envelope verify. Five commands write. `ledger recover-apply`, `forecast import-preledger` and
+`forecast register` change only the local store that `--store` names, `ledger backup` adds one file to the folder that
+`--to` names, and `ledger restore` makes a new store. `forecast register` writes nothing without `--store`. The single
+registry generates their metadata and typed outputs.
+
+`robot-docs` tells a user who has only the program how to use it. `robot-docs` or `robot-docs guide` lists every
+command; `robot-docs GROUP` the commands that begin with a word; `robot-docs COMMAND` one command with its options,
+examples, mistakes, refusals and `explained`, the meaning of each field of its input and answer; `robot-docs file PATH`
+an example's input file, compiled in byte for byte; `robot-docs schema ID`, `exit-codes` and `refusals` as before.
+`--help` or `-h`, alone or after a command, prints the same and runs nothing. The guide, each group and each command
+keep within 32,768 bytes, and `tests/robot_docs.rs` holds that every field of every example file, at any depth, is told
+in its command's help. An unknown command or option names the one that is one slip away; no guess is ever run. A fix
+that the registry gives as a command is shown only if this program has that command.
+
+Evidence requests name a transform and comma-separated
 canonical evidence-class names; the core computes their partial-order meet and ceiling. These declarations are
 hypothetical algebra inputs and are never admitted as observations, calibration or source verification.
 
@@ -175,6 +189,20 @@ and when, and `without_ticket` the loads that never got one. `fconc-wire`'s cont
 Another world than Sim refuses 320. The answer says what the events say; it releases, bills and accepts nothing.
 
 
+### Bills against tickets (BD-041)
+
+`fconc recon run --loads PATH --billing PATH` reads loads as `load tickets` does, and contracts, invoices and credit
+memos as one `fconc.recon.billing.v1` document. It works out what each delivered load cost by its contract and lists
+every ticket, line and credit that does not fit, with the events, lines and credits behind it. `summary`, `contracts`
+and `plants` have the sums. Money is exact: what was due is a span from the least to the most cents that some way of
+rounding gives, and an item counts only what lies outside of it. `fconc-wire`'s contract has the rules.
+
+A world other than Sim in either file refuses 320. The answer is a comparison of records that nobody has checked; it
+bills, credits and claims nothing. `tests/recon_run.rs` holds it to the answers of `tools/recon/leaks.py`, which is
+other code, and to a simulated day of 58 loads with right bills and with 20 planted mistakes. That is the test of
+GATE-RMX-RECON-01, whose record belongs to M2 and does not exist yet.
+
+
 ### In-place core calculations
 
 `fconc quality cores --fc-psi DECIMAL --cores A,B,C` requires exactly three nonempty strengths and computes the
@@ -230,6 +258,43 @@ made if it does not exist. A second import of the same files adds nothing and le
 reader knows the publishers' release calendars and can make a forecast again from its input. Certificates are not
 checked for revocation.
 
+### A forecast of one's own on a lane
+
+`forecast register --lane ID --period P --artifact PATH [--tokens DIR] [--store PATH]` (plan §33.7) turns a
+`FMT-FORECAST-REGISTER-IN-1` file into `FMT-PRELEDGER-1` lines by the lane's terms (`fconc_ledger::register`), which
+are compiled in from `archive/forecasts/terms.json`. It reads no clock and uses no network: `request` holds what the
+timestamp authority has to sign, and `--tokens` the answers, each in `DIGEST.tsr`. Without `--store` nothing is
+written. With it the lines go through the same import as the project's tapes.
+
+| Case | Answer |
+| --- | --- |
+| A file, lane or period in another form; `--tokens` without an answer for any of the forecasts | exit 2 |
+| A duplicate key or a value that is no exact decimal | 175, exit 3 |
+| A series that the lane doesn't have; a release date other than the one in the project's forecasts | 216, exit 3 |
+| Quantiles that cross, or levels other than the lane's | 244, exit 3 |
+| An answer that is no timestamp of the forecast; another forecast of the series and period by the same method | 222, exit 8; nothing is written |
+| Written at or after the cutoff | exit 0, `Late` |
+| The cell is held by another writer or has bytes of an interrupted append | 224 or 240, exit 6 |
+
+Not checked: `recorded_at` beyond what the timestamp shows, the digests of the program and the data, and a release
+date for a period that the project has not forecast (`release.on_tape` is false then). No registration enters a lane's
+sealed test. Refusal 410 is not built.
+
+`forecast results --store PATH [--lane ID] [--period P]` (plan §10.6) reads a cell under a shared lock, checks every
+line and timestamp again and holds the forecasts against `archive/forecasts/outcomes.json` by `fconc_ledger::results`.
+It writes nothing. Rows are rounded to six decimals, a half to the even digit; sums and comparisons are exact. It
+lists at most 50 scored forecasts and says how many it left out.
+
+| Case | Answer |
+| --- | --- |
+| No forecast fits `--lane` and `--period` | exit 2, with what the cell holds |
+| A line or timestamp that is not what it claims, or a damaged cell | 222, exit 8 |
+| A line with so many digits that its exact score does not fit | exit 0; that line has no score, `TooManyDigits` |
+| The cell is held by a writer or has bytes of an interrupted append | 224 or 240, exit 6 |
+| No such folder | exit 5 |
+
+It tests nothing and counts no skill. It cannot see forecasts that were never put into the cell, or how many methods
+were tried.
 
 ### Durable ledger diagnostics
 
@@ -238,6 +303,14 @@ objects and MMR checkpoint. It refuses interrupted publication with code 240/exi
 with code 222/exit 8. It never opens a writer or changes the writer epoch. `ledger restore-verify` additionally
 requires the exact independently retained cell, sequence, last-entry digest and MMR root; any mismatch is
 239/exit 8. A held writer lock refuses 224/exit 6. Foundation I/O failures retain exit 5.
+
+`ledger anchor --store PATH` prints the checkpoint as the line that a time stamp authority is to sign, with its
+SHA-256 and the RFC 3161 request for it; a cell without entries is a usage error. With `--anchor FILE --token FILE` it
+first checks that the answer in the token file is DigiCert's for exactly that line (else 222/exit 8), then that the
+store still begins with the entries behind it (else 239/exit 8), then its age (225/exit 6), and only the last needs
+`--as-of` and `--within`. Entries added since do not matter, and `entries_since` counts them. It writes nothing, uses
+no network and reads no clock. An anchor file that is no JSON or has a key twice refuses 175/exit 3; JSON in another
+form than the program writes is a usage error.
 
 `ledger recover --store PATH` is a successful read-only preview for either a clean or interrupted store. It
 reports the committed checkpoint, committed journal byte count, tail byte count and every relative orphan
@@ -276,7 +349,7 @@ The registry examples use the disposable fixture created by:
 `cargo run --locked -p fconc-ledger --example durable_journal -- ./toy-ledger`.
 It must be a new directory. The example's separately printed checkpoint can then be retained to check a backup, for
 which the examples use an existing folder `./ledger-backups`.
-These commands do not replay domain certificates, authenticate principals, verify anchors or reconcile newer
+These commands do not replay domain certificates, authenticate principals, register anchors or reconcile newer
 external state. Doctor reports the local durable capability separately from the unimplemented runtime/sealer.
 
 ## Certificates and replays
@@ -292,7 +365,7 @@ and compares.
 - `replay` refuses 220 when the certificate promises more than the command gives: `BitwisePortable` for `twin bounds`,
   `Exact` for the others.
 - No certificate (exit 2) for `certify` and `replay` themselves, `doctor`, `gym env`, `mirror verify`, the `ledger`
-  commands on a store, and `forecast import-preledger`.
+  commands on a store, `forecast import-preledger`, `forecast register` and `forecast results`.
 - A replay runs only commands that read, but it does open the files that the certificate names.
 
 ## Source-rights audit
@@ -454,6 +527,23 @@ choice at each supplied award probability. The worked scenario is `fixtures/mark
 `yield audit --input PATH` reads `fconc.yield.audit.v1` and returns the exact input digest, supplied observations,
 load mass residuals, volumetric yields, and the scoped cement reconciliation. The fixture is `fixtures/batch/yield_audit.json`.
 
+## Causes of a yield difference
+
+`yield causes --input PATH` reads `fconc.yield.causes.v1`: 8 to 400 readings of one silo with the cement received,
+batched and designed between them, and optionally test weights on the batch scale, a weighed draw-down of the silo and
+tests of fresh loads. `causes` gives one state for each of five causes and the measurement that settles it.
+`with_batching` and `with_stock` give the two patterns in the readings with their 99% ranges and the least difference
+that such readings would mostly show, `scale_test`, `draw_down`, `dosing` and `water` what the measurements say,
+`noise_rule` the shares that KILL-CONS-1 compares. Shares are percent with two decimals, half away from 0. The rules
+stand in `fconc-core`'s contract.
+
+Refusals: 110 for a scale test that does not cover the batches or says nothing; 171 for a test outside of the period,
+for a scale that was adjusted within it, and for two tests of the scale less than four fifths of the period apart; 172 if a
+sum does not fit; 175 for a number without quotes; 190 for numbers or counts outside of what the method takes. The
+command reads supplied records only, looks nothing up and shows no cause without its measurement.
+`tests/yield_causes.rs` holds it to the answers of `tools/batch/causes.py`, which is other code, for 22 simulated
+plants. The gate for planted faults belongs to M1, and its record does not exist yet.
+
 ## Dispatch plan
 
 `dispatch plan --input PATH` accepts `fconc.dispatch.plan.v1`. The output retains selected trip identities,
@@ -480,6 +570,27 @@ withholds the estimate while retaining the clock and its observations.
 `dispatch plan` also accepts `fconc.dispatch.routes.v1` with route durations, shifts, offered plant starts,
 truck/route payload qualifications, and allowed site holds. `fixtures/dispatch/routes.json` exercises this form.
 
+## Which approvals cover a use (GATE-DETERM-01)
+
+`quality approvals --input PATH` reads `fconc.quality.approvals.v1`: `approvals` and `uses`, at most 4,096 of each and
+100,000 pairs. It emits `FMT-QUALITY-APPROVALS-OUT-1` and exits 0 whether or not a use is covered; read `uncovered`.
+`fconc_core::determ` judges.
+
+- An approval that software issued, whose document nobody verified, or that ends before it begins is not recorded: its
+  row has `recorded: false`, the refusal and `why`, and it covers nothing. The others in the file are judged all the
+  same.
+- A use is covered by an approval of the kind that it needs, for the same `subject` byte by byte, all of whose
+  conditions it meets, on a day from `valid_from` to `valid_through`, both included. A revocation counts from its
+  `effective` day once it is `on_file` by `known_on`; an approval counts once it is on file by then. Without
+  `known_on` that is the day of the use.
+- `Dispatch` is a need that no approval meets, and no approval may be given as one.
+- `why_not` lists, for a use that nothing covers, every approval of the same kind or for the same subject with all
+  that is in the way. `revoked_from` of a covering approval is a revocation that is on file and still ahead.
+- Two approvals or two uses with one id, an unknown field, kind or issuer, a day that is none, and more pairs than
+  allowed are usage errors (exit 2).
+- Nothing is authenticated: `document` and `verified` are the file's word. The answer binds the file's bytes by
+  `input_digest`.
+
 ## Raw-mix recipe audit
 
 `rawmix check --input SCENARIO --recipe RECIPE` evaluates a supplied quantity for each declared lot, on finite
@@ -488,6 +599,14 @@ nonnegativity bounds and the exact cost. A well-formed candidate outside a limit
 `feasible_on_set: false`. When given a successful solver envelope it also checks the scenario byte digest
 and the original primal/dual proof. For a budget-limited solve the checker recomputes feasibility, cost,
 the cheapest stock-only lower bound and the gap. A mismatched or inconsistent certificate refuses with 453.
+
+`rawmix solve`, `mix solve` and both checks go through `fconc_core::wide_lp`: where a number on the way to an answer,
+or in the check of its proof, does not fit `i128`, whole numbers of any length take over;
+`fixtures/rawmix/five_lots.json` is such a case. `rawmix solve` writes out an answer that itself needs more than 38
+digits, and `rawmix check` takes numbers of up to 1,000 digits from a saved answer. Beside each draw stands `about_t`
+and beside the least cost `about_usd`, rounded to three decimals; the check refuses one that differs from the exact
+number (453). `mix solve` refuses with 172 where the answer itself does not fit. `tests/solver_oracle.rs` sends the
+120 mixes of `fixtures/solver/oracle.json` through both commands and compares with HiGHS.
 
 ## Ticket-qualified planning
 
@@ -640,7 +759,10 @@ while a checked incumbent uses degraded exit 4 with an optional verified dual lo
 `mix check --input SCENARIO --recipe RECIPE` accepts `fconc.mix.recipe.v1` or a complete successful/degraded
 solve envelope. A plain recipe names every material exactly once; order does not affect its interpretation.
 The checker evaluates all original constraints and implicit nonnegativity bounds without rerunning the
-solver. An infeasible candidate returns `feasible: false`. A saved solve must additionally match exact
+solver. An infeasible candidate returns `feasible: false`. `as_batched` tells of every recipe, in rounded decimals,
+the volume it makes at the stated air fraction, its yield, dosage water, ratios and mass, and whether it meets the
+limits other than exact volume and water, judged with its own water; it is null where its numbers do not fit.
+A saved solve must additionally match exact
 scenario bytes, all source properties and physical batch fields, optimality or budget status, and any
 claimed original-row proof. Malformed exact values retain refusal 175; altered proofs refuse 453.
 The envelope binds both scenario and recipe digests and the full emitted result.
@@ -1370,6 +1492,33 @@ archived MSHA, EPA and USGS files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-t
 - `limitation` states what the table can't say: no output in tonnes, no road distance, and no proof that a plant
   without a kiln report has no kiln.
 
+## Who owned each plant, and when (BD-136)
+
+`twin owners [--as-of DATE | --id MSHA_ID | --company WORDS]` answers from `archive/twin/owners.json`, compiled in, and
+emits `FMT-TWIN-OWNERS-OUT-1`. It opens no file. `tools/twin/owners_table.py` builds the table from MSHA's history of
+controllers and operators and from sales that USGS tells of, both in `archive/twin/owners/`.
+
+- The envelope says `ObservedPublic`, dates the answer by the capture of MSHA's file and is never decision grade.
+- `on` is null with `--id` or `--company`, `plant` and `sales` are null without `--id`, and `held` without `--company`.
+  `record` and `limitation` are always there. `counts` comes with `on`.
+- `--as-of` is a day that exists, from `since` to `through`, written year first. Nothing before 1994 was compared with
+  USGS, so an earlier day is refused, while `--id` and `--company` show the older spells too.
+- A day belongs to a spell if it lies between `from` and `to`, both included; null is open. A plant counts from
+  `plant_from` to `plant_to`. Its number says nothing about how long it ran in that time.
+- A spell keeps MSHA's name of the controller, and `companies` says which companies it stands for: MSHA writes some of
+  them in two ways, and at some plants two owners into one name (`COMPANIES` in `owners_table.py`). Plants are counted by
+  company. A plant with several counts under each of them, once in `plants`, and stands in `shared`. Often MSHA names
+  only one of two owners, and then so does the answer.
+- `record` counts sales in which control passed, those dated to 31 days or less, and partners' shares apart, and a change that MSHA never
+  has counts as `never`, also where the buyer stood there before.
+- `--company` finds letters anywhere in the name of a controller, a company or an operator, whatever their case. Fewer
+  than three letters, or none found, is a usage error, like an unknown plant, two options together and a day out of
+  range (exit 2). A number that MSHA files under cement and that is no cement plant is told as what it is.
+- Names of persons are not in the table; `(a person)` stands for them. The table says nothing about shares, titles or
+  market power, and nothing in it is an identity in the sense of ADR-ID-01: no id is minted here.
+- `tests/twin_owners.rs` holds the command to the answers in `fixtures/twin/owners_answers.json`, which
+  `owners_table.py --write` works out in another language from the same table.
+
 ## The terminal table (BD-107)
 
 `twin terminals [--state XX | --id ID]` selects from `archive/twin/terminals.json`, compiled in, and emits
@@ -1741,6 +1890,149 @@ plays no day. `tools/twin/fleet_table.py` builds the table from the days that
 - `tests/fleet.rs` holds the command to the answers in `fixtures/twin/fleet_answers.json`, which `fleet_table.py
   --write` works out in another language from the same table.
 
+## What a fuel's ash does to the clinker (BD-132)
+
+`kiln ash --input PATH` reads `fconc.kiln.ash.v1` and emits `FMT-KILN-ASH-OUT-1`. The averages of U.S. coals and the
+checks come from `archive/twin/clinker.json`, compiled in, which `tools/twin/clinker_table.py` builds from the files
+in `archive/twin/clinker/`.
+
+- Inputs: `heat_basis`, which must be `Gross`; `heat_gj_per_t` (2 to 12); `feed`, five oxides in percent; `fires`, 1
+  to 100 choices of 1 to 20 fuels each; if wanted `target_lsf` (60 to 120) and `major_pct` (90 to 100). Numbers are
+  exact decimal strings and are held in ten-thousandths. The heat shares of a fire must come to 100 within 1 and are
+  scaled.
+- A fuel names a `coal` of the table or gives `gj_per_t` (5 to 150), `ash_pct` (0 to 60) and, unless that is 0, the
+  oxides of its `ash`. What it gives goes before the table's.
+- `FCONC-REF-183` (exit 3) refuses heat on any basis but the gross one, and a fuel of which neither the file nor the
+  table tells the heating value or the ash. This crate owns the code. Other faults are usage errors (exit 2), also a
+  feed with a lime saturation outside of 60 to 150, and ash that leaves less than 1% of the clinker to the feed.
+- The clinker's oxides are the feed's, scaled to `major_pct` less the ash's, plus the ash's. All of the ash stays.
+  `phases` is null where Bogue's rule does not hold: with alumina below 0.64 of iron, or where a phase would be below
+  nothing.
+- `feed_lsf_for_target` changes the feed's lime alone. It is null without a target, or where no lime gives it.
+- `alkalis` (K2O, Na2O and Na2O + 0.658 K2O) is told if the feed has both `k2o` and `na2o`, and null if it has neither.
+  Then every ash that the file describes needs them too; one of the two alone is a usage error.
+- The answer is worked out in whole numbers (`i128`). The envelope says `Assumed` and `Synthetic`, as for every
+  supplied file, and is bound to the file's digest: the kiln is the caller's. `checks` tells how the rule did on
+  thirteen measured burns, and `limitation` what it leaves out.
+- `tests/kiln_ash.rs` holds the command to `fixtures/twin/clinker_answers.json`, which `clinker_table.py --write`
+  works out with the same rule.
+
+## The cheapest raw mix for a wanted clinker (BD-133)
+
+`rawmix clinker --input PATH` reads `fconc.rawmix.clinker.v1` and emits `FMT-RAWMIX-CLINKER-OUT-1`. It joins the lots
+and assays of `rawmix solve` with the fires of `kiln ash`, by the same functions.
+
+- Inputs: 1 to 12 `lots`, 1 to 6 `members` with one assay of every lot, 1 to 12 `fires`; `windows` of the clinker's
+  LSF, SM and AM; `clinker_t`; if wanted `limits`: `clinker_mgo_pct`, `clinker_na2oeq_pct` (Na2O + 0.658 K2O),
+  `feed_so3_pct`, `feed_cl_pct`. A limit needs its analysis in every assay, that on alkalis also in every ash; a
+  missing one is a usage error and never taken as zero.
+- An assay may come to 102%, because laboratories' totals often lie a little above 100, and needs at least 10% of the
+  five oxides. `kiln ash` takes the same total.
+- For each fire the answer has the recipe of least cost whose clinker meets every window and limit with every member,
+  and makes at least `clinker_t` with each. A clinker has at least 0.1% iron oxide, so that no ratio lacks a divisor.
+- The draw is a linear program over `fconc_core::wide_lp`, whose proof is checked before anything is said. Each lot's
+  analysis as clinker is rounded to 0.001% first, or to 0.01% where the exact answer would not fit into 38 digits;
+  `assays_rounded_to_pct` says which.
+- `worth` comes from solving again with one limit loosened by one step. `alone_usd_per_t` comes from solving for one
+  member. Without a mix, `conflict` names the limits in the proof that there is none, and `enough_alone` the first
+  step, up to 64, at which that limit alone lets one through.
+- Refusals: 175 for a number that is no exact decimal in quotes, 177 for another basis or LSF convention or a lot
+  without `loi_ref`, 178 without members, 179 for a lot without `custody`, 183 as `kiln ash`, 454 (exit 3) if no fire
+  has a mix, 451 (exit 4) if a search needs more than 4096 pivots, 172 for an answer that does not fit, 453 (exit 8)
+  if a proof fails. A file that cannot be read ends with exit 5, and everything else is a usage error (exit 2).
+- The certificate scope is `TestedMembers`. Nothing is said of other assays, of grinding or of burning, and sulfur and
+  chloride are limited in the feed alone.
+- `tests/rawmix_clinker.rs` holds the command to `fixtures/rawmix/clinker_answers.json`, which
+  `tools/twin/clinker_mix.py --write` works out with a solver of its own.
+
+## What a whole kiln line burns (BD-134)
+
+`kiln line --input PATH` reads `fconc.kiln.line.v1` and emits `FMT-KILN-LINE-OUT-1`. The sums are
+`fconc_world::kiln_line`; the table compiled in is `archive/twin/kiln_line.json`.
+
+- Inputs: `heat_basis` `Net`; `like`, a line of the table, and `line`, settings that go before it, each setting whole;
+  `changes`, at most 40, each from the line itself. Without `like` every setting has to be given. The answer shows the
+  settings that were used.
+- Limits: 2 to 8 stages, cyclones 40 to 100%, calciner 700 to 1100 °C, kiln gas 700 to 1400 °C, burning 1200 to 1500
+  °C, clinker behind the cooler 20 to 700 °C, oxygen at most 15%, cooling air 500 to 6000 kg, a fuel's parts 97 to
+  103% in sum and its heat 5 to 125 GJ/t, the meal's oxides and loss 90 to 102%.
+- A change keeps the exchange of the line's cooler, unless it gives `clinker_out_c`.
+- `heat_in_mj` and `heat_out_mj` add up to the same but for rounding. `clinker_making` is worked out from the heats of
+  formation and not as a remainder.
+- Refusals: 183 for another heat basis or a fuel without `gj_per_t`, 175 for a number that is not canonical, 172 for
+  an answer that does not fit. A line that could not run (no hot air left for a burner, more air than the cooler
+  blows, a top stage below 100 °C, a meal that makes no clinker) is a usage error (exit 2) that says why, and names
+  the change.
+- It claims no plant's fuel. `checks` tells how far it was from four lines, part by part.
+- `tests/kiln_line.rs` holds the command to `fixtures/twin/kiln_line_answers.json`, which `tools/twin/kiln_line.py
+  --write` works out.
+
+## Which federal rules bind a plant (BD-131)
+
+`reg binding` answers from `archive/twin/rules.json`, compiled in, and emits `FMT-REG-BINDING-OUT-1`. It opens no file
+and asks no server. `tools/twin/rules_table.py` builds the table from `registries/regulatory_status.toml`.
+
+- Inputs: `--site` (an MSHA id from `twin plants`, or `ready-mix`), `--valid` and `--record`; for a kiln also
+  `--kiln-begun`, `--kiln-modified` and `--burns-waste`; `--rule` for one rule with all its documents.
+- `FCONC-REF-126` (exit 2) refuses a question without both days. An unknown site or rule, a day before 1997-07-01, a
+  `--record` after the last look at the documents, a kiln's day after `--valid`, and a kiln's option for a site that
+  has none are usage errors (exit 2).
+- `fconc_core::status` decides what binds by its dates. This crate decides whom a rule means: by the kiln's age and
+  changes, by the waste that it burns, and by which of two limits on dust counts.
+- Nothing is told from a document younger than `--record`. A fact that is missing makes `binds` Indeterminate and is
+  named in `needs`; it never becomes a No. A proposal stands in `watch` and changes no `binds`. A pause of enforcement
+  changes `enforcement` alone.
+- Each rule carries its documents: the words, the address and the SHA-256 of the text as it was read.
+- No answer says that a plant complies: every envelope's `epistemic.no_claim` rules that out. Permits, state rules, the
+  limits for kilns that burn waste and the duties to monitor are not in it, and `limitation` says so.
+- `tests/reg_binding.rs` holds the command to the answers in `fixtures/twin/rules_answers.json`, which `rules_table.py
+  --write` works out from the dates alone, without `status`.
+
+## Units, bases and the ways between them (BD-032, BD-056)
+
+`units convert`, `units explain` and `units bridges` reach `fconc_core::units`, which only libraries and gates had used.
+They open no file but the one that `--input` names, and compute nothing in floating point.
+
+- An amount is given as `--value` and `--from`, or as a file in `FMT-QTY-1`. The plan's commands take a claim; there is
+  no store of claims to name one from yet.
+- A unit is one of the library's sixteen, or one per another. `ton:short` and `ton:metric` are other names of `st` and
+  `t`. A ton that does not say which refuses `FCONC-REF-162`, an unknown unit or bridge `FCONC-REF-163`, and two sides
+  that measure different things `FCONC-REF-160`.
+- A mass changes its moisture state, or becomes a volume, only through a bridge of the library and a number that the
+  caller gives. Such an answer needs the material, the state and the support, because `FMT-QTY-1` has no incomplete
+  basis. Shares of water say of which mass they are (`dry:`, `wet:`) and lie between 0 and 1. A unit weight is above 0
+  and at most 1,000 lb/ft³, which catches one in kg/m³. CO₂ and water have no moisture state, and CO₂ becomes no
+  volume, because `FMT-QTY-1` could not hold its origin. Each of these is a usage error.
+- `--bridge` names the bridge that the caller expects. One that is shut refuses `FCONC-REF-161`, and one that is not on
+  the way is a usage error.
+- `result` is exact. After a change of basis it is the landed amount, in whole quanta, and every rounding has a receipt
+  (`FMT-QUANT-1`). `decimal` has all decimals if there are at most twelve, else seven digits that count.
+- `adds_up` in `units explain` is what the library answers when the amount is added to one on the same basis.
+- `tests/units.rs` holds the commands to numbers worked out with Python's `fractions`, among them the plan's KA-CON-23
+  and KA-CON-24.
+- They do not say that an amount is right. `limitation` says so and is always there.
+
+## When concrete sets on a cold or hot day (BD-137)
+
+`mix setting` answers from `archive/twin/setting.json`, compiled in, and emits `FMT-MIX-SETTING-OUT-1`. It opens no
+file. `tools/twin/setting_table.py` builds the table from the files in `archive/twin/setting/`.
+
+- Without options it shows the rule and its checks, and the envelope says `Derived` from `ObservedPublic`. With
+  `--lab` it answers about one mix, and the envelope says `CounterfactualInference`.
+- `--lab` holds the hours to the initial and to the final set, with at most two decimals, the second above the first.
+  `--lab-f` is 73 if left out. `--concrete-f` and `--hourly-f` exclude each other, take whole °F, and may both be left
+  out: then only `by_temperature` is told. Anything else is a usage error (exit 2).
+- `FCONC-REF-190` (exit 3) refuses temperatures and laboratory times outside of `tested`. `fconc-core` owns the code.
+- An hour at a temperature counts by a table of millionths, one for each °F and rule. The hours are made up in whole
+  numbers (`i128`), and the last temperature holds on. Times are rounded to a tenth of an hour.
+- `earliest` and `latest` are the times at which 1/1.5 and 1.5 times the hours are made up (`range_percent`).
+- `between_hours` is the difference of the two rounded times in `expected`. Its `shortest` and `longest` are 40% and
+  150% of that (`between_shortest_percent`, `between_longest_percent`), rounded half up. It has no range from
+  `earliest` and `latest`, because the time between the sets is told worse than either.
+- It is no release of forms and says nothing about strength. `limitation` says so and is always there.
+- `tests/mix_setting.rs` holds the command to the answers in `fixtures/twin/setting_answers.json`, which
+  `setting_table.py --write` works out in another language from the same table.
+
 ## How long cold concrete needs for a strength (BD-129)
 
 `mix wait` answers from `archive/twin/ripe.json`, compiled in, and emits `FMT-MIX-WAIT-OUT-1`. It opens no file.
@@ -1759,6 +2051,30 @@ plays no day. `tools/twin/fleet_table.py` builds the table from the days that
 - It is no release of forms and no `MaturityCalibration`. `limitation` says so and is always there.
 - `tests/mix_wait.rs` holds the command to the answers in `fixtures/twin/ripe_answers.json`, which
   `ripe_table.py --write` works out in another language from the same table.
+
+## How deep the sea's salt gets into concrete (BD-135)
+
+`mix salt` answers from `archive/twin/salt.json`, compiled in, and emits `FMT-MIX-SALT-OUT-1`. It opens no file.
+`tools/twin/salt_table.py` builds the table from the files in `archive/twin/salt/`.
+
+- Without options it lists the concretes behind the rule, and the envelope says `Derived` from `ObservedPublic`. With
+  options it answers about one or two mixes, and the envelope says `CounterfactualInference`.
+- `--exposure`, `--cement`, `--water` and `--level` are required. Weights are whole pounds in a cubic yard; `--level`
+  and `--cover-in` have at most two decimals. `--ash-class` goes with ash. A new mix that is the same as the first is a
+  usage error, like anything else that it does not know (exit 2).
+- `FCONC-REF-190` (exit 3) refuses `deck` and `sea-air`, Class C ash, and weights, water ratios, shares, levels and
+  covers outside of `tested`, which has the water ratios of each kind of mix apart. Slag together with ash or silica
+  fume was never measured. `fconc-core` owns the code.
+- Depths come at 2, 5, 10, 15 and 20 years, and covers are looked for between 24 and 240 months. Null is a depth of more
+  than `deepest_in`, or a cover that is not reached in 20 years. `at_most` marks a cover that the level had reached by
+  the second year.
+- `new_over_old` is one number for all ages and levels, because the rule gives every mix the same clock and the same
+  chloride at the surface.
+- The answer is worked out in whole numbers (`i128`). The coefficient holds from the first day to the age asked for; it
+  is never carried on to a later one.
+- It is no service life, no qualification and no word on rust. `limitation` says so and is always there.
+- `tests/mix_salt.rs` holds the command to the answers in `fixtures/twin/salt_answers.json`, which `salt_table.py
+  --write` works out in another language from the same table.
 
 ## Which coal plants stop, and what ash is left (BD-128)
 
@@ -1812,37 +2128,44 @@ that belong to a plant of `archive/twin/plants.json`, and `xtask check-snap` (GA
 ## Exact twin feasible-set bounds (BD-063/BD-072 bounded slice)
 
 `twin bounds --input PATH` reads a regular UTF-8 file of at most 4 MiB under `fconc.twin.bounds.v1` and emits
-`FMT-TWIN-BOUNDS-OUT-1`. It is a read-only supplied-Sim audit. `basis` declares `quantity: PeriodOutput`,
-`product: Clinker|Cement`, `unit: MetricTonne`, one nonempty half-open i64 microsecond interval
-(`period_start_us`, `period_end_us`), and a named `population`. Asset `upper` values bound output in that same
-period; a nameplate rate cannot silently serve as period output. Every asset, disclosure and functional has a
-unique nonempty `id`. Coefficient vectors follow asset order.
+`FMT-TWIN-BOUNDS-OUT-1`. It is a read-only supplied-Sim audit. `basis` declares `quantity: PeriodOutput`, `product:
+Clinker|Cement`, `unit: MetricTonne`, one nonempty half-open i64 microsecond interval (`period_start_us`,
+`period_end_us`), and a named `population`. Asset `upper` values bound output in that same period; a nameplate rate
+cannot silently serve as period output. Every asset, disclosure and functional has a unique nonempty `id`. Coefficient
+vectors follow asset order.
 
-Inputs are `assets: [{id, upper}]`, `disclosures: [{id, coefficients, value, noise_variance,
-provenance_cluster, scope_evidence}]`, `functionals: [{id, coefficients}]`, and an explicit
-`max_pivots_per_endpoint`. Exact quantities are decimal strings or reduced numerator/positive-denominator
-objects; integer counts and clocks are canonical decimal strings. Duplicate JSON keys refuse 175. Unknown
-fields refuse usage. The parser requires the common basis and each disclosure's supplied scope-evidence
-reference; it does not authenticate them or construct a real ScopeCompatProof.
+Inputs are `assets: [{id, upper}]`, `disclosures: [{id, coefficients, value, noise_variance, provenance_cluster,
+scope_evidence}]`, `functionals: [{id, coefficients}]`, and an explicit `max_pivots_per_endpoint`. Exact quantities
+are decimal strings or reduced numerator/positive-denominator objects; integer counts and clocks are canonical decimal
+strings. Duplicate JSON keys refuse 175. Unknown fields refuse usage. The parser requires the common basis and each
+disclosure's supplied scope-evidence reference; it does not authenticate them or construct a real ScopeCompatProof.
 
-The core permits 1–32 assets, at most 128 supplied disclosures and 128 resulting inequalities. This command
-permits 1–32 requested functionals, at most 4096 pivots per endpoint and at most 16384 requested pivots across
-the request. Equal provenance clusters fit once. Conflicting coefficients, values or noise variances in one
-cluster, negative upper bounds/noise, shape/size errors and excessive budgets refuse 455. Incompatible product
-or quantity basis uses 166, unsupported ton basis 162, invalid time support 171 and exact overflow 172.
+The core permits 1–32 assets, at most 128 supplied disclosures and 128 resulting inequalities. This command permits
+1–32 requested functionals, at most 4096 pivots per endpoint and at most 16384 requested pivots across the request.
+Equal provenance clusters fit once. Conflicting coefficients, values or noise variances in one cluster, negative upper
+bounds/noise, shape/size errors and excessive budgets refuse 455. Incompatible product or quantity basis uses 166,
+unsupported ton basis 162, invalid time support 171 and exact overflow 172.
 
-Every result preserves the original input digest, supplied basis and disclosure references, normalized
-constraint rows and their provenance. `CertifiedBounds` contains exact feasible-set endpoints and two original-row
-optimal certificates; the maximum certificate minimizes the **negative** functional. `InfeasibleCertified`
-contains Farkas multipliers and row refusal 454, with a null interval and null data-identifiability. This is a
-completed audit (exit 0); callers must inspect the result state rather than interpret exit 0 as feasibility.
-`Incomplete` carries row refusal 451, any verified endpoint/incumbent/dual-bound progress, and either
-`VerifiedFeasible` or `NotEstablished`. Its interval and identifiability remain null, and any incomplete query
-makes the envelope degraded (exit 4). No bound is invented when the pivot allowance is exhausted.
+With `quantity: Capacity` the basis is `{quantity, measure, population}`, and `fconc_core::capest` takes every figure
+to that measure (GATE-TWIN-CAPM-01). Each asset and disclosure then needs the `year` of its figure and may name its
+own `measure`. A total over a period becomes a rate by `total x 8760 / (hours per year x days / 365)` per year, if the
+figure and the basis state the same operating hours; a noise variance is converted twice. Any other difference
+refuses: product or kind 166, ton 162, period, operating hours or scope 171. `capacity_years` holds the first and the
+last year of the figures and is null for period output, where `year` and `measure` are unknown fields. The
+constraints, bounds and proofs are in the basis's units. `capest::identify` is not used: it refuses contradictory
+figures, where this command proves the contradiction.
+
+Every result preserves the original input digest, supplied basis and disclosure references, normalized constraint rows
+and their provenance. `CertifiedBounds` contains exact feasible-set endpoints and two original-row optimal
+certificates; the maximum certificate minimizes the **negative** functional. `InfeasibleCertified` contains Farkas
+multipliers and row refusal 454, with a null interval and null data-identifiability. This is a completed audit (exit
+0); callers must inspect the result state rather than interpret exit 0 as feasibility. `Incomplete` carries row
+refusal 451, any verified endpoint/incumbent/dual-bound progress, and either `VerifiedFeasible` or `NotEstablished`.
+Its interval and identifiability remain null, and any incomplete query makes the envelope degraded (exit 4). No bound
+is invented when the pivot allowance is exhausted.
 
 Positive-noise observations contribute to operator rank but do not impose exact equalities. A functional may be
-statistically identified by its likelihood while its physical feasible-set interval is wide; no bare measured
-point is emitted. `posterior_contraction` is null and `empirical_calibration` is `NotAssessed`. No prior enters the
-bounds. EnSRF inference, observed source authentication, cross-source reconciliation, capacity-rate conversion,
-calibration, real-asset qualification and operational authority are not established. The complete response
-remains Synthetic/Assumed and non-decision-grade.
+statistically identified by its likelihood while its physical feasible-set interval is wide; no bare measured point is
+emitted. `posterior_contraction` is null and `empirical_calibration` is `NotAssessed`. No prior enters the bounds.
+EnSRF inference, observed source authentication, cross-source reconciliation, calibration, real-asset qualification
+and operational authority are not established. The complete response remains Synthetic/Assumed and non-decision-grade.

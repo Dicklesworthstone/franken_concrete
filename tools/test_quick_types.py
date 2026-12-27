@@ -104,7 +104,7 @@ class Words(unittest.TestCase):
                                  ("tests.rs", 2, 28, "Lost")})
 
 
-@unittest.skipUnless(quick.toolchain(), "no toolchain here has rust-analyzer and rust-src")
+@unittest.skipUnless(quick.toolchain(), "no toolchain here has a rust-analyzer known to find these errors")
 class Errors(unittest.TestCase):
     def test_a_clean_tree_has_none(self):
         with tempfile.TemporaryDirectory() as home:

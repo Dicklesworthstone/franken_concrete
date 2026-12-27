@@ -385,8 +385,8 @@ fn machine_discovery_matches_the_emitted_contract_and_lists_one_economics_verb()
             .count(),
         1
     );
-    let guide = discover(&["robot-docs", "guide"]);
-    assert!(get(&guide, "data").get("dispatch_economics_inputs").is_some());
+    let help = discover(&["robot-docs", "dispatch", "economics"]);
+    assert!(get(get(&help, "data"), "notes").get("dispatch_economics_inputs").is_some());
 }
 
 #[test]

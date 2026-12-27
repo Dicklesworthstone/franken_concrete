@@ -1,0 +1,188 @@
+{
+  "schema": "fconc.rawmix.solve.v1",
+  "basis": "OvenDryMassPercent",
+  "lsf_convention": "Uncorrected_2.8S_1.18A_0.65F",
+  "set_kind": "AdmittedFinite",
+  "nominal_usd_year": "2026",
+  "dry_tonnes": "1000",
+  "max_pivots": "2048",
+  "windows": {
+    "lsf": {
+      "low": "94",
+      "high": "97",
+      "min_denominator_pct": "5"
+    },
+    "sm": {
+      "low": "2.2",
+      "high": "2.8",
+      "min_denominator_pct": "2"
+    },
+    "am": {
+      "low": "1.2",
+      "high": "2",
+      "min_denominator_pct": "1"
+    }
+  },
+  "lots": [
+    {
+      "id": "limestone",
+      "available_dry_t": "5000",
+      "usd_per_dry_t": "4.63",
+      "custody": "sim-pile-limestone",
+      "loi_ref": "sim-loi-limestone"
+    },
+    {
+      "id": "marl",
+      "available_dry_t": "5000",
+      "usd_per_dry_t": "5.42",
+      "custody": "sim-pile-marl",
+      "loi_ref": "sim-loi-marl"
+    },
+    {
+      "id": "clay",
+      "available_dry_t": "5000",
+      "usd_per_dry_t": "7.07",
+      "custody": "sim-pile-clay",
+      "loi_ref": "sim-loi-clay"
+    },
+    {
+      "id": "sand",
+      "available_dry_t": "5000",
+      "usd_per_dry_t": "14.48",
+      "custody": "sim-pile-sand",
+      "loi_ref": "sim-loi-sand"
+    },
+    {
+      "id": "iron-ore",
+      "available_dry_t": "5000",
+      "usd_per_dry_t": "47.23",
+      "custody": "sim-pile-iron-ore",
+      "loi_ref": "sim-loi-iron-ore"
+    }
+  ],
+  "members": [
+    {
+      "id": "week-1",
+      "support": "sim-composite-of-week-1",
+      "assays": [
+        {
+          "lot": "limestone",
+          "cao": "50.74",
+          "sio2": "1.54",
+          "al2o3": "0.52",
+          "fe2o3": "0.32"
+        },
+        {
+          "lot": "marl",
+          "cao": "45.27",
+          "sio2": "11.56",
+          "al2o3": "2.83",
+          "fe2o3": "1.49"
+        },
+        {
+          "lot": "clay",
+          "cao": "3.16",
+          "sio2": "61.07",
+          "al2o3": "17.82",
+          "fe2o3": "6.68"
+        },
+        {
+          "lot": "sand",
+          "cao": "1",
+          "sio2": "85.32",
+          "al2o3": "3.02",
+          "fe2o3": "1.51"
+        },
+        {
+          "lot": "iron-ore",
+          "cao": "0.94",
+          "sio2": "7.73",
+          "al2o3": "2.92",
+          "fe2o3": "86.1"
+        }
+      ]
+    },
+    {
+      "id": "week-2",
+      "support": "sim-composite-of-week-2",
+      "assays": [
+        {
+          "lot": "limestone",
+          "cao": "51.59",
+          "sio2": "1.44",
+          "al2o3": "0.52",
+          "fe2o3": "0.29"
+        },
+        {
+          "lot": "marl",
+          "cao": "44.62",
+          "sio2": "10.51",
+          "al2o3": "2.82",
+          "fe2o3": "1.57"
+        },
+        {
+          "lot": "clay",
+          "cao": "2.9",
+          "sio2": "57.95",
+          "al2o3": "17.98",
+          "fe2o3": "7.31"
+        },
+        {
+          "lot": "sand",
+          "cao": "0.97",
+          "sio2": "92.87",
+          "al2o3": "3.01",
+          "fe2o3": "1.53"
+        },
+        {
+          "lot": "iron-ore",
+          "cao": "0.96",
+          "sio2": "8.42",
+          "al2o3": "3.07",
+          "fe2o3": "86.59"
+        }
+      ]
+    },
+    {
+      "id": "week-3",
+      "support": "sim-composite-of-week-3",
+      "assays": [
+        {
+          "lot": "limestone",
+          "cao": "52.36",
+          "sio2": "1.46",
+          "al2o3": "0.49",
+          "fe2o3": "0.29"
+        },
+        {
+          "lot": "marl",
+          "cao": "42.13",
+          "sio2": "10.43",
+          "al2o3": "2.93",
+          "fe2o3": "1.52"
+        },
+        {
+          "lot": "clay",
+          "cao": "2.82",
+          "sio2": "61.28",
+          "al2o3": "16.67",
+          "fe2o3": "6.84"
+        },
+        {
+          "lot": "sand",
+          "cao": "1.04",
+          "sio2": "87.8",
+          "al2o3": "2.93",
+          "fe2o3": "1.5"
+        },
+        {
+          "lot": "iron-ore",
+          "cao": "1.02",
+          "sio2": "7.57",
+          "al2o3": "3.17",
+          "fe2o3": "77.3"
+        }
+      ]
+    }
+  ]
+}

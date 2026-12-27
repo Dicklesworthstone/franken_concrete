@@ -659,7 +659,9 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-TWIN-HAUL-01", "M1", "check-twin-haul"),
         ("GATE-TWIN-RMX-01", "M1", "check-twin-rmx"),
         ("GATE-TAPE-SETTLE-01", "M1", "check-tape-settle"),
+        ("GATE-SOLVE-01", "M1", "check-solve"),
         ("GATE-RIGHTS-EV-01", "M0", "check-rights-ev"),
+        ("GATE-REC-KEEP-01", "M0", "check-rec-keep"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -701,7 +703,7 @@ fn e2e_gate_ref_01_registry_leg_positive_and_planted_negative() {
 fn authored_entries_are_marked() {
     let text = std::fs::read_to_string(root().join("registries/refusals.toml")).unwrap();
     assert_eq!(text.matches("\nname_authored = true\n").count(), 40);
-    assert_eq!(text.matches("\nmeaning_authored = true\n").count(), 39);
+    assert_eq!(text.matches("\nmeaning_authored = true\n").count(), 43);
     assert_eq!(text.matches("\nfix_source = \"authored:2026-11-29\"\n").count(), 76);
 }
 

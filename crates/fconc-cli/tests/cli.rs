@@ -107,6 +107,25 @@ fn low_strength_outcomes_are_successful_typed_results() {
 }
 
 #[test]
+fn a_low_test_says_that_it_calls_for_steps_and_rejects_nothing() {
+    // The words of plan §20.7.
+    let words = "the code requires steps; the building official judges significance";
+    for (tests, low) in
+        [("3500,3500;4000,4000;4500,4500", false), ("3499,3499", true), ("3950,3950;3950,3950;3950,3950", true)]
+    {
+        let answer = evaluate("4000", tests, "6x12", "28", "28", 0);
+        assert_eq!(contains_string(&answer, words), low, "{tests}");
+    }
+    // Only the last of the three closes a low average, so only its row has the words.
+    let trend = evaluate("4000", "3950,3950;3950,3950;3950,3950", "6x12", "28", "28", 0);
+    let Some(Json::Arr(rows)) = trend.value.get("data").and_then(|data| data.get("tests")) else {
+        panic!("rows expected")
+    };
+    let said: Vec<_> = rows.iter().map(|row| row.get("what_it_means") == Some(&Json::str(words))).collect();
+    assert_eq!(said, [false, false, true]);
+}
+
+#[test]
 fn specimen_assembly_and_protocol_age_keep_their_refusal_codes() {
     let assembled = evaluate("4000", "3999,4000,4001", "4x8", "28", "28", 0);
     assert!(!contains_string(&assembled, "IndividualTestDeficiency"));

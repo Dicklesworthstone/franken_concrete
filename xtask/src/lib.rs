@@ -66,6 +66,7 @@ pub mod snap_gate;
 pub mod terminals_gate;
 pub mod haul_gate;
 pub mod readymix_gate;
+pub mod solve_gate;
 pub mod weather_gate;
 pub mod post_gate;
 pub mod post_monitor;

@@ -21,6 +21,9 @@ use super::{CheckRun, GateRow, violation};
 
 /// Where kept records live, one folder per commit.
 pub const KEPT: &str = "archive/gate-records";
+/// The closed gate beads, one JSON object a line. `planning/tools/beads/counts.py` writes the file from the bead
+/// tracker and `tools/head_green.py` refuses a commit where it is stale; build machines never get `.beads/` itself.
+pub const CLOSED: &str = "planning/integrate/beads/closed_gates.jsonl";
 /// The input every record made with `--commit` carries: the commit id's bytes.
 pub const COMMIT_INPUT: &str = "commit";
 /// Folders whose `test_*.py` files are steps of the run, at any depth. `workers/` has a job of its own.
@@ -168,7 +171,7 @@ pub fn check_head_green(run_json: &str, commit: &str, packages: &[(String, bool)
     run
 }
 
-/// The gate ids of the closed gate beads in `.beads/issues.jsonl`, without the bead ids in `retired`.
+/// The gate ids of the closed gate beads among the lines of `issues`, without the bead ids in `retired`.
 ///
 /// # Errors
 /// A line that is not a JSON object with `id`, `title` and `status`.
@@ -204,7 +207,7 @@ pub fn check_rec_keep(
     let closed = match closed_gates(issues, retired) {
         Ok(closed) => closed,
         Err(e) => {
-            run.violations.push(violation(TRACKER, format!(".beads/issues.jsonl: {e}")));
+            run.violations.push(violation(TRACKER, format!("{CLOSED}: {e}")));
             return run;
         }
     };

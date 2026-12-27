@@ -87,11 +87,7 @@ fn assert_quantity(value: &Json, key: &str, numerator: i128, denominator: i128) 
 }
 
 fn assert_refusal(value: &Json, code: u16) {
-    assert!(
-        field(value, "refusal").encode().contains(&format!("FCONC-REF-{code}")),
-        "{}",
-        value.encode()
-    );
+    assert!(field(value, "refusal").encode().contains(&format!("FCONC-REF-{code}")), "{}", value.encode());
 }
 
 fn reject_saved(input: &Path, original: &Json, name: &str, change: impl FnOnce(&mut Json)) {
@@ -188,11 +184,7 @@ fn exact_optimum_reconciles_source_masses_water_volume_cost_and_independent_proo
 
 #[test]
 fn dry_ssd_and_wet_aggregate_reconcile_and_a_tighter_water_ratio_increases_binder() {
-    for (moisture, metered, batched, free) in [
-        ("0", 186, 1800, -36),
-        ("0.02", 150, 1836, 0),
-        ("0.04", 114, 1872, 36),
-    ] {
+    for (moisture, metered, batched, free) in [("0", 186, 1800, -36), ("0.02", 150, 1836, 0), ("0.04", 114, 1872, 36)] {
         let mut scenario = Json::parse(INPUT).unwrap();
         let stone = &mut items_mut(field_mut(&mut scenario, "materials"))[2];
         *field_mut(stone, "moisture") = Json::str(moisture);
@@ -245,10 +237,8 @@ fn plain_recipes_are_checked_by_material_identity_with_signed_slacks_and_no_opti
     let data = field(&invalid, "data");
     assert_eq!(field(data, "feasible"), &Json::Bool(false));
     assert_eq!(field(data, "batch"), &Json::Null);
-    let failed: Vec<_> = items(field(data, "constraints"))
-        .iter()
-        .filter(|row| field(row, "satisfied") == &Json::Bool(false))
-        .collect();
+    let failed: Vec<_> =
+        items(field(data, "constraints")).iter().filter(|row| field(row, "satisfied") == &Json::Bool(false)).collect();
     assert_eq!(failed.len(), 1);
     assert_eq!(field(failed[0], "row"), &Json::str("dosage_water.upper"));
     assert_quantity(failed[0], "slack", -1, 1);
@@ -264,6 +254,49 @@ fn plain_recipes_are_checked_by_material_identity_with_signed_slacks_and_no_opti
         .unwrap();
     assert_eq!(field(water, "satisfied"), &Json::Bool(false));
     assert_quantity(water, "slack", -1, 1);
+}
+
+/// 151 kg of cement, 150 of SCM, 1,790 of dry stone and 115 of water: 0.716 m3 of stone, 0.05033 of cement, 0.06 of
+/// SCM and 0.1508 of water (115 and 2% of the stone) are 0.97713 m3 without air and 0.99707 m3 with 2% of it.
+#[test]
+fn a_rounded_recipe_is_told_what_it_makes() {
+    let input = fixture("absolute_volume.json");
+    let recipe = |id: &str, kg: [&str; 4]| {
+        let mut recipe = Json::parse(RECIPE).unwrap();
+        for (draw, kg) in items_mut(field_mut(&mut recipe, "draws")).iter_mut().zip(&kg[..3]) {
+            *field_mut(draw, "dry_kg") = Json::str(kg);
+        }
+        *field_mut(&mut recipe, "metered_water_kg") = Json::str(kg[3]);
+        let saved = save(id, &recipe);
+        field(&run("check", &input, Some(&saved), 0), "data").clone()
+    };
+    let told = |data: &Json, want: [&str; 8], meets: bool| {
+        let made = field(data, "as_batched");
+        let names = [
+            "volume_m3",
+            "yield_percent",
+            "dosage_water_kg",
+            "dosage_water_off_kg",
+            "cementitious_kg",
+            "water_cementitious_ratio",
+            "scm_fraction",
+            "batched_mass_kg",
+        ];
+        for (name, want) in names.into_iter().zip(want) {
+            assert_eq!(field(made, name), &Json::str(want), "{name}");
+        }
+        assert_eq!(field(made, "meets_other_limits"), &Json::Bool(meets));
+    };
+    let exact = recipe("as-asked", ["150", "150", "1800", "114"]);
+    assert_eq!(field(&exact, "feasible"), &Json::Bool(true));
+    told(&exact, ["1.0000", "100.00", "150.00", "0.00", "300.00", "0.500", "0.500", "2286.0"], true);
+    // More water than half the cementitious mass: 150.8 against 150.5.
+    let wet = recipe("rounded-wet", ["151", "150", "1790", "115"]);
+    assert_eq!(field(&wet, "feasible"), &Json::Bool(false));
+    told(&wet, ["0.9971", "99.71", "150.80", "0.80", "301.00", "0.501", "0.498", "2277.6"], false);
+    let dry = recipe("rounded-dry", ["151", "150", "1801", "113"]);
+    assert_eq!(field(&dry, "feasible"), &Json::Bool(false));
+    told(&dry, ["0.9997", "99.97", "149.02", "-0.98", "301.00", "0.495", "0.498", "2287.0"], true);
 }
 
 #[test]
@@ -499,26 +532,14 @@ fn same_path_input_and_recipe_changes_are_bound_and_old_saved_results_cannot_be_
     std::fs::write(&input, format!("{body}\n")).unwrap();
     let changed = run("solve", &input, None, 0);
     assert_eq!(field(field(&original, "data"), "batch"), field(field(&changed, "data"), "batch"));
-    assert_ne!(
-        field(field(&original, "data"), "input_digest"),
-        field(field(&changed, "data"), "input_digest")
-    );
-    assert_ne!(
-        field(field(&original, "anchor"), "data_hash"),
-        field(field(&changed, "anchor"), "data_hash")
-    );
+    assert_ne!(field(field(&original, "data"), "input_digest"), field(field(&changed, "data"), "input_digest"));
+    assert_ne!(field(field(&original, "anchor"), "data_hash"), field(field(&changed, "anchor"), "data_hash"));
     assert_refusal(&run("check", &input, Some(&saved), 8), 453);
 
     let before = run("check", &input, Some(&recipe), 0);
     std::fs::write(&recipe, format!("{recipe_body}\n")).unwrap();
     let after = run("check", &input, Some(&recipe), 0);
     assert_eq!(field(field(&before, "data"), "batch"), field(field(&after, "data"), "batch"));
-    assert_ne!(
-        field(field(&before, "data"), "recipe_digest"),
-        field(field(&after, "data"), "recipe_digest")
-    );
-    assert_ne!(
-        field(field(&before, "anchor"), "data_hash"),
-        field(field(&after, "anchor"), "data_hash")
-    );
+    assert_ne!(field(field(&before, "data"), "recipe_digest"), field(field(&after, "data"), "recipe_digest"));
+    assert_ne!(field(field(&before, "anchor"), "data_hash"), field(field(&after, "anchor"), "data_hash"));
 }

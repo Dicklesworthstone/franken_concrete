@@ -9,6 +9,7 @@ use std::{
 };
 
 const INPUT: &str = include_str!("../../../fixtures/twin/district_bounds.json");
+const CAPACITIES: &str = include_str!("../../../fixtures/twin/capacity_bounds.json");
 
 fn field<'a>(value: &'a Json, key: &str) -> &'a Json {
     value.get(key).unwrap_or_else(|| panic!("missing {key}: {}", value.encode()))
@@ -220,4 +221,100 @@ fn large_fractional_quantities_keep_their_original_precision() {
     let envelope = run("large-exact", &input, 0);
     let result = &items(field(field(&envelope, "data"), "results"))[0];
     assert_eq!(q(field(field(result, "interval"), "upper")), R::new(18014398509481987, 2).unwrap());
+}
+
+fn intervals(envelope: &Json) -> Vec<(R, R)> {
+    items(field(field(envelope, "data"), "results"))
+        .iter()
+        .map(|result| {
+            let interval = field(result, "interval");
+            (q(field(interval, "lower")), q(field(interval, "upper")))
+        })
+        .collect()
+}
+
+/// Two of the four figures are totals of a year of 7,920 hours: 990,000 t is 3,000 t a day, and 2,310,000 t is 7,000.
+#[test]
+fn a_years_total_becomes_a_daily_rate_through_the_hours_that_its_source_states() {
+    let by_total = run_raw("capacities", CAPACITIES, 0);
+    let day = |n: i128| R::integer(n);
+    assert_eq!(
+        intervals(&by_total),
+        [(day(2000), day(3300)), (day(1700), day(3000)), (day(700), day(2000)), (day(7000), day(7000))]
+    );
+    let years = field(field(&by_total, "data"), "capacity_years");
+    assert_eq!(years, &Json::Arr(vec![Json::str("2021"), Json::str("2023")]));
+
+    // The same file with those two figures as rates gives the same constraints and the same answers.
+    let mut input = Json::parse(CAPACITIES).unwrap();
+    for (list, row, key, rate) in [("assets", 1, "upper", "3000"), ("disclosures", 0, "value", "7000")] {
+        let row = &mut items_mut(field_mut(&mut input, list))[row];
+        *field_mut(row, key) = Json::str(rate);
+        let Json::Obj(fields) = row else { unreachable!() };
+        fields.retain(|(name, _)| name != "measure");
+    }
+    let by_rate = run("capacities-as-rates", &input, 0);
+    for key in ["constraints", "results"] {
+        assert_eq!(field(field(&by_total, "data"), key), field(field(&by_rate, "data"), key));
+    }
+    // Three plants that cannot make the district's figure get a proof of that, as with output, and no interval.
+    let short = run_raw("capacities-too-small", &CAPACITIES.replacen("\"3300\"", "\"300\"", 1), 0);
+    for result in items(field(field(&short, "data"), "results")) {
+        assert_eq!(text(field(result, "state")), "InfeasibleCertified");
+        program(field(&short, "data"), result, false).verify(&certificate(field(result, "certificate"))).unwrap();
+    }
+    // A question about output names no year, and its answer has none.
+    assert_eq!(field(field(&run_raw("output-has-no-years", INPUT, 0), "data"), "capacity_years"), &Json::Null);
+}
+
+/// A copy of the district's figure as a rate stands beside the total: one source, told twice. Its variance is that of
+/// the total over the square of 330 days, and any other one contradicts it.
+#[test]
+fn a_variance_goes_with_the_square_of_the_days() {
+    for (case, copied, exit) in [("same", "4", 0), ("linear", "1320", 3), ("untouched", "435600", 3)] {
+        let mut input = Json::parse(CAPACITIES).unwrap();
+        let rows = items_mut(field_mut(&mut input, "disclosures"));
+        *field_mut(&mut rows[0], "noise_variance") = Json::str("435600");
+        let mut copy = rows[0].clone();
+        for (key, value) in [("id", "district-in-a-day"), ("value", "7000"), ("noise_variance", copied)] {
+            *field_mut(&mut copy, key) = Json::str(value);
+        }
+        let Json::Obj(fields) = &mut copy else { unreachable!() };
+        fields.retain(|(name, _)| name != "measure");
+        rows.push(copy);
+        let envelope = run(&format!("variance-{case}"), &input, exit);
+        if exit == 0 {
+            assert_eq!(items(field(field(&envelope, "data"), "fitted_provenance_clusters")).len(), 1);
+        } else {
+            refusal(&envelope, 455);
+        }
+    }
+}
+
+#[test]
+fn a_capacity_that_is_not_in_the_basiss_measure_is_refused_and_not_converted() {
+    for (case, from, to, code) in [
+        ("cement", "\"product\": \"Clinker\"", "\"product\": \"Cement\"", 166),
+        ("permitted", "\"kind\": \"Nameplate\"", "\"kind\": \"Permitted\"", 166),
+        ("short", "\"ton\": \"Metric\"", "\"ton\": \"Short\"", 162),
+        ("unstated", "\"ton\": \"Metric\"", "\"ton\": \"Unstated\"", 162),
+        ("no-hours", "\"operating_hours_per_year\": \"7920\"", "\"operating_hours_per_year\": null", 171),
+        ("other-hours", "\"operating_hours_per_year\": \"7920\"", "\"operating_hours_per_year\": \"8000\"", 171),
+        ("one-kiln", "\"scope\": \"all kilns of the plant\"", "\"scope\": \"kiln 2\"", 171),
+        ("rate", "\"total_over_days\": \"365\"", "\"total_over_days\": null", 171),
+    ] {
+        // Only the measure of plant B's figure is changed: it is the second one in the file.
+        let at = CAPACITIES.find("\"id\": \"B\"").unwrap();
+        let (before, after) = CAPACITIES.split_at(at);
+        assert!(after.contains(from), "{case}");
+        let envelope = run_raw(&format!("capacity-{case}"), &[before, &after.replacen(from, to, 1)].concat(), 3);
+        refusal(&envelope, code);
+        assert!(field(&envelope, "refusal").encode().contains("upper of B"), "{case}: {}", envelope.encode());
+    }
+    // The basis itself needs a stated ton, and output has neither a year nor a measure of its own.
+    let vague = CAPACITIES.replacen("\"ton\": \"Metric\"", "\"ton\": \"Unstated\"", 1);
+    refusal(&run_raw("capacity-vague-basis", &vague, 3), 162);
+    let dated = INPUT.replacen("\"upper\": \"1500\"", "\"upper\": \"1500\", \"year\": \"2023\"", 1);
+    run_raw("output-with-a-year", &dated, 2);
+    run_raw("capacity-without-a-year", &CAPACITIES.replacen(", \"year\": \"2021\"", "", 1), 2);
 }

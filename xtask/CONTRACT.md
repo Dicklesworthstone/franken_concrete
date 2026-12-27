@@ -14,8 +14,9 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `gen-refusals`, `gen-closure-table` (byte-identical `registries/closure_table.md`, enforced by `check-core-closure`),
 `check-mirror` (GATE-DATA-02), `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-close` (GATE-TWIN-CLOSE-01's M1 leg), `check-twin-term` (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part),
 `check-twin-wx` (GATE-TWIN-WX-01), `check-twin-haul` (GATE-TWIN-HAUL-01), `check-twin-rmx` (GATE-TWIN-RMX-01),
-`check-tape-settle` (GATE-TAPE-SETTLE-01), and `check-all`. Outside
-`check-all` are `check-head-green`, `check-rec-keep`, `check-tape-ops`, `check-gym-loop` (GATE-LOOP-01),
+`check-tape-settle` (GATE-TAPE-SETTLE-01), `check-solve` (GATE-SOLVE-01), `check-rec-keep` (GATE-REC-KEEP-01), and
+`check-all`. Outside
+`check-all` are `check-head-green`, `check-tape-ops`, `check-gym-loop` (GATE-LOOP-01),
 `check-day-rules` (GATE-DSP-INVAR-01), `check-twin-load` (GATE-TWIN-LOAD-01),
 `check-day-ceiling` (GATE-DSP-CEIL-01), `check-ot-egress` (GATE-OT-01), `check-certificates` (GATE-LEDGER-01) and
 `check-seal-live` (GATE-SEAL-LIVE-01).
@@ -358,7 +359,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **That the acceptance fixtures are field truth.** They are the plan's known answers and toy cases.
   FACT[U] inputs (k(n), the no-record table) are refused outside Sim by the module itself. GATE-QC-LB-01's M1
   leg (20 planted cases over five trigger types) is not built. The plan's rendering line ("the code requires
-  steps; the building official judges significance") is not in `fconc_core::acceptance` and is not checked.
+  steps; the building official judges significance") stands in `quality evaluate`'s answer, where a test of
+  `fconc-cli` holds it; this gate does not check it.
 - **That "to their printed rounding" holds strictly for Snell.** At s 650 the formula gives 5014.5 and Snell
   prints 5020, which is more than half a 10-psi step. The gate's printed-row rule is one step.
 - **That civil projections match on both ISAs.** FX-TZ-01 asks for identical projections on two ISAs. The

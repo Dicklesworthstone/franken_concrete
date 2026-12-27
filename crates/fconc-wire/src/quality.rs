@@ -181,6 +181,9 @@ fn trigger(value: &QualityTrigger) -> Json {
     }
 }
 
+/// What a low test means, in the words of plan §20.7: it calls for steps, and it does not reject the concrete.
+pub const LOW_TEST_MEANS: &str = "the code requires steps; the building official judges significance";
+
 /// A criterion evaluation with the immutable protocol that defines its meaning.
 #[derive(Clone, Debug)]
 pub struct EvaluateOutput {
@@ -210,6 +213,7 @@ impl EvaluateOutput {
                     ("avg_ok", result.avg_ok.map_or(Json::Null, Json::Bool)),
                     ("triggers", Json::Arr(result.triggers.iter().map(trigger).collect())),
                     ("obligations", Json::Arr(result.obligations.iter().map(obligation).collect())),
+                    ("what_it_means", if result.triggers.is_empty() { Json::Null } else { Json::str(LOW_TEST_MEANS) }),
                 ])
             })
             .collect();

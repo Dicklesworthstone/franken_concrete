@@ -13,6 +13,24 @@ fn duration(row: &Json, field: &str) -> Result<Span, CliError> {
     Ok(Span(signed(s::required(row, field)?, field)?))
 }
 
+/// When a truck could start to load: each moment, or the first, the last and the step between them.
+pub(super) fn starts(shift: &Json) -> Result<Vec<ConcreteTime>, CliError> {
+    let given = s::required(shift, "batch_starts_us")?;
+    if !matches!(given, Json::Obj(_)) {
+        return rows(shift, "batch_starts_us", |v| Ok(ConcreteTime(signed(v, "batch start")?)));
+    }
+    s::object(given, "batch starts", &["from_us", "to_us", "every_us"])?;
+    let (from, to, every) = (instant(given, "from_us")?.0, instant(given, "to_us")?.0, duration(given, "every_us")?.0);
+    let steps = i128::from(to) - i128::from(from);
+    if every <= 0 || steps < 0 {
+        return Err(CliError::usage("batch_starts_us needs every_us above 0 and to_us not before from_us"));
+    }
+    if steps / i128::from(every) >= 512 {
+        return Err(CliError::usage("batch_starts_us gives more than 512 starts; take a larger every_us"));
+    }
+    Ok((from..=to).step_by(usize::try_from(every).unwrap_or(usize::MAX)).map(ConcreteTime).collect())
+}
+
 fn request(row: &Json) -> Result<LoadRequest, CliError> {
     s::object(
         row,
@@ -60,7 +78,7 @@ pub(super) fn read(doc: &Json, history: Option<&History>) -> Result<Expanded, Cl
             plant: string(row, "plant")?,
             end: instant(row, "end_us")?,
             turnaround: duration(row, "turnaround_us")?,
-            starts: rows(row, "batch_starts_us", |v| Ok(ConcreteTime(signed(v, "batch start")?)))?,
+            starts: starts(row)?,
         };
         if shifts.insert(string(row, "truck")?, shift).is_some() {
             return Err(CliError::usage("duplicate truck shift"));

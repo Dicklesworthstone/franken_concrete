@@ -501,8 +501,8 @@ fn all_ledger_schemas_and_doctor_truthfully_describe_the_bounded_surface() {
             assert!(!fields.is_empty());
         }
     }
-    let guide = run(&["robot-docs", "guide"], 0);
-    assert!(data(&guide).get("ledger_inputs").is_some());
+    let help = run(&["robot-docs", "ledger", "verify"], 0);
+    assert!(data(&help).get("notes").is_some_and(|notes| notes.get("ledger_inputs").is_some()));
     let doctor = run(&["doctor"], 4);
     assert_eq!(data(&doctor).get("ledger").unwrap().get("state"), Some(&Json::str("LocalDurableStoreAvailable")));
     let runtime = data(&doctor).get("runtime").unwrap();

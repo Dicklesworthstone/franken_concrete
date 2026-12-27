@@ -158,6 +158,22 @@ meets the same orders, traffic and pours. `reference/day.py` is a second impleme
 - The equation wants the wind 0.5 m above the concrete. A station measures it about 10 m up, so the rate is more likely too
   high than too low.
 
+## A kiln line (plan §44.47, BD-134)
+
+`kiln_line::solve` finds the steady state of a line with a preheater, a calciner, a rotary kiln and a grate cooler:
+the fuel of both burners, the temperature of each stage, the gas and every flow of heat, for one kilogram of clinker.
+
+- Inputs: `Heats`, what each of sixteen substances holds at the table's temperatures, counted from the elements at
+  298.15 K; `Line`, the settings; `gain`, how far the air comes to the clinker's temperature in each of the cooler's
+  ten layers, or none, and then it is found from the clinker's temperature behind the cooler.
+- Units: billionths of a kilogram, millionths of a kelvin, millijoules for a kilogram of substance; shares in
+  millionths. Only whole numbers, rounded half up, so every machine gives the same answer.
+- Invariants: mass closes to a few millionths and heat to a hundred-thousandth, dust and half-calcined dust included.
+- `NoLine` says why settings describe no line that could run. It carries no refusal code.
+- It does not know: how a cyclone, a leak or a loss answers to a change, alkalis, sulfur in the meal, chlorine, a
+  bypass, the limits of a fan or a burner, or whether the kiln can burn the meal. Gas and meal leave a stage at one
+  temperature.
+
 ## Refusals
 
 `play::Game::act` checks a whole list of actions before it carries out any. A list with one bad action is refused, with

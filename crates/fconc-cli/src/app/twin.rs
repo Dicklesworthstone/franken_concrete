@@ -1,16 +1,23 @@
 //! Exact feasible-set bounds for a supplied common-basis simulated plant population.
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
+use fconc_core::capest;
 use fconc_core::refusal::RefusalCode;
 use fconc_core::solver::lp::{Certificate, Incumbent};
 use fconc_core::twin::{
     BoundModel, BoundProgress, BoundRow, BoundsOutcome, DataIdentifiability, Disclosure, Problem, TwinError,
 };
 use fconc_core::units::Rational as R;
+use fconc_core::units::measure::{
+    Capacity, CapacityKind, CapacityMeasure, CapacityProduct, CapacitySource, MassRateUnit, OperatingCalendar,
+    PeriodSpec, TimeUnit, TonBasis, UncertaintySemantics,
+};
 use std::collections::BTreeSet;
 
 const BUDGET_REASON: &str = "At least one twin endpoint exhausted its pivot budget. Incomplete queries retain only verified progress and have no identified interval or data-identifiability status.";
 const LIMITATION: &str = "Supplied Sim period-output quantities on one product, unit and time basis. Exact totals and scope evidence are caller declarations, not authenticated disclosures or ScopeCompatProofs. Positive-noise observations affect operator rank but do not impose exact equalities. Intervals describe the physical feasible set, not posterior probability or empirical calibration. No measured plant output, EnSRF posterior, real-asset qualification or operational permission is established.";
+
+const CAPACITY_LIMITATION: &str = "Supplied capacities, taken as they are: this command checks no permit, filing or yearbook. A figure counts only in the measure that basis.measure names. A total over a period becomes a rate through the operating hours that its own source states, and nothing else is converted: a figure for another product, kind or ton, other operating hours or another scope refuses. A capacity is not output and not demand. Intervals describe every set of capacities that fits the figures, not a probability, and no real plant's capacity is established.";
 
 fn text<'a>(value: &'a Json, key: &str) -> Result<&'a str, CliError> {
     s::text(s::required(value, key)?, key)
@@ -50,12 +57,108 @@ fn error(error: TwinError) -> CliError {
     CliError::domain(code, format!("Twin input or bound could not be assessed: {error:?}"))
 }
 
-fn basis(value: &Json) -> Result<(), CliError> {
+/// One of a list of words.
+fn one_of<T: Copy, const N: usize>(value: &Json, key: &str, words: [(&str, T); N]) -> Result<T, CliError> {
+    let given = text(value, key)?;
+    words.iter().find(|(word, _)| *word == given).map(|(_, meant)| *meant).ok_or_else(|| {
+        CliError::usage(format!("{key} is {given:?}; it must be one of {}", words.map(|(word, _)| word).join(", ")))
+    })
+}
+
+/// A whole number of days, of hours or a year; or null, which stands for a source that does not state it.
+fn stated(value: &Json, key: &str) -> Result<Option<u16>, CliError> {
+    match s::required(value, key)? {
+        Json::Null => Ok(None),
+        given => u16::try_from(s::integer(given, key)?)
+            .ok()
+            .filter(|n| *n > 0)
+            .map(Some)
+            .ok_or_else(|| CliError::usage(format!("{key} must be from 1 to {}, or null", u16::MAX))),
+    }
+}
+
+fn measure(value: &Json) -> Result<CapacityMeasure, CliError> {
+    let fields = ["product", "kind", "ton", "per", "total_over_days", "operating_hours_per_year", "scope"];
+    s::object(value, "measure", &fields)?;
+    let kinds = [
+        ("Nameplate", CapacityKind::Nameplate),
+        ("Permitted", CapacityKind::Permitted),
+        ("Demonstrated", CapacityKind::Demonstrated),
+        ("SustainableEffective", CapacityKind::SustainableEffective),
+        ("Saleable", CapacityKind::Saleable),
+    ];
+    let products = [("Clinker", CapacityProduct::Clinker), ("Cement", CapacityProduct::Cement)];
+    let tons = [("Metric", TonBasis::Metric), ("Short", TonBasis::Short), ("Unstated", TonBasis::Unstated)];
+    let times = [("Hour", TimeUnit::Hour), ("Day", TimeUnit::Day), ("Year", TimeUnit::Year)];
+    let kind = one_of(value, "kind", kinds)?;
+    let permitted = kind == CapacityKind::Permitted;
+    let days = stated(value, "total_over_days")?;
+    let hours = stated(value, "operating_hours_per_year")?;
+    if hours.is_some_and(|hours| hours > 8_784) {
+        return Err(CliError::usage("a year has at most 8784 operating hours"));
+    }
+    Ok(CapacityMeasure {
+        product: one_of(value, "product", products)?,
+        kind,
+        reference_period: days.map_or(PeriodSpec::InstantRate, |days| PeriodSpec::PeriodTotal { days }),
+        operating_calendar: hours.map_or(OperatingCalendar::NotStated, OperatingCalendar::HoursPerYear),
+        units: MassRateUnit { ton: one_of(value, "ton", tons)?, per: one_of(value, "per", times)? },
+        source_scope: identifier(value, "scope")?,
+        uncertainty: UncertaintySemantics::Point,
+        basis: if permitted { CapacitySource::PermitCeiling } else { CapacitySource::Unidentified },
+    })
+}
+
+/// The measure in which every figure of a file has to stand, and the years that the figures are of.
+struct Slot {
+    measure: CapacityMeasure,
+    years: Vec<u16>,
+}
+
+impl Slot {
+    /// `key` of a row in the basis's measure, from the measure that the row names. `power` is 2 for a variance.
+    fn figure(&mut self, row: &Json, key: &str, id: &str, power: u32) -> Result<R, CliError> {
+        let own = match row.get("measure") {
+            Some(named) => measure(named)?,
+            None => self.measure.clone(),
+        };
+        let year = stated(row, "year")?.ok_or_else(|| CliError::usage(format!("{id} needs the year of its figure")))?;
+        self.years.push(year);
+        let refuse = |code: RefusalCode| {
+            let why = match code {
+                RefusalCode::CapacityBasisUnstated => "it is of another product or another kind of capacity",
+                RefusalCode::TonBasisUnstated => "its ton is another one, or not stated",
+                RefusalCode::SupportMismatch => {
+                    "its period, operating hours or scope is another one; a total becomes a rate only if its source \
+                     states the same operating hours"
+                }
+                _ => "it is too large to convert exactly",
+            };
+            CliError::domain(code, format!("{key} of {id} does not stand in basis.measure: {why}"))
+        };
+        let mut value = s::rational(s::required(row, key)?, key)?;
+        for _ in 0..power {
+            let estimate = capest::ingest(&Capacity { value, measure: own.clone() }, &own, year).map_err(refuse)?;
+            value = estimate.export(&self.measure).map_err(refuse)?.0;
+        }
+        Ok(value)
+    }
+}
+
+/// Checks the basis; for capacities, the measure that every figure has to stand in.
+fn basis(value: &Json) -> Result<Option<Slot>, CliError> {
+    if text(value, "quantity")? == "Capacity" {
+        s::object(value, "basis", &["quantity", "measure", "population"])?;
+        identifier(value, "population")?;
+        let measure = measure(s::required(value, "measure")?)?;
+        measure.units.ton.unit_id()?;
+        return Ok(Some(Slot { measure, years: Vec::new() }));
+    }
     s::object(value, "basis", &["quantity", "product", "unit", "period_start_us", "period_end_us", "population"])?;
     if text(value, "quantity")? != "PeriodOutput" || !matches!(text(value, "product")?, "Clinker" | "Cement") {
         return Err(CliError::domain(
             RefusalCode::CapacityBasisUnstated,
-            "twin bounds requires one declared Clinker or Cement PeriodOutput basis; nameplate rates are not period output",
+            "twin bounds requires one declared Clinker or Cement PeriodOutput basis, or Capacity with its measure; nameplate rates are not period output",
         ));
     }
     if text(value, "unit")? != "MetricTonne" {
@@ -69,7 +172,7 @@ fn basis(value: &Json) -> Result<(), CliError> {
         return Err(CliError::domain(RefusalCode::SupportMismatch, "period output needs a nonempty common interval"));
     }
     identifier(value, "population")?;
-    Ok(())
+    Ok(None)
 }
 
 fn row_names(model: &BoundModel, assets: &[String]) -> Vec<String> {
@@ -174,35 +277,49 @@ pub(super) fn bounds(args: &[String]) -> Result<(VerbOutput, Option<&'static str
     if text(value, "schema")? != "fconc.twin.bounds.v1" {
         return Err(CliError::usage("expected fconc.twin.bounds.v1"));
     }
-    basis(s::required(value, "basis")?)?;
+    let mut slot = basis(s::required(value, "basis")?)?;
+    // Only a capacity names its year and, where it is not the basis's, its measure.
+    let more: &[&str] = if slot.is_some() { &["year", "measure"] } else { &[] };
+    let fields = |always: &[&'static str]| [always, more].concat();
     let mut asset_names = Vec::new();
     let mut capacities = Vec::new();
     let mut ids = BTreeSet::new();
     for asset in s::array(s::required(value, "assets")?, "assets")? {
-        s::object(asset, "asset", &["id", "upper"])?;
+        s::object(asset, "asset", &fields(&["id", "upper"]))?;
         let id = identifier(asset, "id")?;
         if !ids.insert(id.clone()) {
             return Err(CliError::usage("asset ids must be unique"));
         }
+        let upper = match &mut slot {
+            Some(slot) => slot.figure(asset, "upper", &id, 1)?,
+            None => s::rational(s::required(asset, "upper")?, "upper")?,
+        };
+        capacities.push(upper.into());
         asset_names.push(id);
-        capacities.push(s::rational(s::required(asset, "upper")?, "upper")?.into());
     }
     let mut disclosures = Vec::new();
     ids.clear();
     for disclosure in s::array(s::required(value, "disclosures")?, "disclosures")? {
-        s::object(
-            disclosure,
-            "disclosure",
-            &["id", "coefficients", "value", "noise_variance", "provenance_cluster", "scope_evidence"],
-        )?;
-        if !ids.insert(identifier(disclosure, "id")?) {
+        let always = ["id", "coefficients", "value", "noise_variance", "provenance_cluster", "scope_evidence"];
+        s::object(disclosure, "disclosure", &fields(&always))?;
+        let id = identifier(disclosure, "id")?;
+        if !ids.insert(id.clone()) {
             return Err(CliError::usage("disclosure ids must be unique, including separately named copies"));
         }
         identifier(disclosure, "scope_evidence")?;
+        let (total, noise) = match &mut slot {
+            Some(slot) => {
+                (slot.figure(disclosure, "value", &id, 1)?, slot.figure(disclosure, "noise_variance", &id, 2)?)
+            }
+            None => (
+                s::rational(s::required(disclosure, "value")?, "value")?,
+                s::rational(s::required(disclosure, "noise_variance")?, "noise_variance")?,
+            ),
+        };
         disclosures.push(Disclosure {
             coefficients: vector(disclosure, "coefficients")?.into_iter().map(Into::into).collect(),
-            value: s::rational(s::required(disclosure, "value")?, "value")?.into(),
-            noise_var: s::rational(s::required(disclosure, "noise_variance")?, "noise_variance")?.into(),
+            value: total.into(),
+            noise_var: noise.into(),
             cluster: s::hash(s::required(disclosure, "provenance_cluster")?, "provenance_cluster")?,
         });
     }
@@ -299,6 +416,10 @@ pub(super) fn bounds(args: &[String]) -> Result<(VerbOutput, Option<&'static str
         }
         results.push(Json::obj(fields));
     }
+    let years = slot.as_ref().map_or(Json::Null, |slot| {
+        let year = |year: Option<&u16>| year.map_or(Json::Null, |year| Json::Str(year.to_string()));
+        Json::Arr(vec![year(slot.years.iter().min()), year(slot.years.iter().max())])
+    });
     let output = Json::obj(vec![
         ("scope", Json::str("Sim")),
         ("input_digest", Json::Str(input.digest.to_hex())),
@@ -313,7 +434,8 @@ pub(super) fn bounds(args: &[String]) -> Result<(VerbOutput, Option<&'static str
         ("implicit_nonnegativity", Json::Bool(true)),
         ("max_pivots_per_endpoint", Json::Str(budget.to_string())),
         ("results", Json::Arr(results)),
-        ("limitation", Json::str(LIMITATION)),
+        ("capacity_years", years),
+        ("limitation", Json::str(if slot.is_some() { CAPACITY_LIMITATION } else { LIMITATION })),
     ]);
     Ok((VerbOutput::TwinBounds(JsonDocument(output)), degraded))
 }

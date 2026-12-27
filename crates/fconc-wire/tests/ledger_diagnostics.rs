@@ -11,14 +11,17 @@ const BUILD: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 #[test]
 fn every_ledger_result_binds_its_inspected_payload_without_upgrading_the_evidence_clock() {
-    let variants: [fn(JsonDocument) -> VerbOutput; 7] = [
+    let variants: [fn(JsonDocument) -> VerbOutput; 10] = [
         VerbOutput::LedgerVerify,
         VerbOutput::LedgerRestoreVerify,
+        VerbOutput::LedgerAnchor,
         VerbOutput::LedgerRecover,
         VerbOutput::LedgerRecoverApply,
         VerbOutput::LedgerBackup,
         VerbOutput::LedgerRestore,
         VerbOutput::ForecastImportPreledger,
+        VerbOutput::ForecastRegister,
+        VerbOutput::ForecastResults,
     ];
     for wrap in variants {
         let first = Envelope::success(
@@ -45,10 +48,13 @@ fn only_registered_ledger_diagnostics_can_report_an_existing_interrupted_publica
     let declared = [
         Verb::LedgerVerify,
         Verb::LedgerRestoreVerify,
+        Verb::LedgerAnchor,
         Verb::LedgerRecoverApply,
         Verb::LedgerBackup,
         Verb::LedgerRestore,
         Verb::ForecastImportPreledger,
+        Verb::ForecastRegister,
+        Verb::ForecastResults,
     ];
     for verb in declared {
         let envelope = Envelope::ledger_failure(
@@ -102,11 +108,14 @@ fn ledger_diagnostics_never_admit_unknown_effects() {
     for verb in [
         Verb::LedgerVerify,
         Verb::LedgerRestoreVerify,
+        Verb::LedgerAnchor,
         Verb::LedgerRecover,
         Verb::LedgerRecoverApply,
         Verb::LedgerBackup,
         Verb::LedgerRestore,
         Verb::ForecastImportPreledger,
+        Verb::ForecastRegister,
+        Verb::ForecastResults,
     ] {
         for number in [315, 508] {
             let envelope =

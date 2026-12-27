@@ -206,7 +206,8 @@ CHAPTER = {
            'BD-109', 'BD-110', 'BD-111', 'BD-112', 'BD-113', 'BD-114', 'BD-115', 'BD-116',
            'BD-117', 'BD-118',
            'BD-119', 'BD-120', 'BD-121', 'BD-122', 'BD-123', 'BD-124', 'BD-125', 'BD-126', 'BD-127', 'BD-128',
-           'BD-129', 'BD-130'],
+           'BD-129', 'BD-130', 'BD-131', 'BD-132', 'BD-133', 'BD-134', 'BD-135', 'BD-136',
+           'BD-137'],
 }
 # Lead judgment: ids checked by hand where the signals above disagree with the plan text.
 OVERRIDE = {

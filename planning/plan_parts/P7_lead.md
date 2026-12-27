@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-130 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-137 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -370,7 +370,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-110 | The load on its way: concrete temperature, slump, age and drum turns from batching to discharge, from published measurements | BD-099 | GATE-TWIN-LOAD-01 (§44.24) |
 | BD-111 | One named kiln: gas, bed and shell temperature along its length, checked against its published measurements | — | GATE-TWIN-KILN-01 (§44.24) |
 | BD-112 | Real weather at the plants: a year of measured hours from the nearest complete NOAA station, used by the gym's loads and for drying | BD-102, BD-110 | GATE-TWIN-WX-01 (§44.25) |
-| BD-113 | The least that cement must travel: every ton from USGS's districts and the ports to the counties for the fewest ton-kilometres, proven, and what the loss of a district or port adds | BD-102, BD-106 | GATE-TWIN-HAUL-01 (§44.26) |
+| BD-113 | The least that cement must travel: every ton from USGS's districts and the ports to the counties for the fewest ton-kilometres, proven, and what the loss of a district or port adds | BD-102 | GATE-TWIN-HAUL-01 (§44.26) |
 | BD-114 | Where concrete is mixed: the places that hold a permit under the ready-mix code, from EPA's registry, set against Census's counts and OSHA's plants | BD-102, BD-113 | GATE-TWIN-RMX-01 (§44.27) |
 | BD-115 | A dispatch day on a real map: the plants of one real operator, homes and streets of one county | BD-099, BD-114 | the map is rebuilt byte for byte from the archived files; two programs play the same days on it to the same log; those days keep the rules of GATE-DSP-INVAR-01 (§44.28) |
 | BD-116 | Sites that test the slump of every load, add water once and refuse what is off | BD-110, BD-115 | two programs play such days to the same log, money, tickets and readings; the days keep the rules of GATE-DSP-INVAR-01 and stay below the ceiling; every pour is within the tolerance; the share refused is set beside NRMCA's survey, with how far it depends on the loss curve (§44.29) |
@@ -385,23 +385,30 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-125 | Two years of the country's cement run month by month from what each area wants | BD-117, BD-121, BD-124 | the table is rebuilt byte for byte from the monthly reports; the numbers are judged on years that they were not fitted on and set against rules that know no places; numbers that were planted are found; a replay of a judged year never uses its own half's numbers; what a run cannot say is named; the command gives the program's answers; no row names a plant (§44.38) |
 | BD-126 | How hot a thick pour gets inside, and how warm its concrete may be when placed | BD-112 | every measured pour names its report and page; the table is rebuilt byte for byte from the archived numbers; each group of pours is judged by numbers fitted on the other and set against the published equations and the trade's quick rule; the margin holds in each group by itself; what the rule cannot say is named; the command gives the program's answers (§44.39) |
 | BD-127 | How strong a concrete gets after its mix is changed, and how much cement a strength needs | BD-112 | every measurement names its author, licence and digest; the table is rebuilt byte for byte from the archived files; the rule is judged on studies left out of the fit, on 43 US concretes and on the swaps of four US reports, and set against ACI's table and "no change"; swaps that it cannot tell are refused; the range holds for each kind of change; the command gives the program's answers (§44.40) |
-| BD-128 | Which coal units stop, and how much of the fly ash near a county is left | BD-106 | every file names its address, digest and date; the table is rebuilt byte for byte from the extracts; earlier lists are judged by the coal burned afterwards, against rules fitted on lists before them, and the record goes with every answer; closings filed and closings only announced are told apart; units past their date, units without coal and plants without a sale are told as such; the command gives the program's answers (§44.41) |
+| BD-128 | Which coal units stop, and how much of the fly ash near a county is left | BD-102 | every file names its address, digest and date; the table is rebuilt byte for byte from the extracts; earlier lists are judged by the coal burned afterwards, against rules fitted on lists before them, and the record goes with every answer; closings filed and closings only announced are told apart; units past their date, units without coal and plants without a sale are told as such; the command gives the program's answers (§44.41) |
 | BD-129 | How long concrete needs for a strength when it is colder or warmer than in the laboratory | BD-112 | every strength names its document, digest and pages; the rule is compared with the plain age and with two rules in use on the same tests, cold and warm apart; the tests that it was chosen on and those that judge it are told apart; nothing is told where the rule fails on the tests; the command gives the program's answers and says that it releases no forms (§44.42) |
 | BD-130 | How many trucks a ready-mix business is best off with | BD-108, BD-125 | the days come from the engine that the gym plays, with two dispatchers, and a second engine finds the same rows; the seasons and the two surveyed costs name their sources, and the two assumed prices can be changed; the best fleet is no luck of the days: its standard error, from four quarters of them, is below 3 trucks; why `nearest` needs more trucks is shown by a rule written down before; no best fleet lies at the end of what was played, or the question is refused; the nation's cubic yards a truck and year lie within a quarter of the measured ones, by a rule written down before; the command gives the program's answers (§44.43) |
+| BD-131 | Which federal rules bind a cement or ready-mixed concrete plant on a day, by what was known on a day | BD-062, BD-102 | every fact names its document, its words and the day on which it could be known, and the words stand in the document; the wordings and days agree with the printed editions of the Code, or the document that explains the difference is named; the answer needs both days and takes nothing from a younger document; what is not known about a kiln is asked for and never told as No; a proposal binds nobody; no answer says that a plant complies; a second program finds the same answers from the dates alone (§44.44) |
+| BD-132 | What the ash of a kiln's fuels does to its clinker, and the feed that it needs | BD-123 | every burn, coal and delivery names its document or file, with pages where it was typed; nothing is fitted; the rule is compared with the feed alone on every burn that has both feed and clinker, by its average and from burn to burn apart, and beside the difference of two laboratories; a coal's ash is taken from the counties that sold it; a fuel's heat and ash must be known, on the gross basis; the command gives the program's answers and says what the burns do not show (§44.45) |
+| BD-133 | The cheapest raw mix for a wanted clinker, with the fuel's ash in it | BD-020, BD-132 | the windows are the clinker's and hold for every set of assays; magnesia and alkalis are limited in the clinker, sulfur and chloride in the feed, and an analysis that is missing is refused and never zero; every answer is proved, and a second program with another solver finds the same recipes; what a limit costs comes from solving again; without a mix the answer names the limits that clash and how far each alone would have to give (§44.46) |
+| BD-134 | What a whole kiln line burns, and what a change to it saves | BD-062, BD-132 | fuel is an answer and never an input; heat and mass close, dust included; the program stands beside four lines that others measured or worked out, and its misses are told part by part; a stage more or less changes the fuel as the European reference document says; two programs give the same answers; what was not printed and had to be assumed is named for each line (§44.47) |
+| BD-135 | How deep the sea's salt gets into sound concrete, and which mix keeps it out better | BD-127 | every number names its publication and page; the rule is judged on each coast by a fit that has not seen it, beside one number for all mixes and beside Life-365's; depths and the comparison of two mixes both carry ranges; what no concrete behind the rule had is refused, with road decks and sea air; no service life is told; two programs give the same answers (§44.48) |
+| BD-136 | Who controlled each cement plant, and from when to when | BD-102 | every spell is MSHA's line; every sale has USGS's words and page; the days are counted against USGS's, with those that fail named; the number of plants is held against USGS's yearly counts; no person is named; the program and a second one agree (§44.49) |
+| BD-137 | When concrete sets that is colder or warmer than in the laboratory | BD-129 | every time names its document, digest and pages, and what was worked back or read from a drawing is told apart; the rule is judged on each document by a number that the others give, beside the trade's rule of thumb, the usual number for strength and no change; temperatures that change by the hour are among the tests; the paving jobs are told apart from the laboratories; the answer has a range and says how often tests fell outside it; the command gives the program's answers (§44.50) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-130 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-130 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-137 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-137 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-130 in §43. Apart from BD-108…BD-130 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-137 in §43. Apart from BD-108…BD-137 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -604,7 +611,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
     GATE-POST-03, GATE-DETERM-01, GATE-ANCHOR-01 and GATE-DATA-RHO-01. An earlier version of this list counted parts of
     four of them as M0 work that the gates' own text places at M1 or later: the end-of-window detector, `Allocate` and
     `Supersede`, signatures of determinations, and revoked timestamp certificates.
-  - *Code that can still be written here:* none. Validity supports and `UnmodeledRisk` in claim records were the last.
+  - *Code that can still be written here:* none for the checks. But §0.5 also asks that a command reach the code or
+    a library use it, and no command reaches what GATE-POST-03 checks. Three others were reached by none either until
+    2026-12-25: `fconc reg binding` now uses the code of GATE-REG-05 (§44.44), `fconc quality approvals` that of
+    GATE-DETERM-01, and capacities in `fconc twin bounds` that of GATE-TWIN-CAPM-01.
   - *Needs a machine or a build that nobody has yet:* the second machine type (GATE-LEDGER-01, GATE-CLAIM-01), a
     second host and a restored key (GATE-CRASH-01), the lab closure (GATE-CLOSURE-01), and `dsr release verify` on a
     real release (GATE-REL-DSR-01).
@@ -1027,6 +1037,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
   settlement counted once. Seven records are linked by hand, because EPA gives them another registry id or industry
   code. Every family that this section names now has a table. What is left of BD-106 is the snapshot format, the
   verbs `mirror sync`, `mirror availability` and `ingest`, and two of the three lanes.
+  BD-113 and BD-128 were built on these tables and take nothing from a snapshot, so they no longer wait for BD-106.
 - **What was known when.** `fconc mirror clocks` gives each archived file's dates, kept apart: the period it covers,
   its release, the server's last change and the capture. With `--at` it says which files were in hand at that time.
   The policies and events that §33.7 also asks of it are not in it: no file of the archive records them.
@@ -1093,8 +1104,8 @@ connects something the plan already promises, or keeps evidence that cannot be c
   - BD-037, credit (§22.1): a limit per customer from expected loss, and a lien-notice deadline per job and state.
     Known answer: a customer owes $400,000 past 90 days with a 60% chance of default. If the deadline is missed the
     expected loss is $240,000; with a perfected lien (20% lost on default) it is $48,000.
-  - BD-038: raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, the CEMCAP stage check KAT-KILN-02, and the
-    505-scenario solver of §44.19.
+  - BD-038: raw-mix limits on MgO, alkalis, chloride and SO₃ and the fuel ash (built, §44.46), the CEMCAP stage check
+    KAT-KILN-02 (the balances are built, §44.47; its band is not declared), and the 505-scenario solver of §44.19.
   - BD-046: the products and packaged-goods desk (ADR-PRE-06).
   - BD-046a, the customer-allocation detector (§22.2). It asks whether producers divide customers more than freight
     explains: shuffle customers among producers within bands of equal delivered cost, and compare. A planted split
@@ -1902,6 +1913,11 @@ it for the strength at 28 days, from one mix that was tested.
   11.7 in the studies, 12.5 against 14.1 in Illinois). US mixes that were made weaker lost more than was told, by 8 to
   12% in the mean. Most swaps in the US reports changed air, water or pounds too; only two swaps to ash and six to slag
   did not. The strength before 28 days comes from one laboratory at 22 °C.
+- **How it stands to §17.11 and §18.16.** They claim no strength of a real plant's concrete, and no contribution of a
+  real lot of slag or ash, before paired data of that plant have passed their gate. The command keeps to that: the 80%
+  and 31% are means of published laboratory tests and no property of a lot, the strength that it starts from is the
+  user's own, and the range beside the answer is what such tests did. It is a card for choosing trial batches, not a
+  prediction that a plant could be held to.
 - **What was dropped.** The first plan was to tell the strength from the recipe alone, and at every age. The rules for
   accepting that were written down before any strength was looked at, and it failed them: on studies it had not seen it
   was no better than ACI's table, and its growth with age lost to ACI's old curve. So the question became the change
@@ -2085,6 +2101,354 @@ smaller or a larger fleet would lose.
   Python engine. `tools/twin/test_fleet_table.py` finds the best fleet of made-up worlds whose answer is known,
   rebuilds the table, works out each check again under other names, and requires that no best fleet lies at the end of
   what was played. The command is held to the program's answers (`crates/fconc-cli/tests/fleet.rs`).
+
+### 44.44 Which federal rules bind a plant, and since when (BD-131)
+
+§23 asks for a registry of the rules and a command that tells what binds a site on one day as known on another.
+`fconc-core::status` had the logic since M0 and no command reached it. `fconc reg binding` now does. It takes the
+site, both days and, where it matters, what the kiln is; it gives each rule's state, what is ahead, the open proposals
+and the day on which the greenhouse gas report is due, each with the words of its document.
+
+- **What the registry holds.** `registries/regulatory_status.toml` has 28 rules in 119 facts from 44 documents: the
+  limits of 40 CFR 63 subpart LLL and 40 CFR 60 subpart F on what kilns give off, the greenhouse gas report, silica
+  under MSHA for cement plants and under OSHA for ready-mixed concrete, the short-haul rule for drivers, and scrap
+  tires as fuel. 17 proposals stand beside them. It begins on July 1, 1997. A fact has the day on which it could be
+  known, and a later fact on the same thing replaces the earlier one only from then on.
+- **Written first, checked afterwards.** The wordings and days came from the Federal Register alone. Then they were
+  compared with 180 sections of the Code as printed year by year from 1997 to 2025. At first 639 of 656 wordings and
+  293 of 356 days agreed. Documents explain all but five of the misses, and those five were faults of the search: EPA
+  had printed one starting day wrong in 1999 and corrected it in 2002; new kilns got another starting day in 2013; and
+  from February 2013 to July 2015 the Code sent old kilns to a table that EPA had not printed. After the repairs no
+  wording differs. Nine days are not in the Code of 2016 to 2018, because they had passed.
+- **Dates are the smaller part.** Two fresh readers then held the answers against the documents and found six faults,
+  then eight more, most of them in which kilns a rule means. Both limits on dust were told as binding where the one
+  had freed the kiln from the other; kilns that burn waste lost their limits on every day and not only from the day
+  their own rule took them; modified kilns were missing; a report due on a weekend can wait until Monday; early
+  answers quoted later documents. The second reader found a limit that vanished when nobody said which waste the kiln
+  burns, and that old kilns burning waste came under their own rule by a plan of their state, or by EPA's, which took
+  effect only in January 2025. All are repaired, and each has a test.
+- **What the documents say that §23.1 did not.** MSHA itself states the Eighth Circuit's stay of April 11, 2025 (91 FR
+  17143) and that it does not enforce the rule. It proposed changes to it on November 12, 2026. The report for 2025
+  was first due on March 31, 2026, then on October 30, 2026, and now on March 10, 2027.
+- **What it leaves out.** Permits and state rules, opacity, coolers and mills, what a kiln does while it starts, all
+  duties to monitor, and the limits for kilns that burn waste. A kiln rebuilt between June 4, 2010 and August 7, 2013
+  that burns waste is taken for a new one, though EPA counts it as old. That the data for 2024 are unpublished (§3.6)
+  is not told. The registry does not refresh itself: `checked` is the last day on which the documents were looked
+  through, and a question about what was known later is refused.
+- **What stays with BD-035.** The twelve fixtures and their gate, `reg status`, `reg paths`, `reg jurisdiction`, `reg
+  propose` and `reg watch`, stages and modifiers as values of their own, and classes of obligations.
+- **How it is held.** `tools/twin/rules_table.py` works the answers out from the dates alone, asking about every day
+  that the registry names, and the command goes through the conditions and paths of `status`.
+  `tools/twin/test_rules_table.py` looks up every quote in its document where that is on the machine, repeats the
+  comparison with the Code, and asks what is known from the documents. The command is held to the program's answers
+  (`crates/fconc-cli/tests/reg_binding.rs`).
+
+### 44.45 What a fuel's ash does to the clinker (BD-132)
+
+§13 names the fuels' ash as an input of the raw mix, and `twin energy` (§44.36) prices a change of fuel, but nothing
+said what such a change does to the clinker. `fconc kiln ash` does: for up to 100 choices of fuels it gives the ash in
+a tonne of clinker, the clinker's lime saturation, ratios and phases, and the lime saturation that the feed needs for
+a wanted clinker.
+
+- **The rule.** A fuel leaves its ash times its share of the kiln's heat, divided by its heating value. The feed's
+  five oxides, scaled, fill what the ash leaves of 97.7% of the clinker, the mean of the burns below. That adds up
+  what goes in; nothing is fitted.
+- **The burns.** Thirteen of about three days each at one kiln in Alabama from 2006 to 2009, typed from two theses of
+  Auburn University: feed, fuels and clinker as the plant measured them, and for five burns also as a second
+  laboratory did. A program looked all 492 numbers up on their pages, and so did a fresh reader with another. The
+  coal's share is not printed; it is what the other fuels leave. `note` tells of two misprints that are mended (the
+  coke of one burn is a copy of its coal, and one table of plastics has its labels mixed up) and of two numbers in
+  doubt (one burn's tires, because the scale may have failed, and one coke's heating value).
+- **The coals.** Heat and ash come from the 6,689 deliveries of coal and petroleum coke that power plants reported to
+  EIA for 2025, by the middle plant. The ash's oxides come from USGS's 7,430 samples (COALQUAL), but only from
+  counties that sold the coal, weighted by the tons that they sold, and from beds with about as much ash. Eleven pairs
+  of state and rank had three plants or more and what counts like five samples. The first table took all samples of a
+  state. Then the ash of Wyoming's coal had 11.0% lime, a mean of three coal fields; from the counties that sell it
+  has 23.8%. And a single power plant that burns waste coal had made Virginia's coal 26.8% ash instead of 8.8%.
+- **What the burns show.** The feed's lime saturation lies 6.3 points above the clinker's on average (root mean square
+  6.9). The theses do not print the heat for a tonne. At 2.9 GJ, from the rates of the burn on coal alone, the rule is
+  2.0 points too high (3.3). At 4.4 GJ, usual for U.S. dry kilns in 2007, it is 0.1 too low (2.6). By the second
+  laboratory's five burns the feed lies 4.7 above, and the rule 0.8 above or 1.1 below. So the ash is of the right
+  size to explain most of the fall. How much is left for something else depends on a heat that is not known.
+- **What they do not show.** The rule does not tell one burn from the next. Without its average it is off by 2.5
+  points, and the feed alone by 2.9. But the kiln kept its clinker so nearly alike that naming the mean every time is
+  off by 1.0. The two laboratories differ by 1.9 on the same clinkers, counted the same way. The difference between
+  two fuels therefore rests on adding up and not on these burns. The command says so in `limitation`.
+- **What may explain the rest.** The dust that left the kiln had a lime saturation of 112 to 127 in the eight burns
+  that were looked up (tables 4.44 and 4.17 of the theses), and the feeds of all thirteen had 95 to 105. The plant
+  returns its dust to the silo, and the feed was sampled behind it, so a feed sampled there is richer in lime than
+  what stays in the kiln. How much dust that is was not printed, so this stays a guess.
+- **The country.** If the kilns' coal had the ash of the bituminous coal that power plants bought in 2025 (10.6%),
+  coal and coke left 12.2 kg in a tonne of U.S. clinker in 2003 and 5.9 kg in 2023, because kilns burn less coal. That
+  takes the coke of power plants, with 0.4% ash. With the 11.1% of the coke that the Alabama kiln burned it is 14.7
+  and 8.0.
+- **Alkalis.** Both theses print potassium and sodium of feed, fuels' ash and clinker. Added up in the same way, the
+  clinkers held 99% of the potassium told at 2.9 GJ and 96% at 4.4, with an error of 0.025 and 0.040 percentage points
+  (root mean square) against 0.053 for naming the mean every time. So here the rule does tell the burns apart: litter,
+  wood and grass bring potassium, and it stays. With sodium it does not (0.057 against 0.043 for Na2O + 0.658 K2O):
+  there is little of it, and one of its values looks like a misprint. How much a kiln with a bypass keeps, these burns
+  cannot say.
+- **What it leaves out.** Dust, sulfur, and what the ash does to the burning itself. A coal in the bed is not the
+  washed coal that is sold. The raw mix with its fuel is §44.46. What stays with BD-038 are the forty fixtures of
+  GATE-RAW-01 and `fconc fuel show`.
+- **How it is held.** `tools/twin/test_clinker_table.py` works one ash out by hand, repeats the rule with fractions on
+  300 random questions, works Utah's coal out in another way, extracts the coals again from USGS's archive where it is
+  on the machine, and fails if the rule began to look better from burn to burn than the text says. The command is held
+  to the program's answers (`crates/fconc-cli/tests/kiln_ash.rs`). A fresh reader worked the answers out from the
+  contract alone, and seventeen findings of theirs are repaired.
+
+### 44.46 The raw mix for a wanted clinker (BD-133)
+
+`rawmix solve` (BD-020) keeps the raw feed inside windows and knows no fuel. §13.4 asks for more: limits on magnesia,
+alkalis, chloride and sulfur, and the fuel's ash. `fconc rawmix clinker` has them. For each choice of fuels it finds
+the cheapest recipe whose clinker is the one wanted, and one recipe has to do for every set of assays.
+
+- **Why it is still a straight line.** By the rule of §44.45 the ash fills a known part of a tonne of clinker and the
+  feed's five oxides the rest. So a dry tonne of a lot makes a known amount of clinker and carries its share of the
+  ash, and each lot has a fixed analysis as clinker. Windows on ratios and limits on oxides are then linear in the
+  tonnes drawn, and the exact solver of BD-020 gives a recipe with its proof. Analyses are rounded to 0.001% before
+  the search, which moved the cost by less than half a cent a tonne in 17 questions.
+- **What it tells beside the recipe.** What each limit costs, found by loosening it one step and solving again; the
+  solver's own multipliers had been off a hundredfold for a limit close to where no mix is left. What a recipe for
+  each set of assays alone would cost. And where there is no mix, the limits that clash, with the first value at which
+  each alone lets one through.
+- **The example.** Five materials of the kiln in Alabama, as the plant analyzed them in three of the burns (Swart
+  2007, tables 4.1 and 4.3). The thesis keeps their names secret. Two sodium values that it does not report are means
+  of the other months, and the file says so. Stocks and prices are made up, so the dollars show the method and no
+  market. With Kentucky coal one recipe for all three months costs $9.81 a tonne of clinker, and $8.35, $8.64 and
+  $8.85 for each month alone; with gas, which brings no clay and iron, $11.02. In windows half as wide around the same
+  middle no recipe does for all three.
+- **What it leaves out.** Whether the feed grinds and burns, sulfur and chloride that circle in the kiln or come with
+  the fuel, dust and bypass, and what the lots will be tomorrow. No recipe of a plant was at hand to compare with.
+- **What stays with BD-038.** Ranges instead of assays (`rawmix solve` has them, without fuel), a least amount of a
+  lot, lots by the bench and their custody, the forty fixtures of the gate, and the plan of a kiln's campaign.
+- **How it is held.** `tools/twin/clinker_mix.py` works on fractions with another solver.
+  `tools/twin/test_clinker_mix.py` works a mix of two stones out by hand, puts every recipe through the burning rule
+  once more, looks for cheaper neighbors, and checks that a limit does not give way a step earlier. The command is
+  held to the same answers (`crates/fconc-cli/tests/rawmix_clinker.rs`).
+
+### 44.47 What a whole kiln line burns (BD-134)
+
+§14 has the kiln's parts on paper, and until now the program knew only two sums of them: the reactions of a clinker
+and the ash of its fuel. `fconc kiln line` works a whole line out, and tells what a change to it saves. It is a steady
+line of means, not the kiln with its states and operators that §14.5 plans.
+
+- **How.** A preheater of two to eight stages, a calciner, a rotary kiln and a grate cooler. Every substance carries
+  its heat of formation and what it holds at a temperature, so no heat of reaction is put in by hand. Gas and meal
+  leave a stage at one temperature, a cyclone catches a given part, and the rest flies up. The two burners get the
+  fuel that brings their part to its given temperature. In the cooler the air blows up through a bed that moves along;
+  in each of ten layers it comes the same part of the way to the clinker's temperature. That part is the only number
+  that the program finds from a measurement, the clinker's temperature behind the cooler.
+- **Sources.** Heat contents from USGS Bulletin 2131, each printed row checked against its own entropy and heat
+  capacities; tricalcium aluminate and ferrite from Hanein, Glasser and Bannerman (2020). The clinker's liquid holds
+  145 kJ/kg more than the solid phases, so that clinker at 1450 °C holds what the formula of plants gives, 0.186 +
+  0.000054 T kcal/kg °C.
+- **Four lines.** CEMCAP's reference plant as two programs worked it out, a plant in Brazil audited in 2017 and one in
+  Ethiopia audited around 2012. The program tells 3.161 against 3.197 GJ/t, 3.173 against 3.135, 3.184 against 3.183
+  and 3.518 against 3.417. For the Brazilian plant two settings, oxygen and false air, were set by the measured masses
+  of air and gas; its control room had counted 3.043. The audit of the Ethiopian plant had counted the walls of kiln,
+  tower and ducts twice, and they were worked out again from its temperatures.
+- **What a stage does.** The European reference document of 2010 (page 98) says about 60 MJ/t less for a sixth stage,
+  90 more for four and above 250 more for three. The program, which has seen none of it, tells 56, 87 and 241.
+- **Where it is wrong.** The parts miss by more than the sum. The exhaust of the measured plants held 133 and 155 MJ/t
+  more than told, and the cooler's waste air 90 less and 134 more. The hot air comes out 100 to 250 °C colder than
+  three sources have it, and the kiln gets 23 to 28% of the fuel where they have 38 to 40%. CEMCAP's two coolers and
+  kilns close only with clinker that holds some 1,850 kJ/kg, which solid clinker would reach near 1750 °C. The answer
+  says all this.
+- **KAT-KILN-02 stays open.** The two balances are within 1.2%, but §14.9 never declared its band, and a band drawn
+  now would be drawn around the result. For OPEN-KILN-4: the report's 104.47 MW over 33.51 kg/s of clinker are 3.118
+  and not the 3.135 that it prints, and its table 3.4 has the tertiary air at the calciner, 1049.8 °C, where table 3.3
+  has it at the cooler, 1137 °C.
+- **How it stands to §14.10 and §14.11.** §14.11 claims no real saving at a kiln before a switchback test has shown
+  one, and none is claimed here: a saving is the difference between two cases of the program. OPEN-KILN-7 asks for
+  heats of reaction from one single set, and until then counts calcite alone. The line cannot be closed that way, so
+  it takes all heats of formation from USGS's bulletin but those of aluminate and ferrite, which come from a second
+  source. So the question stays open, `kiln clinker` and `kiln calcine` keep the calcite term, and the owner may hold
+  the line to that default too.
+- **What it leaves out.** Alkalis, chlorine, the sulfur of the meal and a bypass; the power of the fans; how a leak, a
+  cyclone or a loss answers to a change. The campaign of a kiln, its lining and its stops stay with BD-038
+  (`workers/fsim` has the lining, `twin stops` the stops).
+- **How it is held.** `tools/twin/kiln_line.py` works in the same whole numbers, and
+  `crates/fconc-cli/tests/kiln_line.rs` holds the command to its answers. `tools/twin/test_kiln_line.py` checks
+  reactions against handbook heats, works a tower of two stages out by hand, and closes heat, mass and carbon on lines
+  drawn at random. That last test found that half-calcined dust had flown out of the top without its carbon dioxide
+  being counted: nothing with five stages, but some 75 MJ/t with two.
+
+### 44.48 How deep the sea's salt gets into concrete (BD-135)
+
+§18 plans durability for the material cards of M2, and until now the program had nothing on it. Owners of piers and
+bridges ask one question first: does this mix keep the salt out, and longer than that one? `fconc mix salt` answers it
+from concretes that stood in the sea, with a range.
+
+- **The rule.** Chloride at a depth x after t years is Cs · erfc(x / 2√(D t)), with Cs 3.52% of the weight of cement,
+  silica fume, ash and slag. ln D is 1.23 + 8.79 (w − 0.40) − 0.73 s − 1.10 a − 1.58 g − 0.32 ln t, in 10⁻¹² m²/s; w
+  is water over all four, and s, a and g are the parts of 7% silica fume, 30% ash and 70% slag, at most 1. This D is
+  the apparent one from the first day to the age t. Each depth is worked out with the D of its own age, and none is
+  carried on.
+- **The concretes.** 19 mixes in the sea at Träslövsläge, Sweden, for up to 20 years (SBUF 12684, 2014); 8 in the
+  splash at Zhanjiang for up to 10 (Materials 15, 8517, 2022); 13 in twelve bridges of Florida, 2 to 14 years old
+  (FDOT BA502, 2001). Sweden's slabs were thin and wet on both faces, and are worked out as such.
+- **How it was judged.** Each coast by a rule fitted on the others. At a level of 0.4% the depth is off by 16.0% in
+  Sweden and 31.4% in Florida; one number for all mixes is off by 33.1 and 41.2%. The better of two mixes was named in
+  75 of 77 and 40 of 51 pairs. In Florida 52 cores lay inside the range and 17 outside; 16 cannot tell. Life-365's
+  coefficient names 76 and 40 of the pairs, and is off by 14.7% in Sweden and 68.0% in Florida. So the rule's worth
+  lies in the depth in warm water and in the range of the ratio, which held for 8.5, 7.5 and 7.2 of ten pairs, against
+  4.7, 5.4 and 5.4 with one number. It does not lie in the ranking, nor in the range of a depth, which one number
+  fills as well (55 inside, 14 outside). Sweden's 16.0% needs a grain of salt: 10 of the 17 slabs held the level right
+  to their middle and cannot show that too much is told. In the 7 others the rule is off by 23.7%, one number by 14.9%
+  and Life-365 by 22.9%. At a level of 1% the rule is off by 35.7% there, on the shallow side. Zhanjiang's paper
+  prints no profiles; its coefficients are off by 43%, against 90% for one number.
+- **Which look decided what.** The form was chosen by the coasts left out. In Zhanjiang the mixes with ash and slag
+  did slow down faster than cement (powers of 0.37 to 0.53 against 0.32 and 0.33), and so they would in a fit to all
+  three coasts. But told from the other two, a clock of their own does worse there (ln D off by 0.56 and 0.80 against
+  0.43) and hardly better elsewhere, so all mixes share one. So was the pull towards zero in the fit. Without it the
+  water ratio's number would be 9.7, and with Sweden left out 15.6, which misses Sweden's depths by 28.3% instead of
+  16.0. The widths of the ranges are round numbers, and the one of a depth was kept after a look at how many cores it
+  held. So the errors above are of coasts that the numbers have not seen, but not of a form that they have not seen
+  (`checks.choices`). Sweden's nine panels in the splash were used for nothing: there the rule without Sweden is off
+  by 24.5%, and all five pairs come out right.
+- **What a fresh reader found.** The first edition had left out the deepest sample of every core from Florida and then
+  said that nobody had measured there. It had dropped ten rows with an empty cell, taken the piles and the footing of
+  one bridge for one concrete, counted cores that could not tell as hits, kept four Swedish slabs that had been made
+  with cracks, and answered for slag far outside of its water ratios. Florida was then off by 31.4% instead of 39.9.
+  Of that the repaired data gave 3 points, and the rest a new reading of the profiles: the greatest depth with the
+  level and not the first, and an interval where two samples are far apart. A second reading found three more cores
+  with salt behind cracks, and that Sweden's number and the ranges had been praised too much.
+- **What was tried and dropped.** One rule for road decks too. Virginia's older decks, with more water, took up less
+  salt than its newer ones, and 16 decks of one specification lay 15 times apart in D. In Kansas (Lindquist, Darwin
+  and Browning, ACI Materials Journal, 2006) only 4 of 514 samples from 3 inches deep in sound decks of up to 12 years
+  held more than 0.6 kg/m³ of chloride; at cracks more than half did by the end of the second year. There the cracks
+  decide, and not the mix. So decks are refused, and so is concrete in the sea's air, of which one region alone was at
+  hand.
+- **Two sources stayed outside.** The archives of two universities, in Cape Town and Lund, allow private study only.
+  They were read as a check while the rule was made; no number of theirs is in the files or in this section.
+- **How it stands to §18.** This is no material card and claims nothing for one. §18.7's screen with its aging
+  coefficient, exposure classes and fixture stays to be built with M2, and so do its refusals. In the spirit of §18.7
+  the answer is a range or a refusal, never a grade; the asker names exposure and level (ADR-MAT-07); an apparent D is
+  told as such and never used for another age (ADR-MAT-16); and no service life is told for anything (§18.16).
+- **Cracks.** 0.4% was found deeper than 2 inches in 17 of 41 cores on cracks in Florida, and in 1 of 68 beside them.
+- **What it leaves out.** Those cracks, corners, joints, coatings, chloride that the concrete had from the start,
+  carbonation, the steel and its rust. Covers of more than 2 inches, though many in the sea have 3: in sound concrete
+  hardly any core had the level so deep, so nothing shows whether the rule holds there.
+- **How it is held.** `tools/twin/test_salt_table.py` checks the slab against finite differences, plants a rule and
+  finds it again, multiplies Florida's own coefficients by ten and sees that nothing told about Florida changes, and
+  compares the whole numbers with floating point. `crates/fconc-cli/tests/mix_salt.rs` holds the command to the
+  program's answers.
+
+### 44.49 Who owned each cement plant, and when (BD-136)
+
+§9.3 asks for controllers as dated spells from MSHA's `ControllerOperatorHistory`, and until now the twin knew
+only today's names. 48 of today's 96 plants stand under another controller than at the end of 2014, so a number about a
+company's plants means little without its day. `fconc twin owners` answers who had which plants on a day, who had a
+plant when, and what one company had.
+
+- **The lines.** MSHA's file of 26 December 2026 (`MSHA-08`) has 170,770 rows for all US mines. The table keeps those
+  of 131 numbers: what `twin plants` shows as a cement plant, others that MSHA files under cement, and three that it
+  files under limestone and that USGS names as cement plants. 17 more under cement are none (quarries, an asphalt
+  plant, one that was never built), and each stands with its reason.
+- **When a number stands for a plant.** MSHA's numbers belong to sites. Where a mill came years after its quarry, the
+  plant begins with the mill's first hours (Ste. Genevieve in July 2009), and where a mine's number took over a mill's
+  it changes to that one (Hannibal, Sugar Creek).
+- **Held against USGS.** Every sentence about a change of owner in the Survey's yearbooks and summaries from 1994 to
+  2026 was read, and one rule applied to all. In the list stands each sale of a plant, of a company with plants, or of
+  a partner's share in a plant, with the Survey's words, the page, and the days between which it was completed. Where
+  the Survey tells only of an agreement, the last day comes from the first passage that has the sale as done.
+- **What is not in the list, and why.** The controller stays the same: parents that bought the rest of their own
+  subsidiary (RC Cement 1995, Alamo 1999, Lafarge North America 2006, St. Lawrence 2007), moves within a company (CBR
+  and Lehigh 1998, St. Lawrence 2008), Cemex's sale of its last direct interest in GCC (2017), and the joint venture
+  of Votorantim's company with a Canadian one (2021). The plant had closed by the Survey's own words: Port Manatee
+  (2014) and Thomaston (2025). The purchase was given up: Keystone (agreed 2019) and Tehachapi (agreed 2022, abandoned
+  in May 2023; the later sale is in the list). And MSHA's list of cement plants has no number for Badger in Milwaukee
+  (2003).
+- **What came out.** 75 sales. In 60 with a last day control passed, which makes 146 changes of owner at 83 plants.
+  MSHA's day lies in the Survey's time for 83, within 31 days of it for 101, within a year for 131, one to two years
+  off for 7, and never comes for 8. Where the Survey dates the sale to a month or less it is 59, 76, 92, 1 and 2 of
+  95. By sales, each judged by its worst plant, it is 31, 44, 51, 3 and 6 of 60. In 12 sales a partner's share changed
+  hands, 13 changes at 8 plants, and there it is 1, 1, 3, 1 and 9. Three sales were only announced and are in none of
+  these numbers.
+- **What the check cannot tell.** Where a whole company was sold, the Survey often names it and not its plants, and the
+  plants are then MSHA's own. And some windows are a year wide: a sale told for "2001" is met more easily.
+- **The other way round.** 36 changes since 1994 are in MSHA's file and in no sale (`checks.untold`). Some are later
+  steps of a sale, one is Port Manatee, some the Survey did not tell of, and nobody has checked which.
+- **As many plants.** At the end of 15 years between 1994 and 2025 the plants of the table are at most 4 from the
+  Survey's count, 117 to 120 at the first and 95 to 97 at the last. Victorville counts twice since 2007, with one number
+  for its kiln and one for its mills. For four companies whose plants the Survey counted it is the same number (Lone Star
+  5, Southdown 12, Lafarge 15, Rinker 2). Companies are 42 to 48, 42 to 42 and 40 to 39 in the three years in which the
+  Survey counted them.
+- **What a fresh reader found.** The first edition did not count Southdown, because the Survey tells of it as an
+  announcement, and had nothing of Scancem and of most partners' shares: mostly sales that MSHA has late or not at
+  all. It came to "100 of 136 within a month" where the full list has 101 of 146, and 1 of 13 for shares. It also took
+  366 days for a year, on which five plants hung, dated the sale of Medley to the start of a lease, counted two owners
+  in one name as a company of its own, closed Royal Cement five years too soon, held the Houston plant to have ground
+  no cement, and compared a count without Puerto Rico with one that had it. A second reading found that shares and
+  whole sales had been told apart unevenly, and that Houston stood for 24 days without an owner.
+- **Names are overwritten.** §9.3 wants them kept. MSHA keeps the spells of a company but writes its new name over
+  the old one: Eagle Materials has plants in 1994, ten years before it was split off from Centex. So a name of the
+  table is the last one, not the one of its day. The dated aliases that BD-007 still needs have to come from elsewhere;
+  the Survey's texts are the best place found so far.
+- **How it stands to §9 and §34.** This is a table of public facts and mints no typed id (ADR-ID-01), links no
+  external id (ADR-ID-02) and gives no confidence. BD-007 and BD-033 keep their work; the spells here are what they can
+  start from. Nothing here is evidence about competition.
+- **Persons.** Some plants were a person's. MSHA's file names them, and this project does not: the names stand neither
+  in the table nor in the kept lines, and so the original stays out of the repository.
+- **How it is held.** `tools/twin/test_owners_table.py` reads MSHA's lines by a second way and finds the same controllers
+  for every plant on 196 days, moves all days by 400 and sees the count of good ones fall, and takes the lines out of the
+  original again where that is at hand. `crates/fconc-cli/tests/twin_owners.rs` holds the command to the program's
+  answers.
+
+### 44.50 When concrete sets on a cold or hot day (BD-137)
+
+`mix wait` is silent about the first hours, because no strength could be told there. They matter most to the crew: a
+slab is finished between initial and final set, and a cold evening makes a long night. `fconc mix setting` tells both
+sets from the ones that a laboratory found for the same mix.
+
+- **The rule.** Arrhenius's law with one number, 30 kJ/mol, for all mixes and both sets: the whole number with the
+  least error if every document counts once. An hour at 50 °F counts as 0.58 hours at 73 °F. The hours are added up,
+  so the concrete may cool or warm on the way.
+- **Eight documents.** NRMCA's report of 2008 (six mortars, 43 to 121 °F), the theses of Weakley (seven concretes) and
+  Keith (20), Carino's mortars of 1981, two Texas reports, and one mix each from Eren and from Dodson, whose figures
+  two theses reprint. They hold 55 mixes and 228 times besides the ones that these are told from. Thirteen of the
+  mixes stood in water baths that followed a pavement's temperature in winter, spring and summer, hour by hour; the
+  curves and the times were read from the drawings in the file, and so were Keith's. Where a report prints an
+  equivalent age and no temperature, the temperature was worked back. For 17 of Keith's concretes it is the mean of
+  the three whose temperatures the thesis shows. With these three alone the number is 30 too, and without the thesis
+  29.
+- **How it was judged.** Each document by the number and the range that the other seven give (29 to 31 kJ/mol): off by
+  17.4% (root mean square, every document once), and 214 of 228 times lie in that range. The laboratory's times as
+  they stand are off by 57.7%, and the number that is usual for strength, 41.5 kJ/mol, by 27.3%.
+- **The trade's rule.** NRMCA's sheet for cold weather says that a drop of 20 °F doubles the setting time. In the cold
+  it is off by 36.5% for the initial and 39.5% for the final set, this rule by 19.7% and 23.4%.
+- **Mixes differ, and that is the limit of this rule.** Keith made ten mixes with two cements. With the one of 0.5%
+  alkalis the rule is off by 10.6% in the cold. With the one of 1.0% all twenty cold times were longer than told, on
+  average 1.4 times, and the trade's rule was right (off by 11.6%). For nine of these ten mixes the temperature is
+  assumed; the tenth, whose temperature is shown, took 1.2 times as long. They also had more water reducer, so neither
+  the cement nor its alkalis are shown to be the reason. The README sends a producer to test the mix once at the
+  temperature that is expected.
+- **What did not help.** One number for the cold and another for the warm tell a left-out document worse (18.5%), and
+  one for each set hardly better (16.8%), so one it is. A second test of the same mix at another temperature gives a
+  number of its own. Asked for the same side of 73 °F it is about as good as the rule (14.0% against 15.3%), asked for
+  the other side worse (27.9% against 21.0%). So the command takes no second test.
+- **The range** is 1.5 times, up and down: the narrowest, in steps of 5%, that holds nine of ten tests of each set,
+  both colder and warmer than 73 °F. It holds 206 of 214 times from laboratories, and 13 of 14 from paving jobs.
+- **On the job.** Mortar taken from the concrete of five paving jobs in Texas in August, September and October set
+  about a seventh sooner than told, and the number for strength was nearer there (14.0% against 22.2%). Why is not
+  known. The answer and the README say to be ready early on a hot day.
+- **The time between the sets** is told much worse than either, by about 36%. On warm concrete it was shorter than
+  told in 45 of 62 tests. So it has a range of its own, from 40 to 150% of the time told, which at most one test in
+  twenty leaves at either end.
+- **What it cannot tell.** Nothing is told below 41 °F or above 121 °F. It does not know when a finisher can walk on
+  the slab or a saw can cut it, nor what another dose of an admixture does.
+- **What fresh reading found.** One reader with programs of their own, who read the data against the documents and
+  found no wrong number. But Keith's concretes had been left out without a word, though the thesis was cited for a
+  reprint. On the 17 with assumed temperatures the first range, 1.35 times, held only 49 of 68 times, and the sentence
+  that the trade's rule goes too far was wrong for one cement. The time between the sets had been given the range of
+  the sets, which held half of the tests. The trade's rule had been judged in the heat, where NRMCA does not state it.
+  A wrong digit in the data would have passed the tests; now their digests are held. All of it is repaired. The same
+  reader then read all 120 new times against the drawings, worked out the number, the ranges and 6,000 answers again,
+  and found nothing serious; seven smaller points are repaired.
+- **How it is held.** `tools/twin/test_setting_table.py` finds planted numbers again, holds the ranges to what they
+  claim, Carino's hours to a figure of the report and the whole numbers to floating point, and rebuilds the table. The
+  command is held to the program's answers (`crates/fconc-cli/tests/mix_setting.rs`).
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

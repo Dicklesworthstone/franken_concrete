@@ -13,7 +13,7 @@ use std::path::Path;
 
 /// A witness file grows by about a megabyte a month, so the scenarios' limit of 4 MiB would not last a year.
 const MAX_BYTES: u64 = 64 << 20;
-const LIMITATION: &str = "A forecast that counts was written and signed no later than its own cutoff. That says nothing about skill, which no lane has shown. For the monthly lanes with a release date, the cutoff follows from the date in the line; that it is the publisher's own date, and that the forecast follows from its input, is checked only by the lane's Python reader. `replayed` is true if this tape is byte for byte the one that reader accepted for this build. Certificates are not checked for revocation.";
+const LIMITATION: &str = "A forecast that counts was written and signed before its own cutoff. That says nothing about skill, which no lane has shown. For the monthly lanes with a release date, the cutoff follows from the date in the line; that it is the publisher's own date, and that the forecast follows from its input, is checked only by the lane's Python reader. `replayed` is true if this tape is byte for byte the one that reader accepted for this build. Certificates are not checked for revocation.";
 
 fn file(option: &str, path: &str) -> Result<String, CliError> {
     let io = |error: std::io::Error| CliError {

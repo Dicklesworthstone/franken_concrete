@@ -231,7 +231,9 @@ fn what_a_forecaster_could_have_had_is_told_from_what_came_later() {
 
     let response = run(&["clocks", "--source", "USGS-999"], 3);
     assert_eq!(refusal(&response).0, "FCONC-REF-250");
-    for bad in ["2026-12-01", "2026-12-01T00:00:00+01:00", "yesterday"] {
+    for bad in
+        ["2026-12-01", "2026-12-01T00:00:00+01:00", "yesterday", "300000-01-01T00:00:00Z", "2026-02-31T00:00:00Z"]
+    {
         run(&["clocks", "--at", bad], 2);
     }
 }

@@ -37,7 +37,7 @@ struct Curve {
 }
 
 /// The logarithm of n/d in billionths, for n no less than d.
-fn ln(n: i128, mut d: i128) -> i128 {
+pub(super) fn ln(n: i128, mut d: i128) -> i128 {
     let mut twos = 0;
     while n >= 2 * d {
         d *= 2;

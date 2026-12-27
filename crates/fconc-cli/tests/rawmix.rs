@@ -65,3 +65,56 @@ fn an_interrupted_feasible_draw_keeps_a_checked_cost_bracket_and_never_claims_op
     assert_eq!(d.get("gap_usd").unwrap().get("numerator"), Some(&Json::str("0")));
     assert_eq!(d.get("verified_optimal"), Some(&Json::Bool(false)));
 }
+
+/// The example `five_lots.json` was refused with 172 until the solver could count beyond 38 digits.
+#[test]
+fn an_ordinary_quarry_with_five_lots_gets_an_answer_that_the_check_accepts() {
+    const FIVE: &str = include_str!("../../../fixtures/rawmix/five_lots.json");
+    let known = Json::parse(include_str!("../../../fixtures/solver/wide.json")).unwrap();
+    let Some(Json::Arr(problems)) = known.get("problems") else { panic!("problems") };
+    let known = problems.iter().find(|p| p.get("name") == Some(&Json::str("5 lots, 3 assays, seed 5"))).unwrap();
+    let words = |value: &Json| {
+        let part = |name: &str| match value.get(name) {
+            Some(Json::Str(digits)) => digits.clone(),
+            other => panic!("{other:?}"),
+        };
+        Json::Str(format!("{}/{}", part("numerator"), part("denominator")))
+    };
+    let answer = run("five", FIVE, 0);
+    let data = answer.get("data").unwrap();
+    assert_eq!(Some(&words(data.get("minimum_cost_usd").unwrap())), known.get("least_cost"));
+    let Some(Json::Arr(draws)) = data.get("draws") else { panic!("draws") };
+    let point: Vec<Json> = draws.iter().map(|draw| words(draw.get("dry_tonnes").unwrap())).collect();
+    assert_eq!(Some(&Json::Arr(point)), known.get("point"));
+
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    let check = |id: &str, saved: &Json, exit: i32| {
+        let path = folder.join(format!("rawmix-five-{id}.json"));
+        std::fs::write(&path, saved.encode()).unwrap();
+        let mut command = Command::new(env!("CARGO_BIN_EXE_fconc"));
+        command.args(["rawmix", "check", "--input"]).arg(folder.join(format!("rawmix-{}.json", id.replace("x-", ""))));
+        let r = command.arg("--recipe").arg(path).output().unwrap();
+        assert_eq!(r.status.code(), Some(exit), "{}", String::from_utf8_lossy(&r.stdout));
+        Json::parse(std::str::from_utf8(&r.stdout).unwrap()).unwrap()
+    };
+    let checked = check("five", &answer, 0);
+    let checked = checked.get("data").unwrap();
+    assert_eq!(checked.get("verified_optimal"), Some(&Json::Bool(true)));
+    assert_eq!(checked.get("feasible_on_set"), Some(&Json::Bool(true)));
+
+    // One multiplier a little off: the proof no longer holds, however long its numbers are.
+    let whole = answer.encode();
+    let at = whole.find("\"multiplier\":{\"numerator\":\"").unwrap() + "\"multiplier\":{\"numerator\":\"".len();
+    let digit = if &whole[at..=at] == "1" { "2" } else { "1" };
+    let forged = Json::parse(&format!("{}{digit}{}", &whole[..at], &whole[at + 1..])).unwrap();
+    assert!(check("x-five", &forged, 8).get("refusal").unwrap().encode().contains("453"));
+
+    // Stopped one step before the end, it shows a mix that meets every window and says how far off it may be.
+    let short = run("five-short", &FIVE.replace("\"max_pivots\": \"2048\"", "\"max_pivots\": \"28\""), 4);
+    assert_eq!(short.get("status"), Some(&Json::str("degraded")));
+    let bracket = check("five-short", &short, 0);
+    let bracket = bracket.get("data").unwrap();
+    assert_eq!(bracket.get("feasible_on_set"), Some(&Json::Bool(true)));
+    assert_eq!(bracket.get("verified_optimal"), Some(&Json::Bool(false)));
+    assert!(bracket.get("gap_usd").is_some());
+}

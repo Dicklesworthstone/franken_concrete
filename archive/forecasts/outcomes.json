@@ -1,0 +1,132 @@
+{
+  "scope": "Published figures that settled the project's forecasts, each on its lane's own measurand",
+  "publications": [
+    {
+      "cutoff": "2026-12-12T13:30:00.000000Z",
+      "lane": "RL-CON-07",
+      "levels": [
+        {
+          "level": "0.1",
+          "weight": "1"
+        },
+        {
+          "level": "0.5",
+          "weight": "1"
+        },
+        {
+          "level": "0.9",
+          "weight": "1"
+        }
+      ],
+      "period": "2026-10",
+      "terms": {
+        "basis": "StatCan-16100048-first-print",
+        "measurand": "ln(X[t]/X[t-12])",
+        "resolution": "StatCan table 16-10-0048 as first released with month t; X[t] and X[t-12] from that release",
+        "score": "QuantileScore",
+        "unit": "1"
+      },
+      "baseline_rule": "statcan-null0-persistence-yoy-log-v1",
+      "published_at": "2026-12-14T13:30:00.000000Z",
+      "published_at_basis": "the release stamp StatCan puts on the month",
+      "source_sha256": "98b194c73a9c0c7e460ac2246131526f5260126a2f309d039c5c692d55b78c0b",
+      "series": [
+        {
+          "series": "RMX sales:British Columbia",
+          "status": "Resolved",
+          "figure": "-0.061369335465",
+          "project": "735674322941/10000000000000",
+          "baseline": "84071936601/500000000000"
+        },
+        {
+          "series": "RMX sales:Ontario",
+          "status": "Resolved",
+          "figure": "0.231512656319",
+          "project": "4382709416689/10000000000000",
+          "baseline": "62124969453/250000000000"
+        },
+        {
+          "series": "RMX sales:Quebec",
+          "status": "Resolved",
+          "figure": "0.079506536581",
+          "project": "280417689489/5000000000000",
+          "baseline": "280708100967/2000000000000"
+        }
+      ]
+    },
+    {
+      "cutoff": "2026-12-13T13:30:00.000000Z",
+      "lane": "RL-CON-03",
+      "levels": [
+        {
+          "level": "0.1",
+          "weight": "1"
+        },
+        {
+          "level": "0.5",
+          "weight": "1"
+        },
+        {
+          "level": "0.9",
+          "weight": "1"
+        }
+      ],
+      "period": "2026-11",
+      "terms": {
+        "basis": "BLS-WPU-first-print",
+        "measurand": "ln(PPI[t]/PPI[t-1])",
+        "resolution": "BLS first published monthly PPI release, both indices from that vintage",
+        "score": "QuantileScore",
+        "unit": "1"
+      },
+      "baseline_rule": "bls-null0-seasonal-naive-log-mom-v1",
+      "published_at": null,
+      "published_at_basis": null,
+      "source_sha256": null,
+      "series": [
+        {
+          "series": "WPU1322",
+          "status": "Missed",
+          "figure": null,
+          "project": null,
+          "baseline": null
+        },
+        {
+          "series": "WPU1331",
+          "status": "Missed",
+          "figure": null,
+          "project": null,
+          "baseline": null
+        },
+        {
+          "series": "WPU1332",
+          "status": "Missed",
+          "figure": null,
+          "project": null,
+          "baseline": null
+        },
+        {
+          "series": "WPU1333",
+          "status": "Missed",
+          "figure": null,
+          "project": null,
+          "baseline": null
+        },
+        {
+          "series": "WPU1334",
+          "status": "Missed",
+          "figure": null,
+          "project": null,
+          "baseline": null
+        },
+        {
+          "series": "WPU1335",
+          "status": "Missed",
+          "figure": null,
+          "project": null,
+          "baseline": null
+        }
+      ]
+    }
+  ]
+}

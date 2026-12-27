@@ -1,8 +1,11 @@
 //! Verify the original mix constraints and cost proof without rerunning the optimizer.
 use super::{
-    BUDGET_REASON, Certificate, CliError, DualBound, Json, JsonDocument, Mix, Program, R, RefusalCode, VerbOutput,
-    array, checked_bound, exact, output, parse, qty, rejected, s, text,
+    BUDGET_REASON, Certificate, CliError, DualBound, Json, JsonDocument, Kind, Mix, Program, R, RefusalCode,
+    VerbOutput, array, checked_bound, exact, output, parse, qty, rejected, s, text,
 };
+use fconc_core::units::UnitError;
+use fconc_core::units::rational::{Resolution, quantize_half_even};
+use fconc_core::wide_lp;
 use std::collections::BTreeMap;
 
 fn load_file(path: &str) -> Result<s::ScenarioInput, CliError> {
@@ -124,7 +127,8 @@ fn verify_saved(
         {
             return Err(rejected("saved optimum, lower bound or zero gap disagrees with the recomputed cost"));
         }
-        program.verify(&Certificate::Optimal { point: point.clone(), weights: multipliers(names, proof)?, cost })?;
+        let proof = Certificate::Optimal { point: point.clone(), weights: multipliers(names, proof)?, cost };
+        wide_lp::verify(program, &proof)?;
         (true, Some(cost))
     } else {
         if text(data, "solve_status")? != "FeasibleIncumbent"
@@ -157,6 +161,55 @@ fn verify_saved(
         }
     };
     Ok(Saved { point, optimal, lower })
+}
+
+/// The value to so many decimals, a half to the even digit.
+pub(in crate::app) fn rounded(value: R, places: usize) -> Result<Json, UnitError> {
+    let scale = R::integer((0..places).fold(1, |all, _| all * 10));
+    let units = quantize_half_even(value.checked_mul(scale)?, Resolution { quantum: 1 })?.output;
+    let digits = format!("{:0>1$}", units.unsigned_abs(), places + 1);
+    let (whole, part) = digits.split_at(digits.len() - places);
+    Ok(Json::Str(format!("{}{whole}.{part}", if units < 0 { "-" } else { "" })))
+}
+
+/// What the recipe makes by itself. Rounded kilograms never fill the volume or hold the water exactly, so those two are
+/// told and not judged; the other limits are judged with the water that is really there.
+fn as_batched(mix: &Mix, point: &[R], others: bool) -> Result<Json, UnitError> {
+    let mut water = point[mix.materials.len()];
+    let (mut mass, mut solids, mut binder, mut scm) = (water, R::ZERO, R::ZERO, R::ZERO);
+    for (material, &dry) in mix.materials.iter().zip(point) {
+        let mut own = dry;
+        match material.kind {
+            Kind::Aggregate { moisture, absorption } => {
+                water = water.checked_add(dry.checked_mul(moisture.checked_sub(absorption)?)?)?;
+                mass = mass.checked_add(dry.checked_mul(moisture)?)?;
+                own = dry.checked_mul(R::ONE.checked_add(absorption)?)?;
+            }
+            Kind::Cement => binder = binder.checked_add(dry)?,
+            Kind::Scm => {
+                binder = binder.checked_add(dry)?;
+                scm = scm.checked_add(dry)?;
+            }
+            Kind::Filler => {}
+        }
+        mass = mass.checked_add(dry)?;
+        solids = solids.checked_add(own.checked_div(material.density_kg_m3)?)?;
+    }
+    let paste = solids.checked_add(water.checked_div(mix.water_density_kg_m3)?)?;
+    let volume = paste.checked_div(R::ONE.checked_sub(mix.air_fraction)?)?;
+    let share = |part: R| if binder > R::ZERO { rounded(part.checked_div(binder)?, 3) } else { Ok(Json::Null) };
+    let wet = water > mix.max_water_cementitious_ratio.checked_mul(binder)?;
+    Ok(Json::obj(vec![
+        ("volume_m3", rounded(volume, 4)?),
+        ("yield_percent", rounded(volume.checked_mul(R::integer(100))?.checked_div(mix.volume_m3)?, 2)?),
+        ("dosage_water_kg", rounded(water, 2)?),
+        ("dosage_water_off_kg", rounded(water.checked_sub(mix.dosage_water_kg)?, 2)?),
+        ("cementitious_kg", rounded(binder, 2)?),
+        ("water_cementitious_ratio", share(water)?),
+        ("scm_fraction", share(scm)?),
+        ("batched_mass_kg", rounded(mass, 1)?),
+        ("meets_other_limits", Json::Bool(others && water >= R::ZERO && !wet)),
+    ]))
 }
 
 pub(in super::super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
@@ -202,6 +255,12 @@ pub(in super::super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
         ]));
     }
     let batch = if audit.feasible { output::batch(&mix, &mix.batch(&saved.point)?) } else { Json::Null };
+    let judged = names.iter().zip(&audit.slacks).filter(|(name, _)| {
+        !["absolute_volume.", "dosage_water.", "water_cementitious."].iter().any(|row| name.starts_with(row))
+    });
+    let others = judged.map(|(_, slack)| slack).chain(&saved.point).all(|value| *value >= R::ZERO);
+    // Only numbers too long for `i128` can go wrong here, and they take nothing from the verdict above.
+    let made = as_batched(&mix, &saved.point, others).unwrap_or(Json::Null);
     let gap = saved.lower.map(|lower| audit.objective.checked_sub(lower)).transpose()?;
     let mut fields = output::common(&mix, &input.digest.to_hex(), year);
     fields.extend([
@@ -212,6 +271,7 @@ pub(in super::super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
         ("verified_lower_bound_usd", saved.lower.map_or(Json::Null, exact)),
         ("gap_usd", gap.map_or(Json::Null, exact)),
         ("batch", batch),
+        ("as_batched", made),
         ("constraints", Json::Arr(rows)),
     ]);
     Ok(VerbOutput::MixCheck(JsonDocument(Json::obj(fields))))

@@ -1,13 +1,17 @@
 //! Solve an exact, finite-support pre-fuel raw-mix scenario in the Sim world.
 mod budget;
+mod clinker;
 mod outer;
+
+pub(super) use clinker::clinker;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
 use fconc_core::solver::lp::rawmix::outer::OuterBox;
 use fconc_core::solver::lp::{
-    Certificate, SolveOutcome,
+    SolveOutcome,
     rawmix::{Assay, Band, Blend, Lot, MODULI, Member},
 };
+use fconc_core::wide_lp::{self, Long, Proof};
 use fconc_core::{refusal::RefusalCode, units::Rational as R};
 use std::collections::BTreeMap;
 
@@ -20,8 +24,17 @@ fn qty(o: &Json, k: &str) -> Result<R, CliError> {
 fn array<'a>(o: &'a Json, k: &str) -> Result<&'a [Json], CliError> {
     s::array(s::required(o, k)?, k)
 }
-fn exact(r: R) -> Json {
-    Json::obj(vec![("numerator", Json::Str(r.num().to_string())), ("denominator", Json::Str(r.den().to_string()))])
+pub(super) fn exact(r: R) -> Json {
+    whole(&r.into())
+}
+/// The number in full, however long it is.
+pub(super) fn whole(value: &Long) -> Json {
+    let (above, below) = value.digits();
+    Json::obj(vec![("numerator", Json::Str(above)), ("denominator", Json::Str(below))])
+}
+/// The number to three decimals.
+pub(super) fn about(value: &Long) -> Json {
+    Json::Str(value.decimal(3))
 }
 
 fn lot(o: &Json) -> Result<Lot, CliError> {
@@ -48,13 +61,14 @@ fn member(o: &Json) -> Result<Member, CliError> {
     Ok(Member { id: text(o, "id")?.into(), support: text(o, "support")?.into(), assays })
 }
 
-fn weights(names: &[String], values: &[R]) -> Json {
+fn weights(names: &[String], values: &[Long]) -> Json {
+    let nothing = Long::from(R::ZERO);
     Json::Arr(
         names
             .iter()
             .zip(values)
-            .filter(|(_, v)| **v != R::ZERO)
-            .map(|(name, v)| Json::obj(vec![("row", Json::str(name)), ("multiplier", exact(*v))]))
+            .filter(|(_, v)| **v != nothing)
+            .map(|(name, v)| Json::obj(vec![("row", Json::str(name)), ("multiplier", whole(v))]))
             .collect(),
     )
 }
@@ -128,7 +142,7 @@ pub(super) fn parse(d: &Json) -> Result<(Blend, Option<OuterBox>, u16, u32), Cli
     Ok((blend, outer, year, budget))
 }
 
-fn draws(blend: &Blend, point: &[R]) -> Json {
+fn draws(blend: &Blend, point: &[Long]) -> Json {
     let values = blend
         .lots
         .iter()
@@ -136,7 +150,8 @@ fn draws(blend: &Blend, point: &[R]) -> Json {
         .map(|(lot, draw)| {
             Json::obj(vec![
                 ("lot", Json::str(&lot.id)),
-                ("dry_tonnes", exact(*draw)),
+                ("dry_tonnes", whole(draw)),
+                ("about_t", about(draw)),
                 ("custody", Json::str(&lot.custody)),
                 ("loi_ref", Json::str(&lot.loi_ref)),
             ])
@@ -149,22 +164,22 @@ pub(super) fn solve(args: &[String]) -> Result<(VerbOutput, Option<&'static str>
     let input = s::load(args)?;
     let d = &input.value;
     let (blend, outer_box, year, budget) = parse(d)?;
-    let (certificate, rows, finite_checks, box_report) = if let Some(ref domain) = outer_box {
-        let solved = match blend.solve_outer_with_budget(domain, budget)? {
+    let (proof, rows, finite_checks, box_report) = if let Some(ref domain) = outer_box {
+        let solved = match wide_lp::blend_in_box(&blend, domain, budget)? {
             SolveOutcome::Complete(solution) => solution,
             SolveOutcome::Budget(point) => return budget::report(&blend, point, &input.digest.to_hex(), year, true),
         };
-        (solved.certificate, solved.rows, Vec::new(), Some(outer::evidence(domain, solved.checks)))
+        (solved.proof, solved.rows, Vec::new(), Some(outer::evidence(domain, solved.checks)))
     } else {
-        let solved = match blend.solve_with_budget(budget)? {
+        let solved = match wide_lp::blend(&blend, budget)? {
             SolveOutcome::Complete(solution) => solution,
             SolveOutcome::Budget(point) => return budget::report(&blend, point, &input.digest.to_hex(), year, false),
         };
-        (solved.certificate, solved.rows, solved.checks, None)
+        (solved.proof, solved.rows, solved.checks, None)
     };
-    let (point, multipliers, cost) = match certificate {
-        Certificate::Optimal { point, weights, cost } => (point, weights, cost),
-        Certificate::Infeasible { weights: y } => {
+    let (point, multipliers, cost) = match proof {
+        Proof::Optimal { point, weights, cost } => (point, weights, cost),
+        Proof::Infeasible { weights: y } => {
             let scope = if outer_box.is_some() {
                 "ConservativeInfeasible: the supplied outer box and stocks admit no robust blend. Physical infeasibility is unproven."
             } else {
@@ -175,7 +190,7 @@ pub(super) fn solve(args: &[String]) -> Result<(VerbOutput, Option<&'static str>
                 format!("{scope} Verified Farkas multipliers (zero rows omitted): {}", weights(&rows, &y).encode()),
             ));
         }
-        Certificate::Unbounded { .. } => {
+        Proof::Unbounded { .. } => {
             return Err(CliError::domain(
                 RefusalCode::CertificateRejected,
                 "finite stock blend unexpectedly unbounded",
@@ -190,7 +205,9 @@ pub(super) fn solve(args: &[String]) -> Result<(VerbOutput, Option<&'static str>
             let moduli = MODULI
                 .iter()
                 .zip(vals)
-                .map(|(name, (v, den))| (*name, Json::obj(vec![("value", exact(v)), ("denominator_pct", exact(den))])))
+                .map(|(name, (v, den))| {
+                    (*name, Json::obj(vec![("value", whole(&v)), ("denominator_pct", whole(&den))]))
+                })
                 .collect();
             Json::obj(vec![
                 ("member", Json::str(&m.id)),
@@ -211,14 +228,15 @@ pub(super) fn solve(args: &[String]) -> Result<(VerbOutput, Option<&'static str>
         ("lsf_convention", Json::str(text(d, "lsf_convention")?)),
         ("nominal_usd_year", Json::Str(year.to_string())),
         ("total_dry_t", exact(blend.tonnes)),
-        ("minimum_cost_usd", exact(cost)),
+        ("minimum_cost_usd", whole(&cost)),
+        ("about_usd", about(&cost)),
         ("draws", draws(&blend, &point)),
         evidence,
         (
             "certificate",
             Json::obj(vec![
                 ("status", Json::str("VerifiedOptimal")),
-                ("dual_lower_bound_usd", exact(cost)),
+                ("dual_lower_bound_usd", whole(&cost)),
                 ("gap_usd", exact(R::ZERO)),
                 ("row_multipliers", weights(&rows, &multipliers)),
             ]),

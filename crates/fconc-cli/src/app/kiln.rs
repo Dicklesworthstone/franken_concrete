@@ -28,6 +28,10 @@ pub(super) fn clinker(args: &[String]) -> Result<VerbOutput, CliError> {
             opts.quantity(&format!("{oxide}-noncarbonate-pct"))?,
         )?)
     };
+    let cao = opts.quantity("cao-pct")?;
+    if cao > Rational::ZERO && cao < Rational::ONE {
+        return Err(CliError::usage("--cao-pct is in percent of the clinker: 65.5, not 0.655"));
+    }
     let chemistry = ClinkerChemistry::new(partition("cao")?, partition("mgo")?)?;
     let factor = |value: Rational| rational(value.into(), "t_CO2/t_clinker");
     let route = opts.required("route")?;

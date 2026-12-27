@@ -1,14 +1,30 @@
 //! Audit a supplied recipe or independently verify the cost claims in a rawmix solve envelope.
-use super::{CliError, Json, JsonDocument, VerbOutput, options, rawmix, scenario as s};
-use fconc_core::solver::lp::{Certificate, rawmix::Blend};
+use super::rawmix::{self, about, exact, whole};
+use super::{CliError, Json, JsonDocument, VerbOutput, options, scenario as s};
+use fconc_core::solver::lp::{Program, rawmix::Blend};
+use fconc_core::wide_lp::{self, Long, Proof};
 use fconc_core::{refusal::RefusalCode, units::Rational as R};
 use std::collections::BTreeMap;
 
-fn exact(x: R) -> Json {
-    Json::obj(vec![("numerator", Json::Str(x.num().to_string())), ("denominator", Json::Str(x.den().to_string()))])
-}
 fn qty(o: &Json, k: &str) -> Result<R, CliError> {
     s::rational(s::required(o, k)?, k)
+}
+/// As `qty`, but a fraction that `rawmix solve` wrote may be longer than 38 digits.
+fn long(o: &Json, k: &str) -> Result<Long, CliError> {
+    let value = s::required(o, k)?;
+    match s::rational(value, k) {
+        Err(error) if error.code == Some(RefusalCode::QuantityOverflow) && matches!(value, Json::Obj(_)) => {
+            Ok(Long::read(text(value, "numerator")?, text(value, "denominator")?)?)
+        }
+        short => Ok(short?.into()),
+    }
+}
+/// The rounded number beside an exact one, where the answer has it.
+fn rounded(o: &Json, k: &str, value: &Long) -> Result<(), CliError> {
+    match o.get(k) {
+        Some(told) if *told != about(value) => Err(rejected("a rounded number differs from the exact one beside it")),
+        _ => Ok(()),
+    }
 }
 fn text<'a>(v: &'a Json, k: &str) -> Result<&'a str, CliError> {
     s::text(s::required(v, k)?, k)
@@ -37,11 +53,11 @@ fn stock_cost_floor(blend: &Blend) -> Result<R, CliError> {
     Err(rejected("reported incumbent requires more stock than the original lots contain"))
 }
 
-fn draws(blend: &Blend, rows: &Json, from_solver: bool) -> Result<Vec<R>, CliError> {
+fn draws(blend: &Blend, rows: &Json, from_solver: bool) -> Result<Vec<Long>, CliError> {
     let mut by_lot = BTreeMap::new();
     for r in s::array(rows, "draws")? {
         let fields: &[&str] =
-            if from_solver { &["lot", "dry_tonnes", "custody", "loi_ref"] } else { &["lot", "dry_tonnes"] };
+            if from_solver { &["lot", "dry_tonnes", "about_t", "custody", "loi_ref"] } else { &["lot", "dry_tonnes"] };
         s::object(r, "draw", fields)?;
         let id = text(r, "lot")?;
         if from_solver {
@@ -51,7 +67,9 @@ fn draws(blend: &Blend, rows: &Json, from_solver: bool) -> Result<Vec<R>, CliErr
                 return Err(rejected("lot evidence references differ from the bound scenario"));
             }
         }
-        if by_lot.insert(id, qty(r, "dry_tonnes")?).is_some() {
+        let draw = long(r, "dry_tonnes")?;
+        rounded(r, "about_t", &draw)?;
+        if by_lot.insert(id, draw).is_some() {
             return Err(CliError::usage("duplicate candidate lot"));
         }
     }
@@ -62,27 +80,23 @@ fn draws(blend: &Blend, rows: &Json, from_solver: bool) -> Result<Vec<R>, CliErr
         .lots
         .iter()
         .map(|l| {
-            by_lot.get(l.id.as_str()).copied().ok_or_else(|| CliError::usage(format!("missing candidate lot {}", l.id)))
+            by_lot.get(l.id.as_str()).cloned().ok_or_else(|| CliError::usage(format!("missing candidate lot {}", l.id)))
         })
         .collect()
 }
 
-fn verify_proof(
-    p: &fconc_core::solver::lp::Program,
-    names: &[String],
-    point: &[R],
-    solver: &Json,
-) -> Result<(), CliError> {
+fn verify_proof(p: &Program, names: &[String], point: &[Long], solver: &Json) -> Result<(), CliError> {
     let c = s::required(solver, "certificate")?;
-    let cost = qty(solver, "minimum_cost_usd")?;
+    let cost = long(solver, "minimum_cost_usd")?;
+    rounded(solver, "about_usd", &cost)?;
     if text(c, "status")? != "VerifiedOptimal"
-        || qty(c, "dual_lower_bound_usd")? != cost
+        || long(c, "dual_lower_bound_usd")? != cost
         || qty(c, "gap_usd")? != R::ZERO
     {
         return Err(rejected("solver envelope has inconsistent objective claims"));
     }
     let positions: BTreeMap<_, _> = names.iter().enumerate().map(|(i, n)| (n.as_str(), i)).collect();
-    let mut weights = vec![R::ZERO; names.len()];
+    let mut weights = vec![Long::from(R::ZERO); names.len()];
     let mut seen = vec![false; names.len()];
     for row in s::array(s::required(c, "row_multipliers")?, "row_multipliers")? {
         s::object(row, "multiplier", &["row", "multiplier"])?;
@@ -91,10 +105,9 @@ fn verify_proof(
             return Err(rejected("duplicate certificate row"));
         }
         seen[i] = true;
-        weights[i] = qty(row, "multiplier")?;
+        weights[i] = long(row, "multiplier")?;
     }
-    p.verify(&Certificate::Optimal { point: point.to_vec(), weights, cost })?;
-    Ok(())
+    Ok(wide_lp::verify_long(p, &Proof::Optimal { point: point.to_vec(), weights, cost })?)
 }
 
 pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
@@ -159,24 +172,20 @@ pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
             (point, false, Some((lower, cost)))
         }
     };
-    let audit = program.inspect(&point)?;
-    if let Some((_, cost)) = budget_range
-        && (!audit.feasible || audit.objective != cost)
-    {
+    let (slacks, cost) = wide_lp::inspect(&program, &point)?;
+    let feasible = !slacks.iter().chain(&point).any(Long::is_negative);
+    if budget_range.is_some_and(|(_, told)| !feasible || cost != told.into()) {
         return Err(rejected("interrupted solve supplied an infeasible draw or incorrect cost"));
     }
-    let mut rows = Vec::new();
-    for (name, slack) in names
-        .into_iter()
-        .zip(audit.slacks)
-        .chain(point.iter().enumerate().map(|(i, v)| (format!("lot[{i}].nonnegative"), *v)))
-    {
-        rows.push(Json::obj(vec![
+    let own = (0..point.len()).map(|at| format!("lot[{at}].nonnegative")).zip(point);
+    let rows = names.into_iter().zip(slacks).chain(own).map(|(name, slack)| {
+        Json::obj(vec![
             ("row", Json::str(&name)),
-            ("slack", exact(slack)),
-            ("satisfied", Json::Bool(slack >= R::ZERO)),
-        ]));
-    }
+            ("slack", whole(&slack)),
+            ("satisfied", Json::Bool(!slack.is_negative())),
+        ])
+    });
+    let rows = rows.collect();
     let scope = if outer.is_some() { "ConservativeOuter" } else { "TestedMembers" };
     let mut fields = vec![
         ("scope", Json::str("Sim")),
@@ -184,9 +193,9 @@ pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
         ("recipe_digest", Json::Str(recipe.digest.to_hex())),
         ("certificate_scope", Json::str(scope)),
         ("nominal_usd_year", Json::Str(year.to_string())),
-        ("feasible_on_set", Json::Bool(audit.feasible)),
+        ("feasible_on_set", Json::Bool(feasible)),
         ("verified_optimal", Json::Bool(optimal)),
-        ("draw_cost_usd", exact(audit.objective)),
+        ("draw_cost_usd", whole(&cost)),
         ("constraints", Json::Arr(rows)),
     ];
     if let Some((lower, cost)) = budget_range {

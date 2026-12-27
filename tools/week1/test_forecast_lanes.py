@@ -44,6 +44,25 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(sum(int(p["witnessed_before_cutoff"]) for p in periods), witnessed)
             self.assertTrue(all(v["counted"] == "0" and v["verdict"] is None for v in versions))
 
+    def test_the_terms_come_from_the_newest_forecasts(self):
+        """What a lane fixes for everybody is what the project's latest batch used; a second registration adds none."""
+        shutil.copy(lanes.ARCHIVE / "rl-con-01-wx.jsonl", self.directory)
+        rows = [json.loads(line) for line in self.tape.read_bytes().splitlines()]
+        later = json.loads(json.dumps(rows[0]))
+        later["registration"] |= {"target_period": "2026-12", "measurand": "another", "posted_release_at": "2027-01-14T13:30:00.000000Z"}
+        self.tape.write_bytes(b"".join(lanes.witness.canonical(row) + b"\n" for row in [later, *rows]))
+        (found,) = lanes.terms(self.directory)["lanes"]
+        self.assertEqual((found["lane"], found["cutoff_rule"], found["measurand"]), ("RL-CON-03", "T-2d", "another"))
+        self.assertEqual(found["levels"], ["0.1", "0.5", "0.9"])
+        self.assertEqual(found["series"], [rows[0]["registration"]["series"]])
+        self.assertEqual(found["releases"], {"2026-11": rows[0]["registration"]["posted_release_at"],
+                                             "2026-12": "2027-01-14T13:30:00.000000Z"})
+        # Terms that differ inside one batch are no terms.
+        self.tape.write_bytes(b"".join(lanes.witness.canonical(row) + b"\n" for row in [
+            {"registration": rows[0]["registration"] | {"unit": "tons"}}, *rows]))
+        with self.assertRaises(ValueError):
+            lanes.terms(self.directory)
+
     def test_a_recorded_settlement_is_recomputed_before_it_is_listed(self):
         name, archive = "rl-con-07-rmx.jsonl", lanes.ARCHIVE.parent / "first-print"
         for path in (lanes.ARCHIVE / name, lanes.witness.witness_path(lanes.ARCHIVE / name)):
@@ -67,6 +86,22 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual((got["candidate_better"], got["baseline_better"], got["skill_count"]), ("2", "1", "0"))
         # The mean of 0.0945764409079, -0.1897710638569 and 0.0842705125857.
         self.assertEqual(got["mean_difference"], {"numerator": "-36413701211", "denominator": "10000000000000"})
+        # What `forecast results` holds everybody's forecasts against: the lane's terms and cutoff with the figures.
+        [printed] = lanes.outcomes(self.directory)["publications"]
+        registered = json.loads((self.directory / name).read_bytes().splitlines()[0])["registration"]
+        self.assertEqual((printed["lane"], printed["period"], printed["cutoff"]),
+                         ("RL-CON-07", "2026-10", registered["information_cutoff"]))
+        self.assertEqual(printed["terms"]["measurand"], registered["measurand"])
+        self.assertEqual(printed["levels"], [{"level": level, "weight": "1"} for level in ("0.1", "0.5", "0.9")])
+        self.assertEqual([row["series"].split(":")[1] for row in printed["series"]],
+                         ["British Columbia", "Ontario", "Quebec"])
+        self.assertEqual(printed["series"][0]["project"], "735674322941/10000000000000")
+        (self.directory / "settlements/copy.jsonl").write_bytes(log.read_bytes())
+        shutil.copy(self.directory / name, self.directory / "copy.jsonl")
+        with self.assertRaisesRegex(ValueError, "settled twice"):
+            lanes.outcomes(self.directory)
+        for path in ("settlements/copy.jsonl", "copy.jsonl"):
+            (self.directory / path).unlink()
         log.write_bytes(b"".join(october[:2]))
         self.assertEqual([x["open_pairs"] for x in ready_mix()], ["1"])
         log.write_bytes(b"".join(october).replace(b'"Resolved"', b'"Missed"'))

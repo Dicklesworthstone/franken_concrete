@@ -1,0 +1,76 @@
+burn,month,document,what,by,heat_share_pct,btu_per_lb,ash_pct,cao,sio2,al2o3,fe2o3,mgo,k2o,na2o,pdf_pages,note
+C,2006-04,akkapeddi-2008,kiln feed,plant,,,,43.95,13.67,3.11,2.04,1.92,0.33,0.05,183,
+C,2006-04,akkapeddi-2008,coal,laboratory,100,11698,22.45,7.5,47.4,25.1,7.6,1.4,2.6,0.2,194 195,
+C,2006-04,akkapeddi-2008,clinker,plant,,,,64.97,21.38,5.30,3.41,2.93,0.56,0.07,225,
+CT1,2006-07,akkapeddi-2008,kiln feed,plant,,,,43.05,14.38,3.23,2.02,2.51,0.30,0.10,183,
+CT1,2006-07,akkapeddi-2008,coal,laboratory,93.5,12624,16.74,8.0,46.0,25.5,7.4,1.3,2.7,0.4,194 195,its share is what the other fuels leave
+CT1,2006-07,akkapeddi-2008,tires,laboratory,6.5,14467,13.7,2.4,16.9,1.2,68.6,0.4,0.3,0.3,196 197 198,
+CT1,2006-07,akkapeddi-2008,clinker,plant,,,,64.49,21.23,5.08,3.36,3.48,0.48,0.10,225,
+CTP,2007-04,akkapeddi-2008,kiln feed,plant,,,,43.74,13.67,3.02,1.90,2.07,0.29,0.04,183,
+CTP,2007-04,akkapeddi-2008,coal,laboratory,78.3,11369,24.54,8.25,43.44,21.04,15.16,1.25,2.49,0.36,202 203,its share is what the other fuels leave
+CTP,2007-04,akkapeddi-2008,tires,laboratory,4.8,16754,14.56,1.68,4.91,1.15,84.72,0.33,0.17,0.19,196 202 203,
+CTP,2007-04,akkapeddi-2008,plastics,laboratory,16.9,12754,8.75,92.00,2.12,0.48,0.54,1.75,0.13,0.17,199 200 201,the labels of this table are mixed up (it prints 64% hydrogen); the 8.75 it calls fixed carbon is taken as ash
+CTP,2007-04,akkapeddi-2008,clinker,plant,,,,64.56,21.31,5.15,3.57,3.25,0.47,0.07,225,
+CT2,2007-05,akkapeddi-2008,kiln feed,plant,,,,43.71,13.18,3.07,2.01,2.09,0.32,0.03,183,
+CT2,2007-05,akkapeddi-2008,coal,laboratory,98.3,12864,14.51,5.6,42.4,22.9,18.7,1.0,1.8,0.2,194 195,its share is what the other fuels leave
+CT2,2007-05,akkapeddi-2008,tires,laboratory,1.7,15456,14.5,3.8,25.1,0.8,57.4,0.0,0.3,0.5,196 197 198,
+CT2,2007-05,akkapeddi-2008,clinker,plant,,,,64.62,21.52,5.08,3.41,3.38,0.50,0.06,225,
+CTB,2007-06,akkapeddi-2008,kiln feed,plant,,,,43.42,13.04,3.12,1.88,1.96,0.40,0.05,183,
+CTB,2007-06,akkapeddi-2008,coal,laboratory,91.8,12431,17.65,7.22,47.21,24.27,9.04,1.08,2.40,0.17,207 208,its share is what the other fuels leave
+CTB,2007-06,akkapeddi-2008,tires,laboratory,1.7,15501,12.21,3.17,27.09,6.17,46.84,0.03,0.29,0.63,196 207 208,
+CTB,2007-06,akkapeddi-2008,broiler litter,laboratory,6.5,6875,20.61,23.52,7.44,0.84,0.85,7.73,20.44,7.02,206 207 208,
+CTB,2007-06,akkapeddi-2008,clinker,plant,,,,64.32,21.45,5.27,3.13,3.18,0.63,0.08,226,
+CT3,2007-08,akkapeddi-2008,kiln feed,plant,,,,43.41,13.09,2.97,1.98,1.93,0.29,0.03,183,
+CT3,2007-08,akkapeddi-2008,coal,laboratory,99.0,11204,26.2,4.7,53.4,25.2,6.6,1.3,3.3,0.2,194 195,its share is what the other fuels leave
+CT3,2007-08,akkapeddi-2008,tires,laboratory,1.0,14972,18.9,1.6,2.8,0.2,85.9,0.1,0.2,0.2,196 197 198,
+CT3,2007-08,akkapeddi-2008,clinker,plant,,,,64.49,21.34,5.29,3.39,3.31,0.52,0.08,226,
+CTW,2007-10,akkapeddi-2008,kiln feed,plant,,,,43.03,13.44,2.97,1.91,1.96,0.34,0.16,183,
+CTW,2007-10,akkapeddi-2008,coal,laboratory,87.4,12445,17.59,9.30,47.18,24.62,7.47,1.08,2.24,0.20,212 213,its share is what the other fuels leave
+CTW,2007-10,akkapeddi-2008,tires,laboratory,5.7,15098,14.99,3.00,12.89,4.42,57.72,0.36,0.48,1.49,196 212 213,
+CTW,2007-10,akkapeddi-2008,wood chips,laboratory,6.9,8388,0.82,54.61,3.27,0.93,1.79,9.83,17.28,0.38,210 212 213,
+CTW,2007-10,akkapeddi-2008,clinker,plant,,,,64.76,21.51,5.04,3.21,3.26,0.57,0.06,226,
+CTS,2007-11,akkapeddi-2008,kiln feed,plant,,,,42.70,13.70,3.11,2.03,1.89,0.38,0.05,183,
+CTS,2007-11,akkapeddi-2008,coal,laboratory,76.9,12664,16.45,12.81,49.44,23.87,7.77,1.31,2.56,0.57,217 218,its share is what the other fuels leave
+CTS,2007-11,akkapeddi-2008,tires,laboratory,16.3,13239,24.4,2.94,5.38,0.53,77.06,0.20,0.25,0.13,196 217 218,the thesis doubts this share: the scale may have failed (pages 163 and 196); this burn lasted two days
+CTS,2007-11,akkapeddi-2008,switchgrass,laboratory,6.8,8162,5.3,13.99,34.86,1.57,1.06,9.02,24.72,0.96,215 217 218,
+CTS,2007-11,akkapeddi-2008,clinker,plant,,,,64.74,21.48,5.09,3.39,3.15,0.64,0.09,226,
+FT,2009-01,folta-2010,kiln feed,plant,,,,43.2,13.3,3.09,2.02,2.09,0.378,0.040,177,
+FT,2009-01,folta-2010,kiln feed,laboratory,,,,43.2,13.5,3.07,2.07,2.30,0.360,0.040,180,
+FT,2009-01,folta-2010,coal,laboratory,59.6,10872,28.3,8.91,45.0,20.7,11.2,1.12,2.23,0.207,187 191 192,
+FT,2009-01,folta-2010,petroleum coke,laboratory,19.4,11723,10.2,19.1,28.8,12.7,7.14,1.17,1.47,0.194,187 194 195,"as printed; perhaps a misprint of 13723, as the other cokes have 13281 to 13867 BTU per pound"
+FT,2009-01,folta-2010,tires,laboratory,5.4,13757,18.2,3.03,3.80,0.776,76.2,0.390,0.261,0.552,187 205 206,
+FT,2009-01,folta-2010,plastics,laboratory,11.2,9636,11.2,29.4,22.3,26.9,0.614,1.44,0.213,13.4,187 205 206,
+FT,2009-01,folta-2010,forest trimmings,laboratory,3.9,7818,15.2,15.4,60.3,9.3,4.59,1.80,3.66,0.300,187 205 206,
+FT,2009-01,folta-2010,clinker,plant,,,,64.7,21.1,5.24,3.40,3.24,0.621,0.083,220,
+FT,2009-01,folta-2010,clinker,laboratory,,,,64.0,21.3,4.96,3.42,3.47,0.592,0.098,225,
+B-CCTP,2009-03,folta-2010,kiln feed,plant,,,,43.0,13.1,3.02,2.07,2.20,0.341,0.044,177,
+B-CCTP,2009-03,folta-2010,kiln feed,laboratory,,,,42.8,13.1,3.00,2.11,2.33,0.320,0.350,180,"na2o as printed; perhaps a misprint of 0.035, as the plant has 0.044"
+B-CCTP,2009-03,folta-2010,coal,laboratory,53.8,11370,24.9,11.1,50.6,22.6,10.0,1.23,0.290,0.290,187 191 192,"k2o as printed; perhaps a copy of na2o, as the other coals have 1.8 to 3.3"
+B-CCTP,2009-03,folta-2010,petroleum coke,laboratory,27.9,13721,11.1,24.7,37.7,16.4,7.9,1.41,1.63,0.540,187 194 195,"the coke of this burn is a copy of its coal in table 4.23; heat is from table 4.20 as fired, ash the mean of the other four burns"
+B-CCTP,2009-03,folta-2010,tires,laboratory,2.3,14556,25.7,1.49,11.9,5.60,63.2,0.35,0.17,2.22,187 197 198,
+B-CCTP,2009-03,folta-2010,plastics,laboratory,15.6,9915,10.6,25.7,21.8,18.4,8.72,4.56,0.479,4.05,187 200 202,
+B-CCTP,2009-03,folta-2010,clinker,plant,,,,65.0,21.3,4.83,3.40,3.37,0.543,0.094,220,
+B-CCTP,2009-03,folta-2010,clinker,laboratory,,,,65.5,20.5,4.82,3.23,3.74,0.453,0.070,225,
+B-CCP,2009-07,folta-2010,kiln feed,plant,,,,43.2,13.5,3.12,2.14,1.86,0.360,0.062,177,
+B-CCP,2009-07,folta-2010,kiln feed,laboratory,,,,44.8,13.8,3.33,2.30,2.06,0.349,0.053,180,
+B-CCP,2009-07,folta-2010,coal,laboratory,36.3,11710,22.2,8.18,52.2,23.6,9.86,1.27,2.86,0.251,187 191 192,
+B-CCP,2009-07,folta-2010,petroleum coke,laboratory,37.2,13867,8.81,26.6,27.4,11.3,6.89,1.30,1.72,0.333,187 194 195,
+B-CCP,2009-07,folta-2010,plastics,laboratory,26.5,9331,14.6,26.2,24.1,26.8,6.07,2.79,0.589,4.48,187 200 202,
+B-CCP,2009-07,folta-2010,clinker,plant,,,,65.4,21.3,5.02,3.32,2.82,0.537,0.135,221,
+B-CCP,2009-07,folta-2010,clinker,laboratory,,,,65.3,20.7,4.97,3.46,3.16,0.460,0.120,225,
+RR,2009-07,folta-2010,kiln feed,plant,,,,43.0,13.6,3.21,2.19,2.00,0.370,0.061,177,
+RR,2009-07,folta-2010,kiln feed,laboratory,,,,43.1,13.7,3.12,2.24,2.14,0.340,0.048,180,
+RR,2009-07,folta-2010,coal,laboratory,42.4,11199,24.7,10.1,49.5,21.7,8.76,1.24,2.53,0.273,187 191 192,
+RR,2009-07,folta-2010,petroleum coke,laboratory,32.7,13281,12.3,22.3,27.8,11.9,5.27,1.15,1.37,0.179,187 194 195,
+RR,2009-07,folta-2010,plastics,laboratory,18.2,9725,8.57,39.0,21.0,23.9,4.38,2.21,0.325,2.21,187 200 202,
+RR,2009-07,folta-2010,railway ties,laboratory,8.2,8572,7.49,43.1,28.4,6.13,7.75,5.52,0.802,0.519,187 210 211,
+RR,2009-07,folta-2010,clinker,plant,,,,63.3,20.9,5.14,3.38,3.02,0.586,0.115,221,
+RR,2009-07,folta-2010,clinker,laboratory,,,,64.6,21.0,5.04,3.41,3.41,0.557,0.071,225,
+GL,2009-11,folta-2010,kiln feed,plant,,,,42.6,12.9,3.21,2.19,2.60,0.299,0.055,177,
+GL,2009-11,folta-2010,kiln feed,laboratory,,,,42.6,12.32,3.02,2.57,2.65,0.285,0.062,180,
+GL,2009-11,folta-2010,coal,laboratory,39.5,11483,23.8,10.7,43.7,21.8,7.57,1.25,2.36,0.250,187 191 192,
+GL,2009-11,folta-2010,petroleum coke,laboratory,30.6,13347,13.0,29.2,16.1,6.89,3.25,1.35,0.742,0.793,187 194 195,
+GL,2009-11,folta-2010,plastics,laboratory,25.0,8448,9.59,23.9,34.0,17.7,4.60,4.46,1.36,5.63,187 200 202,
+GL,2009-11,folta-2010,glycerin,laboratory,5.0,9241,6.02,0.627,0.835,0.211,2.42,0.288,1.10,40.4,187 217 218,
+GL,2009-11,folta-2010,clinker,plant,,,,64.7,20.7,5.15,3.45,3.99,0.521,0.147,221,
+GL,2009-11,folta-2010,clinker,laboratory,,,,64.5,20.5,5.15,3.37,4.28,0.494,0.098,225,

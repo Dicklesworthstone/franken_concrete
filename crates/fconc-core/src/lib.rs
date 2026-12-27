@@ -87,11 +87,15 @@ pub mod units;
 /// The `UnmodeledRisk` wrapper and Good–Turing admission.
 pub mod uu;
 pub mod water;
+/// The exact simplex on whole numbers of any length, for programs that outgrow `solver::lp` on the way.
+pub mod wide_lp;
 
 /// Immutable claim limits.
 pub mod noclaim;
 
 pub mod yield_audit;
+/// Which cause fits a ready-mix plant's differences in cement and water, and what would settle it (plan §12.3).
+pub mod yield_causes;
 
 pub mod dispatch;
 

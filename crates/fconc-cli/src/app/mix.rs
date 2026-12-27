@@ -1,5 +1,5 @@
 //! Exact, moisture-aware absolute-volume proportions and independently checked recipes.
-mod check;
+pub(super) mod check;
 mod output;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
@@ -7,6 +7,7 @@ use fconc_core::refusal::RefusalCode;
 use fconc_core::solver::lp::mix::{Kind, Material, Mix};
 use fconc_core::solver::lp::{Certificate, DualBound, Program, SolveOutcome};
 use fconc_core::units::Rational as R;
+use fconc_core::wide_lp;
 
 pub(super) use check::check;
 
@@ -48,11 +49,17 @@ fn material(o: &Json) -> Result<Material, CliError> {
             "absorption",
         ],
     )?;
+    let fraction = |name: &str| match qty(o, name)? {
+        value if value > R::ONE => Err(CliError::usage(format!(
+            "material.{name} is a fraction of the oven-dry mass, 0.05 for 5%; more than 1 would be more water than stone"
+        ))),
+        value => Ok(value),
+    };
     let kind = match text(o, "kind")? {
         "Cement" => Kind::Cement,
         "Scm" => Kind::Scm,
         "Filler" => Kind::Filler,
-        "Aggregate" => Kind::Aggregate { moisture: qty(o, "moisture")?, absorption: qty(o, "absorption")? },
+        "Aggregate" => Kind::Aggregate { moisture: fraction("moisture")?, absorption: fraction("absorption")? },
         _ => return Err(CliError::usage("material.kind must be Cement, Scm, Filler or Aggregate")),
     };
     let density_basis = if matches!(kind, Kind::Aggregate { .. }) {
@@ -160,9 +167,9 @@ pub(super) fn solve(args: &[String]) -> Result<(VerbOutput, Option<&'static str>
     let (mix, year, budget) = parse(&input.value)?;
     let (names, program) = mix.constraints()?;
     let mut fields = output::common(&mix, &input.digest.to_hex(), year);
-    let degraded = match mix.solve(budget)? {
+    let degraded = match wide_lp::solve(&program, budget)? {
         SolveOutcome::Complete(proof) => {
-            program.verify(&proof)?;
+            wide_lp::verify(&program, &proof)?;
             let (point, multipliers, cost) = match proof {
                 Certificate::Optimal { point, weights, cost } => (point, weights, cost),
                 Certificate::Infeasible { weights: multipliers } => {

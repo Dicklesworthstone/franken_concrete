@@ -613,19 +613,20 @@ stochastic process over dated transitions (IW-15). The FMCSA hours-of-service an
 (GHGRP Subpart H), emission limits (NESHAP LLL, NSPS F), Title V permit terms, the silica standard under the right
 agency, fuel classification (NHSM), and the status inputs of §24's procurement rules.
 
-FACT unless marked; status as of 2026-11-28.
+FACT unless marked; status as of 2026-11-28, for silica and the report for 2025 as of 2026-12-25.
 
 | Instrument | Status record | Anchor |
 |---|---|---|
 | GHGRP Subpart H (40 CFR 98) | Effective; removal proposed 2025-09-16 (FR 2025-17923), not final | E269, E270 |
-| Subpart H, RY2025 report | due 2027-03-10 (FR 2026-20982, 91 FR 65112, interim final rule, 2026-10-14) | E271; GPR Part VII |
+| Subpart H, RY2025 report | due 2027-03-10 (FR 2026-20982, 91 FR 65112, interim final rule, 2026-10-14); before that 2026-10-30 (FR 2026-03995, 2026-02-27) | E271; GPR Part VII |
 | Subpart H, RY2024 public data | Envirofacts returns `[]`: `NotObservable{unpublished}`, not "no obligation" | E273 |
 | Subpart H, RY2023 | 91 facilities; 65,269,611 t CO₂ (species mass, the "Carbon Dioxide" rows; not CO₂e; §24.1) | E274 |
 | NESHAP LLL, existing kilns | PM 0.07 lb/ton clinker; Hg 55 lb/MM tons clinker; THC 24 ppmvd; HCl 3 ppmvd | E263 |
 | NESHAP LLL, pending action | unchanged since 2021-09-17; RIN 2060-AV00 planned, NPRM listed 11/2026 | E264, E265 |
 | NSPS F, kilns after 2008-06-16 | NOx 1.50 and SO₂ 0.4 lb/t clinker, 30-day rolling | E265 |
 | MSHA silica, MNM | conforming amendments due 2026-04-08 delayed indefinitely (FR 2026-06584) | B6 T0-3 |
-| MSHA silica, litigation | 8th Cir. stay (Nos. 24-1889, 24-2661, 24-2663): EXTERNAL-UNVERIFIED | B6 T0-4 |
+| MSHA silica, litigation | compliance dates stayed by the 8th Cir. since 2025-04-11, as MSHA states (FR 2026-06584, 91 FR 17143) | §44.44 |
+| MSHA silica, pending action | changes proposed 2026-11-12 (FR 2026-23048), not final; enforcement paused | §44.44 |
 | OSHA 29 CFR 1910.1053 | PEL 50 µg/m³ 8-h TWA, action level 25; construction under 1926.1153 | B6 T0-5 |
 | NHSM, scrap tires in kilns | proposed 2026-03-23 (91 FR 13804); comments closed 2026-05-22; no final | B6 T0-6 |
 | Title V permits | facility-specific; ICIS-Air carries no permit text | R6:254 |
@@ -781,7 +782,7 @@ Codes 130–132 are B6's quality codes kept in this block, with semantics in §2
 | Code | Name | Trigger | Exit | Fix |
 |---|---|---|---|---|
 | 120 | TransitionWithoutSource | a stage change with no hashed `SourceDoc` | 3 | `fconc reg propose --source <doc>` |
-| 121 | NonBindingStageAsBinding | Planned or Proposed used to bind or release | 3 | `fconc reg binding --explain` |
+| 121 | NonBindingStageAsBinding | Planned or Proposed used to bind or release | 3 | `fconc robot-docs schema FMT-REG-BINDING-OUT-1` |
 | 122 | LabelAsStatus | a page label, flag or news item used as a stage | 3 | cite the dated legal document |
 | 123 | BinaryComplianceVerdict | real-lane `Satisfied` render of a `LegalGate` | 3 | read `binding.evidence` |
 | 124 | FixturePastVerification | fixture past `verified_on`, used outside Sim | 6 | `fconc reg fixtures verify` |
@@ -796,11 +797,11 @@ Codes 130–132 are B6's quality codes kept in this block, with semantics in §2
 
 ### 23.7 Verbs
 
-`fconc reg status <instrument> --valid <d> --record <t>` (the full product value with sources),
-`fconc reg binding --site <id> --at <d> [--explain]` (binds, why, watch, evidence), `fconc reg paths <obligation>
---valid <d> --record <t>` (each path's kind, conditions and three-valued result), `fconc reg propose --source
-<doc>` (an Assertion-class candidate transition), `fconc reg watch` (polls FR, eCFR, reginfo and dockets),
-`fconc reg jurisdiction --facts <file>` and `fconc reg fixtures verify` (re-fetch, re-hash, re-date; records the
+`fconc reg status <instrument> --valid <d> --record <t>` (the full product value with sources), `fconc reg binding
+--site <id> --valid <d> --record <d>` (binds, documents, watch; built, §44.44), `fconc reg paths <obligation> --valid
+<d> --record <t>` (each path's kind, conditions and three-valued result), `fconc reg propose --source <doc>` (an
+Assertion-class candidate transition), `fconc reg watch` (polls FR, eCFR, reginfo and dockets), `fconc reg
+jurisdiction --facts <file>` and `fconc reg fixtures verify` (re-fetch, re-hash, re-date; records the
 `VerifyAgainstSource` assessment).
 
 ### 23.8 What an agent sees and may do
@@ -810,7 +811,7 @@ Envelope fields: `status.stage`, `status.modifiers[]`, `status.valid`, `status.r
 `binding.watch[]`, `binding.evidence`, and `regulatory_compliance_claim = false`. An Indeterminate binding is a
 successful result (exit 0 or 4).
 
-`next_actions` after a 121: `["fconc reg binding --site <id> --at <d> --explain", "fconc reg watch"]`.
+`next_actions` after a 121: `["fconc reg binding --site <id> --valid <d> --record <d>", "fconc reg watch"]`.
 
 | World | May | May not |
 |---|---|---|
@@ -867,7 +868,7 @@ successful result (exit 0 or 4).
 |---|---|---|---|---|
 | OPEN-REG-1 | Will LLL change (RIN 2060-AV00)? | watch | M2 | current Table 1 binds |
 | OPEN-REG-2 | Will Subpart H removal become final? | watch | M2 | Subpart H binds; RY2025 due 2027-03-10 |
-| OPEN-REG-3 | Does the 8th Cir. stay hold (OPEN-B6-08)? | counsel | M1 | existing MNM silica standard binds |
+| OPEN-REG-3 | Does the 8th Cir. stay hold (OPEN-B6-08)? It did on 2026-11-12, by MSHA's word | counsel | M1 | existing MNM silica standard binds |
 | OPEN-REG-4 | Are kiln tires non-waste (OPEN-B6-04)? | counsel | M2 | lot Indeterminate; not in real plans |
 | OPEN-REG-5 | What do Notices 2026-1 and 2026-50 (pinned: IRB 2026-36) say about each route? | owner | M0 Week 1 | routes Unknown; §45Q Sim-only |
 | OPEN-REG-6 | Which state legal-load editions apply (TxDMV +10%, E278)? | §19 | M1 | the stricter rule binds |
