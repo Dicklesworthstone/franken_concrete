@@ -251,6 +251,13 @@ figcaption details p {
 .controls input[type="range"]:active {
   cursor: grabbing;
 }
+/* On one column the drawing stands below them, and every line they take pushes it off the screen. A finger still finds the
+   whole height of a slider: only the empty space around its track is shared with the label and with the next one. */
+@media (max-width: 999px) {
+  .controls input[type="range"] {
+    margin-block: -0.3rem -0.65rem;
+  }
+}
 input[type="range"]::-webkit-slider-runnable-track {
   height: 5px;
   border-radius: 3px;
