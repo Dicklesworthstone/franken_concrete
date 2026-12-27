@@ -59,6 +59,27 @@ class Lines(unittest.TestCase):
                                 ("1X", "1X"), ("A", "A")):
             self.assertEqual(x.sample(label), expected)
 
+    def test_a_sample_goes_by_its_number_and_its_set(self):
+        for label, expected in (("121E", "121"), ("121", "121"), ("9D-B", "9D"), ("9L-A", "9L"), ("3-B", "3"),
+                                ("A", "A")):
+            self.assertEqual(x.number(label), expected)
+
+    def test_a_cylinder_divided_by_the_area_of_a_smaller_one_is_found(self):
+        def broken(day, label, psi, area):
+            return {"made": datetime.date(2022, 7, 5), "broken": datetime.date(2022, 7, 5) + datetime.timedelta(day),
+                    "contract": "V176", "mix": "220889", "label": label, "psi": psi, "area": area}
+
+        # As the lists print it: at 10 days 2.25 times what the sisters of 6 and 28 days make likely.
+        sisters = [broken(6, "128B", 5390, 28.27), broken(28, "128", 7160, 28.27), broken(28, "128A", 6640, 28.27)]
+        wrong = broken(10, "128D", 12390, 12.57)
+        self.assertEqual(x.another_size([*sisters, wrong]), [wrong])
+        # Two sizes that agree, a small old cylinder beside a large young one, and lists without an area: all are kept.
+        self.assertEqual(x.another_size([*sisters, broken(28, "128C", 7450, 12.57)]), [])
+        self.assertEqual(x.another_size([broken(1, "128B", 1500, 28.27), broken(28, "128", 6000, 12.57)]), [])
+        self.assertEqual(x.another_size([broken(28, "128", 5000, None), broken(28, "128A", 11300, None)]), [])
+        # Another sample does not count, whatever its number.
+        self.assertEqual(x.another_size([{**c, "mix": "1"} for c in sisters] + [wrong]), [])
+
     def test_columns_on_pages_of_their_own_are_joined(self):
         cut = NEW.index("4/8/2024")
         left, right = NEW[:cut].rstrip(), NEW[cut:]

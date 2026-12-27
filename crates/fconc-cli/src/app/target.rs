@@ -130,7 +130,7 @@ impl Mix<'_> {
 }
 
 /// `n / d` rounded half up, also below zero.
-fn rounded(n: i128, d: i128) -> i64 {
+pub(super) fn rounded(n: i128, d: i128) -> i64 {
     i64::try_from((2 * n + d).div_euclid(2 * d)).expect("a small number")
 }
 

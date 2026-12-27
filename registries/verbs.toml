@@ -3153,6 +3153,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "QualityEarly"
+name = "quality early"
+cluster = "quality"
+summary = "Tell from a break after 1 to 14 days what the 28-day test of the same sample will be, how likely it is to be low, and which early break would have been enough, by what thousands of real samples did."
+input_schema = "FMT-QUALITY-EARLY-IN-1"
+output_schema = "FMT-QUALITY-EARLY-OUT-1"
+arguments = ["--age-days N (whole; the age of the early break, 1 to 14 days)", "--psi N (whole; the average of the cylinders broken then)", "--made-month N (the month in which the sample was made, 1 to 12)", "--fc-psi N (whole; the specified strength at 28 days, 2000 to 5000)", "--pairs MONTH:EARLY:LATE,... (optional: earlier samples of the same mix, at most 30: the month each was made, its break at the same age, and its 28-day test, in psi)"]
+examples = ["fconc quality early", "fconc quality early --age-days 7 --psi 2800 --made-month 6 --fc-psi 4000", "fconc quality early --age-days 7 --psi 3400 --made-month 6 --fc-psi 4000 --pairs 4:3650:5080,5:3500:4890,5:3720:5160", "fconc quality early --age-days 3 --psi 2100 --made-month 10 --fc-psi 3000"]
+mistakes = ["Accepting or rejecting concrete by it; only the test at the specified age does that.", "Dividing a 7-day break by 0.7; the gain is an amount, not a percentage, and by that rule the strongest quarter of the samples was told over 1,100 psi too much.", "Trusting two or three pairs of your own more than the lists; give them with --pairs, and they are weighed by their number.", "Taking an odd early break for a bad cylinder; most of the difference was still there at 28 days.", "Using it for concrete with much slag or fly ash; in laboratories such concrete gained more after the early break."]
+refusals = ["190", "320"]
+exits = ["0", "2", "3"]
+release_contract = "None: a calculation from read-only published measurements"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-QUALITY-EARLY-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "none; the sample is given by its early break"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled published measurements"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "UnitsConvert"
 name = "units convert"
 cluster = "units"

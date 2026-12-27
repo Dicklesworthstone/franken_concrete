@@ -15658,7 +15658,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-138 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-139 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15754,20 +15754,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-136 | Who controlled each cement plant, and from when to when | BD-102 | every spell is MSHA's line; every sale has USGS's words and page; the days are counted against USGS's, with those that fail named; the number of plants is held against USGS's yearly counts; no person is named; the program and a second one agree (§44.49) |
 | BD-137 | When concrete sets that is colder or warmer than in the laboratory | BD-129 | every time names its document, digest and pages, and what was worked back or read from a drawing is told apart; the rule is judged on each document by a number that the others give, beside the trade's rule of thumb, the usual number for strength and no change; temperatures that change by the hour are among the tests; the paving jobs are told apart from the laboratories; the answer has a range and says how often tests fell outside it; the command gives the program's answers (§44.50) |
 | BD-138 | What average a mix should aim at, by what real tests did after a record of the same mix | BD-127 | every list names its address and digest, and the file of tests names no person; the usual rule stands beside what the tests did, what independent tests would do and what the same tests do in random order; the season is told apart if the months are known; what is told is held against what even and uneven records saw; margins of earlier years are tried on later ones; the aim is never told below the rule's; prices are the asker's; the command gives the program's answers and refuses records that the tests do not know (§44.51) |
+| BD-139 | What an early break of a concrete says about its 28-day test | BD-138 | each pair is two tests of one sample; each year is told from what was known before it began, and contracts by numbers fitted without them; the rule stands beside the two printed curves at each age; told chances are held against what came, by year and age and at the strength really required; early breaks without a later test are counted; the drift over the years, the season and the weight of own pairs are told; concretes of other places are told without a new fit; the command gives the program's answers, refuses what the samples did not have, and accepts no concrete (§44.52) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-138 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-138 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-139 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-139 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-138 in §43. Apart from BD-108…BD-138 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-139 in §43. Apart from BD-108…BD-139 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -17946,8 +17947,8 @@ lets an agent choose a mix target under a chance constraint, but nothing here sa
 after a record. `fconc quality target` says it, beside the rule, and with the asker's own prices of a low test.
 
 - **The tests.** Tennessee's transport department printed every cylinder that its laboratories broke, week by week.
-  The lists have left its website, and the Internet Archive kept them: 363 lists of 2018 to 2024 with 103,143 usable
-  cylinders. They give 36,031 tests at 28 to 31 days of 3,437 mixes with a design number, in the order in which they
+  The lists have left its website, and the Internet Archive kept them: 363 lists of 2018 to 2024 with 103,114 usable
+  cylinders. They give 36,015 tests at 28 to 31 days of 3,436 mixes with a design number, in the order in which they
   were made. No other public record of that length was found that names the mix and the day; the cement and concrete
   literature tests the rule on a handful of series (Taerwe 1987, five) or by simulation.
 - **How much that is.** Most of what follows rests on 196 jobs of 30 tests after a record of 30, by 112 mixes. 182 of
@@ -17955,7 +17956,9 @@ after a record. `fconc quality target` says it, beside the rule, and with the as
 - **What was left out.** 7,145 tests whose cell for the design is empty, 6,620 of them made since 2023; 1.83% of them
   fell below the required strength, and 0.6% of those that count. 1,265 more have a word there, mostly bag mix. One
   design was left out because some of its lines are grout. Nine tests hold each cylinder twice, which does not change
-  their averages.
+  their averages. 29 cylinders were divided by the area of a smaller size: they are printed 2.25 times as strong as
+  the others of their sample, which are 6 inches wide and not 4. The oldest lists print no area, so there it cannot be
+  seen.
 - **What was counted.** A record is a run of 15, 20, 25 or 30 tests of one mix, a job the 10 or 30 tests after it.
   Each test of a job is measured by how far it lies below the record's average. So each margin has a share that fell
   below it, whatever the state required. All ranges below are the middle 90% when the mixes are drawn again.
@@ -17972,17 +17975,19 @@ after a record. `fconc quality target` says it, beside the rule, and with the as
 - **The margin for 1 in 100** is 1.93 spreads for averages of three (1.79 to 2.06) and 2.37 for single tests (2.23 to
   2.47) after 30 tests. At a deviation of 600 psi that is 1,638 psi over the specified strength, where the rule has
   898.
-- **The season.** The same mix tested 8.2% stronger in February and 5.4% weaker in July than on average. Many designs
+- **The season.** The same mix tested 8.3% stronger in February and 5.3% weaker in July than on average. Many designs
   expire with the calendar year, so a record is often from the cold months and the job from the warm ones. With the
   months of both known the margins are 1.65 and 2.16. The command takes the months as options and then moves the
   record's average by them. It refuses changes beyond those of the 196 jobs, −10.3 to 7.7%. Near the lower end it asks
-  for somewhat too much: in the third of the jobs with the largest losses 0.4% of the averages lay beyond the margin
+  for somewhat too much: in the third of the jobs with the largest losses 0.6% of the averages lay beyond the margin
   for 1 in 100.
 - **Time and place.** With the season taken out, the average of a job still strays 0.53 deviations from its record,
   where chance gives 0.27. Two tests of a mix from one day correlate by 0.3 on one contract and by 0.19 on two; 1 to
   14 days apart it is 0.14 and 0.01. Whether that is the plant, the crew or the laboratory, the lists cannot tell. A
-  record from the job's own contract does not help. Dealt out in random order the tests need 1.16 and 1.96 spreads.
-- **Tried on what it had not seen.** Margins from the tests made until 2021 let 1.8% of the averages (0.8 to 3.1) and
+  record from the job's own contract does not help. Dealt out in random order the tests need 1.15 and 1.96 spreads.
+  For averages no deal of a dozen comes near the 1.65; for single tests the most uneven one, 2.03, reaches the lower
+  end of the range around 2.16. So for them the order matters less surely.
+- **Tried on what it had not seen.** Margins from the tests made until 2021 let 1.7% of the averages (0.7 to 3.0) and
   1.1% of the tests (0.4 to 1.9) of 2022 to 2024 through, in 49 jobs. The way of counting and the 600 psi were settled
   with all years in view.
 - **Other ways to count.** With one test a day and contract the margin for averages is 1.91, and as much where three
@@ -18012,6 +18017,75 @@ after a record. `fconc quality target` says it, beside the rule, and with the as
 - **How it is held.** `tools/twin/test_strength_table.py` finds planted seasons and drifts again, holds independent
   tests to theory and the whole numbers to floating point, and rebuilds the table; `test_strength_extract.py` reads
   each layout of the lists. The command is held to the program's answers (`crates/fconc-cli/tests/quality_target.rs`).
+
+### 44.52 What an early break says about the 28-day test (BD-139)
+
+A plant that waits for the 28-day test learns of a weak batch when four weeks of concrete have been cast on it. So
+sites break a cylinder early and read it as a percentage: at 7 days 70%. §20.7 allows such evidence as an input to a
+forecast and never as an acceptance. Nothing here said how good the forecast is. The lists of §44.51 can: thousands of
+their samples were broken early and again at 28 days.
+
+- **The pairs.** 3,202 early breaks at 1 to 14 days, 1,460 of them at 7, with the 28-day test of the same sample:
+  2,486 samples of 422 mixes on 183 contracts, made from the end of 2017 to 2024. Labels that differ only by the
+  letter of the cylinder are one sample, and all its cylinders of one age are one break. Mixes without a design number
+  are left out.
+- **Stronger concretes.** 69 pairs were specified above 5,000 psi, all of 2022 and 2023. Their level is 1,292 psi,
+  that of the others in those years 886. So they are left out, and the command refuses such concretes. Of the class of
+  5,000 psi itself there are only seven pairs.
+- **What is missing.** 730 early breaks have no 28-day test of two cylinders in the lists. Of the weak ones, below
+  eight tenths of the specified strength after six days or more, 20 have none and 21 have one. So the end of half of
+  the weak breaks is not known. Five pairs that lost more than a fifth of their strength are taken for misprints; any
+  cut between a tenth and three tenths gives the same level.
+- **The rule.** The strength still to come does not depend on how strong the concrete is. From the weakest tenth of
+  the 7-day breaks to the strongest the gain is 1,430, 1,346, 1,335, 1,254, 1,359 and 1,410 psi, which is 52% of the
+  break at one end and 21% at the other. It is a level times ln(28 / age), and each age from 1 to 14 days alone gives
+  nearly the same level, 931 to 1,117 psi but for the 52 breaks at 13 days (1,286).
+- **What samples miss it by** grows about with the root of ln(28 / age), so all ages share one list of misses. Eight
+  of ten samples were to end in the range; 82% did at 7 days, 83% at 14, 72% at 1 to 2 and 74% at 8 to 13. 59 of 100
+  ended below what they were told.
+- **Against the printed curves.** Contracts were told by numbers fitted without them. At 7 days the rule was off by
+  493 psi, ACI 209's curve by 894 and fib Model Code 2010's by 610; at 3 to 6 days by 608, 2,004 and 971; at 14 days
+  by 357, 385 and 423. ACI's told the strongest quarter of the 7-day breaks 1,137 psi too much and the weakest 6. Its
+  trouble is strong concrete; for weak breaks the rule is only somewhat nearer (482 against 576 psi).
+- **What this means for §18.4.** Both strength curves of the table there are percentages of the 28-day strength. These
+  samples follow neither. A world whose strong and weak batches gain in proportion teaches an agent to read a 7-day
+  break wrongly. Whoever sets the truth members of a quality season (BD-066) should know it; nothing in §18 is changed
+  here.
+- **The season.** Samples made in January gain 1.21 times the level, those made in July 0.79 times. The factors are a
+  wave over the year, fitted on all years.
+- **The gain fell.** The level was 1,059, 1,128, 1,094 and 1,043 psi in 2018 to 2021, then 894, 864 and 795. The
+  newest rests on 28 contracts: when they are drawn again it goes from 692 to 912, so it is not shown that the fall
+  goes on. A memory of one year told the next year best (516 psi; all years 532), so the newest year is used. In 2022,
+  the year of the drop, it still told 203 psi too much. The lists do not name the cement, so the cause stays open.
+- **Chances.** Each year was told from what had been known before it began, and the chance of a sample from the misses
+  of the other years. Told 2.4, 10.9, 34.4, 66.1 and 88.9%, there came 2.3, 10.2, 35.5, 68.1 and 89.7%. That is the
+  average over six years. Of the chances between 5 and 95% those of 2019 made 50.1% and 40.7% came; in 2020 it was
+  52.2 and 48.4%, in 2022 53.4 and 64.2%, and in each year from 2021 on more came than told. By age they were too high
+  at 1 to 2 days (41.9 and 32.6%) and at 14 (53.8 and 47.0%), and for the weakest tenth of each age (56.4 and 51.3%).
+- **Low tests.** At the strength really required the 50 breaks with a chance of 5% or more add up to 10.3 low ones,
+  and seven came, of four samples; 250 psi higher it was 25.1 and 23, 500 psi higher 52.1 and 46. None of the breaks
+  without a warning came out low. The 12 samples with a weak break add up to 3.2 low ones, and two came. That is too
+  few to bear out a high chance or to refute it, so the command says these three numbers beside such a break.
+- **Odd breaks.** Among 1,005 pairs of mixes with enough samples 93% of an unusual 7-day break was still there at 28
+  days. So it is news about the batch or its curing and seldom a bad cylinder.
+- **Own pairs.** Four pairs of a mix weigh as much as the lists. With one or two they took the miss from 466 to 446
+  psi, with 6 to 10 from 584 to 482, with 11 to 30 from 446 to 405. The average of the mix's own 28-day tests, without
+  the early break, was off by 817 to 1,127 psi. The weight was chosen on the same samples. From 2 to 8 it makes hardly
+  a difference. About half of the gain with 6 to 10 pairs comes from one mix; without it they took the miss from 524
+  to 476.
+- **Elsewhere.** Ten sets of laboratory concretes (Yeh, BOxCrete and two reports of §44.42) were told by the same
+  level. All ten gained more than told. Their level was 1,112 and 1,166 psi with cement alone, as in Tennessee before
+  2022; with slag or ash it went from 1,116 to 1,919. In percent the rule was the nearest of the three in six sets and
+  the farthest off in none.
+- **What it cannot tell.** Which cement, ash or admixture a sample had; how its cylinders were kept; anything about
+  concretes of 6,000 psi and more; whether its warnings hold for breaks far below the specified strength.
+- **What the readings changed.** The first version lost pairs over letters in the labels, counted some samples twice,
+  took breaks weaker than any seen, and said that the chances had come true. A fresh reader showed all four with
+  programs of their own, and found the cylinders with the wrong area (§44.51).
+- **How it is held.** `tools/twin/test_early_table.py` finds planted levels and seasons again, shows that a forecast
+  uses nothing that was not known when its year began, holds the whole numbers to fractions, checks that every early
+  break is paired or counted as left out, and rebuilds the table. The command is held to the program's answers
+  (`crates/fconc-cli/tests/quality_early.rs`).
 
 # APPENDICES
 

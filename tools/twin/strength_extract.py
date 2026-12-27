@@ -13,7 +13,8 @@ strength that the state requires, the mix design and contract as printed, the la
 letter, and the strength of each cylinder in psi. The lists name no person. The age comes from the two dates, since a
 test on the Monday after is often printed as one of 28 days. Left out are cylinders tested by the hour, those whose
 dates and printed age are more than five days apart, those whose load divided by the area is not the printed strength,
-and those that an earlier list had already.
+those that an earlier list had already, and those that were divided by the area of a smaller cylinder than was broken:
+a few are printed 2.25 times as strong as the others of their sample, which are 6 inches wide and not 4.
 
 `--check` and `--write` need the lists in `~/.local/share/franken_concrete/papers/tdot-cylinders` (`--fetch` downloads
 them, slowly) and the program `pdftotext`. Without the lists `--check` only holds the two files to each other.
@@ -26,6 +27,7 @@ import csv
 import datetime
 import hashlib
 import io
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -124,6 +126,32 @@ def sample(label):
     return re.sub(r"(?<=\d)-?[A-D]$", "", label)
 
 
+def another_size(cylinders):
+    """The cylinders whose strength fits those of a larger size in their sample better by the larger area.
+
+    Each is held to the larger ones that were broken on the same day or next after it."""
+    groups = collections.defaultdict(list)
+    for c in cylinders:
+        if c["area"]:
+            groups[c["made"], c["contract"], c["mix"], number(c["label"])].append(c)
+    wrong = []
+    for group in groups.values():
+        for c in group:
+            larger = [o for o in group if o["area"] > 1.5 * c["area"] and o["broken"] >= c["broken"]]
+            beside = [o for o in larger if o["broken"] == min(o["broken"] for o in larger)]
+            if beside:
+                usual = sum(o["psi"] for o in beside) / len(beside)
+                if c["psi"] / usual > math.sqrt(beside[0]["area"] / c["area"]):
+                    wrong.append(c)
+    return wrong
+
+
+def number(label):
+    """The label of a sample without the letter of any of its cylinders, also of those that were broken early: 121 for
+    121E, and 9D for 9D-B, which is one of several sets with the number 9."""
+    return re.sub(r"-[A-Z]$|(?<=\d)[A-Z]$", "", label)
+
+
 def joined(text):
     """A list whose last columns were printed on pages of their own, with each line made whole again."""
     pages = [page.split("\n") for page in text.split("\f") if page.strip()]
@@ -196,13 +224,18 @@ def build():
     rows = named()
     with ThreadPoolExecutor(4) as pool:
         got = list(pool.map(one, rows))
-    lists, cylinders, had = [], [], set()
-    for r, (found, unread, left) in zip(rows, got):
+    fresh, had = [], set()
+    for found, _, _ in got:
         # Two cylinders of one list may agree in everything; one that an earlier list had is the same cylinder.
-        new = [c for c in found if same(c) not in had]
-        had.update(map(same, new))
-        cylinders += new
-        lists.append([r["list"], r["url"], r["archived"], r["sha256"], len(new), unread, left + len(found) - len(new)])
+        fresh.append([c for c in found if same(c) not in had])
+        had.update(map(same, fresh[-1]))
+    wrong = set(map(id, another_size([c for new in fresh for c in new])))
+    lists, cylinders = [], []
+    for r, (found, unread, left), new in zip(rows, got, fresh):
+        kept = [c for c in new if id(c) not in wrong]
+        cylinders += kept
+        left += len(found) - len(kept)
+        lists.append([r["list"], r["url"], r["archived"], r["sha256"], len(kept), unread, left])
     return table(LIST_COLUMNS, lists), table(TEST_COLUMNS, samples(cylinders))
 
 

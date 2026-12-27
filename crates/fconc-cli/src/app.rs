@@ -28,6 +28,7 @@ mod market_reserve;
 mod reservations;
 mod scenario;
 mod scorecard;
+mod early;
 mod energy;
 mod shock;
 mod source_availability;
@@ -564,6 +565,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::MixSalt => salt::salt(args)?,
         Verb::MixSetting => setting::setting(args)?,
         Verb::QualityTarget => target::target(args)?,
+        Verb::QualityEarly => early::early(args)?,
         Verb::RegBinding => binding::binding(args)?,
         Verb::UnitsConvert => units::convert(args)?,
         Verb::UnitsBridges => units::bridges(args)?,

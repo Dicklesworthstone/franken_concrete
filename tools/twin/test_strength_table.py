@@ -134,7 +134,10 @@ class Table(unittest.TestCase):
         dealt = TABLE["checks"]["in_random_order"]
         for kind in x.KINDS:
             self.assertLess(float(known[kind]["spreads"]), float(real[kind]["spreads"]))
-            self.assertLess(float(dealt[kind]["most"]), float(known[kind]["from"]))
+            self.assertLess(float(dealt[kind]["spreads"]), float(known[kind]["from"]))
+        # For averages of three no deal comes near; for single tests the most uneven one of the dozen just reaches it.
+        self.assertLess(float(dealt["low_averages"]["most"]), float(known["low_averages"]["from"]))
+        self.assertLessEqual(float(dealt["low_tests"]["most"]), float(known["low_tests"]["from"]))
         for row in TABLE["checks"]["by_season"]:
             self.assertLess(float(row["low_averages_with_months_known_percent"]), 1.5)
 

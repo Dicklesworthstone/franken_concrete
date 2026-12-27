@@ -734,6 +734,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "tested", "added_psi", "told", "needs",
             "needs_in_known_months", "rule_kept", "wander", "by_month", "by_required", "checks", "limitation",
         ],
+        "FMT-QUALITY-EARLY-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "left_out", "tested", "rule", "told", "by_age", "by_month",
+            "by_year", "by_strength", "misses", "checks", "limitation",
+        ],
         "FMT-MIX-SETTING-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "rule", "tested", "times_as_long", "told", "checks",
             "limitation",
@@ -1613,6 +1617,41 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "`added_psi`: how much worse low results are told if so many psi are added, by mixes that the shares do not come from, and between which numbers the best one lies when the mixes are drawn again. `by_deviation`: the jobs after a record of 30, from even to uneven records, with the share of low averages after the rule, its range, and what the table tells, counted in deviations and in spreads. `by_season`: the same jobs by how much weaker or stronger their months are than the record's, with the share of averages beyond the margin for 1 in 100; what a month is worth comes from the other half of the mixes here. `strays_with_months_known`: `job_average_strays` without the season. `later_years`: margins and months taken from the earlier years only, and how often the tests of the later years came out lower; `added_psi` was chosen with all years in view. `in_random_order`: the margins if the tests of each mix are dealt out again without regard to their days, in a dozen deals. `one_test_a_day`: with the first test of each day on each contract only. `one_contract_at_a_time`: with records and jobs from one contract. `averages_on_one_contract`: the margin where three tests in a row are from one contract.",
+        )));
+    }
+    if id == "FMT-QUALITY-EARLY-OUT-1" {
+        fields.push(("sources", Json::str(
+            "Weekly lists of a state's cylinder breaks. A pair is the early break of a sample, 1 to 14 days after it was made, and the test of the same sample at 28 to 31 days, with two cylinders or more; a sample broken early on several days gives as many pairs. Cylinders labelled 121 and 121E are one sample, and those of one age are one break. Mixes without a design number are left out. `names_and_digests` names a file of this repository that lists every list with its address and SHA-256.",
+        )));
+        fields.push(("left_out", Json::str(
+            "`without_a_28_day_test` counts early breaks whose sample has no test of two cylinders at 28 to 31 days in the lists. `of_these_weak` are those that reached less than eight tenths of the specified strength after six days or more, and `weak_ones_kept` the same among the pairs: of half of the weak ones the end is not known. `more_than_a_fifth_lost` counts pairs that would have lost more than a fifth of their strength; one of the two numbers must be wrong. `specified_stronger` counts pairs specified above 5,000 psi: their level is `level_of_these_psi`, and that of the other pairs in the same years `level_of_others_then_psi`.",
+        )));
+        fields.push(("tested", Json::str(
+            "The specified strengths among the pairs, and how many pairs the highest of them has. Stronger concretes are refused (190), and so are ages above 14 days and breaks weaker than `least_psi` or stronger than `most_psi` of their age in `by_age`.",
+        )));
+        fields.push(("rule", Json::str(
+            "The strength still to come is `level_psi` times the factor of the month (`by_month`) times ln(28 / age), however strong the concrete is. The level is that of the newest year, and `from_psi` and `to_psi` hold the middle 90 of 100 when that year's contracts are drawn again; `years` of memory did best in `checks`. `own_pairs_weight` is how many pairs of one's own weigh as much as the lists.",
+        )));
+        fields.push(("told", Json::str(
+            "Null without options. `level_psi` is the level used, and `own_pairs` the asker's own one, if pairs were given. `gain_psi` is what is still to come and `expected_psi` the strength at 28 days; eight of ten samples lay in `eight_of_ten_psi`. `below_specified_percent` is the share of past samples whose miss would leave this one below the specified strength, and `more_than_500_below_percent` the same for 500 psi less, where a single test counts as failed under the usual rule. `early_break_needed` is the least break at this age that brings the first share down to 10, 5 and 1 percent, or null if that is weaker than every break seen at this age. `weak_breaks` stands beside a break after six days or more that is below eight tenths of the specified strength: how many samples with such a break had a forecast, how many low tests their chances add up to, and how many came. `aci_209_psi` is what the printed curve t / (4 + 0.85 t) makes of the break; at 7 days that is the rule of 70 percent.",
+        )));
+        fields.push(("by_age", Json::str(
+            "For each age of the early break: `log` is ln(28 / age) and `root` its square root, by which the misses grow. `least_psi` and `most_psi` are the weakest and the strongest break seen. `gain_psi` is the average gain to 28 days, and `level_psi` the level that this age alone would give.",
+        )));
+        fields.push(("by_month", Json::str(
+            "The factor on the level by the month in which the sample was made: a wave over the year, fitted on all pairs. Cylinders made in winter gain more after the early break.",
+        )));
+        fields.push(("by_year", Json::str(
+            "The level of each year alone; `from_psi` and `to_psi` hold the middle 90 of 100 when the year's contracts are drawn again.",
+        )));
+        fields.push(("by_strength", Json::str(
+            "7-day breaks from the weakest tenth to the strongest: the average gain to 28 days in psi stays about the same, and in percent of the early break it more than halves.",
+        )));
+        fields.push(("misses", Json::str(
+            "How far samples ended from what they were told, in psi for each unit of `root`, when each year was told from what had been known before it began. `below_per_million` counts them at `first_psi` and every `apart_psi` from there. `worst_percent` is the miss that so many percent of the samples fell short of, and `best_10_percent_psi` the one that a tenth went beyond. `ended_below_percent` is how many ended below the strength told, most of them by a little.",
+        )));
+        fields.push(("checks", Json::str(
+            "`rivals`: contracts told by a level and months that were fitted without them, beside the two printed curves of ACI 209 and fib Model Code 2010; `on_average_psi` above 0 means that too much was told. The last two rows are the weakest and the strongest quarter of the 7-day breaks. `years_back`: how many years of memory tell the next year best. `inside_eight_of_ten`: how many samples of each age ended in the range. `chances`: every pair is asked for nine strengths, from 1,000 psi under the required one to 3,000 over it; `told_percent` comes from the misses of the other years, `seen_percent` is what came. By year, by age and for the weakest tenth only the questions told 5 to 95 percent count. `warned`: the pairs with a chance of 5 percent or more at the strength that was required, and at 250 and 500 psi above it, and the others; `low_told` adds the chances up, and `low_samples_seen` counts a sample once that was broken early twice. `weak_breaks`: the same for breaks below eight tenths of the required strength after six days or more, by samples. `odd_breaks`: how much of an unusual 7-day break of a mix is still there at 28 days. `own_pairs`: what the pairs of the same mix add to the lists. `elsewhere`: the same rule, not refitted, on concretes of laboratories in other places; `level_psi` there is their own.",
         )));
     }
     if id == "FMT-MIX-SETTING-OUT-1" {

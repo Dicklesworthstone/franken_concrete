@@ -2042,6 +2042,35 @@ opens no file. `tools/twin/strength_table.py` builds the table from the tests in
 - `tests/quality_target.rs` holds the command to the answers in `fixtures/twin/strength_answers.json`, which
   `strength_table.py --write` works out in another language from the same table, and the rule's aim to `quality fcr`.
 
+
+## What an early break says about the 28-day test (BD-139)
+
+`quality early` answers from `archive/twin/early.json`, compiled in, and emits `FMT-QUALITY-EARLY-OUT-1`. It opens no
+file. `tools/twin/early_table.py` builds the table from the tests in `archive/twin/strength/tests.csv`.
+
+- Without options it shows the samples behind it, and the envelope says `Derived` from `ObservedPublic`. With options
+  it answers about one break, and the envelope says `CounterfactualInference`.
+- `--age-days`, `--psi`, `--made-month` and `--fc-psi` are required together and whole. `--pairs` takes 1 to 30 pairs
+  as MONTH:EARLY:LATE, broken at the same age. Anything else is a usage error (exit 2), and so is an age of 28 days or
+  more.
+- `FCONC-REF-190` (exit 3) refuses ages of 15 to 27 days, concretes specified above 5,000 psi, breaks weaker or
+  stronger than all samples of that age (`least_psi`, `most_psi` in `by_age`), and pairs by which nothing would be
+  gained. `fconc-core` owns the code.
+- The gain is the level times the month's factor times ln(28 / age), from the table's four decimals, in whole numbers.
+  With n pairs the level is (n · own + 4 · lists) / (n + 4), where `own` is the sum of their gains over the sum of
+  their factors times the logarithm.
+- Shares are read on straight lines between the steps of `misses`, 50 psi apart for each unit of the root of ln(28 /
+  age). Before the first step the first share holds, after the last the last. Rounded half up: psi to whole ones,
+  percent to tenths. `early_break_needed` is rounded up, and null where it would be weaker than all samples of that
+  age.
+- `weak_breaks` stands beside a break after six days or more that is below eight tenths of `--fc-psi`: how many such
+  samples the forecasts had, how many low tests their chances add up to, and how many came. Else it is null.
+- `aci_209_psi` is t / (4 + 0.85 t) at 28 days over the same at the age of the break.
+- It is a forecast and no acceptance test, and it gives no reason for a weak break. `limitation` says so and is always
+  there.
+- `tests/quality_early.rs` holds the command to the answers in `fixtures/twin/early_answers.json`, which
+  `early_table.py --write` works out in another language from the same table.
+
 ## When concrete sets on a cold or hot day (BD-137)
 
 `mix setting` answers from `archive/twin/setting.json`, compiled in, and emits `FMT-MIX-SETTING-OUT-1`. It opens no

@@ -1462,7 +1462,7 @@ adds 25 pounds of water to a mix without ash or slag, and 5,630 psi become 5,070
 Concrete is designed to be stronger on average than what is specified, so that few tests come out low. The usual rule
 takes the margin from the deviation of past tests (`quality fcr`, above). It is meant to let about 1 average of three
 tests in 100 fall below the specified strength. `quality target` tells what real tests did after such a record. It has
-36,031 tests from seven years of Tennessee's public work. In them 30 tests of one mix were followed by 30 more 196
+36,015 tests from seven years of Tennessee's public work. In them 30 tests of one mix were followed by 30 more 196
 times, and most of what is said here rests on those.
 
 ```sh
@@ -1479,12 +1479,12 @@ been more than 500 psi too low, and 10.45% of the averages of three below 4,000 
 kept both to 1 in 100. The third judges an average of your own: at 5,300 psi 3.21% of the averages are low.
 
 The fourth says when the tests were made. Concrete tests stronger in the cold months, so a record from March to May
-flatters a mix that is needed in July. There 1 in 100 takes 5,810 psi. Where the months lie farther apart than they
+flatters a mix that is needed in July. There 1 in 100 takes 5,802 psi. Where the months lie farther apart than they
 did for any job behind the table, the command refuses.
 
 The fifth weighs money. Say that 100 psi more cost $0.97 a cubic yard and that there is a test for every 100 yd³. If a
 low test costs you $2,000, the rule's own aim is the cheapest. At $10,000 it is 130 psi more. At $50,000 it is 5,628
-psi: the stronger concrete costs $7.08 a cubic yard, and what low tests cost falls from $25.90 to $3.42.
+psi: the stronger concrete costs $7.08 a cubic yard, and what low tests cost falls from $25.91 to $3.42.
 
 - **The rule takes tests to be independent, and they are not.** Had each mix been sold for all that the rule allows
   after its last 30 tests, 6.9% of the averages in the next 30 would have been low, where independent tests give 0.7%.
@@ -1493,16 +1493,16 @@ psi: the stronger concrete costs $7.08 a cubic yard, and what low tests cost fal
   after the rule, those above 1,000 psi by 2.9%. So margins are not counted in deviations but in *spreads*: the square
   root of the squares of the deviation and of 600 psi. A deviation of 600 psi makes a spread of 849. Below 500 psi
   there are only eleven jobs; the table tells 20.1% for them, and they had 7.8%.
-- **The season is part of it.** The same mix tested 8.2% stronger in February and 5.4% weaker in July than on average.
+- **The season is part of it.** The same mix tested 8.3% stronger in February and 5.3% weaker in July than on average.
   The margin that keeps the averages to 1 in 100 is 1.93 spreads, and 1.65 if the months are known. Dealt out again in
-  random order the same tests need 1.16.
+  random order the same tests need 1.15.
 - **Tests made close together have something in common.** Without the season, two tests of a mix from one day
   correlate by 0.3 on one contract and by 0.19 on two. If they are 1 to 14 days apart it is 0.14 and 0.01. Whether
   that comes from the plant, the crew or the laboratory, the lists cannot tell.
-- **For later years it holds roughly.** Margins taken from the tests made until 2021 let 1.1% of the tests and 1.8% of
+- **For later years it holds roughly.** Margins taken from the tests made until 2021 let 1.1% of the tests and 1.7% of
   the averages through in 2022 to 2024, where 1% was meant. Those are only 49 jobs; for the averages anything from
   0.8% to 3.1% fits them. The 600 psi were chosen with all years in view.
-- **Nearly all of it is 3,000 psi concrete**, 182 of the 196 jobs. It reached 5,671 psi on average, so nobody saw what
+- **Nearly all of it is 3,000 psi concrete**, 182 of the 196 jobs. It reached 5,669 psi on average, so nobody saw what
   a plant does that aims near the limit. The shares read these tests as if they had been aimed there. A plant that did
   so might watch them more closely.
 - **Some tests are left out.** For 7,145 the lists leave the design number empty, most of them since 2023, so they
@@ -1516,6 +1516,62 @@ psi: the stronger concrete costs $7.08 a cubic yard, and what low tests cost fal
 `archive/twin/strength/tests.csv`. `lists.csv` beside it names the 363 weekly lists, which the Internet Archive kept,
 with their SHA-256. The Tennessee Department of Transportation (https://www.tn.gov/tdot) made them; it does not
 endorse what is said here.
+
+## Read an early break
+
+Many sites break a cylinder after 7 days to see where a concrete is heading, and take it for 70% of the strength at
+28. `quality early` tells what real samples did. It has 3,202 early breaks, 1 to 14 days old, each with the 28-day
+test of the same sample, from seven years of Tennessee's public work.
+
+```sh
+fconc quality early
+fconc quality early --age-days 7 --psi 2800 --made-month 6 --fc-psi 4000
+fconc quality early --age-days 7 --psi 3400 --made-month 6 --fc-psi 4000 --pairs 4:3650:5080,5:3500:4890,5:3720:5160
+fconc quality early --age-days 3 --psi 2100 --made-month 10 --fc-psi 3000
+```
+
+The first command shows the samples behind it. The second asks about a break of 2,800 psi after 7 days, made in June,
+of concrete specified at 4,000 psi. By the printed curve that is just enough: 4,009 psi. Samples gained 1,337 psi
+after their 7-day breaks on average, but less in summer and less in 2024 than before, so 903 psi are told here. That
+makes 3,703 psi, and a chance of 79.1% that the test is low. A break of 3,705 psi would bring it down to one in ten.
+Breaks as weak as this are rare, so the answer says how far they bear such chances out: 12 samples, 3.2 low tests
+told, two seen.
+
+The third adds three earlier samples of the same mix: the month, the early break and the 28-day test of each. Their
+own level is 1,100 psi against the 795 of the lists, so the answer uses 926: 4,451 psi are to be expected, and 18.6%
+would be low. The fourth reads a break after 3 days: 3,874 psi are to be expected, and 7.3% would be low.
+
+- **What is still to come is an amount, not a percentage.** The weakest tenth of the 7-day breaks gained 1,430 psi,
+  the strongest 1,410 psi. That is 52% and 21% of the break. So dividing by 0.7 flatters strong concrete.
+- **One rule covers 1 to 14 days**: the gain grows with the logarithm of 28 / age. Halving the age adds as much again.
+- **It was nearer than the printed curves at every age.** On contracts that it had not seen it was off by 493 psi at 7
+  days, ACI 209's curve by 894 and fib's by 610. ACI's curve told the strongest quarter 1,137 psi too much on average.
+  The weakest quarter it told right on average; there it was off by 576 psi and the rule by 482.
+- **The season counts.** Samples made in January gained half as much again as those made in July.
+- **The gain fell after 2021.** Its level was 1,043 to 1,128 psi in 2018 to 2021, then 894, 864 and 795. The answer
+  uses the newest year, which has 28 contracts, so its level may as well be 692 or 912. The lists don't say which
+  cements were used, so they can't tell why it fell.
+- **The chances held on average, not in each year.** Where 10.9% was told, 10.2% came out low, and where 66.1% was
+  told, 68.1%. But in 2019 and 2020 fewer were low than told, and in each year since then more. The worst was 2022:
+  53.4% told, 64.2% seen.
+- **Few tests were really low.** At the strength required, 50 breaks had a chance of 5% or more, which adds up to 10.3
+  low ones. Seven came, of four samples. For a line 500 psi higher it was 52.1 told and 46 seen. None of the breaks
+  without a warning ended below the required strength.
+- **Some are missing.** 730 early breaks have no 28-day test in the lists. 20 of them were weak, and only 21 weak ones
+  have a test, so of half of the weak breaks the end is not known.
+- **An odd early break is mostly real.** Where a 7-day break differed from the usual one of its mix, 93% of the
+  difference was still there at 28 days.
+- **Your own pairs help.** Four weigh about as much as the lists. Any number from two to eight does nearly as well.
+- **In laboratories concrete gained more.** Their level was 1,112 and 1,166 psi with cement alone, about as in
+  Tennessee before 2022, and up to 1,919 with slag or fly ash. The rule told too little in all ten sets. In percent it
+  was nearest in six of them and never the farthest off.
+- **It accepts nothing.** Only the test at the specified age decides. Refused are breaks after more than 14 days,
+  breaks weaker or stronger than all samples of that age, and concretes specified above 5,000 psi: those in the lists
+  gained half as much again as the others of the same years.
+
+`python3 -I tools/twin/early_table.py --check` rebuilds the table in about a minute from the tests that `quality
+target` uses too. The Tennessee Department of Transportation (https://www.tn.gov/tdot) made them; it does not endorse
+what is said here.
 
 ## Tell when concrete sets on a cold or hot day
 
@@ -3335,18 +3391,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 515 beads: 514 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 516 beads: 515 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 143 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 144 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 809 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 811 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 
