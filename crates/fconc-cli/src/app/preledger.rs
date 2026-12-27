@@ -19,6 +19,7 @@ fn file(option: &str, path: &str) -> Result<String, CliError> {
     let io = |error: std::io::Error| CliError {
         exit: 5,
         code: None,
+        also: Vec::new(),
         what: format!("Cannot read the {option} {path:?}: {error}"),
     };
     let source = File::open(path).map_err(io)?;
@@ -48,6 +49,7 @@ pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
     let done = import(Path::new(store), &tape, &witnesses, &mut Verifier::digicert()).map_err(|error| CliError {
         exit: error.exit(),
         code: error.refusal(),
+        also: Vec::new(),
         what: format!("Nothing was imported into {store:?}: {error}"),
     })?;
 

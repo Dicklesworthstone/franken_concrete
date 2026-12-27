@@ -22,6 +22,7 @@ pub(super) fn bytes(option: &str, path: &str) -> Result<Vec<u8>, CliError> {
     let io = |error: std::io::Error| CliError {
         exit: 5,
         code: None,
+        also: Vec::new(),
         what: format!("Cannot read --{option} {path:?}: {error}"),
     };
     let metadata = std::fs::metadata(path).map_err(io)?;

@@ -85,6 +85,7 @@ fn verify_saved(
     let envelope = fconc_wire::decode::decode_envelope(&value.encode()).map_err(|error| CliError {
         exit: error.exit,
         code: error.refusal,
+        also: Vec::new(),
         what: error.detail,
     })?;
     if envelope.verb != "mix solve"

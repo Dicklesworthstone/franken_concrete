@@ -11,7 +11,7 @@ use fconc_wire::verbs::VerbOutput;
 pub(super) const TABLE: &str = include_str!("../../../../archive/twin/plants.json");
 /// Each kiln's CO2 held against EPA's workbook, and each plant without a kiln report (`tools/twin/kiln_claims.py`;
 /// `xtask check-claim` rebuilds the ids).
-const CLAIMS: &str = include_str!("../../../../archive/twin/kiln_claims.json");
+pub(super) const CLAIMS: &str = include_str!("../../../../archive/twin/kiln_claims.json");
 const LIMITATION: &str = "Mill hours are activity, not output, and no plant's clinker or cement output is public. Distances are straight lines over the ground between the points in `stands`, a lower bound on any road. `stands` is where EPA's registry of sites puts the plant, mostly its center, or MSHA's point where EPA has no site; `latitude` and `longitude` are always MSHA's. A kiln that is `observed` reported cement-process CO2 to EPA for 2023; `none reported` is not proof that a plant has none. A `disputed` position is one where MSHA and EPA disagree by more than 5 km, and `position_doubt_m` says by how much. `co2_per_clinker` describes a USGS district or the country and none of the plants. A rise in `co2_by_year_t` can be a new CO2 monitor and not more clinker, and a stack is not always one kiln.";
 /// What the short list shows of a plant; `--id` shows the whole record.
 const SUMMARY: [&str; 14] = [

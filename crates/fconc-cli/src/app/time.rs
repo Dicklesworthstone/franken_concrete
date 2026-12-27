@@ -18,7 +18,7 @@ fn time_err(err: TimeError) -> CliError {
 }
 
 fn wire_err(err: WireDecodeError) -> CliError {
-    CliError { exit: err.exit, code: err.refusal, what: err.detail }
+    CliError { exit: err.exit, code: err.refusal, also: Vec::new(), what: err.detail }
 }
 
 fn req_str<'a>(obj: &'a Json, key: &str) -> Result<&'a str, CliError> {

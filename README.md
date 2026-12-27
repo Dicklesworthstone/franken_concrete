@@ -746,6 +746,30 @@ Mill hours measure activity, not tonnes. No plant publishes its clinker or cemen
 `python3 -I tools/twin/plant_table.py --check` rebuilds the table and compares it byte for byte.
 `python3 -I tools/twin/test_plant_table.py` traces its cells to the source lines. `xtask check-twin-table` runs both.
 
+## Ask whether a figure may be used
+
+Each plant's reported CO₂ is kept as a claim: what was said, about what, and where and when it was read.
+`claim assess` tells what that claim was worth on a day, and whether it may be used in the way you mean.
+
+```sh
+fconc claim assess --plant 2300284 --for decide
+fconc claim assess --plant 2300284 --for decide --as-of 2026-12-01
+fconc claim assess --plant 0405976 --for decide --taken-for reported-co2e
+fconc robot-docs claim assess
+```
+
+The first command allows it: Ste. Genevieve reported 2,966,781.118 tonnes of three gases, counted as CO₂, and the
+claim names the risk that comes with such a figure. EPA's workbook agreed with all 91 figures, which the claim counts
+as a risk of 1 in 93 that one was misread. The second command is refused (402). On December 1 nobody had opened the
+workbook yet, so nobody could say how often a figure is misread.
+
+The third is wrong in three ways. Gem Hill, California, sent no kiln report. So its claim is not about reported CO₂
+(405), it tells no risk (402), and "none found" is no number to decide by (207). The refusal is always the first one
+in a fixed order, and `also_failed` lists the others, so you can mend them all at once.
+
+`Known` means that this is what the plant reported, not that the figure is right. With a decision, write down
+`digest`: it shows later what was known on that day, whatever has come in since.
+
 ## See who owned a cement plant, and when
 
 `twin owners` tells which company was behind each US cement plant on any day since the end of 1994. The names and days

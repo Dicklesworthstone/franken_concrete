@@ -30,6 +30,8 @@ INPUT = re.compile(r"\bfixtures/[\w./-]+\.json")
 EXITS = {
     "--target-psi 4897.99": 3,
     "fconc doctor": 4,
+    "--plant 2300284 --for decide --as-of 2026-12-01": 3,
+    "--taken-for reported-co2e": 3,
     "mirror verify --repo .": 4,
 }
 # Numbers in a section's text that none of its commands prints: {section: {number: where it is from}}.

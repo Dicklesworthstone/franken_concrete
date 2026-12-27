@@ -97,7 +97,12 @@ fn capture(line: &str) -> Option<Capture> {
 
 /// Each line of a file of JSON lines, or the number of the first that cannot be read.
 fn lines<T>(what: &str, text: &str, read: impl Fn(&str) -> Option<T>) -> Result<Vec<T>, CliError> {
-    let bad = |at: usize| CliError { exit: 8, code: None, what: format!("{what}: cannot read line {}", at + 1) };
+    let bad = |at: usize| CliError {
+        exit: 8,
+        code: None,
+        also: Vec::new(),
+        what: format!("{what}: cannot read line {}", at + 1),
+    };
     text.lines().enumerate().map(|(at, line)| read(line).ok_or_else(|| bad(at))).collect()
 }
 
@@ -365,9 +370,12 @@ fn place(file: &Stored, repo: &Path, objects: Option<&Path>) -> Result<Option<Pa
             Ok(objects.map(|root| root.join(&file.sha256).join(name)))
         }
         (false, Some(_)) if listed.components().all(inside) => Ok(Some(repo.join(listed))),
-        _ => {
-            Err(CliError { exit: 8, code: None, what: format!("the manifest lists {:?}, which is no path", file.path) })
-        }
+        _ => Err(CliError {
+            exit: 8,
+            code: None,
+            also: Vec::new(),
+            what: format!("the manifest lists {:?}, which is no path", file.path),
+        }),
     }
 }
 
@@ -401,6 +409,7 @@ pub(super) fn verify(args: &[String]) -> Result<(VerbOutput, Option<&'static str
     let io = |path: &Path, error: std::io::Error| CliError {
         exit: 5,
         code: None,
+        also: Vec::new(),
         what: format!("Cannot read {}: {error}", path.display()),
     };
     let read = |name: &str| {

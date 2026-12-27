@@ -13,7 +13,7 @@ use fconc_wire::verbs::Verb;
 const LIMITATION: &str = "This compares records that you supplied, and nobody has checked them. An item says that a bill and a contract, as they were typed in, do not fit a ticket; whether to bill, credit or ask is for people to decide. Water, mixes and strength are not judged here, and a charge for a cancelled order is not known to it. Only simulated loads are read.";
 
 fn wire(error: WireDecodeError) -> CliError {
-    CliError { exit: error.exit, code: error.refusal, what: error.detail }
+    CliError { exit: error.exit, code: error.refusal, also: Vec::new(), what: error.detail }
 }
 
 fn read(option: &str, path: &str) -> Result<(String, ContentHash), CliError> {

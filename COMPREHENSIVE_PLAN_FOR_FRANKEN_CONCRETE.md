@@ -1071,6 +1071,11 @@ materials or processes inside its declared `ValiditySupport`, from its availabil
     which have one value each so far. The decay of an A2 absence is the end of its valid period. NL-4, NL-5, NL-8,
     NL-10, NL-11 and NL-13 are held by the gates of the forecast registry, the units and the ledger. The scan for a
     measurand as text allows one: the registry's own registered wording.
+  - **Built** (`fconc_core::claim_day`, 2026-12-27): the dated assessment of a claim with its digest, and the fixed
+    order of the guards. `fconc claim assess --plant <msha_id> --as-of <day> --for decide` asks both about the plants'
+    claims. It takes a plant and not a claim's id, because the build has one claim to ask about for each plant. §7.4
+    names a `Color` and defines none. Here it is the evidence class under which the value may be shown: the claim's
+    own, lower once the claim did badly against outcomes, and none while the state permits no number.
 - **GATE-CONF-LATTICE-01** (M0; GPR EM-07). **FX-CONF-LATTICE-01:** exhaustive over a 6-atom domain (Tenant t1,
   Desk{f1,d1}, Desk{f1,d2}, Cbi{A}, Cbi{B}, Mnpi{i}), i.e. 2⁶ = 64 labels, 4,096 pairs and 262,144 triples
   (DERIVATION): commutativity, associativity, idempotence and least-upper-bound hold, and `readers(a ∨ b) =
@@ -12615,6 +12620,9 @@ audited by `planning/brenner/deliverables/scripts/b5_empirical_probes.py`; FACT)
   banned live and tagged `HindcastOnly` (`E317`); `USGS-18` legacy NWIS marked `Forbidden` in favor of `USGS-17`
   Water Data OGC API before the 2027-02-22 shutdown (`E316`); Overture mirrored before 60-day expiry (`E317`);
   MSHA/ECHO/FRS polled weekly and the USGS cement page polled daily (`E329`).
+  *In force on 2026-12-27:* Census files are fetched without a key and producer prices through `api.bls.gov`. The
+  check on the captured files allows no address of NWIS or HIFLD, and none with a user name or a key in it. Overture
+  is not used, so nothing of it expires. The forecast lanes' calendar says what is polled and when.
 - **`ADR-DATA-05` — Typed confidentiality, disclosure suppression and CBI preservation.** Disclosure-suppressed
   cells (`QCEW` `"N"`, `CBP` noise flags `G`/`H`, Economic Census `(D)`, USGS `"W"`, StatCan `..`/`x`/null, EIA
   MECS `"W"`) and statutory CBI fields (`GHGRP` clinker/cement tonnage and emission factors, STB confidential

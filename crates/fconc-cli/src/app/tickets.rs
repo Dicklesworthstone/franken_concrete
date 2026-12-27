@@ -27,7 +27,7 @@ use std::collections::{BTreeMap, BTreeSet};
 const LIMITATION: &str = "The tickets say what the supplied events say. Nobody has checked the events, who recorded them or a scale. The limit is the one that each ticket states, and is measured at the start and at the end of discharge, because contracts differ in which counts. No load is released, billed or accepted by this.";
 
 fn wire(error: WireDecodeError) -> CliError {
-    CliError { exit: error.exit, code: error.refusal, what: error.detail }
+    CliError { exit: error.exit, code: error.refusal, also: Vec::new(), what: error.detail }
 }
 
 /// `fconc load tickets`.

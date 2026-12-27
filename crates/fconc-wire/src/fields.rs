@@ -3480,7 +3480,7 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
             (
                 "refusal",
-                "Null, or `code` and `name` of the rule, `what` went wrong in this case (read this), `fix_hint` how to mend it, `fix_cmd` a ready command (`verb` and `argv`) or null, `where` the field, here always null, `why` the entry in the project's list of refusals, `docs` the help on it (`fconc robot-docs refusals`). `retryable` is always `false` here, also for 224, where a later try may succeed. `also_failed` (further codes), `requires_input` (what a person must supply) and `alternatives` are empty here. `fconc refusal explain CODE` tells more.",
+                "Null, or `code` and `name` of the rule, `what` went wrong in this case (read this), `fix_hint` how to mend it, `fix_cmd` a ready command (`verb` and `argv`) or null, `where` the field, here always null, `why` the entry in the project's list of refusals, `docs` the help on it (`fconc robot-docs refusals`). `retryable` is always `false` here, also for 224, where a later try may succeed. `also_failed` lists the other codes that the same input fails by, in a fixed order; only `claim assess` looks for more than the first, elsewhere it is empty. `requires_input` (what a person must supply) and `alternatives` are empty here. `fconc refusal explain CODE` tells more.",
             ),
             (
                 "next_actions[]",
@@ -4550,6 +4550,35 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             (
                 "by_year",
                 "What the prices were like: their mean, the share of hours below zero, the lowest and the highest, and the mean at each hour of the day, midnight to one o'clock first.",
+            ),
+        ],
+    ),
+    (
+        &["FMT-CLAIM-ASSESS-OUT-1"],
+        &[
+            (
+                "as_of, taken_for, used_for",
+                "What you asked: the day, at the end of which by UTC something had to be known to count, the quantity for which you take the claim, and whether you only show it or decide by it. An answer means that this use is allowed as far as the evidence goes. If it is not, there is a refusal instead: `refusal.code` is the first failure in a fixed order, `refusal.also_failed` lists the others, and `refusal.what` says it for each. Mend them all.",
+            ),
+            (
+                "tonnes",
+                "What the plant reported for its kilns for 2023: CO2, 25 times the methane and 298 times the nitrous oxide, in tonnes. Null for a plant without a report, and that is not zero.",
+            ),
+            (
+                "assessment",
+                "The claim as it stood on the day. `claim` is its id. `colour` is the class under which the figure may be shown, null if none may be. `state`: `Known` (this is what was reported), `Unknown` (nothing was found), and in general also `Estimated`, `Conflicted` (the source says something else) and `Stale` (a newer claim took its place, `stale_since_us`). `calibration` tells how such claims did against outcomes; here nobody has looked. `authority` lists who had decided to use it; here nobody.",
+            ),
+            (
+                "digest",
+                "The hash of `assessment`. Write it down with a decision: it proves later what was known then, whatever has come in since.",
+            ),
+            (
+                "claim",
+                "The whole claim, which never changes; its hash is the id. `value.ug` is in micrograms, or `value.absent` gives the kind of nothing and `q`, the share of such plants that the search does find. `stamp` says for which time it holds and when it was read. `inputs` are the claims from which it was worked out. `risk` lists what it leaves out: `eps 1/93` is how often a figure of this kind is misread. It was counted when the workbook was opened, so on an earlier day the claim has no risk, and nothing may be decided by it (402).",
+            ),
+            (
+                "check",
+                "The look into EPA's workbook as a claim of its own, or null if there was none by that day. `assessment.agrees` says whether the workbook has the same figure, give or take `within_ug` micrograms, and `place` where it stands. Both come from one report, so this is no second measurement.",
             ),
         ],
     ),

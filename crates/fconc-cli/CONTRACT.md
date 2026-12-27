@@ -1492,6 +1492,27 @@ archived MSHA, EPA and USGS files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-t
 - `limitation` states what the table can't say: no output in tonnes, no road distance, and no proof that a plant
   without a kiln report has no kiln.
 
+## What a plant's reported CO2 is worth on a day (BD-006)
+
+`claim assess --plant MSHA_ID [--as-of DAY] [--taken-for QUANTITY] [--for show|decide]` builds the claim about the
+plant's kiln report for 2023 from `archive/twin/kiln_claims.json`, compiled in, and asks `fconc_core::claim_day`
+whether it may be used so. It emits `FMT-CLAIM-ASSESS-OUT-1` and opens no file.
+
+- A plant with a report has a claim on the three gases together (`reported-co2e`), a plant without one a claim that no
+  kiln was found (`kiln-co2`). The ids are those that `tools/twin/kiln_claims.py` computes and `xtask check-claim`
+  rebuilds.
+- What counts is what was known at the end of the day, by UTC. EPA's answer was read on 2026-11-30. Its workbook was
+  opened on 2026-12-23, and only from then on does the claim have a check and tell its risk. Without `--as-of` it is
+  that day.
+- Refusals: 206 for a day before the answer was read; 164 for another reported quantity; 405 for reported gases taken
+  as what a kiln gave off, or the reverse; and with `--for decide` 402 while the claim tells no risk, and 207 for
+  "none found". The first in the fixed order of guards is the refusal, `also_failed` lists the others, and `what`
+  explains each. An unknown plant, day or word is a usage error (exit 2).
+- `assessment` is the record whose hash is `digest`; `claim` and `check` are whole records. `tonnes` is null for "none
+  found". `authority` is empty: this build records no decision to use a claim.
+- The envelope is dated by the last file that counts on that day. An allowed use is no permission to act, and `Known`
+  says what was reported, not that it is right.
+
 ## Who owned each plant, and when (BD-136)
 
 `twin owners [--as-of DATE | --id MSHA_ID | --company WORDS]` answers from `archive/twin/owners.json`, compiled in, and

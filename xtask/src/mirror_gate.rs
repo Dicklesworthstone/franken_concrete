@@ -4,7 +4,8 @@
 //! and two dates kept apart: the period it covers and the publisher's last change. The manifest holds the second, and
 //! the first for some files; [`SCRIPT`] reads it from the others into [`PERIODS`]. The gate runs that script and its
 //! [`TESTS`], then goes through the manifest itself. It also looks for the two services that the plan forbids, NWIS and
-//! HIFLD, in every captured address and every Python tool.
+//! HIFLD, in every captured address and every Python tool, and in the addresses for a user name or a key: the manifest is
+//! public, so what a person needs to log in must never get into it.
 //!
 //! EPA's interface to the greenhouse-gas reports gives no date, so `EPA-09` has none. The workbooks that EPA released
 //! with the same reports have one and stand in its place; where they are at hand, a test compares the 91 cement plants.
@@ -23,6 +24,7 @@ const UNREADABLE: (&str, &str, i32) = (GATE, "ManifestUnreadable", 8);
 const UNCLASSIFIED: (&str, &str, i32) = (GATE, "AnswerNotClassified", 8);
 const UNDATED: (&str, &str, i32) = (GATE, "SourceWithoutBothDates", 8);
 const FORBIDDEN: (&str, &str, i32) = (GATE, "ForbiddenService", 8);
+const KEYED: (&str, &str, i32) = (GATE, "KeyInAddress", 8);
 
 /// Reads the periods; with `--check` it compares and writes nothing.
 pub const SCRIPT: &str = "tools/week1/periods.py";
@@ -53,6 +55,8 @@ pub const CORE: [&str; 13] = [
 /// The answers a fetch can have (plan §33.4).
 const OUTCOMES: [&str; 5] = ["Records", "TrueZeroRecords", "NotYetPublished", "QueryOrApiFailure", "Withheld"];
 const SERVICES: [&str; 2] = ["nwis", "hifld"];
+/// Parts of the names under which services take a person's key.
+const KEYS: [&str; 6] = ["key", "token", "secret", "password", "signature", "credential"];
 
 fn parsed(body: &[u8]) -> Result<Vec<Json>, String> {
     let body = std::str::from_utf8(body).map_err(|e| e.to_string())?;
@@ -63,6 +67,17 @@ fn parsed(body: &[u8]) -> Result<Vec<Json>, String> {
 /// A value that says something: not absent, null or empty.
 fn given<'a>(row: &'a Json, key: &str) -> Option<&'a Json> {
     row.get(key).filter(|value| !matches!(value, Json::Null) && **value != Json::str(""))
+}
+
+/// What in an address looks like somebody's key: the name before it, never the key.
+fn keyed(address: &str) -> Option<String> {
+    let (_, rest) = address.split_once("://")?;
+    if rest.split(['/', '?', '#']).next().is_some_and(|host| host.contains('@')) {
+        return Some("a user name".to_owned());
+    }
+    let query = rest.split_once('?')?.1;
+    let mut names = query.split('&').map(|pair| pair.split('=').next().unwrap_or(pair).to_ascii_lowercase());
+    names.find(|name| KEYS.iter().any(|key| name.contains(key)))
 }
 
 /// The gate over what the two scripts printed, the period table, the manifest and the tools as `(path, text)`.
@@ -111,6 +126,12 @@ pub fn check_mirror(
             run.violations.push(violation(UNDATED, source.to_owned()));
         }
     }
+    for row in &fetched {
+        for name in ["url", "final_url"].into_iter().filter_map(|key| keyed(text(row, key))) {
+            let detail = format!("{} of {}: {name}", text(row, "source_id"), text(row, "captured_at"));
+            run.violations.push(violation(KEYED, detail));
+        }
+    }
     let addresses = fetched.iter().flat_map(|row| ["url", "final_url"].map(|key| (MANIFEST, text(row, key))));
     let scripts = tools.iter().map(|(path, body)| (path.as_str(), body.as_str()));
     for (path, body) in addresses.chain(scripts) {
@@ -125,7 +146,11 @@ pub fn check_mirror(
     ));
     run.arith.push((
         "answers".to_owned(),
-        format!("{} fetches, {} tools searched for NWIS and HIFLD", fetched.len(), tools.len()),
+        format!(
+            "{} fetches, {} tools searched for NWIS and HIFLD; no address may hold a key",
+            fetched.len(),
+            tools.len()
+        ),
     ));
     run
 }

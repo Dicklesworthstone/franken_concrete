@@ -39,7 +39,9 @@ pub mod conduct;
 pub mod conf;
 
 pub mod claim;
-// Its file stands in the folder of `claim`, with which it leaves this crate at M2 (registries/atlas.toml).
+// Their files stand in the folder of `claim`, with which they leave this crate at M2 (registries/atlas.toml).
+#[path = "claim/day.rs"]
+pub mod claim_day;
 #[path = "claim/record.rs"]
 pub mod claim_record;
 pub mod det;

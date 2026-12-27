@@ -88,6 +88,7 @@ pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
     let failed = |error: ImportError| CliError {
         exit: error.exit(),
         code: error.refusal(),
+        also: Vec::new(),
         what: format!("Nothing was registered: {error}"),
     };
     let count = |n: usize| Json::Str(n.to_string());

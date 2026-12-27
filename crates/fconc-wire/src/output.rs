@@ -43,7 +43,7 @@ impl RefusalOutput {
     }
 }
 
-pub(crate) fn refusal_fields(code: RefusalCode) -> Vec<(&'static str, Json)> {
+pub(crate) fn refusal_fields(code: RefusalCode, also: &[RefusalCode]) -> Vec<(&'static str, Json)> {
     // Only a complete, already-registered, argument-free discovery command is executable here.
     // Other registry templates may need IDs or required fields: keep them descriptive, never substitute input.
     let fix = match code.fix_cmd() {
@@ -56,7 +56,7 @@ pub(crate) fn refusal_fields(code: RefusalCode) -> Vec<(&'static str, Json)> {
         ("code", Json::Str(code.to_string())),
         ("name", Json::str(code.name())),
         ("fix_cmd", fix),
-        ("also_failed", Json::Arr(Vec::new())),
+        ("also_failed", Json::Arr(also.iter().map(|code| Json::Str(code.to_string())).collect())),
     ]
 }
 
@@ -618,6 +618,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-TWIN-OWNERS-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "since", "through", "on", "plant", "sales", "held", "record",
             "counts", "limitation",
+        ],
+        "FMT-CLAIM-ASSESS-OUT-1" => &[
+            "scope", "last_evidence_us", "plant", "as_of", "taken_for", "used_for", "tonnes", "assessment", "digest",
+            "claim", "check", "limitation",
         ],
         "FMT-TWIN-PLANTS-OUT-1" => &[
             "scope", "last_evidence_us", "sources", "plants_in_table", "plants", "nearest", "nation", "districts",

@@ -246,9 +246,8 @@ condition once in the plan's declaration order. Its risk-presence input means th
 one complete UnmodeledRisk wrapper; this module does not fabricate one. A metadata grade grants no execution
 permission. The CLI's descriptive synthetic assumptions always remain non-decision-grade.
 
-Refusals 200, 201, 202, 206, 207, 208, 404 and 407 belong to this core slice. Risk records and dated durable
-assessments are still later work. The minted `ids::ClaimId` is not a content hash. Metadata validation alone does not
-close BD-006, BD-055 or GATE-CLAIM-01.
+Refusals 200, 201, 202, 206, 207, 208, 404 and 407 belong to this core slice. The minted `ids::ClaimId` is not a
+content hash. Metadata validation alone does not close BD-006, BD-055 or GATE-CLAIM-01.
 
 ## One claim as a record (GATE-CLAIM-01)
 
@@ -273,6 +272,30 @@ it. Its id is the BLAKE3 hash of its canonical bytes, in the domain `org.franken
   where the claim holds. A look that could not have told anything checks nothing (209).
 - `independent` refuses two claims that rest on one disclosure (243). The caller states which disclosure a reading
   belongs to, and answers for it.
+
+### A claim on one day
+
+`claim_day` computes a `ClaimAssessment` from a claim, a day and the records that came after the claim: checks, newer
+claims, decisions and calibrations. Only what was known by that day counts, so a later record never changes an earlier
+assessment. Its `digest` (domain `org.frankenconcrete.claim-assessment.v1`) is what a decision keeps of what it saw.
+Nothing sets the colour or the state; there is no function for it.
+
+- The state is `Stale` once a claim has taken this one's place, else `Conflicted` if the last check found something
+  else in the source, else `Unknown` for "none found", else `Known` for a class of at least Derived and `Estimated`
+  below. Of two checks at one moment the one that disagrees counts.
+- The plan leaves open what a colour is. Here it is the evidence class under which the value may be shown: the claim's
+  own, at most ModelledUncalibrated once the claim did badly against outcomes, and none while its state permits no
+  number.
+- `may_be_used` asks every guard about one use of a claim and returns the assessment or a `Refused`. It gives no
+  permission to act. `Refused` puts the failures into the plan's fixed order of guards, each code once: the first is
+  the refusal, and `also` holds the rest. Within a guard, and for codes that no guard raises and that come last, the
+  lower number is first.
+- 206 comes before a claim could be known, 160, 164 and 405 for a use as another quantity, 208 outside its support,
+  407 for a synthetic claim about the real world, 209 for an absence without a search that could have found something,
+  and 211 for readers who may not read it. To decide by a claim it must also tell its risk (402), be known or
+  estimated (207) and be more than an assertion (202).
+
+### The bytes
 
 The bytes are `FMT-CLAIM-1`. They leave out four fields of plan §7.4: the family and the additivity follow from the
 measurand, and the representation and the determinism class have one value each so far. A claim with another value

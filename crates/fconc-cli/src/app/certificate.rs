@@ -165,7 +165,12 @@ fn files(verb: Verb, tail: &[String]) -> Result<Vec<Input>, CliError> {
 fn answer(verb: Verb, tail: &[String], inputs: &[Input], build: &str) -> Result<Answer, CliError> {
     let (output, reason) = dispatch(verb, tail, build)?;
     if files(verb, tail)? != inputs {
-        return Err(CliError { exit: 5, code: None, what: "A file changed while the command ran".to_owned() });
+        return Err(CliError {
+            exit: 5,
+            code: None,
+            also: Vec::new(),
+            what: "A file changed while the command ran".to_owned(),
+        });
     }
     let envelope = match reason {
         Some(reason) => Envelope::degraded(output, build, &[], reason),

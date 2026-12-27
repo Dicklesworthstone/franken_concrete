@@ -56,6 +56,28 @@ fn every_core_source_has_both_dates_and_every_planted_failure_is_named() {
     let run = check(&moved, "");
     assert!(!run.violations.is_empty() && run.violations.iter().all(|v| v.name == "ForbiddenService"));
 
+    // Neither a key nor a user name may stand in an address, and the report doesn't repeat the key.
+    for (address, name) in [
+        ("https://api.example/data?get=CEMENT&KEY=0f3a", "key"),
+        ("https://api.example/data?registrationKey=0f3a&year=2026", "registrationkey"),
+        ("https://api.example/data?year=2026&access_token=0f3a", "access_token"),
+        ("https://me:0f3a@api.example/data", "a user name"),
+    ] {
+        let run = check(&altered(&manifest, page, address), "");
+        assert!(!run.violations.is_empty(), "{address}");
+        for violation in &run.violations {
+            assert_eq!(violation.name, "KeyInAddress", "{address}");
+            assert!(violation.detail.ends_with(&format!(": {name}")), "{}", violation.detail);
+            assert!(!violation.detail.contains("0f3a"));
+        }
+    }
+    // A key's name in the path or after the question mark as a value is none.
+    for address in
+        ["https://api.example/keys/token.csv", "https://api.example/data?column=key", "https://a.example/@me"]
+    {
+        assert_eq!(failures(&check(&altered(&manifest, page, address), "")), [], "{address}");
+    }
+
     let run = check(&manifest[..manifest.len() - 40], "");
     assert_eq!(run.violations.iter().map(|v| v.name).collect::<Vec<_>>(), ["ManifestUnreadable"]);
     let fewer = Ok("Ran 7 tests in 1.0s\n\nOK (skipped=2)\n".to_owned());

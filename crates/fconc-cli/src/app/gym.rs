@@ -762,7 +762,12 @@ fn next_line(input: &mut impl BufRead) -> std::io::Result<Option<String>> {
 pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl Write) -> Result<VerbOutput, CliError> {
     let opts = options(args, &["ground", "slump-test", "late-sites", "orders"], &[])?;
     let mut session = Session::new(Map::read(&opts)?);
-    let broken = |error: std::io::Error| CliError { exit: 5, code: None, what: format!("The pipe broke: {error}") };
+    let broken = |error: std::io::Error| CliError {
+        exit: 5,
+        code: None,
+        also: Vec::new(),
+        what: format!("The pipe broke: {error}"),
+    };
     while let Some(line) = next_line(input).map_err(broken)? {
         if line.trim().is_empty() {
             continue;

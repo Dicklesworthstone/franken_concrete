@@ -126,6 +126,9 @@ audited by `planning/brenner/deliverables/scripts/b5_empirical_probes.py`; FACT)
   banned live and tagged `HindcastOnly` (`E317`); `USGS-18` legacy NWIS marked `Forbidden` in favor of `USGS-17`
   Water Data OGC API before the 2027-02-22 shutdown (`E316`); Overture mirrored before 60-day expiry (`E317`);
   MSHA/ECHO/FRS polled weekly and the USGS cement page polled daily (`E329`).
+  *In force on 2026-12-27:* Census files are fetched without a key and producer prices through `api.bls.gov`. The
+  check on the captured files allows no address of NWIS or HIFLD, and none with a user name or a key in it. Overture
+  is not used, so nothing of it expires. The forecast lanes' calendar says what is polled and when.
 - **`ADR-DATA-05` — Typed confidentiality, disclosure suppression and CBI preservation.** Disclosure-suppressed
   cells (`QCEW` `"N"`, `CBP` noise flags `G`/`H`, Economic Census `(D)`, USGS `"W"`, StatCan `..`/`x`/null, EIA
   MECS `"W"`) and statutory CBI fields (`GHGRP` clinker/cement tonnage and emission factors, STB confidential

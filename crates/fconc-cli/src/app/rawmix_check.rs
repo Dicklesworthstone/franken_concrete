@@ -129,6 +129,7 @@ pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
         let envelope = fconc_wire::decode::decode_envelope(&recipe.value.encode()).map_err(|e| CliError {
             exit: e.exit,
             code: e.refusal,
+            also: Vec::new(),
             what: e.detail,
         })?;
         if envelope.verb != "rawmix solve"

@@ -205,6 +205,7 @@ pub(super) fn apply(args: &[String]) -> Result<VerbOutput, CliError> {
     let report = recover(path, expected).map_err(|error| CliError {
         exit: error.exit(),
         code: error.refusal(),
+        also: Vec::new(),
         what: format!(
             "Cannot recover ledger store {path:?}: {error}. No uncommitted byte is removed before its archived copy \
              and receipt are on disk; run fconc ledger recover to see what is left, then try again."
@@ -237,6 +238,7 @@ pub(super) fn back_up(args: &[String]) -> Result<VerbOutput, CliError> {
     let made = backup(store, folder).map_err(|error| CliError {
         exit: error.exit(),
         code: error.refusal(),
+        also: Vec::new(),
         what: format!(
             "Cannot back up ledger store {store:?} to {folder:?}: {error}. The store is unchanged. The folder must \
              exist: a folder made here could stand where a disk is not mounted. If a finished file is there, a second \
@@ -301,6 +303,7 @@ pub(super) fn restored(args: &[String]) -> Result<VerbOutput, CliError> {
         CliError {
             exit: error.exit(),
             code: error.refusal(),
+            also: Vec::new(),
             what: format!(
                 "Cannot restore cell {} at sequence {} from {folder:?} to {store:?}: {error}. The folder has {others}. \
                  {left}.",
@@ -379,6 +382,7 @@ fn failure(path: &str, error: StoreError) -> CliError {
     CliError {
         exit: error.exit(),
         code: error.refusal(),
+        also: Vec::new(),
         what: format!("Cannot inspect ledger store {path:?}: {error}. This diagnostic performs no durable writes."),
     }
 }

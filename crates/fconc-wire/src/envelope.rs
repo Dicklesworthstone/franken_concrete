@@ -21,6 +21,8 @@ pub struct Envelope {
     data: Json,
     exit: u8,
     refusal: Option<RefusalCode>,
+    /// What else failed beside the refusal, in the order of the guards.
+    also_failed: Vec<RefusalCode>,
     what: Option<String>,
     build: String,
     input_hash: String,
@@ -50,6 +52,7 @@ impl Envelope {
         let compiled_domain: Option<&[u8]> = match output {
             VerbOutput::ForecastLanes(_) => Some(b"\0fconc-compiled-lanes-v1\0"),
             VerbOutput::TwinPlants(_) => Some(b"\0fconc-compiled-plants-v1\0"),
+            VerbOutput::ClaimAssess(_) => Some(b"\0fconc-compiled-claims-v1\0"),
             VerbOutput::TwinOwners(_) => Some(b"\0fconc-compiled-owners-v1\0"),
             VerbOutput::TwinTerminals(_) => Some(b"\0fconc-compiled-terminals-v1\0"),
             VerbOutput::TwinAsh(_) => Some(b"\0fconc-compiled-ash-v1\0"),
@@ -147,6 +150,9 @@ impl Envelope {
                 // a survey that USGS completed with estimates, or tons of fuel times a usual heat, or measured peaks
                 // and strengths beside those that a rule gives.
                 (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Estimated)
+            } else if matches!(output, VerbOutput::ClaimAssess(_)) && data.get("tonnes") == Some(&Json::Null) {
+                // A search that found nothing.
+                (EvidenceClassKind::Measured, EvidenceOrigin::ObservedPublic, KnowledgeState::Unknown)
             } else {
                 (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Known)
             };
@@ -187,6 +193,7 @@ impl Envelope {
             data,
             exit: if degraded_reason.is_some() { 4 } else { 0 },
             refusal: None,
+            also_failed: Vec::new(),
             what: degraded_reason.map(str::to_owned),
             build: build.to_owned(),
             input_hash,
@@ -217,6 +224,7 @@ impl Envelope {
             data: Json::obj(vec![("error", Json::str(what))]),
             exit,
             refusal: code,
+            also_failed: Vec::new(),
             what: Some(what.to_owned()),
             build: build.to_owned(),
             input_hash: hash_bytes(input).to_hex(),
@@ -224,6 +232,16 @@ impl Envelope {
             epistemic: calculator_summary(code.is_some()),
             help: Vec::new(),
         }
+    }
+
+    /// The same refusal with what else failed for this input (ADR-GUARD-05). It changes neither the code nor the exit.
+    /// Without a refusal there is nothing beside which these could stand, and they are dropped.
+    #[must_use]
+    pub fn with_also_failed(mut self, codes: &[RefusalCode]) -> Self {
+        if let Some(refusal) = self.refusal {
+            self.also_failed = codes.iter().copied().filter(|code| *code != refusal).collect();
+        }
+        self
     }
 
     /// The same failure, pointing to the help on these words, which name a registered command or group.
@@ -308,7 +326,7 @@ impl Envelope {
         let class = crate::verbs::lookup(&self.verb).map_or("read_calculator", |verb| verb.spec().action_class);
         let reasons = self.epistemic.reasons().iter().map(|reason| Json::str(reason.wire())).collect();
         let refusal = self.refusal.map_or(Json::Null, |code| {
-            let mut fields = output::refusal_fields(code);
+            let mut fields = output::refusal_fields(code, &self.also_failed);
             fields.extend(vec![
                 ("retryable", Json::Bool(false)),
                 ("what", Json::str(self.what.as_deref().unwrap_or(code.name()))),

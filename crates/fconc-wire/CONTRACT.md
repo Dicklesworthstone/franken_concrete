@@ -42,6 +42,8 @@ explanations read those generated definitions; tools/gen_verbs.py --check detect
   SHA-256 reference strings retain their own labels and are never promoted to verified evidence by this binding.
   All these paths have zero charged latency,
   and the build hash identifies the running binary.
+- `refusal.also_failed` lists what else is wrong with the same input, in the order of the guards and without the
+  refusal's own code (`Envelope::with_also_failed`). It changes neither the code nor the exit.
 - Status follows refusal/exit. Exit 1 is never emitted. Calculator failures cannot emit an effect-bearing refusal.
   Ledger verify, restore-verify and anchor may describe an existing interrupted publication with code 240, exit 6 and
   partial_recoverable, as declared in their compiled verb contracts; the diagnostic itself performs no durable

@@ -83,6 +83,7 @@ pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
     let (book, checkpoint) = held(Path::new(store), &mut Verifier::digicert()).map_err(|error| CliError {
         exit: error.exit(),
         code: error.refusal(),
+        also: Vec::new(),
         what: format!("Cannot read the forecasts in {store:?}: {error}"),
     })?;
 

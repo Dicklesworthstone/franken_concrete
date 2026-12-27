@@ -4,6 +4,7 @@ mod approvals;
 mod binding;
 mod calibration;
 mod certificate;
+mod claims;
 mod closings;
 mod conservation;
 mod cores;
@@ -109,14 +110,16 @@ const DAY_US: i64 = 86_400_000_000;
 struct CliError {
     exit: u8,
     code: Option<RefusalCode>,
+    /// What else failed, in the order of the guards.
+    also: Vec<RefusalCode>,
     what: String,
 }
 impl CliError {
     fn usage(what: impl Into<String>) -> Self {
-        Self { exit: 2, code: None, what: what.into() }
+        Self { exit: 2, code: None, also: Vec::new(), what: what.into() }
     }
     fn domain(code: RefusalCode, what: impl Into<String>) -> Self {
-        Self { exit: code.exit(), code: Some(code), what: what.into() }
+        Self { exit: code.exit(), code: Some(code), also: Vec::new(), what: what.into() }
     }
 }
 impl From<fconc_core::units::UnitError> for CliError {
@@ -133,7 +136,7 @@ impl From<IdError> for CliError {
     fn from(error: IdError) -> Self {
         match error.refusal() {
             Some(code) => Self::domain(code, format!("Cannot allocate a fixture ID: {error}")),
-            None => Self { exit: 5, code: None, what: format!("Cannot initialize a fixture ID namespace: {error}") },
+            None => Self { exit: 5, code: None, also: Vec::new(), what: format!("Cannot initialize a fixture ID namespace: {error}") },
         }
     }
 }
@@ -218,7 +221,8 @@ fn failure(verb: &str, error: CliError, build: &str, input: &[u8]) -> (String, u
     {
         return finish(Envelope::ledger_failure(ledger_verb, error.exit, error.code, &error.what, build, input));
     }
-    finish(Envelope::failure(verb, error.exit, error.code, &error.what, build, input))
+    let envelope = Envelope::failure(verb, error.exit, error.code, &error.what, build, input);
+    finish(envelope.with_also_failed(&error.also))
 }
 
 fn globals(args: &[String]) -> Result<(Vec<String>, Option<String>), CliError> {
@@ -535,6 +539,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::DispatchEconomics => return dispatch_plan::economics(args),
         Verb::TwinBounds => return twin::bounds(args),
         Verb::TwinPlants => plants::plants(args)?,
+        Verb::ClaimAssess => claims::assess(args)?,
         Verb::TwinOwners => owners::owners(args)?,
         Verb::TwinTerminals => terminals::terminals(args)?,
         Verb::TwinAsh => ash::ash(args)?,
@@ -630,12 +635,12 @@ fn envelope_verify(args: &[String]) -> Result<VerbOutput, CliError> {
     let raw = match (opts.optional("file"), opts.optional("json-input")) {
         (Some(path), None) => {
             let bytes = std::fs::read(path)
-                .map_err(|err| CliError { exit: 5, code: None, what: format!("Cannot read {path:?}: {err}") })?;
+                .map_err(|err| CliError { exit: 5, code: None, also: Vec::new(), what: format!("Cannot read {path:?}: {err}") })?;
             if bytes.len() > 4 * 1024 * 1024 {
                 return Err(CliError::usage("Envelope input exceeds 4 MiB verification limit"));
             }
             String::from_utf8(bytes)
-                .map_err(|err| CliError { exit: 8, code: None, what: format!("Input {path:?} is not valid UTF-8: {err}") })?
+                .map_err(|err| CliError { exit: 8, code: None, also: Vec::new(), what: format!("Input {path:?} is not valid UTF-8: {err}") })?
         }
         (None, Some(text)) => {
             if text.len() > 4 * 1024 * 1024 {
@@ -651,6 +656,7 @@ fn envelope_verify(args: &[String]) -> Result<VerbOutput, CliError> {
         let ep = fconc_wire::decode::decode_epistemic_fragment(&raw).map_err(|err| CliError {
             exit: err.exit,
             code: err.refusal,
+            also: Vec::new(),
             what: err.detail,
         })?;
         return Ok(VerbOutput::EnvelopeVerify(JsonDocument(Json::obj(vec![
@@ -673,6 +679,7 @@ fn envelope_verify(args: &[String]) -> Result<VerbOutput, CliError> {
     let decoded = fconc_wire::decode::decode_envelope(&raw).map_err(|err| CliError {
         exit: err.exit,
         code: err.refusal,
+        also: Vec::new(),
         what: err.detail,
     })?;
     Ok(VerbOutput::EnvelopeVerify(JsonDocument(Json::obj(vec![
@@ -752,6 +759,7 @@ fn quality_fcr(args: &[String]) -> Result<VerbOutput, CliError> {
         return Err(CliError {
             exit: error.refusal_code().exit(),
             code: Some(error.refusal_code()),
+            also: Vec::new(),
             what: format!(
                 "Target {} psi is below the required average strength {} psi: specified strength {} psi plus exact margin {} psi.",
                 strength_text(target),

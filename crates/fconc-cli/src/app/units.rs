@@ -145,7 +145,7 @@ fn support(text: &str) -> Result<Support, CliError> {
 }
 
 fn wire(error: WireDecodeError) -> CliError {
-    CliError { exit: error.exit, code: error.refusal, what: error.detail }
+    CliError { exit: error.exit, code: error.refusal, also: Vec::new(), what: error.detail }
 }
 
 /// An amount as somebody gave it.

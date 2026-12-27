@@ -865,6 +865,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 fix_hint = "compare only results with the same specimen type, cure and age, or register a bridge between them"
 fix_source = "authored:2026-11-29"
 
@@ -1353,6 +1354,7 @@ fix_source = "authored:2026-11-29"
 [[refusal]]
 code = "FCONC-REF-206"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "AvailableAfterDecision"
 meaning = "record not available at decision time"
 section = "§11.6"
@@ -1365,6 +1367,7 @@ fix_source = "authored:2026-11-29"
 [[refusal]]
 code = "FCONC-REF-207"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "NotObservableAsNumber"
 meaning = "non-Known state rendered as a number"
 section = "§11.6"
@@ -2533,7 +2536,7 @@ effect_state = "NoEffect"
 fix_hint = "attach exactly one UnmodeledRisk with at least one component to the decision-facing claim (G-UU)"
 fix_source = "authored:2026-11-29"
 crate = "fconc-core"
-forwarded_by = ["fconc-wire"]
+forwarded_by = ["fconc-cli", "fconc-wire"]
 
 [[refusal]]
 code = "FCONC-REF-403"
@@ -2569,6 +2572,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 fix_hint = "resolve a World claim with a World measurand and a Contract claim with a Contract measurand (G-MEAS-1)"
 fix_source = "authored:2026-11-29"
 
