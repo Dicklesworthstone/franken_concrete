@@ -13,13 +13,14 @@ import { rusty } from "../../models/crane-steel";
 import { repeat, welding } from "../../models/crane-weld";
 import { bar, box, cyl, gravelNormal, grime, mats, node, paint, rng, tube, v3 } from "../../models/kit";
 import { gathering } from "../../models/gather";
-import { FEEDER, PICK, PLACES } from "../../models/jobsite";
-import { lerp, Noise3, smoothstep } from "../../models/maths";
+import { PICK, PLACES } from "../../models/jobsite";
+import { lerp } from "../../models/maths";
 import { YARD, makeBarrier, makeCement, makeCone, makeFence, makeRebar, makeToilet, yardPaints } from "../../models/pallet";
 import { slowly } from "../../models/slowly";
 import { makeStanding, walking, type Standing } from "../../models/standing";
 import { makeForest, prepareTrees, type Placement } from "../../models/trees";
 import { carsInSteps, type Parked } from "../../models/cars";
+import { jobsiteEarth } from "./pour-lot";
 import { town, type TownLot } from "./pour-town";
 import { Faces, house, skins, type House } from "./pour-walls";
 import { Roofs } from "./roofing";
@@ -312,31 +313,7 @@ function ground(fine: boolean): THREE.Group {
   }
   marks.mesh(group, new THREE.MeshStandardMaterial({ name: "marks", vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false);
 
-  /* The jobsite's own earth: trodden, rutted where the trucks come in, and stoned under the crane and the yard. */
-  const [nx, nz] = fine ? [120, 84] : [40, 28];
-  const dirt = new THREE.PlaneGeometry(LOT.x1 - LOT.x0, LOT.z1 - LOT.z0, nx, nz).rotateX(-Math.PI / 2).translate((LOT.x0 + LOT.x1) / 2, 0, (LOT.z0 + LOT.z1) / 2);
-  const p = dirt.getAttribute("position");
-  const col = new Float32Array(p.count * 3);
-  const noise = new Noise3(23);
-  const [earth, dry, gravel, wet] = [tone("#7d6a52"), tone("#9a8567"), tone("#99938a"), tone("#5b4b39")];
-  const c = new THREE.Color();
-  const U = dirt.getAttribute("uv");
-  for (let i = 0; i < p.count; i++) {
-    const [x, z] = [p.getX(i), p.getZ(i)];
-    const n = noise.fbm(x * 0.22, 0, z * 0.22, 3);
-    // Two wheel tracks run in from the gate to the mixer's place.
-    const track = Math.max(...[-0.95, 0.95].map((d) => Math.exp(-(((x - FEEDER.x - d) / 0.32) ** 2)))) * smoothstep(-6, -1, z);
-    const stoned = Math.max(smoothstep(11.5, 15.5, x), smoothstep(-10.5, -12.5, z)) * smoothstep(-0.35, 0.15, n + 0.25);
-    const under = Math.abs(x) < 12.6 && Math.abs(z) < 9.6;
-    p.setY(i, under ? -0.05 : 0.03 + 0.05 * n - 0.075 * track);
-    c.copy(earth).lerp(dry, smoothstep(-0.2, 0.5, n)).lerp(gravel, stoned * 0.85).lerp(wet, track * 0.75);
-    col.set([c.r, c.g, c.b], i * 3);
-    U.setXY(i, x * 0.6, z * 0.6);
-  }
-  dirt.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  dirt.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(p.count * 3), 3));
-  dirt.computeVertexNormals();
-  bare(new THREE.Mesh(dirt, grime(new THREE.MeshStandardMaterial({ name: "dirt", roughness: 0.97, ...stone, normalScale: new THREE.Vector2(0.9, 0.9) }), { scale: 0.12, variation: 1.4, mudAmount: 0, dustAmount: 0 })));
+  group.add(...jobsiteEarth(LOT, STREET.near, fine));
   return group;
 }
 

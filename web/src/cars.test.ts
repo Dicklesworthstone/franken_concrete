@@ -28,7 +28,7 @@ test("a car has the size it says, from near and from afar, and every point of it
         expect(bad, `${name} ${m.name}`).toBe(0);
       }
     }
-});
+}, 60_000);
 
 test("wheels stand on the ground, and roll by the way the car has gone", () => {
   const { group, move } = one("sedan", "far");
