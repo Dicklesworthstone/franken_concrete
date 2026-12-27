@@ -5,8 +5,8 @@
  * ONLY=mixer,country builds a front page with nothing but those panels on it, for working on one (see `look.ts`).
  */
 import { made, STAMP } from "./art/tree-stamp";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { CARDS } from "./cards";
 import type { Found } from "./client/chrome";
 import { run } from "./client/wasi";
@@ -21,6 +21,7 @@ import { machines, moves, stills } from "./parts";
 import { records, ROUNDS, skies } from "./records";
 import { landed } from "./results";
 import { calm, play } from "./scenarios/day";
+import { keep, sum, type Sums } from "./sums";
 import { losses, worked, type Worked } from "./tables";
 import { FIRST, needsDisk, REAL, terminal } from "./terminal";
 
@@ -28,12 +29,14 @@ const root = resolve(import.meta.dir, "..");
 // OUT_DIR lets two builds run side by side without clearing each other's output.
 const out = resolve(root, process.env.OUT_DIR ?? "out");
 rmSync(out, { recursive: true, force: true });
+const sums: Sums = new Map();
 function emit(path: string, data: string | Uint8Array) {
   const dest = join(out, path);
   mkdirSync(dirname(dest), { recursive: true });
   writeFileSync(dest, data);
+  sums.set(relative(out, dest), sum(data));
 }
-const hash = (data: string | Uint8Array) => Bun.hash(data).toString(16).padStart(16, "0").slice(0, 10);
+const hash = (data: string | Uint8Array) => sum(data).slice(0, 10);
 
 /* ---------- The engine ---------- */
 const wasmFile = join(engineDir, "fconc.wasm");
@@ -343,9 +346,17 @@ if (!only) {
 
 /* ---------- Files ---------- */
 // Tools leave hidden folders of their own beside the pictures. None of those belong on the site.
-const shown = (path: string) => !basename(path).startsWith(".");
-cpSync(join(root, "static"), out, { recursive: true, filter: shown });
-if (existsSync(media)) cpSync(media, join(out, "media"), { recursive: true, filter: (path) => shown(path) && ![TREE_FOLDER, AIR_FOLDER, STREET_FOLDER].includes(path) });
+const shown = (path: string) => !basename(path).startsWith(".") && ![TREE_FOLDER, AIR_FOLDER, STREET_FOLDER].includes(path);
+const copy = (from: string, to: string) => {
+  for (const f of readdirSync(from, { withFileTypes: true })) {
+    const path = join(from, f.name);
+    if (!shown(path)) continue;
+    if (f.isDirectory()) copy(path, join(to, f.name));
+    else emit(join(to, f.name), readFileSync(path));
+  }
+};
+copy(join(root, "static"), "");
+if (existsSync(media)) copy(media, "media");
 for (const [name, pkg, file] of [
   ["inter", "inter", "inter-latin-wght-normal"],
   ["mono", "jetbrains-mono", "jetbrains-mono-latin-wght-normal"],
@@ -362,4 +373,5 @@ emit("fconc.wasm", wasm);
 emit("llms.txt", llms());
 emit("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
 emit("_headers", ["/a/*", "/fonts/*", "/engine/*"].map((p) => `${p}\n  Cache-Control: public, max-age=31536000, immutable\n`).join("") + "/llms.txt\n  Content-Type: text/plain; charset=utf-8\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n");
+keep(out, sums);
 console.log(`Built ${paths.length + 1} pages into ${out}: ${names.length} figures drawn by ${wasmPath}, ${machineNames.length} machines.`);

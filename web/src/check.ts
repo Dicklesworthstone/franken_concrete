@@ -1,14 +1,15 @@
 /**
  * Checks the built site before it ships: every page has one h1 and a title, no template leaked `undefined` or `NaN`,
  * ids are unique, every anchor has a target (on this page or the one it names), and every local address resolves to a
- * built file, the share image included.
+ * built file, the share image included. Every file has to hold what the build wrote into it.
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { kept, unsound } from "./sums";
 
 const root = resolve(import.meta.dir, "..");
 const out = resolve(root, process.env.OUT_DIR ?? "out");
-const problems: string[] = [];
+const problems: string[] = unsound(out, kept(out));
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {

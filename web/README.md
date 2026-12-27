@@ -57,6 +57,7 @@ Build again whenever `crates/` or `registries/` changes. The site offers only th
 | `src/cards.ts`, `src/art/` | The share cards' words, and the scripts that photograph the scenes and paint the leaves |
 | `src/styles/` | The stylesheet, joined in the order of the file names |
 | `src/build.ts`, `check.ts`, `smoke.ts` | The build, the static check and the browser test |
+| `src/sums.ts` | What the build wrote, kept beside the folder as `out.sums`. `check.ts` and `publish.ts` compare every file with it, since a disk once kept the wrong half of one |
 | `src/publish.ts` | Puts `out/` online with `wrangler deploy` and keeps the scripts of the last seven days there. A page fetches its scripts while its reader scrolls, so one that was open during a release still needs the old ones |
 | `src/look.ts`, `studio.ts`, `jank.ts` | Photograph one scene, photograph one model, and measure how smoothly a page runs |
 | `engine/` | The small crate and script that produce the WebAssembly build |

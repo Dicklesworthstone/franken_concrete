@@ -16,6 +16,7 @@
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { kept as built, unsound } from "./sums";
 
 const SITE = "https://franken-concrete.com/";
 const DAYS = 7;
@@ -34,6 +35,13 @@ const shipped = join(root, ".shipped");
 const [store, pages, step, whole] = ["files", "pages", "step", "whole"].map((d) => join(shipped, d)) as [string, string, string, string];
 
 if (!existsSync(join(out, "index.html"))) throw Error("Nothing is built. Run `bun run build` first.");
+const sums = built(out);
+/** Stops before anything goes up that isn't what the build wrote. With `more`, files of earlier releases may stand beside it. */
+const sound = (folder: string, more = false) => {
+  const wrong = unsound(folder, sums, more);
+  if (wrong.length) throw Error(`${wrong.length} files in ${folder} are not as they were built:\n  ${wrong.join("\n  ")}`);
+};
+sound(out);
 const files = (folder: string) => HASHED.flatMap((d) => (existsSync(join(folder, d)) ? readdirSync(join(folder, d)).map((f) => `${d}/${f}`) : []));
 const own = files(out);
 const known = new Set(files(store));
@@ -58,6 +66,7 @@ const deploy = (folder: string) => {
 rmSync(whole, { recursive: true, force: true });
 cpSync(out, whole, { recursive: true });
 for (const f of kept) cpSync(join(store, f), join(whole, f));
+sound(whole, true);
 
 if (fresh.length && existsSync(pages)) {
   rmSync(step, { recursive: true, force: true });
