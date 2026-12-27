@@ -191,7 +191,8 @@ try {
   const looking = has("look");
   if (looking) await page.addInitScript((keep) => void Object.assign(window, { lookAtCanvases: 1, keepJumps: keep }), has("keep"));
   await page.goto(address, { waitUntil: "load", timeout: 60_000 });
-  await page.waitForSelector("[data-stage].live", { timeout: 30_000 }).catch(() => console.log("the opening's scene did not come alive"));
+  // Only the front page begins with a scene.
+  if (await page.locator("[data-stage]").count()) await page.waitForSelector("[data-stage].live", { timeout: 30_000 }).catch(() => console.log("the opening's scene did not come alive"));
   const liveAt = await page.evaluate(() => Math.round(performance.now()));
   const loaded = sent;
   await phase("opening");
