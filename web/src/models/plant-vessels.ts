@@ -138,6 +138,8 @@ export function* silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
   const seg = fine ? 52 : 14;
 
   yield;
+  /** Whether the shell is cut away at an azimuth, so that nothing can sit on it there. */
+  const cut = (az: number) => !!o.open && Math.cos(az - o.words) > Math.cos(0.7);
   /* Shell. A cutaway leaves out a sector, whose edges are painted red. */
   const shell = (profile: [number, number][], mat: THREE.Material) => {
     if (!o.open) return turn(g, mat, profile, 0, 0, 0, { seg });
@@ -161,6 +163,8 @@ export function* silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
   }
   // Roof, a shallow cone with a rim.
   turn(g, COAT.vessel, [[r + 0.035, top - 0.05], [r + 0.035, top + 0.012], [r, top + 0.014], [0, top + 0.16]], 0, 0, 0, { seg });
+  // Its underside, which keeps the sun out.
+  if (o.open) turn(g, COAT.vessel, [[0, top + 0.145], [r - 0.012, top - 0.002]], 0, 0, 0, { seg });
   // Weld beads at the shell's plate seams, and the upright seam of each ring, staggered.
   if (fine) {
     const rings = 4;
@@ -169,6 +173,7 @@ export function* silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
       if (!o.open) band(g, COAT.vessel, v3(0, y, 0), r - 0.002, 0.016, 0.005, 0, TAU, 52);
     }
     for (let i = 0; i < rings; i++) {
+      if (cut(o.words - 1.5 + i * 0.55)) continue;
       const p = compass(o.words - 1.5 + i * 0.55, r + 0.002);
       strap(g, COAT.vessel, p.clone().setY(knee + ((top - knee) * i) / rings), p.clone().setY(knee + ((top - knee) * (i + 1)) / rings), 0.014, 0.004, compass(o.words - 1.5 + i * 0.55, 1));
     }
@@ -344,7 +349,7 @@ export function* silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
   }
   if (fine) {
     let k = o.seed;
-    const run = (kind: "rust" | "cement", az: number, y: number, w: number, h: number) => stain(g, kind, compass(az, r, y), compass(az, 1), w, h, k++, r);
+    const run = (kind: "rust" | "cement", az: number, y: number, w: number, h: number) => cut(az) || stain(g, kind, compass(az, r, y), compass(az, 1), w, h, k++, r);
     // Dust washed off the roof below the filter, the relief valve and the fill pipe.
     for (const [az, w, h] of [[o.fillPipe + 2.5, 1.3, 5.6], [o.fillPipe + 2.1, 0.9, 4.2], [o.fillPipe + 0.9, 1.0, 4.8], [o.fillPipe - 0.15, 0.8, 5.4], [o.fillPipe + 0.3, 0.9, 3.4], [o.words - 0.5, 0.8, 2.6], [o.words + 0.42, 0.7, 3.6], [o.words + 0.05, 0.9, 1.7]] as const) run("cement", az, top - 0.05, w, h);
     for (let i = 0; i < 15; i++) run("rust", o.words - 1.6 + i * 0.31, top - 0.05 - (i % 3) * 0.01, 0.16 + (i % 4) * 0.05, 0.5 + ((i * 7) % 5) * 0.22);
@@ -535,6 +540,8 @@ export function cementScale(still: THREE.Object3D, live: THREE.Object3D, moving:
     }
   } else turn(g, COAT.vessel, [[neck, outlet], [r, knee], [r, top]], 0, 0, 0, { seg });
   turn(g, COAT.vessel, [[r + 0.05, top - 0.012], [r + 0.05, top + 0.012], [r, top + 0.014], [0, top + 0.03]], 0, 0, 0, { seg });
+  // The underside of the lid keeps the sun out.
+  if (o.open) turn(g, COAT.vessel, [[0, top + 0.02], [r - 0.01, top - 0.002]], 0, 0, 0, { seg });
   band(g, COAT.vessel, v3(0, knee + 0.03, 0), r, 0.1, 0.012, 0, TAU, seg);
   if (o.fine) boltRing(g, v3(0, top + 0.012, 0), UP, r + 0.028, 20, 0.011);
   for (let i = 0; i < 3; i++) {
@@ -563,7 +570,8 @@ export function cementScale(still: THREE.Object3D, live: THREE.Object3D, moving:
   turn(g, COAT.worn, [[0.13, 5.5], [0.135, 5.5], [0.145, outlet - 0.38]], 0, 0, 0, { seg: 24 });
   if (o.fine) {
     let k = 40;
-    for (let i = 0; i < 9; i++) stain(g, i % 3 ? "cement" : "rust", compass(i * 0.7, r, top - 0.01), compass(i * 0.7, 1), i % 3 ? 0.5 : 0.16, 0.5 + (i % 4) * 0.12, k++, r);
+    // The second and third would hang in the cut.
+    for (let i = 0; i < 9; i++) if (!o.open || i < 1 || i > 2) stain(g, i % 3 ? "cement" : "rust", compass(i * 0.7, r, top - 0.01), compass(i * 0.7, 1), i % 3 ? 0.5 : 0.16, 0.5 + (i % 4) * 0.12, k++, r);
   }
   const wall = (y: number) => (y > knee ? r : neck + ((r - neck) * (y - outlet)) / (knee - outlet));
   const level = o.open ? powder(live, v3(x, 0, 0), wall, outlet, top - 0.12, "#a5a39b") : () => {};
