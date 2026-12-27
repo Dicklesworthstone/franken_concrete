@@ -225,6 +225,9 @@ function driven(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
         "float gDirt = max(gMud, gDust);",
         `float gDirt = max(gMud, gDust);
 float rWheel = 0.0;
+// The stones of the top layer, close to.
+float stones = 1.0 - smoothstep(0.004, 0.03, length(fwidth(vGPos.xz)));
+diffuseColor.rgb *= 1.0 + stones * ((texture2D(gNoise, vGPos.xz * 3.1).b - 0.5) * 0.7 + (texture2D(gNoise, vGPos.zx * 7.3).r - 0.5) * 0.5);
 {
   float z = vGPos.z - ${NORTH.toFixed(1)}, off = z - ${STREET.mid.toFixed(2)}, half_ = ${HALF.toFixed(2)};
   if (abs(z + 62.0) < abs(off)) off = z + 62.0;
@@ -285,7 +288,7 @@ function ground(fine: boolean): THREE.Group {
   plan.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(12), 3));
   plan.setAttribute("color", new THREE.BufferAttribute(new Float32Array(12).fill(1), 3));
   const uv = plan.getAttribute("uv");
-  for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * 2600, uv.getY(i) * 2250);
+  for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * 6000, uv.getY(i) * 5200);
   bare(new THREE.Mesh(plan, driven(grime(new THREE.MeshStandardMaterial({ name: "asphalt", color: "#57575a", roughness: 0.93, ...stone, normalScale: new THREE.Vector2(0.16, 0.16) }), { scale: 0.05, variation: 2.2, mudAmount: 0, dustAmount: 0 })))).position.z = -NORTH;
 
   const [walk, marks] = [new Faces(), new Faces()];
