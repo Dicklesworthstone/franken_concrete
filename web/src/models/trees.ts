@@ -258,10 +258,10 @@ function bends<M extends THREE.Material>(m: M, sway: Sway, leaf?: THREE.Color, b
     if (bark) {
       // Vertex alpha is how rough the bark is: full on a bole, none on a twig.
       shader.uniforms.uBark = { value: bark };
-      // How far the leaves shade it comes with the wind, and whether there are any with the color of the tree.
+      // How far the leaves shade it comes with the wind. The color of the tree says whether there are any, and how much light gets to where it stands.
       shader.vertexShader = shader.vertexShader
         .replace("attribute vec2 wind;", "attribute vec3 wind;")
-        .replace("#include <color_vertex>", "vColor = color;\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= mix(1.0, wind.z, instanceColor.r);\n#endif");
+        .replace("#include <color_vertex>", "vColor = color;\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= mix(1.0, wind.z, instanceColor.r) * instanceColor.g;\n#endif");
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", "#include <common>\nuniform vec3 uBark;")
         .replace("#include <map_fragment>", "diffuseColor.rgb *= mix(uBark, texture2D(map, vMapUv).rgb, vColor.a);")
@@ -1274,6 +1274,8 @@ export interface Placement {
   height?: number;
   crown?: number;
   yaw?: number;
+  /** The share of the light that its wood gets where it stands, for a tree inside a wood that casts no shadows. */
+  dim?: number;
 }
 export interface Forest {
   group: THREE.Group;
@@ -1456,7 +1458,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     a.needsUpdate = n > 0;
   };
   let drawn = 0;
-  const [white, black] = [new THREE.Color(1, 1, 1), new THREE.Color(0, 0, 0)];
+  const [white, stem] = [new THREE.Color(1, 1, 1), new THREE.Color()];
   let tone: THREE.Color | null = white;
   let asked: THREE.Color | null | undefined;
   const own = new THREE.Color();
@@ -1473,7 +1475,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
       b.wood.setMatrixAt(t.slot, t.matrix);
       b.leaf.setMatrixAt(t.slot, t.matrix);
       b.leaf.setColorAt(t.slot, tone && tone !== white ? own.copy(white).lerp(tone, 0.55 + 0.45 * Math.abs(Math.sin(t.at.x * 7.1 + t.at.z * 3.3))).multiply(t.tint) : t.tint);
-      b.wood.setColorAt(t.slot, tone ? white : black);
+      b.wood.setColorAt(t.slot, stem.setRGB(tone ? 1 : 0, tone ? (t.p.dim ?? 1) : 1, 1));
       b.sway.setXY(t.slot, ...t.sway);
     }
     for (const b of batches.values()) {

@@ -240,7 +240,7 @@ export default async function (stage: Stage): Promise<Lab> {
 
   /* The trees take longest, and grow beside everything else. */
   // At the woods' edge they are drawn as trees; behind it, and on the hills, they make up the canopy.
-  const edge = { ...DISTANT, variants: 2, seed: 9 };
+  const edge = { ...DISTANT, variants: 2, seed: 9, open: true };
   const deep = { ...DISTANT, lod: "speck" as const, variants: 1, seed: 21, shadows: false };
   const brush = { ...DISTANT, lod: "speck" as const, variants: 1, seed: 33, open: true };
   const roadside = { variants: 1, seed: 4, smooth: true, open: true, wind, ...(light ? { lod: "far" as const, late: true } : {}) };
@@ -324,8 +324,8 @@ export default async function (stage: Stage): Promise<Lab> {
     await grown;
     const [first, last] = [15, 900];
     for (const [options, trees] of [
-      [edge, wood({ apart: light ? 11 : 8, reach: 330, mix: WOODS, seed: 5, height, where: (x, z) => inWoods(x, z) > 2 && inWoods(x, z) < first })],
-      [deep, wood({ apart: light ? 22 : 16.5, reach: last, mix: WOODS, seed: 6, height, size: [0.95, 1.3], where: (x, z) => inWoods(x, z) >= (Math.hypot(x, z) < 330 ? first : 4) })],
+      [edge, wood({ apart: light ? 11 : 8, reach: 330, mix: WOODS, seed: 5, height, where: (x, z) => inWoods(x, z) > 2 && inWoods(x, z) < first, inside: inWoods })],
+      [deep, wood({ apart: light ? 22 : 16.5, reach: last, mix: WOODS, seed: 6, height, size: [0.95, 1.3], where: (x, z) => inWoods(x, z) >= (Math.hypot(x, z) < 330 ? first : 4), inside: inWoods })],
       // Bushes: many stems from the ground, which a sapling sunk to its lowest limbs looks like.
       [brush, wood({ apart: light ? 6 : 3.4, reach: 300, mix: BRUSH, seed: 7, height, size: [0.13, 0.3], where: (x, z) => Math.abs(inWoods(x, z) - 1.5) < 4 }).map((t) => ({ ...t, y: t.y! - t.height! * 0.16, crown: t.height! * 0.44 }))],
     ] as const)

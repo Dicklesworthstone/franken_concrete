@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { bakeFree, bar, box, cyl, mats, paint, rng, v3 } from "../../models/kit";
-import { land, landInSteps, meadow, road } from "../../models/scenery";
+import { gloom, land, landInSteps, meadow, road } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { shadeInSteps } from "../../models/tree-shade";
 import { makeForest, prepareTrees, SPECIES, type ForestOptions, type Placement, type Species } from "../../models/trees";
@@ -114,8 +114,9 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
     return out;
   };
   const rim = 13;
-  const edge = grid(light ? 10 : 7.5, WOODS, [0.62, 0.92], (x, z) => inWoods(x, z) > 1 && inWoods(x, z) < rim);
-  const deep = grid(light ? 19 : 14, DEEP, [0.8, 1.02], (x, z) => inWoods(x, z) >= rim && inWoods(x, z) < (x > MIDDLE ? 95 : 40));
+  const dark = (t: Placement) => ({ ...t, dim: gloom(inWoods(t.x, t.z)) });
+  const edge = grid(light ? 10 : 7.5, WOODS, [0.62, 0.92], (x, z) => inWoods(x, z) > 1 && inWoods(x, z) < rim).map(dark);
+  const deep = grid(light ? 19 : 14, DEEP, [0.8, 1.02], (x, z) => inWoods(x, z) >= rim && inWoods(x, z) < (x > MIDDLE ? 95 : 40)).map(dark);
   // Bushes: many stems from the ground, which a sapling sunk to its lowest limbs looks like.
   const brush = grid(light ? 5.5 : 3.6, BRUSH, [0.1, 0.24], (x, z) => Math.abs(inWoods(x, z) - 0.5) < 3.5).map((t) => ({ ...t, y: t.y! - t.height! * 0.24, crown: t.height! * 0.46 }));
   const single: Placement[] = [];

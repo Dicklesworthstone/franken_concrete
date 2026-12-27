@@ -560,10 +560,14 @@ export interface WoodOptions {
   mix: Species[];
   seed?: number;
   where(x: number, z: number): boolean;
+  /** How deep inside it a place lies, m, if its trunks are to stand in the dark there. */
+  inside?(x: number, z: number): number;
   height?(x: number, z: number): number;
   /** Size of the trees against their usual one, least and most. */
   size?: readonly [number, number];
 }
+/** The share of daylight on a trunk `deep` metres inside a wood in leaf. */
+export const gloom = (deep: number) => lerp(1, 0.3, smoothstep(1, 14, deep));
 /** A wood: trees on a loose grid with `apart` metres between them, wherever `where` lets them stand. */
 export function* woodInSteps(o: WoodOptions): Generator<void, Placement[]> {
   const r = rng(o.seed ?? 3);
@@ -574,7 +578,7 @@ export function* woodInSteps(o: WoodOptions): Generator<void, Placement[]> {
       const [x, z] = [(i + (r() - 0.5) * 0.9) * o.apart, (k + (r() - 0.5) * 0.9) * o.apart];
       const species = o.mix[Math.floor(r() * o.mix.length)]!;
       const height = SPECIES[species].height * lerp(least, most, r());
-      if (Math.hypot(x, z) < o.reach && o.where(x, z)) out.push({ species, x, z, y: o.height?.(x, z), height, yaw: r() * 6.28 });
+      if (Math.hypot(x, z) < o.reach && o.where(x, z)) out.push({ species, x, z, y: o.height?.(x, z), height, yaw: r() * 6.28, ...(o.inside && { dim: gloom(o.inside(x, z)) }) });
     }
     yield;
   }
