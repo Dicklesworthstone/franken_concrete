@@ -7,7 +7,6 @@
 import * as THREE from "three";
 import { gravelNormal, grime, node, noiseTexture, rng, v3, type Lenses, type V3 } from "./kit";
 import { bar, box, cyl, lamp, rail, stairs, turn } from "./plant-draw";
-import { fusing } from "./fuse";
 import { makePerson } from "./person";
 import { motor } from "./plant-belt";
 import { COAT, FILM, PLAIN, TAU, angle, band, basePlate, bolt, boltRing, channel, gratingDeck, member, pipe, sheeting, stain, strap, tubing } from "./plant-kit";
@@ -310,11 +309,7 @@ export function* office(still: THREE.Object3D, glass: THREE.Object3D, lens: Lens
     cyl(who, PLAIN.ink, 0.03, 0.4, 0, 0.24, -0.05, { seg: 10 });
     for (let i = 0; i < 5; i++) box(who, PLAIN.ink, 0.04, 0.04, 0.3, Math.sin((i * TAU) / 5) * 0.15, 0.04, Math.cos((i * TAU) / 5) * 0.15 - 0.05, { ry: (i * TAU) / 5, r: 0.01 });
     yield;
-    // Seen through a window, so drawn on fewer points.
-    const batcher = new THREE.Group();
-    makePerson(batcher, { cushion: 0.5, hands: [v3(0.12, 0.8, 0.52), v3(-0.12, 0.8, 0.52)] });
-    yield;
-    who.add(yield* fusing(batcher, new Set(), 0.036, { dust: 0 }));
+    makePerson(who, { who: 1, far: true, cushion: 0.5, hands: [v3(0.12, 0.8, 0.52), v3(-0.12, 0.8, 0.52)] });
   }
 
   yield;

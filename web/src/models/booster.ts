@@ -10,6 +10,7 @@
  */
 import * as THREE from "three";
 import { bar, beam, box, cyl, mats, node, paint, prism, v3, type Lenses } from "./kit";
+import { plate } from "./cab";
 import { arch } from "./chassis";
 import { ARM, ARM_DOWN, BOOSTER, MIXER, armsAt } from "./mixer-size";
 import { copies, hoses, pipe, ram, round, weld, type Detail } from "./pump-parts";
@@ -34,7 +35,7 @@ export interface BoosterPose {
   swing: number;
 }
 
-export function* boosterParts(body: THREE.Object3D, d: Detail, lens: Lenses, colour: string): Generator<void, (o: BoosterPose) => void> {
+export function* boosterParts(body: THREE.Object3D, d: Detail, lens: Lenses, colour: string, registered: string): Generator<void, (o: BoosterPose) => void> {
   const mat = paint(colour, { rough: 0.45, coat: 0.4 });
 
   /* What stays on the frame: hinge lugs, feet of the cylinders, oil block with its accumulator. */
@@ -119,8 +120,7 @@ export function* boosterParts(body: THREE.Object3D, d: Detail, lens: Lenses, col
   }
   if (d.fine) {
     for (const s of sides) tape(g, v3(s * 0.33 + 0.27, 0.87, BAR - 0.026), v3(s * 0.33 - 0.27, 0.87, BAR - 0.026), v3(0, 0, -1), false, 0.04);
-    box(g, bright, 0.305, 0.152, 0.003, 0, 0.965, BAR - 0.0275, { r: 0 });
-    box(g, paint("#e8e6dc"), 0.285, 0.132, 0.003, 0, 0.965, BAR - 0.0295, { r: 0 });
+    plate(g, registered, 0, 0.965, BAR - 0.0275, Math.PI);
     // Brake air down each arm.
     for (const s of sides) pipe(g, mats.hose(), d, [v3(s * 0.49, HY + 0.02, HZ - 0.06), ...[0.4, 0.9, 1.5].map((k) => v3(s * 0.49, along(k, 0.03)[1], along(k, 0.03)[0])), v3(s * 0.6, axleY + 0.13, axleZ + 0.12)], 0.007, 0, 6);
   }

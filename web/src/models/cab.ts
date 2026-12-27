@@ -11,6 +11,7 @@ import * as THREE from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bakeFree, bar, beam, box, cyl, lamp, mats, node, prism, sphere, tube, v3, type Lenses, type V3 } from "./kit";
 import { makePerson } from "./person";
+import { badge, words } from "./lettering";
 import { WEAR, WHEEL, chassis, panel, polished, sides, tape, turn, alu, bright } from "./running";
 
 const TAU = Math.PI * 2;
@@ -37,6 +38,14 @@ const lampCover = new THREE.MeshPhysicalMaterial({
 });
 const trim = new THREE.MeshStandardMaterial({ color: "#3a3b3d", roughness: 0.85 });
 const dial = new THREE.MeshStandardMaterial({ color: "#0b1013", emissive: "#7fd0e0", emissiveIntensity: 0.35, roughness: 0.25 });
+
+const SIGN = {
+  ink: new THREE.MeshStandardMaterial({ color: "#1c2733", roughness: 0.4 }),
+  white: new THREE.MeshStandardMaterial({ color: "#eceae3", roughness: 0.4 }),
+  yellow: new THREE.MeshStandardMaterial({ color: "#f0ae14", roughness: 0.4 }),
+  plate: new THREE.MeshStandardMaterial({ color: "#e9ebe8", roughness: 0.5 }),
+  plateInk: new THREE.MeshStandardMaterial({ color: "#1c2f55", roughness: 0.5 }),
+};
 
 /* ---------- Cab ---------- */
 
@@ -236,7 +245,7 @@ export function* noseParts(g: THREE.Object3D, glass: THREE.Object3D, body: THREE
   const black = chassis;
   panel(g, body, HOOD.map((h) => hoodRow(h)), 0.012, v3(0, 1.2, 4.7), 40);
   // Raised spine down the middle of the hood, side vents and rubber latches.
-  panel(g, body, HOOD.slice(1, 7).map(([z, , top]) => [-0.11, -0.085, 0, 0.085, 0.11].map((x, i) => v3(x, top + (i % 4 ? 0.014 : -0.004), z))), 0.004, v3(0, 1, 4.7), 20);
+  panel(g, body, HOOD.slice(1, 7).map(([z, , top], k) => [-0.11, -0.085, 0, 0.085, 0.11].map((x, i) => v3(x, top + (i % 4 && k % 5 ? 0.014 : -0.004), z))), 0.004, v3(0, 1, 4.7), 20);
   for (const s of sides) {
     box(g, black, 0.012, 0.2, 0.5, s * 0.788, 1.6, 4.36, { r: 0.004, ry: s * 0.09 });
     for (let i = 0; i < 6; i++) box(g, chrome, 0.012, 0.012, 0.47, s * 0.797, 1.522 + i * 0.031, 4.36, { r: 0.004, ry: s * 0.09, rz: s * 0.4 });
@@ -297,7 +306,36 @@ export function* noseParts(g: THREE.Object3D, glass: THREE.Object3D, body: THREE
     lamp(g, chrome, lens.white, s * 0.82, 0.54, 5.595, { w: 0.15, h: 0.12, d: 0.1, round: true, yaw: s * 0.14 });
     beam(g, chassis, v3(s * 0.42, 0.62, 5.3), v3(s * 0.42, 0.58, 5.6), 0.08, 0.16);
   }
-  tape(g, v3(-0.155, 0.53, 5.65), v3(0.155, 0.53, 5.65), v3(0, 0, 1), true, 0.155);
+}
+/** What is written on a truck: its license plate, and the number its owner gave it. */
+export interface Lettered {
+  plate: string;
+  unit?: string;
+}
+/** Strokes narrower than the grain of a coarse truck would vanish with its small parts. */
+const sharp = (o: THREE.Object3D) => o.traverse((m) => void (m.userData.thin = true));
+/** A license plate, 12 by 6 inches, that faces along `yaw`. */
+export function plate(g: THREE.Object3D, text: string, x: number, y: number, z: number, yaw: number) {
+  const n = node(g, x, y, z, { ry: yaw });
+  box(n, SIGN.plate, 0.305, 0.152, 0.003, 0, 0, 0.0015, { r: 0 });
+  for (const s of sides) cyl(n, bright, 0.005, 0.004, s * 0.089, 0.06, 0.004, { axis: "z", seg: 8 });
+  // Its characters are half as wide as they are tall.
+  const ink = words(n, SIGN.plateInk, text, 0.07, v3(0, -0.006, 0.003));
+  ink.scale.x = 0.62;
+  sharp(ink);
+}
+/** What the owner has painted on the truck: name and mark on both doors, and its number beside the hood's vents. */
+export function livery(parent: THREE.Object3D, unit?: string) {
+  const g = node(parent);
+  for (const s of sides) {
+    const at = (y: number) => v3(planPoint(s * 15.5, y).x + s * 0.004, y, 3.35);
+    const ry = (s * Math.PI) / 2;
+    badge(g, { slab: SIGN.ink, crack: SIGN.white, staple: SIGN.yellow }, 0.17, at(1.72), ry);
+    words(g, SIGN.ink, "FRANKEN", 0.062, at(1.555), ry);
+    words(g, SIGN.ink, "CONCRETE", 0.062, at(1.465), ry);
+    if (unit) words(g, SIGN.ink, unit, 0.1, v3(s * 0.761, 1.5, 4.78), s * 1.455);
+  }
+  sharp(g);
 }
 /** The bumper: a rolled steel face, bowed in plan and wrapped round at the ends. */
 export function bumper(g: THREE.Object3D, mat: THREE.Material, n: number) {

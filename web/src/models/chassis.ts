@@ -8,7 +8,7 @@
  */
 import * as THREE from "three";
 import { bar, beam, box, cyl, mats, node, prism, tube, v3, type Lenses, type V3 } from "./kit";
-import { CAB, CAB_IN, HOOD, bumper, cabParts, crown, fender, hoodRow, noseParts, planPoint } from "./cab";
+import { CAB, CAB_IN, HOOD, bumper, cabParts, crown, fender, hoodRow, livery, noseParts, planPoint, plate, type Lettered } from "./cab";
 import { FULL, copies, weld, type Detail } from "./pump-parts";
 import { WEAR, WHEEL, airSpring, alu, brakeChamber, bright, chassis, dualAxle, lightWheels, panel, polished, sides, steerWheel, turn } from "./running";
 
@@ -32,9 +32,13 @@ export interface Layout {
 }
 
 /** The cab, hood and bumper, in short steps. `parts` takes the painted parts and `panes` the glass. */
-export function* cabinParts(parts: THREE.Object3D, panes: THREE.Object3D, body: THREE.Material, d: Detail, lens: Lenses, cabZ: number): Generator<void> {
+export function* cabinParts(parts: THREE.Object3D, panes: THREE.Object3D, body: THREE.Material, d: Detail, lens: Lenses, cabZ: number, says?: Lettered): Generator<void> {
   const dz = cabZ - CAB.back;
   const g = node(parts, 0, 0, dz);
+  if (says && (d.fine || d.round)) {
+    livery(g, says.unit);
+    plate(g, says.plate, 0, 0.53, 5.65, 0);
+  }
   if (d.fine) {
     const p = node(panes, 0, 0, dz);
     yield* cabParts(g, p, body, lens);

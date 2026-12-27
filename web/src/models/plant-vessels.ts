@@ -12,7 +12,8 @@ import * as THREE from "three";
 import { node, v3, type V3 } from "./kit";
 import { bar, box, cyl, rail, sphere, tube, turn } from "./plant-draw";
 import { motor } from "./plant-belt";
-import { COAT, DEG, PLAIN, TAU, angle, band, basePlate, bolt, boltRing, cageLadder, channel, gratingDeck, gusset, member, stain, strap, tubing, words } from "./plant-kit";
+import { COAT, DEG, PLAIN, TAU, angle, band, basePlate, bolt, boltRing, cageLadder, channel, gratingDeck, gusset, member, stain, strap, tubing } from "./plant-kit";
+import { words } from "./lettering";
 import { PLANT } from "./plant-size";
 
 const UP = v3(0, 1, 0);

@@ -33,7 +33,7 @@ const [SOUTH, NORTH] = [{ piers: [168, 194], end: 335 }, { piers: [171.5, 208, 2
 const DRAWN = new Set(["1742", "1743", "42018"]);
 /** What grows on the Monongahela's banks. */
 const BANK: Species[] = ["sycamore", "cottonwood", "greenash", "redmaple", "hackberry"];
-const TRUCKS = [{ cab: "#ebe9e1" }, { cab: "#c9d3da", drum: { body: "#e8e6df", band: "#2f6fa8" } }];
+const TRUCKS = [{ cab: "#ebe9e1", unit: "27" }, { cab: "#c9d3da", unit: "14", drum: { body: "#e8e6df", band: "#2f6fa8" } }];
 
 export default async function (stage: Stage, _choose: unknown, tell: (now: Now) => void): Promise<Lab> {
   const record = await records.load("pittsburgh");

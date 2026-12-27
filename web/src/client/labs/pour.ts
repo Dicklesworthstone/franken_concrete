@@ -44,7 +44,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   /* ---------- What stands there ---------- */
   const site = await slowly(jobsiteInSteps({ detail: r.detail, closer: true, open: true }));
   const backed = { slope: CHUTE_SLOPE, pusher: 1, driver: false } as const;
-  const truck = await slowly(mixerParts({ detail: light ? "near" : "middle", pose: backed }));
+  const truck = await slowly(mixerParts({ detail: light ? "near" : "middle", unit: "27", pose: backed }));
   truck.group.position.set(PLACES.truck.x, 0, PLACES.truck.z);
   truck.group.rotation.y = PLACES.truck.yaw;
   const feeder = await slowly(mixerParts({ detail: "light", drum: { body: "#ebe9e1", band: "#2f6fb0" }, pose: { ...backed, slope: 0.3 } }));

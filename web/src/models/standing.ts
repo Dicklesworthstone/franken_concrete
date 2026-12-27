@@ -499,6 +499,8 @@ export interface StandingOptions {
   /** What they carry: a radio remote on a strap, or an aluminium straightedge 3 m long. */
   tool?: "remote" | "screed";
   detail?: "full" | "light";
+  /** The head in full on a light body, for someone seen through a windshield. */
+  face?: boolean;
 }
 export interface Standing {
   group: THREE.Group;
@@ -510,6 +512,7 @@ export function makeStanding(given: StandingOptions = {}): Standing {
   const group = new THREE.Group();
   group.scale.setScalar((o.tall ?? BODY.height) / BODY.height);
   const d = o.detail === "light" ? LIGHT : FULL;
+  const near = o.face ? FULL : d;
   const fig = new Figure();
   const [round, steps] = d.fine ? [18, 4] : [7, 1];
   const splash = (y: number) => Math.max(0, 0.62 - y * 1.1);
@@ -541,9 +544,9 @@ export function makeStanding(given: StandingOptions = {}): Standing {
   const shafts = [0, 1].map(() => fig.skin(boot, 4, d.fine ? 16 : 7, d.fine ? 3 : 1, { folds: 0.012 }));
   const uppers = [0, 1].map(() => fig.skin(boot, 7, d.fine ? 16 : 7, d.fine ? 3 : 1));
   const soles = [0, 1].map(() => fig.skin(sole, 5, d.fine ? 16 : 6, d.fine ? 2 : 1, { square: 3.4 }));
-  const neck = fig.skin(flesh, 4, d.fine ? 18 : 7, d.fine ? 3 : 1);
-  const collar = fig.skin(shirt, 3, d.fine ? 18 : 7, d.fine ? 2 : 1);
-  const skull = head(fig, d, flesh, { color: o.helmet ?? "#f3f1ea", rough: 0.34, coat: 0.6 }, o);
+  const neck = fig.skin(flesh, 4, near.fine ? 18 : 7, near.fine ? 3 : 1);
+  const collar = fig.skin(shirt, 3, near.fine ? 18 : 7, near.fine ? 2 : 1);
+  const skull = head(fig, near, flesh, { color: o.helmet ?? "#f3f1ea", rough: 0.34, coat: 0.6 }, o);
   group.add(fig.done(clothing()));
 
   /* Tools. */

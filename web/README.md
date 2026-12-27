@@ -199,6 +199,13 @@ The engine's street table joins roads that cross on the map, also where one pass
 - `src/models/standing.ts` is a body posed by where its hips, hands and feet are, in clothes stretched over it. `who: 0` to `who: 5` are six people with their own height, face, hair and clothes; `tall` scales the whole person, so it is only for those whose hands are free.
 - `src/models/face.ts` sculpts their heads. The sizes are the means of the NIOSH head-and-face survey of US respirator users (Anthrotech, 2004, table 8: 2,544 men and 1,453 women), and `src/face.test.ts` measures the finished heads against that table. How a cheek runs between two landmarks is ours.
 - Gloves are knit, with palms and fingertips dipped in rubber, and their cuffs follow the forearm into the sleeve. Glasses are one dark lens wrapped round the face.
+- `src/models/person.ts` sits one of the same six down at the controls of the trucks, the crane, the wheel loader and the batch plant. The body behind the glass is the light one, and the head is the full one unless `far` is set.
+
+## How the machines are lettered
+
+- `src/models/lettering.ts` draws words as flat strips, a strip for each stroke, so they stay sharp up close. The silos use it, and so do the trucks' doors and license plates.
+- `unit` in `MixerOptions` is the number painted on a truck's hood, and its plate follows from it. Leave it out where one truck is drawn many times, or the whole fleet has the same number.
+- Strokes are thinner than the grain of a coarse truck, so they carry `userData.thin` and are joined on after the small parts have been merged away.
 
 ## How the ground is drawn
 

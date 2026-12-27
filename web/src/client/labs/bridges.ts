@@ -79,7 +79,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   r.scene.add(shafts);
 
   /* ---------- The truck ---------- */
-  const mixer = await slowly(mixerParts({ detail: light ? "light" : "middle", pose: { lights: true } }));
+  const mixer = await slowly(mixerParts({ detail: light ? "light" : "middle", unit: "27", pose: { lights: true } }));
   mixer.group.visible = false;
   r.scene.add(mixer.group);
   let route: Route | undefined;

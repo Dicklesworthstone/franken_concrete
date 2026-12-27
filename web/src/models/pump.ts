@@ -136,7 +136,7 @@ export const makePump = (options?: PumpOptions): Pump => atOnce(pumpInSteps(opti
 export function* pumpInSteps(options: PumpOptions = {}): Generator<void, Pump> {
   const d = options.detail === "light" ? LIGHT : FULL;
   const p: Paints & { cab: THREE.Material } = {
-    cab: paint(options.cab ?? "#eceae4", { rough: 0.35, coat: 1 }),
+    cab: paint(options.cab ?? "#eceae4", { rough: 0.35, coat: 1, mudAmount: 1.75 }),
     boom: paint(options.boom ?? "#b8281c", { rough: 0.4, coat: 0.7 }),
     frame: paint(options.frame ?? "#3c4146", { rough: 0.5, coat: 0.35 }),
     pipe: paint("#e6e6e0", { rough: 0.4 }),

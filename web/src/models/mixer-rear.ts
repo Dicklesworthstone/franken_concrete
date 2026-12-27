@@ -10,6 +10,7 @@
  */
 import * as THREE from "three";
 import { bar, beam, box, cyl, mats, node, paint, prism, tube, v3, type Lenses, type V3 } from "./kit";
+import { plate } from "./cab";
 import { CHUTE, DRUM, MIXER } from "./mixer-size";
 import { LIP } from "./mixer-drum";
 import { TAU, copies, pipe, ram, slab, stepsOf, weld, type Detail } from "./pump-parts";
@@ -48,7 +49,7 @@ export interface Rear {
   mouth(): { at: V3; along: V3 };
 }
 
-export function* rearParts(body: THREE.Object3D, d: Detail, lens: Lenses, colour: { frame: string; hopper: string }, ends = true): Generator<void, Rear> {
+export function* rearParts(body: THREE.Object3D, d: Detail, lens: Lenses, colour: { frame: string; hopper: string }, registered?: string): Generator<void, Rear> {
   const mat = paint(colour.frame, { rough: 0.5, coat: 0.35 });
   const red = paint(colour.hopper, { rough: 0.45, coat: 0.4 });
   const wear = { mudTop: 1.9, mudBottom: 0.3, mud: 0.7, dust: 0.45 };
@@ -57,7 +58,7 @@ export function* rearParts(body: THREE.Object3D, d: Detail, lens: Lenses, colour
   rollers(g, d, mat);
   collector(g, d, red);
   ladderAndWater(g, d, mat);
-  if (ends) lamps(g, d, lens);
+  if (registered) lamps(g, d, lens, registered);
   if (d.fine) workLamps(g, lens);
   yield;
   body.add(weld(d, g, wear, undefined, "concrete"));
@@ -469,7 +470,7 @@ function ladderAndWater(g: THREE.Object3D, d: Detail, mat: THREE.Material) {
 }
 
 /** End of the frame: cross-member with its lamps, plate, bumper bar and tape. */
-function lamps(g: THREE.Object3D, d: Detail, lens: Lenses) {
+function lamps(g: THREE.Object3D, d: Detail, lens: Lenses, registered: string) {
   const z = MIXER.frameEnd;
   box(g, chassis, 2 * MIXER.frameX, 0.25, 0.016, 0, 0.87, z, { r: 0 });
   box(g, chassis, 1.94, 0.15, 0.03, 0, 0.92, z - 0.02, { r: 0.004 });
@@ -485,8 +486,7 @@ function lamps(g: THREE.Object3D, d: Detail, lens: Lenses) {
   if (!d.fine) return;
   tape(g, v3(1.08, 0.53, z - 0.046), v3(-1.08, 0.53, z - 0.046), v3(0, 0, -1));
   for (const s of sides) tape(g, v3(s * 0.75 + 0.2, 1.34, -4.971), v3(s * 0.75 - 0.2 + (s > 0 ? 0.14 : 0), 1.34, -4.971), v3(0, 0, -1), true);
-  box(g, bright, 0.305, 0.152, 0.003, -0.24, 0.9, z - 0.037, { r: 0 });
-  box(g, paint("#e8e6dc"), 0.285, 0.132, 0.003, -0.24, 0.9, z - 0.039, { r: 0 });
+  plate(g, registered, -0.24, 0.9, z - 0.037, Math.PI);
 }
 /** A work lamp on each side of the arch lights the pour. */
 function workLamps(g: THREE.Object3D, lens: Lenses) {

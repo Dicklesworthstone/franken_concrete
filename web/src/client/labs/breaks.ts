@@ -133,7 +133,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   yard.position.y = -0.02;
   r.scene.add(yard);
   await breathe();
-  const truck = await slowly(mixerParts({ detail: light ? "light" : "middle" }));
+  const truck = await slowly(mixerParts({ detail: light ? "light" : "middle", unit: "27" }));
   truck.group.position.set(13.4, 0, -7.6);
   truck.group.rotation.y = -2.3;
   r.scene.add(truck.group);

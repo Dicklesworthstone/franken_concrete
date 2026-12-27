@@ -436,7 +436,7 @@ export interface Truck {
 export function* makeTruck(p: Paints & { cab: THREE.Material }, d: Detail, lens: Lenses, extra: THREE.Object3D, open: boolean): Generator<void, Truck> {
   const [body, ground] = [new THREE.Group(), new THREE.Group()];
   const [parts, panes] = [new THREE.Group(), new THREE.Group()];
-  yield* cabinParts(parts, panes, p.cab, d, lens, TRUCK.cabZ);
+  yield* cabinParts(parts, panes, p.cab, d, lens, TRUCK.cabZ, { plate: "391 FRC" });
   yield;
   frame(parts, d, p.cab);
   yield;

@@ -469,6 +469,8 @@ export function* baking(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Mat
     const nrm = new Float32Array(nv * 3);
     const uv = new Float32Array(nv * 2);
     const wr = new Float32Array(nv * 3);
+    // Parts that are colored by the point keep their colors.
+    const col = mat.vertexColors ? new Float32Array(nv * 3).fill(1) : undefined;
     const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
     let vo = 0;
     let io = 0;
@@ -477,6 +479,8 @@ export function* baking(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Mat
       const P = geo.getAttribute("position");
       const N = geo.getAttribute("normal");
       const U = geo.getAttribute("uv");
+      const C = col && geo.getAttribute("color");
+      if (C) for (let i = 0; i < P.count; i++) col.set([C.getX(i), C.getY(i), C.getZ(i)], (vo + i) * 3);
       if ((done += P.count) > 2500) {
         done = 0;
         yield;
@@ -533,6 +537,7 @@ export function* baking(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Mat
     g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
     g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     g.setAttribute("wear", new THREE.BufferAttribute(wr, 3));
+    if (col) g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     bound(g);
     const mesh = new THREE.Mesh(still(g), mat);

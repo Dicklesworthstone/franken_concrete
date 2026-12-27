@@ -15,7 +15,6 @@ import * as THREE from "three";
 import { bakingFree, lenses, node, prism, tyreGeometry, v3, type V3 } from "./kit";
 import { bar, beam, box, coarselyInSteps, cyl, isCoarse, lamp, rail, sphere, turn } from "./plant-draw";
 import { COAT, DEG, PLAIN, TAU, aim, bolt, gratingDeck, meet, pipe, rigging, weathered } from "./plant-kit";
-import { fusing } from "./fuse";
 import { makePerson } from "./person";
 import type { Aggregate } from "./plant-size";
 import { massMaterial, pour, tile, tint } from "./plant-stone";
@@ -373,10 +372,10 @@ function hood(g: THREE.Object3D, lens: ReturnType<typeof lenses>, fine: boolean)
       cyl(g, black, 0.02, 0.16, s * 0.95, 1.23, -3.58, { seg: 8 });
     }
   }
-  // Exhaust stack cut on the slant, and the air cleaner's cap.
+  // Exhaust stack, bent back at its top so that rain stays out, and the air cleaner's cap.
   prism(g, black, [[-2.4, 2.5], [-2.4, 2.63], [-2.33, 2.673], [-1.42, 2.673], [-1.32, 2.57]], 0.72, "zy", 0, { bevel: fine ? 0.015 : 0 });
-  turn(g, black, [[0.1, 2.6], [0.1, 2.72], [0.085, 2.74], [0.085, 3.12], [0.07, 3.14], [0.06, 3.14]], -0.18, 0, -1.94, { seg: 20 });
-  prism(g, black, [[-2.02, 3.1], [-2.02, 3.24], [-2.15, 3.416], [-2.17, 3.37], [-1.9, 3.1]], 0.13, "zy", -0.18, { bevel: 0.01 });
+  turn(g, black, [[0.1, 2.6], [0.1, 2.72], [0.075, 2.74]], -0.18, 0, -1.94, { seg: 20 });
+  pipe(g, black, [v3(-0.18, 2.6, -1.94), v3(-0.18, LOADER.exhaust - 0.07, -1.94), v3(-0.18, LOADER.exhaust - 0.07, -2.2)], 0.07, { seg: 18, bend: 0.15, caps: false });
   turn(g, black, [[0.075, 2.6], [0.075, 2.8], [0.17, 2.82], [0.19, 2.86], [0.17, 2.9], [0.12, 2.93], [0.001, 2.94]], 0.2, 0, -1.62, { seg: 24 });
 }
 /** Platforms, steps, tanks and rails either side of the cab, and the rear mudguards. */
@@ -452,11 +451,7 @@ function* cabin(g: THREE.Object3D, glass: THREE.Object3D, lens: ReturnType<typeo
   for (let i = 0; i < 3; i++) bar(w0, PLAIN.ink, v3(), v3(Math.sin((i * TAU) / 3) * 0.19, 0, Math.cos((i * TAU) / 3) * 0.19), 0.01, 6);
   for (let i = 0; i < 2; i++) bar(g, PLAIN.ink, v3(-0.33 + i * 0.05, 2.45, -0.3), v3(-0.33 + i * 0.05, 2.56, -0.29), 0.012, 8);
   yield;
-  const driver = new THREE.Group();
-  makePerson(driver, { cushion: 0.48, hands: [v3(0.16, 0.78, 0.44), v3(-0.33, 0.78, 0.26)], feet: [v3(0.13, 0.04, 0.68), v3(-0.13, 0.04, 0.68)] });
-  yield;
-  // Behind glass he needs no detail finer than this.
-  node(g, 0, floor + 0.02, -0.55).add(yield* fusing(driver, new Set(), 0.02, { dust: 0 }));
+  makePerson(node(g, 0, floor + 0.02, -0.55), { who: 5, far: true, cushion: 0.48, hands: [v3(0.16, 0.78, 0.44), v3(-0.33, 0.78, 0.26)], feet: [v3(0.13, 0.04, 0.68), v3(-0.13, 0.04, 0.68)] });
 }
 
 function frontFrame(g: THREE.Object3D, lens: ReturnType<typeof lenses>, fine: boolean) {

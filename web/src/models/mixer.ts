@@ -76,6 +76,8 @@ export interface MixerOptions {
   detail?: "full" | "middle" | "near" | "light";
   cab?: string;
   drum?: DrumPaint;
+  /** The number its owner has painted on it, for a truck of which there is one in the scene. */
+  unit?: string;
   /** Saws a window in the gearbox. */
   gears?: boolean;
   /** Makes the drum so that it can be sawn through. */
@@ -109,7 +111,9 @@ export const makeMixer = (options: MixerOptions = {}): Mixer => atOnce(mixerPart
 export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> {
   const d: Detail = { light: LIGHT, near: NEAR, middle: MIDDLE, full: FULL }[options.detail ?? "full"];
   const look: DrumPaint = options.drum ?? { body: "#ebe9e1", band: "#f0ae14" };
-  const cab = paint(options.cab ?? "#ebe9e1", { rough: 0.35, coat: 1 });
+  // Splashes from the wheels dry on the lower half of the cab.
+  const cab = paint(options.cab ?? "#ebe9e1", { rough: 0.35, coat: 1, mudAmount: 1.75 });
+  const says = { plate: `4${options.unit ?? "08"} FRC`, unit: options.unit };
   const lens = lenses();
   const [group, body, ground] = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
   group.add(ground, body);
@@ -117,7 +121,7 @@ export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> 
 
   /* Everything that is one with the frame. */
   const [front, parts, panes, works] = [new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group()];
-  yield* cabinParts(front, panes, cab, d, lens, MIXER.cabZ);
+  yield* cabinParts(front, panes, cab, d, lens, MIXER.cabZ, says);
   yield;
   // What stands on the frame from the front pedestal to the chute keeps its own places, in a frame that lies further back.
   const aft = options.booster ? BOOSTER.back : 0;
@@ -140,7 +144,7 @@ export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> 
   });
   const tail = new THREE.Group();
   upper.add(tail);
-  const rear = yield* rearParts(tail, d, lens, { frame: "#3c4146", hopper: look.band }, !aft);
+  const rear = yield* rearParts(tail, d, lens, { frame: "#3c4146", hopper: look.band }, aft ? undefined : says.plate);
   yield;
   const rollers = makeRollers(tail, d);
   yield;
@@ -162,7 +166,7 @@ export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> 
     { from: v3(0, axleY + 0.02, za - 0.32), to: v3(0, axleY + 0.045, zb + 0.42), axle: [0, 1] },
   ]);
   yield;
-  const arms = aft ? yield* boosterParts(body, d, lens, look.band) : undefined;
+  const arms = aft ? yield* boosterParts(body, d, lens, look.band, says.plate) : undefined;
   yield;
 
   const pose: MixerPose = { ...TRAVEL };
@@ -314,7 +318,7 @@ function waterTank(g: THREE.Object3D, d: Detail) {
 export function exhibit(option: string, renderer?: THREE.WebGLRenderer) {
   const has = (word: string) => option.includes(word);
   if (renderer) renderer.localClippingEnabled = true;
-  const mixer = makeMixer({ detail: has("light") ? "light" : has("near") ? "near" : has("middle") ? "middle" : "full", gears: has("gears"), cut: has("cut"), booster: has("booster"), pose: has("pour") ? POURING : TRAVEL });
+  const mixer = makeMixer({ unit: "27", detail: has("light") ? "light" : has("near") ? "near" : has("middle") ? "middle" : "full", gears: has("gears"), cut: has("cut"), booster: has("booster"), pose: has("pour") ? POURING : TRAVEL });
   if (has("down")) mixer.set({ booster: 1 });
   if (has("cut")) mixer.set({ cut: middleOf(8.41).at });
   if (has("loaded")) mixer.set({ load: 8.41, lies: resting(8.41, 0.3) });

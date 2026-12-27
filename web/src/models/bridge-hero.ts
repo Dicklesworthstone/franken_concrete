@@ -300,7 +300,7 @@ export function exhibit(option: string) {
     bank.receiveShadow = true;
     object.add(bank);
   }
-  const truck = makeMixer({ detail: has("near") ? "full" : "light" });
+  const truck = makeMixer({ detail: has("near") ? "full" : "light", unit: "27" });
   truck.set({ load: 8.4 });
   object.add(truck.group);
   // Ahead of the truck's origin, m, and what each axle carries, kg: a loaded mixer standing level.

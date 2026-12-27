@@ -141,7 +141,7 @@ export function* cabin(body: THREE.Object3D, glass: THREE.Object3D, fine: boolea
     for (let i = 0; i < 3; i++) cyl(seat, i ? mats.black() : mats.red(), 0.011, 0.014, s * (0.32 + i * 0.03), 0.607, 0.17, { seg: 10 });
   }
   yield;
-  const driver = makePerson(seat, { cushion: 0.44, hands: [v3(0.35, 0.77, 0.29), v3(-0.35, 0.77, 0.29)], feet: [v3(0.13, 0.03, 0.55), v3(-0.13, 0.03, 0.55)] });
+  const driver = makePerson(seat, { who: 4, cushion: 0.44, hands: [v3(0.35, 0.77, 0.29), v3(-0.35, 0.77, 0.29)], feet: [v3(0.13, 0.03, 0.55), v3(-0.13, 0.03, 0.55)] });
   yield;
   // Load display on the right pillar.
   const d = node(body, -0.62, 1.12, 2.42, { ry: 0.6 + Math.PI });
