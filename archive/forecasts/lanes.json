@@ -1,6 +1,6 @@
 {
   "scope": "Committed public forecasts and Day-1 designs with source replay and timestamp verification",
-  "last_evidence_us": "1798130753000000",
+  "last_evidence_us": "1798382473237377",
   "counting_basis": "A lane's Day-1 record and amendment each have their own witness status. Registrations without a bound test and size receipt count zero. Bound registrations await admission. A null count or verdict means unassessed.",
   "mis_listing_source": "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information",
   "inputs": [
@@ -383,10 +383,10 @@
           "lane": "RL-CON-01",
           "target_period": "2026-10",
           "last_absent_poll": {
-            "captured_at": "2026-12-24T16:44:49.194052Z",
-            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
+            "captured_at": "2026-12-27T14:41:13.237377Z",
+            "sha256": "f4139566c7d9e02162a91653ba233098536c497fb44ccfd68328215d38881f56",
             "latest_listed_period": "2026-08",
-            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
+            "absence_bound_at": "2026-12-27T14:41:13.000000Z"
           },
           "first_poll_at_or_past_target": null,
           "timing": {
@@ -397,14 +397,14 @@
           "lane": "RL-CON-01",
           "target_period": "2026-11",
           "last_absent_poll": {
-            "captured_at": "2026-12-24T16:44:49.194052Z",
-            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
+            "captured_at": "2026-12-27T14:41:13.237377Z",
+            "sha256": "f4139566c7d9e02162a91653ba233098536c497fb44ccfd68328215d38881f56",
             "latest_listed_period": "2026-08",
-            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
+            "absence_bound_at": "2026-12-27T14:41:13.000000Z"
           },
           "first_poll_at_or_past_target": null,
           "timing": {
-            "AwaitingAbsentPoll": "76"
+            "WitnessedBeforeAbsentPoll": "76"
           }
         }
       ]
@@ -714,10 +714,10 @@
           "lane": "RL-CON-02",
           "target_period": "2026-10",
           "last_absent_poll": {
-            "captured_at": "2026-12-24T16:44:49.194052Z",
-            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
+            "captured_at": "2026-12-27T14:41:13.237377Z",
+            "sha256": "f4139566c7d9e02162a91653ba233098536c497fb44ccfd68328215d38881f56",
             "latest_listed_period": "2026-08",
-            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
+            "absence_bound_at": "2026-12-27T14:41:13.000000Z"
           },
           "first_poll_at_or_past_target": null,
           "timing": {
@@ -728,14 +728,14 @@
           "lane": "RL-CON-02",
           "target_period": "2026-11",
           "last_absent_poll": {
-            "captured_at": "2026-12-24T16:44:49.194052Z",
-            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
+            "captured_at": "2026-12-27T14:41:13.237377Z",
+            "sha256": "f4139566c7d9e02162a91653ba233098536c497fb44ccfd68328215d38881f56",
             "latest_listed_period": "2026-08",
-            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
+            "absence_bound_at": "2026-12-27T14:41:13.000000Z"
           },
           "first_poll_at_or_past_target": null,
           "timing": {
-            "AwaitingAbsentPoll": "118"
+            "WitnessedBeforeAbsentPoll": "118"
           }
         }
       ]
@@ -1713,10 +1713,10 @@
           "lane": "RL-CON-01-WX",
           "target_period": "2026-11",
           "last_absent_poll": {
-            "captured_at": "2026-12-24T16:44:49.194052Z",
-            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
+            "captured_at": "2026-12-27T14:41:13.237377Z",
+            "sha256": "f4139566c7d9e02162a91653ba233098536c497fb44ccfd68328215d38881f56",
             "latest_listed_period": "2026-08",
-            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
+            "absence_bound_at": "2026-12-27T14:41:13.000000Z"
           },
           "first_poll_at_or_past_target": null,
           "timing": {
@@ -1992,10 +1992,10 @@
           "lane": "RL-CON-02-WX",
           "target_period": "2026-11",
           "last_absent_poll": {
-            "captured_at": "2026-12-24T16:44:49.194052Z",
-            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
+            "captured_at": "2026-12-27T14:41:13.237377Z",
+            "sha256": "f4139566c7d9e02162a91653ba233098536c497fb44ccfd68328215d38881f56",
             "latest_listed_period": "2026-08",
-            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
+            "absence_bound_at": "2026-12-27T14:41:13.000000Z"
           },
           "first_poll_at_or_past_target": null,
           "timing": {

@@ -33,3 +33,4 @@
 {"covers": "2024-Q4", "read_from": "the publisher's file name", "sha256": "442a5b653f33cb9d923aa2cda710cd66d6f3067f9311d0a6ffebf003973b5e3d", "source_id": "AMS-TRUCK"}
 {"covers": "2015-Q1/2026-Q3", "read_from": "`date` of its rows", "sha256": "40de32942afe6bb1080563ba3948503d612a939d79411b125a32fa081ab611db", "source_id": "AMS-TRUCK"}
 {"covers": "2004-01/2026-12", "read_from": "`date` of its rows", "sha256": "57c01ef023797c838b565a848424e7094f4c559c9863143e472e9df850fd915d", "source_id": "AMS-BARGE"}
+{"covers": null, "read_from": "a page of links, which covers no period itself", "sha256": "f4139566c7d9e02162a91653ba233098536c497fb44ccfd68328215d38881f56", "source_id": "USGS-14"}
