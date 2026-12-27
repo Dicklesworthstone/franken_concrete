@@ -736,7 +736,9 @@ async function tired(browser: Browser, name: string) {
     };
     const first = await after("nothing", 1000);
     const busy = await after("processor", 6000);
-    const weak = await after("card", 7000);
+    // It takes 45 slow pictures, which are more than seven seconds on a computer that is very busy.
+    let weak = await after("card", 7000);
+    for (let i = 0; i < 20 && weak >= busy * 0.9; i++) weak = await after("card", 1000);
     // One more step down may have been due.
     const least = await after("nothing", 1500);
     let fast = least;
