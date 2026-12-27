@@ -120,7 +120,7 @@ export default async function (stage: Stage): Promise<Lab> {
   r.scene.add(await slowly(landInSteps({ kind: "grass", radius: 1500, height: country.height, worn: { kind: "wood", at: country.litter }, tracks: gravel })));
   await breathe();
   // Someone looks the block over.
-  const person = makeStanding({ pose: { look: [0.5, 0.12], bend: 0.1 }, vest: "#e2e64a", detail: r.detail }).group;
+  const person = makeStanding({ who: 5, pose: { look: [0.5, 0.12], bend: 0.1 }, vest: "#e2e64a", detail: r.detail }).group;
   const facing = at(-1, 0.35);
   person.position.copy(at(1.02, -1.95, 0));
   person.rotation.y = Math.atan2(facing.x, facing.z);

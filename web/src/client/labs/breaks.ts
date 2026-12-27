@@ -119,8 +119,8 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   barrow.add(freshLoad(light));
   r.scene.add(barrow);
   await breathe();
-  for (const [x, z, yaw, vest] of [[1.66, -2.2, -1.3, "#e2e64a"], [6.3, -3.5, 2.6, "#ff7a2a"]] as const) {
-    const p = makeStanding({ pose: "ease", vest, detail: r.detail }).group;
+  for (const [x, z, yaw, vest, who] of [[1.66, -2.2, -1.3, "#e2e64a", 1], [6.3, -3.5, 2.6, "#ff7a2a", 2]] as const) {
+    const p = makeStanding({ who, pose: "ease", vest, detail: r.detail }).group;
     p.position.set(x, 0, z);
     p.rotation.y = yaw;
     r.scene.add(p);

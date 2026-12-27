@@ -149,13 +149,13 @@ export async function makePlace(detail: "full" | "light"): Promise<Place> {
 
   /* ---------- People ---------- */
   const people = new THREE.Group();
-  for (const [x, z, yaw, pose, vest, helmet] of [
-    [3.7, 5.8, -2.1, "remote", "#e2e64a", "#f2f2ee"],
-    [8.4, -3.7, 0.7, "ease", "#ff7a2a", "#e9b21c"],
-    [9.5, -3.0, -2.2, "ease", "#e2e64a", "#f2f2ee"],
-    [36.5, 7.5, 1.2, "ease", "#e2e64a", "#2f5f86"],
+  for (const [x, z, yaw, pose, vest, helmet, who] of [
+    [3.7, 5.8, -2.1, "remote", "#e2e64a", "#f2f2ee", 5],
+    [8.4, -3.7, 0.7, "ease", "#ff7a2a", "#e9b21c", 2],
+    [9.5, -3.0, -2.2, "ease", "#e2e64a", "#f2f2ee", 1],
+    [36.5, 7.5, 1.2, "ease", "#e2e64a", "#2f5f86", 3],
   ] as const) {
-    const p = makeStanding({ pose, vest, helmet, detail: light || x > 20 ? "light" : "full" }).group;
+    const p = makeStanding({ who, pose, vest, helmet, detail: light || x > 20 ? "light" : "full" }).group;
     p.position.set(x, 0, z);
     p.rotation.y = yaw;
     people.add(p);

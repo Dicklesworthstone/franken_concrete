@@ -9,6 +9,7 @@
  */
 import * as THREE from "three";
 import { box, cyl, mats, node, paint, tube, v3, type V3 } from "./kit";
+import { safetyGlasses, sculptFace } from "./face";
 import { FULL, LIGHT, coating, enamel, pipe, weld, type Detail } from "./pump-parts";
 
 const BODY = { height: 1.78, mass: 82, thigh: 0.43, shin: 0.42, ankle: 0.095, upperArm: 0.3, forearm: 0.265, shoulder: 0.187, hip: 0.095 } as const;
@@ -191,17 +192,17 @@ if (vDrape.w > 0.02) {
 /** One mesh that holds every part of a figure. Skins are redrawn from their sections and solid parts are carried by a matrix. */
 class Figure {
   private readonly index: number[] = [];
-  private readonly look: { color: THREE.Color; finish: Three; mud: Look["mud"]; part: Part }[] = [];
+  private readonly look: { color: THREE.Color; own?: ArrayLike<number>; finish: Three; mud: Look["mud"]; part: Part }[] = [];
   private readonly creased: Skin[] = [];
   private total = 0;
   private pos = new Float32Array();
   private nrm = new Float32Array();
   mesh!: THREE.Mesh;
 
-  private take(count: number, l: Look): Part {
+  private take(count: number, l: Look, own?: ArrayLike<number>): Part {
     const part = { start: this.total, count };
     this.total += count;
-    this.look.push({ color: new THREE.Color(l.color), finish: [l.metal ?? 0, l.rough, l.coat ?? 0], mud: l.mud, part });
+    this.look.push({ color: new THREE.Color(l.color), ...(own ? { own } : {}), finish: [l.metal ?? 0, l.rough, l.coat ?? 0], mud: l.mud, part });
     return part;
   }
   skin(l: Look, sections: number, round: number, steps: number, o: { folds?: number; square?: number; creases?: Creases } = {}): Skin {
@@ -226,7 +227,7 @@ class Figure {
   }
   solid(l: Look, g: THREE.BufferGeometry): Part & { pos: ArrayLike<number>; nrm: ArrayLike<number> } {
     const p = g.getAttribute("position");
-    const part = this.take(p.count, l);
+    const part = this.take(p.count, l, g.getAttribute("color")?.array);
     if (g.index) for (let i = 0; i < g.index.count; i++) this.index.push(part.start + g.index.getX(i));
     else for (let i = 0; i < p.count; i++) this.index.push(part.start + i);
     return { ...part, pos: p.array, nrm: g.getAttribute("normal").array };
@@ -236,8 +237,9 @@ class Figure {
     this.pos = new Float32Array(this.total * 3);
     this.nrm = new Float32Array(this.total * 3);
     const [color, finish] = [new Float32Array(this.total * 3), new Float32Array(this.total * 3)];
-    for (const { color: c, finish: f, part } of this.look) for (let i = part.start; i < part.start + part.count; i++) {
-      color.set([c.r, c.g, c.b], i * 3);
+    for (const { color: c, own, finish: f, part } of this.look) for (let i = part.start; i < part.start + part.count; i++) {
+      const k = (i - part.start) * 3;
+      color.set(own ? [own[k]!, own[k + 1]!, own[k + 2]!] : [c.r, c.g, c.b], i * 3);
       finish.set(f, i * 3);
     }
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
@@ -273,6 +275,20 @@ class Figure {
       }
     });
     drape.needsUpdate = true;
+  }
+  /** Dips one side of a skin, the one that faces `way`: the rubber on a glove's palm and fingertips. */
+  dip(s: Skin, way: V3, l: Look, from: number, all: number) {
+    const [color, finish] = ["color", "finish"].map((name) => this.mesh.geometry.getAttribute(name) as THREE.BufferAttribute) as [THREE.BufferAttribute, THREE.BufferAttribute];
+    const c = new THREE.Color(l.color);
+    for (let i = 0; i < s.count; i++) {
+      const o = s.start + i;
+      const along = i < s.rows * s.round ? Math.floor(i / s.round) / (s.rows - 1) : i - s.rows * s.round;
+      const facing = this.nrm[o * 3]! * way.x + this.nrm[o * 3 + 1]! * way.y + this.nrm[o * 3 + 2]! * way.z;
+      if (along < from || (facing < -0.12 && along < all)) continue;
+      color.setXYZ(o, c.r, c.g, c.b);
+      finish.setXYZ(o, l.metal ?? 0, l.rough, l.coat ?? 0);
+    }
+    color.needsUpdate = finish.needsUpdate = true;
   }
   /** Works out where splashes lie, once, from the pose the figure stands in. */
   dirty() {
@@ -448,14 +464,36 @@ function limb(a: V3, joint: V3, end: V3, axis: V3, stations: readonly Station[])
 }
 const vec = (t: Three) => v3(t[0], t[1], t[2]);
 
+/** Six who turn up in the scenes: how they look, what they wear under the vest, and how tall they are, m. */
+const WHO = [
+  { skin: "#a8714c", hair: "#1d1612", beard: 0.35, tall: 1.78 },
+  { woman: true, skin: "#c98f6b", hair: "#4a2f1e", shirt: "#5a3b38", trousers: "#3b4452", tall: 1.66 },
+  { skin: "#6f4630", hair: "#120d0b", beard: 0.8, shirt: "#59616a", trousers: "#51483a", tall: 1.84 },
+  { skin: "#d0a07e", hair: "#6b4a2c", beard: 0.95, shirt: "#2f3a33", trousers: "#3f4650", gloves: "#b9a37a", grip: "#4d3a26", tall: 1.75 },
+  { woman: true, skin: "#7d5038", hair: "#17110e", shirt: "#3c4a5c", trousers: "#4a4238", tall: 1.63 },
+  { skin: "#c08a63", hair: "#85817b", beard: 0.5, shirt: "#465062", trousers: "#2f3743", tall: 1.72 },
+] as const satisfies readonly Partial<StandingOptions>[];
+
 export interface StandingOptions {
+  /** One of the six. Anything given besides goes before what they bring. */
+  who?: 0 | 1 | 2 | 3 | 4 | 5;
+  /** Standing height, m. Only for those whose hands are free, since everything about them goes with it. */
+  tall?: number;
+  /** Someone passing by: no hat, glasses, gloves or bands, and `vest` is the color of their jacket. */
+  street?: boolean;
   pose?: PoseName | Partial<StandingPose>;
   vest?: string;
   helmet?: string;
   shirt?: string;
   trousers?: string;
   skin?: string;
+  woman?: boolean;
+  hair?: string;
+  /** 0 shaven, 1 a short beard. */
+  beard?: number;
+  /** Knit back of the gloves, and the rubber their palms are dipped in. */
   gloves?: string;
+  grip?: string;
   /** Knee-high rubber boots for standing in concrete, in place of leather ones. */
   rubberBoots?: boolean;
   /** What they carry: a radio remote on a strap, or an aluminium straightedge 3 m long. */
@@ -467,8 +505,10 @@ export interface Standing {
   set(pose: Partial<StandingPose>): void;
 }
 
-export function makeStanding(o: StandingOptions = {}): Standing {
+export function makeStanding(given: StandingOptions = {}): Standing {
+  const o: StandingOptions = given.who === undefined ? given : { ...WHO[given.who], ...given };
   const group = new THREE.Group();
+  group.scale.setScalar((o.tall ?? BODY.height) / BODY.height);
   const d = o.detail === "light" ? LIGHT : FULL;
   const fig = new Figure();
   const [round, steps] = d.fine ? [18, 4] : [7, 1];
@@ -478,30 +518,32 @@ export function makeStanding(o: StandingOptions = {}): Standing {
   const vest: Look = { color: o.vest ?? "#e8f03a", rough: 0.78 };
   const band: Look = { color: "#d6dadc", rough: 0.34, metal: 0.35 };
   const flesh: Look = { color: o.skin ?? "#a8714c", rough: 0.6 };
-  const glove: Look = { color: o.gloves ?? "#c9a56a", rough: 0.88, mud: () => 0.35 };
+  const glove: Look = o.street ? flesh : { color: o.gloves ?? "#9b9d98", rough: 0.95, mud: () => 0.3 };
+  const rubber: Look = { color: o.grip ?? "#23272b", rough: 0.6, coat: 0.12 };
   const boot: Look = o.rubberBoots ? { color: "#22241f", rough: 0.42, coat: 0.3, mud: () => 0.6 } : { color: "#5b3d27", rough: 0.7, mud: () => 0.55 };
   const sole: Look = { color: "#1c1a18", rough: 0.9, mud: () => 0.6 };
   const trim: Look = { color: "#1e1c1b", rough: 0.6 };
 
-  /* Trunk. */
+  /* Trunk. The vest's edges turn in at hem and neck, so a height on it lies between its second section and its last but one. */
+  const onVest = (x: number) => (x * 6 + 1) / 8;
   const pelvis = fig.skin(denim, 5, round + 4, steps, { square: 2.3, folds: 0.008, creases: bunch(0.35, 0.35, 5) });
   const trunk = fig.skin(shirt, 7, round + 6, steps, { square: 2.3, folds: 0.006 });
-  const jacket = fig.skin(vest, 7, round + 6, steps, { square: 2.35, folds: 0.012, creases: (x) => 1.6 + bunch(0.42, 0.22, 3)(x) });
+  const jacket = fig.skin(vest, 9, round + 6, steps, { square: 2.35, folds: 0.012, creases: (x) => 1.6 + bunch(onVest(0.42), 0.17, 3)(x) });
   const belt = fig.skin(trim, 2, round + 4, 1, { square: 2.3 });
-  const waistBands = [0, 1].map(() => fig.skin(band, 3, round + 6, 1));
-  const braces = [1, -1].map(() => fig.skin(band, 11, 6, d.fine ? 3 : 1));
-  const zip = d.fine ? fig.skin(trim, 4, 6, 3) : undefined;
+  const waistBands = (o.street ? [] : [0, 1]).map(() => fig.skin(band, 3, round + 6, 1));
+  const braces = (o.street ? [] : [1, -1]).map(() => fig.skin(band, 11, 6, d.fine ? 3 : 1));
+  const zip = d.fine ? fig.skin(trim, 12, 6, 2) : undefined;
   /* Limbs. */
   const sleeves = [0, 1].map(() => fig.skin(shirt, 8, round, steps, { folds: 0.028, creases: (x) => 1.5 + bunch(0.57, 0.15, 6)(x) + bunch(0.16, 0.12, 3)(x) + bunch(0.95, 0.1, 3)(x) }));
   const legs = [0, 1].map(() => fig.skin(denim, 9, round + 2, steps, { folds: 0.022, creases: (x) => 1.2 + bunch(0.08, 0.12, 5)(x) + bunch(0.56, 0.12, 6)(x) + bunch(0.97, 0.13, 8)(x) }));
-  const palms = [0, 1].map(() => fig.skin(glove, 5, d.fine ? 12 : 6, d.fine ? 3 : 1, { square: 2.6 }));
-  const digits = d.fine ? [0, 1].map(() => Array.from({ length: 5 }, () => fig.skin(glove, 5, 8, 2))) : [];
+  const palms = [0, 1].map(() => fig.skin(glove, d.fine ? 8 : 5, d.fine ? 16 : 6, d.fine ? 3 : 1, { square: 2.4 }));
+  const digits = d.fine ? [0, 1].map(() => Array.from({ length: 5 }, () => fig.skin(glove, 6, 10, 2))) : [];
   const shafts = [0, 1].map(() => fig.skin(boot, 4, d.fine ? 16 : 7, d.fine ? 3 : 1, { folds: 0.012 }));
   const uppers = [0, 1].map(() => fig.skin(boot, 7, d.fine ? 16 : 7, d.fine ? 3 : 1));
   const soles = [0, 1].map(() => fig.skin(sole, 5, d.fine ? 16 : 6, d.fine ? 2 : 1, { square: 3.4 }));
-  const neck = fig.skin(flesh, 3, d.fine ? 16 : 7, d.fine ? 3 : 1);
+  const neck = fig.skin(flesh, 4, d.fine ? 18 : 7, d.fine ? 3 : 1);
   const collar = fig.skin(shirt, 3, d.fine ? 18 : 7, d.fine ? 2 : 1);
-  const skull = head(fig, d, flesh, { color: o.helmet ?? "#f3f1ea", rough: 0.34, coat: 0.6 });
+  const skull = head(fig, d, flesh, { color: o.helmet ?? "#f3f1ea", rough: 0.34, coat: 0.6 }, o);
   group.add(fig.done(clothing()));
 
   /* Tools. */
@@ -529,37 +571,39 @@ export function makeStanding(o: StandingOptions = {}): Standing {
     const chest = from(ribs, qc, 0, 0.14, 0.0);
     const ring = (p: V3, q: THREE.Quaternion, across: number, through: number, z = 0, y = 0): Oval => [from(p, q, 0, y, z), v3(across).applyQuaternion(q), v3(0, 0, through).applyQuaternion(q)];
     fig.stretch(pelvis, [ring(root, qp, 0.05, 0.075, -0.01, -0.115), ring(root, qp, 0.125, 0.108, -0.012, -0.075), ring(root, qp, 0.172, 0.125, -0.012, 0), ring(root, qp, 0.163, 0.118, -0.004, 0.07), ring(waist, qp, 0.151, 0.108, 0, 0)]);
-    const line = [ring(root, qp, 0.158, 0.115, 0, 0.09), ring(waist, qm, 0.154, 0.112, 0.004, 0.02), ring(ribs, qm, 0.165, 0.117, 0.002, 0), ring(chest, qc, 0.179, 0.122, -0.002, -0.03), ring(chest, qc, 0.17, 0.112, -0.008, 0.055), ring(chest, qc, 0.12, 0.085, -0.014, 0.103), ring(chest, qc, 0.06, 0.06, -0.012, 0.13)];
+    const line = [ring(root, qp, 0.158, 0.115, 0, 0.09), ring(waist, qm, 0.154, 0.112, 0.004, 0.02), ring(ribs, qm, 0.165, 0.117, 0.002, 0), ring(chest, qc, 0.179, 0.122, -0.002, -0.03), ring(chest, qc, 0.17, 0.112, -0.008, 0.055), ring(chest, qc, 0.13, 0.088, -0.014, 0.103), ring(chest, qc, 0.066, 0.064, -0.012, 0.15)];
     fig.stretch(trunk, line);
     const over = (a: Oval, x: number): Oval => [a[0], a[1].clone().multiplyScalar(1 + x / a[1].length()), a[2].clone().multiplyScalar(1 + x / a[2].length())];
-    const outer = [over(ring(root, qp, 0.174, 0.13, -0.006, -0.035), 0.016), over(ring(root, qp, 0.165, 0.12, 0, 0.07), 0.016), over(line[2]!, 0.018), over(line[3]!, 0.015), over(line[4]!, 0.013), over(ring(chest, qc, 0.125, 0.088, -0.014, 0.1), 0.012), over(ring(chest, qc, 0.09, 0.086, -0.008, 0.126), 0.008)];
-    fig.stretch(jacket, outer);
+    const outer = [over(ring(root, qp, 0.174, 0.13, -0.006, -0.035), 0.016), over(ring(root, qp, 0.165, 0.12, 0, 0.07), 0.016), over(line[2]!, 0.018), over(line[3]!, 0.015), over(line[4]!, 0.013), over(ring(chest, qc, 0.14, 0.09, -0.014, 0.097), 0.012), over(ring(chest, qc, 0.088, 0.085, -0.009, 0.14), 0.008)];
+    fig.stretch(jacket, [over(ring(root, qp, 0.17, 0.126, -0.006, -0.026), 0.004), ...outer, over(ring(chest, qc, 0.077, 0.073, -0.009, 0.126), 0)]);
     fig.stretch(belt, [over(ring(root, qp, 0.163, 0.118, -0.002, 0.055), 0.006), over(ring(root, qp, 0.158, 0.114, 0, 0.092), 0.006)]);
     // Reflective bands lie on the vest: two round it and one over each shoulder.
-    fig.wrap(waistBands[0]!, jacket, 0.17, 0.26, 0.0025);
-    fig.wrap(waistBands[1]!, jacket, 0.37, 0.46, 0.0025);
+    waistBands.forEach((b, i) => fig.wrap(b, jacket, onVest([0.17, 0.37][i]!), onVest([0.26, 0.46][i]!), 0.0025));
     const right = v3(1).applyQuaternion(qc);
-    const lay = (list: [row: number, back: boolean][], x: number, half: number, thick: number): Oval[] =>
+    const lay = (list: [row: number, back: boolean][], x: number, half: number, thick: number, off = 0.003): Oval[] =>
       list.map(([row, back]) => {
-        const { at, normal, way } = fig.on(jacket, row, right, x, back, 0.003);
+        const { at, normal, way } = fig.on(jacket, onVest(row), right, x, back, off);
         return [at, way.multiplyScalar(half), normal.multiplyScalar(-thick)] as const;
       });
-    [1, -1].forEach((s, i) => {
+    braces.forEach((brace, i) => {
+      const s = i ? -1 : 1;
       const up = [0.47, 0.58, 0.68, 0.78, 0.89];
       const front = lay(up.map((r) => [r, false]), s * 0.098, 0.024, 0.003);
       const back = lay(up.map((r) => [r, true]), s * 0.098, 0.024, 0.003);
-      const over: Oval = [from(chest, qc, s * 0.094, 0.133, -0.011), right.clone().addScaledVector(v3(0, 1, 0).applyQuaternion(qc), -0.42 * s).normalize().multiplyScalar(0.024), v3(0, -0.003, -0.001).applyQuaternion(qc)];
-      fig.stretch(braces[i]!, [...front, over, ...back.reverse()]);
+      const over: Oval = [from(chest, qc, s * 0.096, 0.1445, -0.011), right.clone().addScaledVector(v3(0, 1, 0).applyQuaternion(qc), -0.42 * s).normalize().multiplyScalar(0.024), v3(0, -0.003, -0.001).applyQuaternion(qc)];
+      fig.stretch(brace, [...front, over, ...back.reverse()]);
     });
-    if (zip) fig.stretch(zip, lay([[0.01, false], [0.3, false], [0.6, false], [0.86, false]], 0, 0.006, 0.003));
+    // The zip lies on the folds.
+    if (zip) fig.stretch(zip, lay(Array.from({ length: 12 }, (_, i) => [0.01 + 0.08 * i, false]), 0, 0.006, 0.004, 0.005));
 
     /* Head: the neck takes a third of the look. */
     const nape = from(chest, qc, 0, 0.1, -0.012);
     const qn = turnBy(pose.turn + pose.twist + pose.look[1] * 0.4, pose.lean + pose.bend + pose.look[0] * 0.4 + 0.1);
     const qh = turnBy(pose.turn + pose.twist + pose.look[1], pose.lean + pose.bend + pose.look[0]);
     const top = from(nape, qn, 0, 0.125, 0.012);
-    fig.stretch(neck, [ring(nape, qc, 0.062, 0.062), ring(nape, qn, 0.056, 0.058, 0.006, 0.07), ring(top, qh, 0.054, 0.06, 0, 0.01)]);
-    fig.stretch(collar, [ring(nape, qc, 0.092, 0.082, 0.004, 0.008), ring(nape, qc, 0.072, 0.07, 0.008, 0.045), ring(nape, qn, 0.069, 0.068, 0.008, 0.062)]);
+    const thick = o.woman ? 0.95 : 1.09;
+    fig.stretch(neck, [ring(nape, qc, 0.066, 0.066), ring(nape, qn, 0.056 * thick, 0.058 * thick, 0.006, 0.07), ring(top, qh, 0.054 * thick, 0.057 * thick, 0.002, 0), ring(top, qh, 0.047, 0.05, 0.004, 0.045)]);
+    fig.stretch(collar, [ring(nape, qc, 0.09, 0.083, 0.003, 0.028), ring(nape, qc, 0.074, 0.073, 0.007, 0.062), ring(nape, qn, 0.071, 0.071, 0.008, 0.08)]);
     m.compose(from(top, qh, 0, 0.075, 0.022), qh, v3(1, 1, 1));
     for (const part of skull) fig.put(part, m);
 
@@ -583,30 +627,38 @@ export function makeStanding(o: StandingOptions = {}): Standing {
         const q = new THREE.Quaternion().setFromUnitVectors(down, way.normalize());
         return [p, arm[0]![1].clone().applyQuaternion(q).multiplyScalar(k), arm[0]![2].clone().applyQuaternion(q).multiplyScalar(k)];
       };
-      fig.stretch(sleeves[i]!, [round(from(chest, qc, s * 0.1, 0.034, -0.012), along.clone(), 0.66), round(socket.clone().addScaledVector(along, -0.012), along.clone().add(down), 0.94), ...arm.slice(1)]);
+      fig.stretch(sleeves[i]!, [round(from(chest, qc, s * 0.105, 0.045, -0.012), along.clone(), 0.7), round(socket.clone().addScaledVector(along, -0.016), along.clone().add(down), 0.9), ...arm.slice(1)]);
 
       const at = (along: number, side: number, up: number) => end.clone().addScaledVector(f, along).addScaledVector(wide, side).addScaledVector(n, up);
       const flat = (along: number, a: number, b: number, side = 0, up = 0): Oval => [at(along, side, up), wide.clone().multiplyScalar(a), n.clone().multiplyScalar(-b * s)];
-      fig.stretch(palms[i]!, d.fine ? [flat(-0.045, 0.04, 0.037), flat(-0.005, 0.035, 0.027), flat(0.035, 0.043, 0.021), flat(0.075, 0.047, 0.018), flat(0.1, 0.044, 0.014)] : [flat(-0.045, 0.04, 0.037), flat(0, 0.035, 0.027), flat(0.05, 0.046, 0.021), flat(0.1, 0.046, 0.02, 0, 0.012 * h.grip), flat(0.15 - 0.03 * h.grip, 0.04, 0.02, 0, 0.055 * h.grip)]);
+      if (d.fine) {
+        const back = joint.clone().sub(end).normalize();
+        const level = wide.clone().addScaledVector(back, -wide.dot(back)).normalize();
+        const cuff = (far: number, a: number, b: number): Oval => [end.clone().addScaledVector(back, far), level.clone().multiplyScalar(a), level.clone().cross(back).multiplyScalar(b)];
+        const [c0, c1, w0] = [cuff(0.055, 0.031, 0.028), cuff(0.022, 0.0315, 0.027), flat(0.008, 0.032, 0.0225)];
+        // Both ends of the wrist run round the same way.
+        const same = (o: Oval): Oval => (o[2].dot(w0[2]) < 0 ? [o[0], o[1], o[2].clone().negate()] : o);
+        fig.stretch(palms[i]!, [same(c0), same(c1), w0, flat(0.036, 0.0405, 0.0215), flat(0.066, 0.0455, 0.0185), flat(0.088, 0.0445, 0.0145), flat(0.1, 0.0405, 0.0098), flat(0.106, 0.034, 0.0045)]);
+      } else fig.stretch(palms[i]!, [flat(-0.045, 0.04, 0.037), flat(0, 0.035, 0.027), flat(0.05, 0.046, 0.021), flat(0.1, 0.046, 0.02, 0, 0.012 * h.grip), flat(0.15 - 0.03 * h.grip, 0.04, 0.02, 0, 0.055 * h.grip)]);
       digits[i]?.forEach((skin, k) => {
         const thumb = k === 4;
-        let p = thumb ? at(0.028, 0.034, 0.008) : at(0.094, 0.033 - k * 0.022, 0.001);
+        let p = thumb ? at(0.024, 0.029, 0.008) : at(0.076, 0.0335 - k * 0.0222, 0);
         // Fingers curl towards the palm; the thumb closes across it.
         const axisOf = thumb ? f.clone().multiplyScalar(0.75).addScaledVector(wide, 0.65).normalize() : f.clone().addScaledVector(wide, 0.05 - k * 0.035).normalize();
         const into = thumb ? n.clone().addScaledVector(wide, -0.55 * h.grip).normalize() : n;
-        const bones = thumb ? [0.034, 0.032, 0.026] : [0.044, 0.028, 0.022].map((b) => b * [0.96, 1.05, 1, 0.82][k]!);
-        const curl = thumb ? [0.25, 0.45, 0.45] : [0.95, 1.25, 0.75];
-        const r = thumb ? 0.0135 : 0.0112;
+        const bones = thumb ? [0.012, 0.031, 0.03, 0.025] : [0.022, 0.041, 0.027, 0.02].map((b, j) => (j ? b * [0.96, 1.05, 1, 0.82][k]! : b));
+        const curl = thumb ? [0, 0.25, 0.45, 0.45] : [0, 0.95, 1.25, 0.75];
+        const r = thumb ? 0.0132 : 0.0113;
         let a = thumb ? 0.2 : 0.04;
         const joints: Oval[] = [];
         const across = axisOf.clone().cross(into).normalize();
         const section = (rr: number, angle: number): Oval => [p.clone(), across.clone().multiplyScalar(rr), into.clone().multiplyScalar(Math.cos(angle)).addScaledVector(axisOf, -Math.sin(angle)).multiplyScalar(-rr)];
         joints.push(section(r * 1.05, a));
         bones.forEach((b, j) => {
-          const next = a + curl[j]! * h.grip + 0.06;
+          const next = a + curl[j]! * h.grip + (j ? 0.06 : 0);
           p = p.clone().addScaledVector(axisOf, b * Math.cos(next)).addScaledVector(into, b * Math.sin(next));
           a = next;
-          joints.push(section(r * (1 - 0.06 * (j + 1)), a));
+          joints.push(section(r * (1.02 - 0.055 * j), a));
         });
         p = p.clone().addScaledVector(axisOf, 0.006 * Math.cos(a)).addScaledVector(into, 0.006 * Math.sin(a));
         joints.push(section(r * 0.5, a));
@@ -645,8 +697,8 @@ export function makeStanding(o: StandingOptions = {}): Standing {
       carried.quaternion.copy(turnBy(pose.turn + pose.twist * 0.6, -0.12));
       // The strap runs from the box over both shoulders and round the neck.
       const lug = (s: number) => v3(s * 0.176, 0.03, -0.02).applyQuaternion(carried.quaternion).add(middle);
-      const side = (s: number) => [lug(s), from(chest, qc, s * 0.115, 0.02, 0.15), from(chest, qc, s * 0.1, 0.105, 0.09), from(chest, qc, s * 0.088, 0.146, 0.0), from(chest, qc, s * 0.06, 0.155, -0.065)];
-      strap!([...side(1), from(chest, qc, 0, 0.152, -0.088), ...side(-1).reverse()], qc);
+      const side = (s: number) => [lug(s), from(chest, qc, s * 0.115, 0.02, 0.15), from(chest, qc, s * 0.1, 0.108, 0.092), from(chest, qc, s * 0.088, 0.158, 0.0), from(chest, qc, s * 0.06, 0.166, -0.066)];
+      strap!([...side(1), from(chest, qc, 0, 0.163, -0.09), ...side(-1).reverse()], qc);
     }
     if (o.tool === "screed") {
       const [a, b] = [vec(pose.hands[0].at), vec(pose.hands[1].at)];
@@ -658,50 +710,42 @@ export function makeStanding(o: StandingOptions = {}): Standing {
   set({});
   fig.crease();
   fig.dirty();
+  // Palms are dipped up to the wrist, fingers all round at their tips.
+  if (!o.street) pose.hands.forEach((h, i) => {
+    const n = vec(h.palm).normalize();
+    fig.dip(palms[i]!, n, rubber, d.fine ? 0.34 : 0.3, 2);
+    digits[i]?.forEach((s) => fig.dip(s, n, rubber, 0, 0.72));
+  });
   return { group, set };
 }
 type Solid = Part & { pos: ArrayLike<number>; nrm: ArrayLike<number> };
 
 /** A head in its hard hat, glasses on. Its origin is between the ears. */
-function head(fig: Figure, d: Detail, flesh: Look, hat: Look): Solid[] {
+function head(fig: Figure, d: Detail, flesh: Look, hat: Look, o: StandingOptions): Solid[] {
   const out: Solid[] = [];
-  const oval = (l: Look, list: [y: number, z: number, across: number, through: number, x?: number][], round: number, steps: number) => {
-    // Drawn once by a figure of its own, then carried as a solid.
-    const one = new Figure();
-    const s = one.skin(l, list.length, d.fine ? round : 8, d.fine ? steps : 1);
-    const mesh = one.done(new THREE.MeshBasicMaterial());
-    one.stretch(s, list.map(([y, z, a, b, x = 0]) => [v3(x, y, z), v3(a), v3(0, 0, b)] as const));
-    out.push(fig.solid(l, mesh.geometry));
-  };
   const add = (l: Look, g: THREE.BufferGeometry, m: THREE.Matrix4) => out.push(fig.solid(l, g.applyMatrix4(m)));
   const put = (x: number, y: number, z: number, o: { rx?: number; ry?: number; sx?: number; sy?: number; sz?: number } = {}) =>
     new THREE.Matrix4().compose(v3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx ?? 0, o.ry ?? 0, 0)), v3(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1));
-  // Chin, jaw, cheeks, brow and crown.
-  oval(flesh, [[-0.122, 0.052, 0.018, 0.018], [-0.112, 0.045, 0.036, 0.04], [-0.08, 0.026, 0.056, 0.068], [-0.04, 0.012, 0.067, 0.083], [0.0, 0.006, 0.072, 0.09], [0.05, 0, 0.076, 0.095], [0.1, -0.006, 0.06, 0.074], [0.122, -0.008, 0.026, 0.032]], 22, 4);
-  oval({ color: "#2a1d15", rough: 0.9 }, [[-0.075, -0.034, 0.055, 0.045], [-0.02, -0.024, 0.0745, 0.072], [0.05, -0.02, 0.079, 0.082], [0.08, -0.015, 0.073, 0.078]], 20, 3);
+  for (const g of sculptFace({ skin: flesh.color, ...(o.woman ? { woman: true } : {}), ...(o.hair ? { hair: o.hair } : {}), beard: o.woman ? 0 : (o.beard ?? 0.35), ...(o.street ? { bare: true } : {}) }, d.fine)) out.push(fig.solid(flesh, g));
+  if (o.street) return out;
+  const glasses = safetyGlasses(d.fine, o.woman);
+  out.push(fig.solid({ color: "#15191c", rough: 0.12, coat: 1 }, glasses.lens));
   if (d.fine) {
-    oval(flesh, [[0.026, 0.09, 0.009, 0.01], [0.0, 0.101, 0.011, 0.012], [-0.02, 0.106, 0.016, 0.014], [-0.032, 0.095, 0.012, 0.008]], 10, 3);
-    oval({ color: "#8a5442", rough: 0.6 }, [[-0.052, 0.0885, 0.02, 0.006], [-0.058, 0.0905, 0.025, 0.008], [-0.066, 0.088, 0.019, 0.007]], 10, 2);
-    for (const s of [1, -1]) {
-      oval(flesh, [[-0.03, -0.004, 0.006, 0.01, s * 0.073], [0.0, -0.01, 0.0085, 0.018, s * 0.079], [0.024, -0.012, 0.007, 0.015, s * 0.078]], 10, 3);
-      const dark: Look = { color: "#1a2126", rough: 0.1, coat: 1 };
-      add(dark, new THREE.SphereGeometry(0.03, 14, 10), put(s * 0.034, 0.014, 0.081, { ry: s * 0.35, sx: 1.08, sy: 0.72, sz: 0.4 }));
-      add(dark, new THREE.BoxGeometry(0.004, 0.007, 0.085), put(s * 0.0725, 0.018, 0.034, { ry: s * -0.17 }));
-    }
-    // Suspension band under the shell, and the chin strap.
-    add({ color: "#26282a", rough: 0.8 }, new THREE.CylinderGeometry(0.0855, 0.0865, 0.03, 28, 1, true), put(0, 0.052, -0.002, { sz: 1.19 }));
+    for (const g of glasses.frame) out.push(fig.solid({ color: "#1b1d1f", rough: 0.5 }, g));
+    // Suspension band under the shell.
+    add({ color: "#26282a", rough: 0.8 }, new THREE.CylinderGeometry(0.0855, 0.0865, 0.02, 28, 1, true), put(0, 0.05, -0.002, { sz: 1.19 }));
   }
   const seg = d.fine ? 32 : 9;
   const shell = [[0, 0.084], [0.05, 0.074], [0.08, 0.048], [0.092, 0.02], [0.097, -0.006], [0.099, -0.0095], [0.114, -0.01], [0.114, -0.006], [0.102, 0], [0.098, 0.025], [0.085, 0.055], [0.06, 0.078], [0.03, 0.09], [0, 0.093]].map(([r, y]) => new THREE.Vector2(r, y));
-  add(hat, new THREE.LatheGeometry(d.fine ? shell : shell.filter((_, i) => i > 5 && (i % 2 === 0 || i === 13)), seg), put(0, 0.066, 0, { rx: -0.06, sx: 0.98, sz: 1.16 }));
+  add(hat, new THREE.LatheGeometry(d.fine ? shell : shell.filter((_, i) => i > 5 && (i % 2 === 0 || i === 13)), seg), put(0, 0.056, 0, { rx: -0.06, sx: 0.98, sz: 1.16 }));
   // The peak grows out of the front half of the rim.
   const n = d.fine ? 20 : 5;
   const edge = (r: number, far: number) => Array.from({ length: n + 1 }, (_, i) => {
     const a = (i / n - 0.5) * 2.9;
     return new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r * 1.16 + far * Math.max(0, Math.cos(a)) ** 1.3);
   });
-  add(hat, new THREE.ExtrudeGeometry(new THREE.Shape([...edge(0.111, 0.045), ...edge(0.1, 0).reverse()]), { depth: 0.004, bevelEnabled: false }).rotateX(Math.PI / 2), put(0, 0.062, 0, { rx: 0.02 }));
-  if (d.fine) for (const x of [-0.03, 0, 0.03]) add(hat, new THREE.TorusGeometry(0.0975, 0.0045, 6, 24, Math.PI).rotateY(Math.PI / 2), put(x, 0.065, 0, { sz: 1.13, sy: 0.93 }));
+  add(hat, new THREE.ExtrudeGeometry(new THREE.Shape([...edge(0.111, 0.045), ...edge(0.1, 0).reverse()]), { depth: 0.004, bevelEnabled: false }).rotateX(Math.PI / 2), put(0, 0.052, 0, { rx: 0.02 }));
+  if (d.fine) for (const x of [-0.03, 0, 0.03]) add(hat, new THREE.TorusGeometry(0.0975, 0.0045, 6, 24, Math.PI).rotateY(Math.PI / 2), put(x, 0.055, 0, { sz: 1.13, sy: 0.93 }));
   return out;
 }
 
@@ -758,11 +802,19 @@ function straightedge(d: Detail): THREE.Group {
 
 /* ---------- For the studio ---------- */
 
-/** `option` is one pose, or nothing for all of them in a row. */
+/** `option` is one pose, nothing for all of them in a row, `six` for the six people, or `street` for them off the site. */
 export function exhibit(option: string) {
   const group = new THREE.Group();
   const detail = option.includes("light") ? ("light" as const) : ("full" as const);
   const names = (["ease", "remote", "hose", "screed", "walk"] as const).filter((n) => option.includes(n));
+  if (option.includes("six") || option.includes("street")) {
+    WHO.forEach((_, i) => {
+      const who = makeStanding({ who: i as StandingOptions["who"], pose: "ease", detail, ...(option.includes("street") ? { street: true, vest: "#46505c" } : {}) });
+      who.group.position.x = (i - 2.5) * 0.75;
+      group.add(who.group);
+    });
+    return { object: group, reach: 3 };
+  }
   const cast = (names.length ? names : (["remote", "hose", "screed", "walk"] as const)).map((name, i, all) => {
     const tool = name === "remote" || name === "screed" ? name : undefined;
     const colours = [{}, { vest: "#f2561d", helmet: "#e8b21d", rubberBoots: true, skin: "#7d4f33" }, { helmet: "#2f62a3", rubberBoots: true, skin: "#c08a63" }, { vest: "#f2561d", helmet: "#f3f1ea", trousers: "#5d5544" }][i % 4]!;

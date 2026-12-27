@@ -111,20 +111,23 @@ interface Look {
   shirt: string;
   trousers: string;
   skin: string;
+  hair: string;
+  woman?: boolean;
+  beard?: number;
 }
 const YELLOW = "#d9ee2c";
 const ORANGE = "#f2561d";
 const LOOKS: Record<Job, Look> = {
-  hose: { vest: YELLOW, helmet: "#f3f1ea", shirt: "#4a5560", trousers: "#3b4452", skin: "#a8714c" },
-  rake: { vest: ORANGE, helmet: "#e8b21d", shirt: "#6b2f2a", trousers: "#51483a", skin: "#8a5a3c" },
-  vibrate: { vest: YELLOW, helmet: "#2f6fb0", shirt: "#2f3a33", trousers: "#38424f", skin: "#c98f6b" },
-  strike: { vest: YELLOW, helmet: "#e8b21d", shirt: "#5b6168", trousers: "#434b57", skin: "#6f4630" },
-  float: { vest: ORANGE, helmet: "#f3f1ea", shirt: "#3c4a5c", trousers: "#5a5242", skin: "#b57d58" },
-  tie: { vest: ORANGE, helmet: "#7a4a2c", shirt: "#37404a", trousers: "#3a4048", skin: "#9a6544" },
-  signal: { vest: ORANGE, helmet: "#e2571c", shirt: "#465062", trousers: "#494237", skin: "#d2a07c" },
-  watch: { vest: YELLOW, helmet: "#f3f1ea", shirt: "#2e3b4b", trousers: "#2f3743", skin: "#7d5038" },
+  hose: { vest: YELLOW, helmet: "#f3f1ea", shirt: "#4a5560", trousers: "#3b4452", skin: "#a8714c", hair: "#1d1612", beard: 0.6 },
+  rake: { vest: ORANGE, helmet: "#e8b21d", shirt: "#6b2f2a", trousers: "#51483a", skin: "#8a5a3c", hair: "#17110e", beard: 0.2 },
+  vibrate: { vest: YELLOW, helmet: "#2f6fb0", shirt: "#2f3a33", trousers: "#38424f", skin: "#c98f6b", hair: "#5a3d25", beard: 0.9 },
+  strike: { vest: YELLOW, helmet: "#e8b21d", shirt: "#5b6168", trousers: "#434b57", skin: "#6f4630", hair: "#120d0b", beard: 0.45 },
+  float: { vest: ORANGE, helmet: "#f3f1ea", shirt: "#3c4a5c", trousers: "#5a5242", skin: "#b57d58", hair: "#2a1c14", woman: true },
+  tie: { vest: ORANGE, helmet: "#7a4a2c", shirt: "#37404a", trousers: "#3a4048", skin: "#9a6544", hair: "#1a1310", beard: 0.7 },
+  signal: { vest: ORANGE, helmet: "#e2571c", shirt: "#465062", trousers: "#494237", skin: "#d2a07c", hair: "#7b5a3a", woman: true },
+  watch: { vest: YELLOW, helmet: "#f3f1ea", shirt: "#2e3b4b", trousers: "#2f3743", skin: "#7d5038", hair: "#6f6b66", beard: 0.5 },
 };
-const SECOND: Partial<Look> = { vest: ORANGE, helmet: "#f3f1ea", shirt: "#3f4a3d", skin: "#c08a64" };
+const SECOND: Partial<Look> = { vest: ORANGE, helmet: "#f3f1ea", shirt: "#3f4a3d", skin: "#c08a64", hair: "#3a271a" };
 
 /** What the job looks like `t` seconds in. */
 function working(job: Job, t: number): StandingPose {

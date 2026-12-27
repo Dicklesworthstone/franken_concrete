@@ -194,6 +194,12 @@ The engine's street table joins roads that cross on the map, also where one pass
 
 `src/models/cars.ts` draws the sedans, crossovers, pickups and vans at kerbs, on car parks and in open lanes, in the outside sizes, wheelbases and tyres of common American models. No maker's shape is copied. A body is one skin round the car with its wheel arches cut out as true arcs. Wheels are parts of their own: they turn by the way the car has gone over their radius, and the front ones steer by the bend it drives, which `src/cars.test.ts` checks. There are three versions, for beside the camera, along a street and small in the distance. To see one alone: `bun src/studio.ts cars out.png "40 12 7 0 0.8 0 34" --option "near pickup"`.
 
+## How the people are drawn
+
+- `src/models/standing.ts` is a body posed by where its hips, hands and feet are, in clothes stretched over it. `who: 0` to `who: 5` are six people with their own height, face, hair and clothes; `tall` scales the whole person, so it is only for those whose hands are free.
+- `src/models/face.ts` sculpts their heads. The sizes are the means of the NIOSH head-and-face survey of US respirator users (Anthrotech, 2004, table 8: 2,544 men and 1,453 women), and `src/face.test.ts` measures the finished heads against that table. How a cheek runs between two landmarks is ours.
+- Gloves are knit, with palms and fingertips dipped in rubber, and their cuffs follow the forearm into the sleeve. Glasses are one dark lens wrapped round the face.
+
 ## How the ground is drawn
 
 - `land()` in `src/models/scenery.ts` is the open ground in every outdoor scene. Its grass takes the picture of blades twice, turned and at another size, and fades to the average color once a blade is smaller than a pixel, so no pattern shows on a far slope. Where `worn` or the tracks let another kind of ground through, `STONES` draws crushed stone rolled into its own dust. Its wide patches follow bent coordinates, which hides the rows of the noise picture. Its grain must not: bent grain curls like fur. `rolled()` packs a yard dark and smooth in the lanes that machines use and lets pale dust settle beside them. Rain stands in the low places unless a scene asks for `dry`, as the cement works does: from far off under a low sun, puddles look like litter.

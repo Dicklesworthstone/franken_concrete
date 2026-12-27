@@ -148,11 +148,11 @@ export async function makeCity({ detail }: { detail: "full" | "light" }): Promis
   drive(0);
   await breathe();
 
-  /* People on the far sidewalk. A vest and a helmet in plain colors pass for a jacket and hair from here. */
+  /* People on the far sidewalk. */
   const walkers: { body: Standing; x: number; way: 1 | -1; pace: number; z: number }[] = [];
   const clothes = [["#3b4a63", "#2a1d14", "#3a3f49"], ["#7a3c34", "#4a3524", "#2f3540"], ["#4f5a46", "#1c1512", "#56493a"], ["#8d8272", "#6a4a2c", "#31363f"], ["#29323e", "#2b1f18", "#4b4f58"], ["#5c4a66", "#19130f", "#2c3038"]] as const;
   for (const [i, [coat, hair, legs]] of clothes.slice(0, fine ? 6 : 3).entries()) {
-    const body = makeStanding({ detail: "light", vest: coat, shirt: coat, helmet: hair, trousers: legs, gloves: "#a8714c" });
+    const body = makeStanding({ who: (i % 6) as 0, detail: "light", street: true, vest: coat, shirt: coat, hair, trousers: legs });
     const way = i % 2 ? 1 : -1;
     walkers.push({ body, x: -46 + i * 17.5, way, pace: 1.25 + (i % 3) * 0.12, z: 28.6 + (i % 2) * 0.7 });
     body.group.rotation.y = (way * TAU) / 4;
@@ -465,7 +465,7 @@ function* helpers(fine: boolean): Generator<void, THREE.Group> {
   const group = new THREE.Group();
   for (const [x, z, ry, vest] of [[PICK.bucket.x + 1.6, PICK.bucket.z + 0.9, -2.0, "#f2561d"], [PICK.bucket.x - 1.7, PICK.bucket.z + 1.5, 2.2, "#d9ee2c"], [PLACES.truck.x - 4.9, PLACES.truck.z - 2.3, -0.9, "#d9ee2c"], [38, 17.6, 1.4, "#f2561d"], [17.4, -9.2, 1.7, "#f2561d"]] as const) {
     // The one at the hopper is seen from nearby.
-    const body = makeStanding({ detail: fine && x < PLACES.truck.x ? "full" : "light", vest, pose: x > 30 ? "ease" : "remote" }).group;
+    const body = makeStanding({ who: (group.children.length % 6) as 0, detail: fine && x < PLACES.truck.x ? "full" : "light", vest, pose: x > 30 ? "ease" : "remote" }).group;
     body.position.set(x, z > STREET.near ? 0 : z > LOT.z1 - 0.5 ? STREET.kerb : 0.05, z);
     body.rotation.y = ry;
     group.add(body);

@@ -79,8 +79,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     [45.3, COOLER.floor.y, 4.9, -2.3, "ease", "#ff7a2a"],
     [24, 0, 13, 2.8, "ease", "#e2e64a"],
   ];
-  for (const [x, y, z, yaw, pose, vest] of people) {
-    const p = makeStanding({ pose, vest, detail: r.detail }).group;
+  for (const [i, [x, y, z, yaw, pose, vest]] of people.entries()) {
+    const p = makeStanding({ who: ([4, 5, 0] as const)[i] ?? 0, pose, vest, detail: r.detail }).group;
     p.position.set(x, y, z);
     p.rotation.y = yaw;
     r.scene.add(p);

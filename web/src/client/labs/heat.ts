@@ -63,8 +63,8 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Parti
   await breathe();
 
   /* ---------- Who is there ---------- */
-  const reader = makeStanding({ pose: { look: [0.42, 0.05], bend: 0.12 }, vest: "#d8e24a", helmet: "#f2f2ee", rubberBoots: true, detail: r.detail }).group;
-  const watcher = makeStanding({ pose: { look: [0.45, -0.1], bend: 0.05 }, vest: "#f0752e", helmet: "#f4d13c", detail: r.detail }).group;
+  const reader = makeStanding({ who: 4, pose: { look: [0.42, 0.05], bend: 0.12 }, vest: "#d8e24a", helmet: "#f2f2ee", rubberBoots: true, detail: r.detail }).group;
+  const watcher = makeStanding({ who: 2, pose: { look: [0.45, -0.1], bend: 0.05 }, vest: "#f0752e", helmet: "#f4d13c", detail: r.detail }).group;
   watcher.position.set(9.7, groundAt(9.7, -4.4), -4.4);
   watcher.rotation.y = -Math.PI / 2 + 0.25;
   r.scene.add(reader, watcher);

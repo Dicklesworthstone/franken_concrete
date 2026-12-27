@@ -155,12 +155,12 @@ export default async function (stage: Stage): Promise<Lab> {
   country.at(WENT);
   r.scene.add(country.group);
   await breathe();
-  const reader = makeStanding({ pose: { look: [0.5, 0.1], bend: 0.16 }, vest: "#d8e24a", helmet: "#f2f2ee", detail: r.detail }).group;
+  const reader = makeStanding({ who: 1, pose: { look: [0.5, 0.1], bend: 0.16 }, vest: "#d8e24a", helmet: "#f2f2ee", detail: r.detail }).group;
   // On a phone the camera looks past the booster's wheel from behind, so there the inspector reads the far one.
   const far = r.narrow();
   reader.position.set(far ? 3.2 : -2.55, 0, BOOSTER.axleZ + (far ? 1.3 : -1.5));
   reader.rotation.y = far ? -2.25 : 0.75;
-  const other = makeStanding({ pose: { look: [0.35, -0.2], bend: 0.05 }, vest: "#d8e24a", helmet: "#28415c", detail: r.detail }).group;
+  const other = makeStanding({ who: 3, pose: { look: [0.35, -0.2], bend: 0.05 }, vest: "#d8e24a", helmet: "#28415c", detail: r.detail }).group;
   other.position.set(-3.05, 0, MIXER.steerZ - 1.55);
   other.rotation.y = 0.75;
   r.scene.add(reader, other);
