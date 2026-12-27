@@ -26,7 +26,7 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
             (
                 "discount",
-                "What one dollar at that date is worth at the anchor, above 0: `\"0.95\"`, or a reduced fraction `{\"numerator\": \"20\", \"denominator\": \"21\"}`. The program works out no interest; without discounting write `\"1\"` everywhere. At the anchor itself it has to be 1, and one moment has one factor in the whole file (else 161).",
+                "What one dollar at that date is worth at the anchor, above 0: `\"0.95\"`, or a reduced fraction `{\"numerator\": \"20\", \"denominator\": \"21\"}`. The program works out no interest; without discounting write `\"1\"` everywhere. At the anchor itself it has to be 1, and one moment has one factor in the whole file (else 161). With many dates write decimals: exact fractions with many different denominators soon no longer add up in the numbers the program uses (172).",
             ),
             (
                 "events[]",

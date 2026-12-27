@@ -2707,6 +2707,10 @@ payments. Each payment is discounted at its own date, and the remaining liabilit
 event date. The resulting adjustment is cash PV plus remaining-liability PV minus the previous liability PV.
 Even a zero remaining valuation stays open until an explicit final `settle` or `release`.
 
+With many dates, write the discount factors as decimals. Fractions with many different denominators, such as those
+of simple interest on different days, soon have no common denominator that fits: a trial year of 30 claims stopped
+with refusal 172 at the ninth, and the same year with factors of six decimals went through.
+
 The partial-settlement fixture begins with a **$100** liability. It records **$30** of cash at a discount
 factor of 0.95 and an **$80** remaining liability valued later at 0.90. The exposure stays open with cash
 PV **$28.50**, liability PV **$72**, and a **$0.50** adjustment. A final **$90** payment at 0.85 closes the
