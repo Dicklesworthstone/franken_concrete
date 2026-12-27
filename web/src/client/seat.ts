@@ -35,7 +35,7 @@ export function keepSeat() {
       if (!el || !main.contains(el) || el.getBoundingClientRect().height > innerHeight) continue;
       // A scene that stays on the screen says nothing about the place. What passes below it does.
       const stage = el.closest("[data-stage3]");
-      if (stage && stage.getBoundingClientRect().top - stage.parentElement!.getBoundingClientRect().top > 1) continue;
+      if (stage && getComputedStyle(stage).position === "sticky" && stage.getBoundingClientRect().top - stage.parentElement!.getBoundingClientRect().top > 1) continue;
       seats = [el, el.closest(LATE)].flatMap((el) => {
         if (!el) return [];
         const box = el.getBoundingClientRect();

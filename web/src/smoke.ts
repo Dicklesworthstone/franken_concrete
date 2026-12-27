@@ -619,6 +619,27 @@ async function stays(browser: Browser, name: string) {
   }
   expect(tried > 6, `${name}: only ${tried} controls were tried under a scene`);
   await v.done();
+  // Beside its controls a scene fills a desktop's window. Whoever looks at one still has it before them when the window gets narrower.
+  const wide = await visit(browser, `${name} narrower`, CHAPTERS[0]!, { ...DESK, reducedMotion: "reduce" });
+  for (const path of ["/", ...CHAPTERS]) {
+    await wide.page.setViewportSize({ width: 1440, height: 900 });
+    await turn(wide.page, path);
+    const laid = () => wide.page.waitForFunction(() => !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)"));
+    await laid();
+    const stage = wide.page.locator(".fig.lab .stage3").last();
+    if (!(await stage.count())) continue;
+    const line = () => stage.evaluate((e) => (innerHeight / 3 - e.getBoundingClientRect().top) / e.clientHeight);
+    await stage.evaluate((e) => scrollBy({ top: e.getBoundingClientRect().top + 0.3 * e.clientHeight - innerHeight / 3, behavior: "instant" }));
+    await wide.page.waitForTimeout(400);
+    const was = await line();
+    await wide.page.setViewportSize({ width: 1080, height: 900 });
+    await wide.page.waitForTimeout(500);
+    await laid();
+    await wide.page.waitForTimeout(400);
+    const off = Math.abs((await line()) - was);
+    expect(off < 0.25, `${name} ${path}: a narrower window takes the reader ${(100 * off).toFixed(0)}% of a scene's height away from where they looked`);
+  }
+  await wide.done();
 }
 /**
  * Has the drawing worker run a line of ours before its own. The live site sends the script packed, and what is passed on here
