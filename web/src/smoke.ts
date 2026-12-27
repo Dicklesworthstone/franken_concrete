@@ -36,7 +36,8 @@ async function visit(browser: Browser, name: string, path: string, options: Brow
   page.on("crash", () => faults.push(`${name} ${path}: the page crashed`));
   // WebKit calls it a matter of access control when the reader leaves while something of our own is still loading.
   // And it fetches pages ahead only over HTTPS, which the site has and this server hasn't.
-  const cut = (text: string) => (text.includes(` ${base}/`) && /due to access control checks\.$/.test(text)) || (base.startsWith("http:") && text === "Prefetch request denied: URL must be secure (HTTPS)");
+  // Playwright puts a script of its own into every worker in Firefox, and it complains when the reader leaves while that loads.
+  const cut = (text: string) => /^\[JavaScript Error: "NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\//.test(text) || (text.includes(` ${base}/`) && /due to access control checks\.$/.test(text)) || (base.startsWith("http:") && text === "Prefetch request denied: URL must be secure (HTTPS)");
   // A machine whose engine gives up says so in a warning. So does a browser of a shader that doesn't compile, and what it should draw is missing.
   page.on("console", (m) => !cut(m.text()) && (m.type() === "error" || /^The \w+ stopped\.|program not valid|no valid shader program/.test(m.text())) && faults.push(`${name}: console: ${m.text().slice(0, 200)}`));
   page.on("request", (r) => {
