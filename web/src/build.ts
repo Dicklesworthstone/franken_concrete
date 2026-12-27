@@ -291,32 +291,43 @@ const share = (name: keyof typeof CARDS): Picture => {
   return { src: url(`${name}.jpg`), wide: url(`${name}-wide.jpg`), alt: CARDS[name].alt };
 };
 const head = (js: string) => `${physics.length ? `<meta name="fconc-physics" content="${physics.join(" ")}">` : ""}<link rel="alternate" type="text/plain" title="For agents" href="/llms.txt"><link rel="stylesheet" href="${sheet}"><link rel="modulepreload" href="${js}"><script type="module" src="${js}"></script>`;
-/** What a search engine may say about the program. */
-const about = `<script type="application/ld+json">${JSON.stringify({
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "FrankenConcrete",
-  description: tagline,
-  url: `${origin}/`,
-  image: origin + share("home").src,
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Any, in a browser or with Node",
-  downloadUrl: `${origin}/fconc.mjs`,
-  sameAs: repo,
-  license: `${repo}/blob/main/LICENSE`,
-  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-}).replaceAll("<", "\\u003c")}</script>`;
+/** What search engines read about the site: its name, the program, and where a page belongs. */
+const facts = (...things: object[]) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": things }).replaceAll("<", "\\u003c")}</script>`;
+const about = facts(
+  { "@type": "WebSite", name: "FrankenConcrete", url: `${origin}/` },
+  {
+    "@type": "SoftwareApplication",
+    name: "FrankenConcrete",
+    description: tagline,
+    url: `${origin}/`,
+    image: origin + share("home").src,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Any, in a browser or with Node",
+    downloadUrl: `${origin}/fconc.mjs`,
+    sameAs: repo,
+    license: `${repo}/blob/main/LICENSE`,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  },
+);
+const trail = (path: string, name: string) =>
+  facts({
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "FrankenConcrete", item: `${origin}/` },
+      { "@type": "ListItem", position: 2, name, item: origin + path },
+    ],
+  });
 const page = (o: Omit<Shell, "nav">) => emit(o.path === "/404/" ? "404.html" : `${o.path}index.html`, shell({ ...o, nav }));
 
 page({ path: "/", title: "FrankenConcrete · Run the pour before the truck leaves", body: joined(site.front), head: (only ? "" : forward) + head(script("home")) + about, share: share("home") });
 if (!only) {
-  for (const c of chapters) page({ path: `/${c.id}/`, title: c.title, description: c.blurb, body: joined(site.own[c.id]!), head: head(script("home")), share: share(c.id) });
+  for (const c of chapters) page({ path: `/${c.id}/`, title: c.title, description: c.blurb, body: joined(site.own[c.id]!), head: head(script("home")) + trail(`/${c.id}/`, c.title), share: share(c.id) });
   page({
     path: "/terminal/",
     title: "Run the concrete engine in your browser",
     description: "Run FrankenConcrete in your browser on real bridges, real cement prices and real plants, or on a file of yours.",
     body: terminal((await ask(FIRST.split(" "), real)).data),
-    head: head(script("terminal")),
+    head: head(script("terminal")) + trail("/terminal/", "Terminal"),
     solid: true,
     share: share("terminal"),
   });
