@@ -4,9 +4,10 @@
  * east wall at x = 4.5. Walls are seen from inside only, so a camera can stand back beyond them.
  */
 import * as THREE from "three";
-import { bakingFree, bar, bottle, box, cyl, mats, paint, rng, tube, v3 } from "../../models/kit";
+import { bakingFree, bar, bottle, box, cyl, mats, noiseTexture, paint, rng, tube, v3 } from "../../models/kit";
 import { paper } from "../../models/paper";
 import { turn } from "../../models/running";
+import { blockWall } from "./masonry";
 
 export const BAY = { w: 4.5, back: -3, front: 4, high: 3.7, door: { z0: -2, z1: 1.2, high: 3 } } as const;
 /** Where things stand on the floor. */
@@ -22,28 +23,6 @@ function painted(w: number, h: number, draw: (g: Brush) => void, wrap = false): 
   t.anisotropy = 8;
   if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
-}
-/** Four by eight concrete blocks, 16 by 8 in, under many coats of paint. Dark is low, so it serves as relief too. */
-const BLOCKS = 1.6256;
-function blocks(): THREE.CanvasTexture {
-  return painted(512, 512, (g) => {
-    const r = rng(4);
-    g.fillStyle = "#d2d2d2";
-    g.fillRect(0, 0, 512, 512);
-    for (let j = 0; j < 8; j++)
-      for (let i = -1; i < 4; i++) {
-        const x = i * 128 + (j % 2) * 64;
-        const tone = 230 + Math.round(r() * 9);
-        g.fillStyle = `rgb(${tone} ${tone} ${tone})`;
-        g.fillRect(x + 2, j * 64 + 2, 124, 60);
-      }
-    // Pores that the paint has nearly filled.
-    for (let i = 0; i < 5200; i++) {
-      const tone = 206 + Math.round(r() * 40);
-      g.fillStyle = `rgb(${tone} ${tone} ${tone} / 0.4)`;
-      g.fillRect(r() * 512, r() * 512, 0.7 + r() * 0.9, 0.7 + r() * 0.8);
-    }
-  }, true);
 }
 /** The whole floor, 9 by 7 m: cloudy, sawn into panels, whitened where tests are done and dark by the tank. */
 function floorPicture(): THREE.CanvasTexture {
@@ -183,18 +162,15 @@ export interface Bay {
 export function* bayInSteps(light: boolean): Generator<void, Bay> {
   const { w, back, front, high, door } = BAY;
   const group = new THREE.Group();
-  const relief = blocks();
-  yield;
-  relief.repeat.set(1, 1);
-  const wallOf = (color: string) => new THREE.MeshStandardMaterial({ name: "block wall", color, map: relief, bumpMap: relief, bumpScale: 0.8, roughness: 0.62 });
+  const wallOf = (color: string) => blockWall(color, { half: w, high, dusty: PLACES.press, light });
   const [white, grey] = [wallOf("#e6e4da"), wallOf("#62788a")];
-  /** A flat piece of wall between two corners, seen from the side its normal points to; pictures run on from piece to piece. */
+  /** A flat piece of wall between two corners, seen from the side its normal points to. The blocks run on from piece to piece. */
   const wall = (from: [x: number, z: number], to: [x: number, z: number], y0: number, y1: number, mat: THREE.Material) => {
     const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
     const g = new THREE.PlaneGeometry(long, y1 - y0);
     const uv = g.getAttribute("uv");
     const start = from[0] + from[1];
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (start + uv.getX(i) * long) / BLOCKS, (y0 + uv.getY(i) * (y1 - y0)) / BLOCKS);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, start + uv.getX(i) * long, y0 + uv.getY(i) * (y1 - y0));
     const m = new THREE.Mesh(g, mat);
     m.position.set((from[0] + to[0]) / 2, (y0 + y1) / 2, (from[1] + to[1]) / 2);
     m.rotation.y = -Math.atan2(to[1] - from[1], to[0] - from[0]);
@@ -217,10 +193,28 @@ export function* bayInSteps(light: boolean): Generator<void, Bay> {
   yield;
   const screed = new THREE.MeshStandardMaterial({ name: "floor", map: floorPicture(), bumpMap: near, bumpScale: 0.5, roughness: 0.62 });
   screed.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+    s.uniforms.uNoise = { value: noiseTexture() };
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vFloor;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFloor = (modelMatrix * vec4(position, 1.0)).xz;");
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vFloor;\nuniform sampler2D uNoise;")
+      .replace("#include <map_fragment>", `#include <map_fragment>
 float grain = texture2D(bumpMap, vBumpMapUv).g;
-diffuseColor.rgb *= 0.5 + 0.72 * grain;`).replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-roughnessFactor *= 1.35 - 0.6 * grain;`);
+diffuseColor.rgb *= 0.5 + 0.72 * grain;
+// The blades burnish a floor dark where it has set first, and what was spilled has left its rim.
+vec4 far = texture2D(uNoise, vFloor * 0.13), close = texture2D(uNoise, vFloor.yx * 0.61 + 0.3);
+vec4 turned = texture2D(uNoise, mat2(0.8, 0.6, -0.6, 0.8) * vFloor * 0.29 + 0.1 * far.rg);
+float burnt = smoothstep(0.4, 0.82, 0.55 * turned.r + 0.3 * close.g + 0.15 * close.b);
+float spill = 0.55 * turned.g + 0.3 * far.b + 0.15 * close.r;
+float rim = smoothstep(0.016, 0.004, abs(spill - 0.665)), pool = smoothstep(0.65, 0.68, spill);
+diffuseColor.rgb *= mix(1.08, 0.76, burnt) * (0.88 + 0.24 * far.g) * (1.0 - 0.1 * rim - 0.07 * pool);
+// Carts go from the door to the press and the bench, on two wheels.
+float bend = vFloor.y + 0.95 + 0.16 * sin(1.1 * vFloor.x) + 0.22 * vFloor.x / (1.0 + abs(vFloor.x)) + 0.05 * (far.r - 0.5);
+float wheels = smoothstep(0.03, 0.012, abs(abs(bend) - 0.3)) * smoothstep(0.35, 0.7, close.b + 0.3 * turned.b) * smoothstep(-0.6, 0.4, vFloor.x);
+diffuseColor.rgb *= 1.0 - 0.3 * wheels;`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+roughnessFactor *= (1.35 - 0.6 * grain) * mix(1.1, 0.62, burnt) * (1.0 - 0.15 * pool);`);
   };
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * w, front - back).rotateX(-Math.PI / 2), screed);
   floor.position.z = (front + back) / 2;

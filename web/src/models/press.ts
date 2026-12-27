@@ -96,7 +96,7 @@ const STROKES: Record<string, string> = {
   A: "0004264440 0242", B: "00063645443303 3342413000", C: "4536160501103041", D: "00062644422000", E: "46060040 0333", F: "460600 0333",
   G: "45361605011030414323", H: "0006 4046 0343", I: "1030 2026 1636", K: "0006 4602 1340", L: "060040", M: "0006234640", N: "00064046",
   O: "103041453616050110", P: "00063645443303", R: "00063645443303 2340", S: "453616050413334241301001", T: "0646 2620", U: "060110304146",
-  V: "062046", W: "0610233046", X: "0046 0640", Y: "062346 2320", Z: "06460040", "-": "1333", "/": "0046", ".": "2021",
+  V: "062046", W: "0610233046", X: "0046 0640", Y: "062346 2320", Z: "06460040", "-": "1333", "/": "0046", ".": "2021", ",": "2110",
 };
 const GLYPHS = Object.keys(STROKES);
 const CELL = { w: 40, h: 56, across: 12 };
@@ -1016,6 +1016,16 @@ export function* pressInSteps(o: PressOptions = {}): Generator<void, Press> {
   // Two crossheads, four columns between them, pulled up tight with nuts.
   box(fixed, paintwork, wide, P.bed - P.base, deep, 0, (P.base + P.bed) / 2, 0, { r: 0.007, seg: 2 });
   box(fixed, paintwork, wide, P.top - P.crosshead, deep, 0, (P.crosshead + P.top) / 2, 0, { r: 0.007, seg: 2 });
+  // What it can do, painted on, and the plate with its figures.
+  const front = deep / 2;
+  const middle = (P.crosshead + P.top) / 2;
+  flatText(fixed, "400,000 LBF", 0.032, -0.06, middle - 0.002, front + 0.0006, "#2f4250");
+  flatText(fixed, "COMPRESSION", 0.0125, -0.06, middle - 0.032, front + 0.0006, "#2f4250");
+  box(fixed, zinc, 0.098, 0.058, 0.0012, 0.17, middle, front + 0.0006, { r: 0 });
+  if (fine) {
+    for (const [x, y] of [[-0.043, -0.023], [0.043, -0.023], [-0.043, 0.023], [0.043, 0.023]] as const) cyl(fixed, zinc, 0.0024, 0.0016, 0.17 + x, middle + y, front + 0.0018, { axis: "z", seg: 10 });
+    ["1,780 KN", "PLATEN GAP 467 MM", "PISTON STROKE 63.5 MM"].forEach((line, i) => flatText(fixed, line, 0.0052, 0.17, middle + 0.011 - i * 0.0125, front + 0.0014, "#17181a"));
+  }
   for (const sx of sides)
     for (const sz of sides) {
       const [x, z] = [sx * P.columnX, sz * P.columnZ];
