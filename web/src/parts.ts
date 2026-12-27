@@ -180,10 +180,13 @@ const part = (s: Section, h: "h2" | "h3", label: string) =>
     s.to ? `<a class="more" href="${s.to}">Run it yourself${icon("right")}</a>` : ""
   }</div>${s.body}</div></section>`;
 /** Pictures of the sections that only the chapter's own page has (art/peeks.ts), each a way in. */
-const peeks = (c: Chapter, list: Section[]) =>
-  `<nav class="peeks reveal" aria-label="More in ${escape(c.label)}"><div class="wrap"><p class="micro">More in this chapter</p><ul style="--n:${Math.max(3, list.length > 5 ? Math.ceil(list.length / 2) : list.length)}">${list
+function peeks(c: Chapter, list: Section[]) {
+  // Three to five side by side, in rows that come out even: where one card is missing, the whole chapter takes its place.
+  const [room, across] = ([[3, 3], [4, 4], [6, 3], [8, 4], [10, 5], [12, 4]] as const).find(([room]) => room >= list.length) ?? [0, 4];
+  return `<nav class="peeks reveal" aria-label="More in ${escape(c.label)}"><div class="wrap"><p class="micro">More in this chapter</p><ul style="--n:${across}">${list
     .map((s) => `<li><a href="#${s.id}"><img src="/media/peek/${s.id}.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span>${title(s.title)}</span></a></li>`)
-    .join("")}${list.length < 3 ? `<li><a href="/${c.id}/"><img src="/media/art/${c.id}.webp" width="1600" height="1000" alt="" loading="lazy" decoding="async"><span>${title(`Open *the whole chapter*.`)}</span></a></li>` : ""}</ul></div></nav>`;
+    .join("")}${list.length < room ? `<li><a href="/${c.id}/"><img src="/media/art/${c.id}.webp" width="1600" height="1000" alt="" loading="lazy" decoding="async"><span>${title(`Open *the whole chapter*.`)}</span></a></li>` : ""}</ul></div></nav>`;
+}
 
 /** A chapter on the front page: its strongest sections, and cards that lead to the others. */
 export function front(c: Chapter) {

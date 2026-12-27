@@ -20,6 +20,8 @@ const server = serve(0);
 const cards = [...(await (await fetch(server.url)).text()).matchAll(/<a href="(\/[a-z]+\/)#([\w-]+)"><img src="\/media\/peek\//g)].map((m) => ({ path: m[1]!, id: m[2]! })).filter((c) => !only.length || only.includes(c.id));
 const browser = await chromium.launch({ channel: "chrome" });
 const [WIDE, HIGH] = [800, 500];
+/** Where the drawing itself begins, for those that open with a row of numbers. */
+const FROM: Record<string, string> = { joules: ".line-heat", bills: ".slips" };
 
 async function shrink(from: string, input: Uint8Array | undefined, id: string) {
   const p = Bun.spawn(["magick", from, "-gravity", input ? "NorthWest" : "Center", "-crop", `${WIDE}:${HIGH}`, "+repage", "-resize", `${WIDE}x${HIGH}!`, "-quality", "74", "-define", "webp:method=6", join(media, "peek", `${id}.webp`)], { stdin: input });
@@ -47,6 +49,7 @@ for (const path of new Set(cards.map((c) => c.path))) {
     await page.waitForSelector(`#${id}:not(:has([data-fig]:not([data-ready])))`);
     await page.waitForTimeout(700);
     const box = (await what.boundingBox())!;
+    if (FROM[id]) box.y = (await what.locator(FROM[id]).boundingBox())!.y - 14;
     // Without the panel's own border, or the card would have two.
     const width = box.width - 2;
     const png = await page.screenshot({ clip: { x: box.x + 1, y: box.y, width, height: (width * HIGH) / WIDE } });
