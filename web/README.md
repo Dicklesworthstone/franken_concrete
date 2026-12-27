@@ -203,6 +203,7 @@ The engine's street table joins roads that cross on the map, also where one pass
 - `src/client/labs/roofing.ts` covers the town's flat roofs with felt in rolls, sheet in strips, or gravel in tar, with patches, seams, and the dirt that standing rain leaves. All of them are one shape. How a roof is covered is ours.
 - `rolledMaterial()` in `src/models/plant-stone.ts` is the yard round the batch plant and the stockpiles. `slabMaterial()` in `src/models/plant-site.ts` is the plant's own slab, with broom streaks, wheel tracks, and rinse water that stands in the low places inside a damp, ragged edge.
 - `concrete("slab")` in `src/models/cubic.ts` is a yard slab: broomed in passes as wide as the broom's head, with tooled edges and dirt in the joints. The face `trowelled` is for the 4 inch top of a test cylinder and looks like cloth on anything larger.
+- `src/client/labs/masonry.ts` is the test lab's painted block wall, worked out in the shader: units of 16 by 8 in half over half, 3/8 in joints tooled hollow, and paint that has nearly filled the pores. Each block has a tilt and a tone of its own, so light along the wall shows them all. The lab's floor in `breaks-bay.ts` is troweled concrete, dark where the blades burnished it. Where the scuffs and spills lie is ours.
 - `bun src/look.ts <lab> <out.png> --soft --after 45` photographs a scene without the graphics card. The first picture takes most of a minute.
 
 ## What the page may claim
