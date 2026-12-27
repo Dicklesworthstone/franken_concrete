@@ -9,6 +9,16 @@ import { FORM, FRAME, POUR, depthAt, frontAt, hoseAt, runAt } from "./building-s
 
 const [L, W] = [FRAME.length / 2, FRAME.width / 2];
 
+/** Boot prints: one in most squares of a loose grid, 30 cm long, each turned its own way. */
+const PRINT = /* glsl */ `
+float wPrint(vec2 q) {
+  vec2 c = floor(q / 0.6);
+  vec3 h = fract(sin(vec3(dot(c, vec2(12.99, 78.23)), dot(c, vec2(39.35, 11.14)), dot(c, vec2(73.16, 52.24)))) * 43758.5);
+  vec2 d = q - (c + 0.5 + (h.xy - 0.5) * 0.4) * 0.6;
+  float a = (h.z - 0.5) * 2.2;
+  d = vec2(d.x * cos(a) + d.y * sin(a), d.y * cos(a) - d.x * sin(a));
+  return (1.0 - smoothstep(0.7, 1.1, length(vec2(d.x / 0.15, d.y / (0.05 + 0.03 * d.x))))) * step(h.y, 0.75);
+}`;
 const WET = /* glsl */ `
 #include <color_fragment>
 vec4 wA = gTri(vGPos * 0.35, vec3(0.0, 1.0, 0.0));
@@ -20,23 +30,34 @@ float edge = vBack + (wA.r - 0.5) * 1.3;
 float struck = smoothstep(${POUR.struck.toFixed(2)} - 0.25, ${POUR.struck.toFixed(2)} + 0.15, edge);
 float floated = smoothstep(${POUR.floated.toFixed(2)} - 0.4, ${POUR.floated.toFixed(2)} + 0.3, edge);
 float set = smoothstep(${POUR.floated.toFixed(2)}, 19.0, edge);
-/* Stone and paste in the raw heaps; ridges that the straightedge leaves; long low arcs of the float. */
+/* What is wider than a hand still shows where a stone doesn't. */
+float wFar = 1.0 - smoothstep(0.02, 0.09, wPx);
+/* Stone and paste in the raw heaps, trodden by the crew; ridges that the straightedge leaves; long low strokes of the float. */
 float raw = (wB.b * 0.6 + wC.r * 0.4) * (1.0 - struck);
+float trodden = wPrint(vGPos.xz) * (1.0 - struck) * smoothstep(0.5, 1.1, vBack);
+float clods = (wB.r - 0.5) * (1.0 - struck);
 float ridge = sin((vGPos.x + 0.05 * wA.g) * 62.0) * 0.5 + 0.5;
-float sweep = sin((vGPos.z + 0.16 * sin(vGPos.x * 0.9)) * 5.2 + wA.g * 2.0) * 0.5 + 0.5;
-wetH = 0.016 * raw * wNear + 0.0011 * ridge * (0.3 + 0.9 * wA.r) * struck * (1.0 - floated) * wNear + 0.0012 * sweep * floated + 0.0014 * wB.b * struck * wNear;
-diffuseColor.rgb *= mix(0.8 + 0.42 * raw, 1.0, struck);
-diffuseColor.rgb *= mix(1.0, 0.96 + 0.08 * ridge, struck * (1.0 - floated) * wNear);
-diffuseColor.rgb *= mix(1.0, 0.95 + 0.07 * sweep, floated);
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.42, 1.41, 1.38), set * (0.65 + 0.7 * (wA.g - 0.3)));
-/* Bleed water stands in patches on the floated face before it dries. */
-wetR = mix(0.62, 0.5, struck) - 0.14 * floated * (1.0 - set) - 0.12 * smoothstep(0.52, 0.66, wA.g) * struck * (1.0 - set) + 0.3 * set;
+/* One pull of the straightedge is ten feet wide, one of the float four. Each leaves a thin line of paste at its edge. */
+float pull = vGPos.z / 3.05 + 0.1 * wA.g;
+float stroke = (vGPos.z + 0.1 * sin(vGPos.x * 0.7)) / 1.22;
+float seam = smoothstep(0.03, 0.008, abs(fract(pull) - 0.5)) * struck * (1.0 - floated) + smoothstep(0.045, 0.012, abs(fract(stroke) - 0.5)) * floated * (1.0 - 0.7 * set);
+float tone = (fract(sin(floor(pull + 0.5) * 78.2) * 437.6) - 0.5) * struck * (1.0 - floated) + (fract(sin(floor(stroke + 0.5) * 12.99) * 437.6) - 0.5) * floated;
+wetH = 0.016 * raw * wNear + 0.05 * clods * wFar - 0.02 * trodden * wFar + 0.0011 * ridge * (0.3 + 0.9 * wA.r) * struck * (1.0 - floated) * wNear + 0.003 * seam * wFar + 0.0014 * wB.b * struck * wNear;
+diffuseColor.rgb *= mix(0.66 + 0.4 * raw + 0.7 * clods, 1.0, struck);
+diffuseColor.rgb *= 1.0 - 0.3 * trodden;
+diffuseColor.rgb *= mix(1.0, 0.95 + 0.1 * ridge, struck * (1.0 - floated) * wNear);
+diffuseColor.rgb *= (1.0 + 0.13 * tone) * (1.0 + 0.1 * seam * wFar);
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.3, 1.29, 1.27), set * (0.65 + 0.7 * (wA.g - 0.3)));
+/* Bleed water stands in patches on the struck face before it dries. */
+float bleed = smoothstep(0.44, 0.66, wA.g * 0.8 + wB.g * 0.2) * struck * (1.0 - set);
+diffuseColor.rgb *= 1.0 - 0.13 * bleed;
+wetR = mix(0.7, 0.56, struck) - 0.08 * floated * (1.0 - set) - 0.24 * bleed + 0.3 * set;
 `;
 let made: THREE.MeshStandardMaterial | undefined;
 /** Fresh concrete. It needs `back`, the metres behind the front of the pour, which say how far it has been worked. */
 export function wetMaterial(): THREE.MeshStandardMaterial {
   if (made) return made;
-  made = grime(new THREE.MeshStandardMaterial({ name: "wet", color: "#6f6c64", roughness: 0.55, envMapIntensity: 0.75 }), { mudAmount: 0, dustAmount: 0, variation: 0.5, scale: 0.3 });
+  made = grime(new THREE.MeshStandardMaterial({ name: "wet", color: "#8b8982", roughness: 0.55, envMapIntensity: 0.75 }), { mudAmount: 0, dustAmount: 0, variation: 0.5, scale: 0.3 });
   const dirt = made.onBeforeCompile;
   made.onBeforeCompile = (s, r) => {
     dirt.call(made, s, r);
@@ -44,7 +65,7 @@ export function wetMaterial(): THREE.MeshStandardMaterial {
       .replace("#include <common>", "#include <common>\nattribute float back;\nvarying float vBack;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBack = back;");
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vBack;\nfloat wetH;\nfloat wetR;")
+      .replace("#include <common>", `#include <common>\nvarying float vBack;\nfloat wetH;\nfloat wetR;${PRINT}`)
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\nif (abs(vGPos.x) < ${FRAME.core.x1.toFixed(3)} && vGPos.z < ${FRAME.core.z1.toFixed(3)}) discard;`)
       .replace("#include <color_fragment>", WET)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(wetR + (gB.r - 0.5) * 0.1, 0.18, 1.0);")
