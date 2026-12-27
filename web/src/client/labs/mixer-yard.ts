@@ -6,11 +6,11 @@ import * as THREE from "three";
 import { mixerParts } from "../../models/mixer";
 import { batching, PLANT, plantInSteps } from "../../models/plant";
 import { feeding, yardInSteps } from "../../models/plant-yard";
-import { landInSteps, road, tracks } from "../../models/scenery";
+import { APART, landInSteps, road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding, type PoseName } from "../../models/standing";
 import { makeForest, prepareTrees, type ForestOptions, type Placement, type Species } from "../../models/trees";
-import { distant, hinterland, type Kinds, orderWoods } from "./hinterland";
+import { hinterland, type Kinds, orderWoods } from "./hinterland";
 import { breathe } from "./stage";
 
 /** The chute, on the plant's own ground: the truck pulled out of the lane, turned left by this much, and stopped. */
@@ -18,14 +18,11 @@ const CHUTE = { x: -12, z: -34 } as const;
 const TURNED = (-55 * Math.PI) / 180;
 /** The same trees stand here and along the road, near and far, so that the way there needs no new ones. */
 export const WOODS: Species[] = ["whiteoak", "redmaple", "poplar", "sweetgum", "redcedar"];
-export const woodland = (light: boolean): { far: ForestOptions; close: ForestOptions } => ({
-  far: distant(light).edge,
-  close: { lod: light ? "far" : "mid", variants: light ? 1 : 2, smooth: true, seed: 3 },
-});
+export const nearTrees = (light: boolean): ForestOptions => ({ ...APART, lod: light ? "far" : "mid", variants: light ? 1 : 2, smooth: true });
 const KINDS: Kinds = { edge: WOODS, deep: ["whiteoak", "poplar", "sweetgum"], brush: ["redmaple", "sweetgum"] };
 /** To be called first of all: see `orderWoods`. */
 export function orderTrees(light: boolean) {
-  void prepareTrees(WOODS, woodland(light).close);
+  void prepareTrees(WOODS, nearTrees(light));
   void orderWoods(light, KINDS);
 }
 /** The way from the chute past the truck and out to the county. */
@@ -96,7 +93,7 @@ export async function makeSite(light: boolean): Promise<Site> {
   await breathe();
 
   /* ---------- Trees ---------- */
-  const { close } = woodland(light);
+  const close = nearTrees(light);
   await prepareTrees(WOODS, close);
   const stand = makeForest(NEAR, { ...close, variants: 1, wind: { speed: 4, toward: [0.8, 0.6] } });
   ground.add(await COUNTRY.grow(light, KINDS), stand.group);

@@ -18,7 +18,7 @@ import { Noise3 } from "../../models/maths";
 import type { MixerPose } from "../../models/mixer";
 import { batching, plantInSteps, PLANT, type Plant } from "../../models/plant";
 import { feeding, yardInSteps, YARD, type Yard } from "../../models/plant-yard";
-import { DISTANT, landInSteps, meadow, road, tracks, wood } from "../../models/scenery";
+import { AMONG, APART, DISTANT, landInSteps, meadow, road, tracks, wood } from "../../models/scenery";
 import { gathering } from "../../models/gather";
 import { slowly } from "../../models/slowly";
 import { crewInSteps, type Crew } from "../../models/standing-crew";
@@ -240,10 +240,10 @@ export default async function (stage: Stage): Promise<Lab> {
 
   /* The trees take longest, and grow beside everything else. */
   // At the woods' edge they are drawn as trees; behind it, and on the hills, they make up the canopy.
-  const edge = { ...DISTANT, variants: 2, seed: 9, open: true };
-  const deep = { ...DISTANT, lod: "speck" as const, variants: 1, seed: 21, shadows: false };
-  const brush = { ...DISTANT, lod: "speck" as const, variants: 1, seed: 33, open: true };
-  const roadside = { variants: 1, seed: 4, smooth: true, open: true, wind, ...(light ? { lod: "far" as const, late: true } : {}) };
+  const edge = { ...DISTANT, ...APART, variants: light ? 1 : 2 };
+  const deep = { ...DISTANT, ...AMONG, lod: "speck" as const, variants: 1, shadows: false };
+  const brush = { ...DISTANT, ...APART, lod: "speck" as const, variants: 1 };
+  const roadside = { ...APART, variants: 1, smooth: true, wind, ...(light ? { lod: "far" as const, late: true } : {}) };
   const grown = Promise.all([prepareTrees(WOODS, roadside), prepareTrees(WOODS, edge), prepareTrees(WOODS, deep), prepareTrees(BRUSH, brush), light || prepareTrees(WOODS, { ...roadside, lod: "mid" })]);
   /** The graphics card gets ready for each thing while the next is built. */
   const early = (o: THREE.Object3D) => void r.prepare(o).catch((error) => console.warn(error));

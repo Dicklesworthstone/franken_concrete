@@ -681,21 +681,34 @@ function growBroad(s: Spec, h: Broad, r: () => number): Skeleton {
   const gap = new Float32Array(want).fill(Infinity);
   const stale = new Uint8Array(want);
   const alive = new Uint8Array(want).fill(1);
+  // This comparison runs a few million times a tree, so it goes over plain numbers.
+  let xyz = new Float64Array(3 * trunk);
   const look = (from: number) => {
+    const fresh: number[] = [];
+    // Limbs leave the stem inside the crown, never the bare bole.
+    for (let i = from; i < nodes.length; i++) if (!nodes[i]!.stem || (!live && nodes[i]!.p.y >= lo * 0.92)) fresh.push(i);
+    if (xyz.length < 3 * fresh.length) xyz = new Float64Array(6 * fresh.length);
+    fresh.forEach((i, j) => nodes[i]!.p.toArray(xyz, 3 * j));
+    const end = 3 * fresh.length;
     for (let k = 0; k < marks.length; k++) {
       if (!alive[k]) continue;
-      const m = marks[k]!;
-      for (let i = from; i < nodes.length; i++) {
-        const n = nodes[i]!;
-        // Limbs leave the stem inside the crown, never the bare bole.
-        if (n.stem && (live || n.p.y < lo * 0.92)) continue;
-        const d = n.p.distanceToSquared(m);
-        if (d < gap[k]!) {
-          gap[k] = d;
-          near[k] = i;
-          stale[k] = 0;
+      const { x, y, z } = marks[k]!;
+      let least = gap[k]!;
+      let who = -1;
+      for (let j = 0; j < end; j += 3) {
+        const dx = xyz[j]! - x;
+        const dy = xyz[j + 1]! - y;
+        const dz = xyz[j + 2]! - z;
+        const d = dx * dx + dy * dy + dz * dz;
+        if (d < least) {
+          least = Math.fround(d);
+          who = j;
         }
       }
+      if (who < 0) continue;
+      gap[k] = least;
+      near[k] = fresh[who / 3]!;
+      stale[k] = 0;
     }
   };
   look(0);
@@ -782,25 +795,64 @@ function growBroad(s: Spec, h: Broad, r: () => number): Skeleton {
   return { nodes, sprays, cones: [], height: s.height, reach: s.crown };
 }
 
+/** The value that sorting would put at place `k`. Moves the others about (quickselect, Hoare 1961). */
+function ranked(v: Float64Array, k: number): number {
+  let [a, b] = [0, v.length - 1];
+  while (a < b) {
+    const mid = v[(a + b) >> 1]!;
+    let i = a;
+    let j = b;
+    while (i <= j) {
+      while (v[i]! < mid) i++;
+      while (v[j]! > mid) j--;
+      if (i > j) break;
+      const x = v[i]!;
+      v[i++] = v[j]!;
+      v[j--] = x;
+    }
+    if (k <= j) b = j;
+    else if (k >= i) a = i;
+    else break;
+  }
+  return v[k]!;
+}
 /** How much sky each spray and each piece of wood can see, from the leaves between it and six directions of light. */
 function* light(sk: Skeleton): Generator<void> {
   const cell = 0.9;
-  const grid = new Map<number, number>();
-  const key = (x: number, y: number, z: number) => (Math.floor(x / cell) + 512) * 1048576 + (Math.floor(y / cell) + 512) * 1024 + Math.floor(z / cell) + 512;
-  for (const s of sk.sprays) if (!s.moss) grid.set(key(s.p.x, s.p.y, s.p.z), (grid.get(key(s.p.x, s.p.y, s.p.z)) ?? 0) + s.size * s.size);
+  const place = (v: number) => Math.floor(v / cell);
+  // A box of cells round the whole tree with as many more on each side as a ray is long, and how many leaves are in each.
+  const [low, high] = [v3(Infinity, Infinity, Infinity), v3(-Infinity, -Infinity, -Infinity)];
+  for (const { p } of sk.nodes) low.min(p), high.max(p);
+  for (const { p } of sk.sprays) low.min(p), high.max(p);
+  const long = 5;
+  const [x0, y0, z0] = [place(low.x) - long, place(low.y) - long, place(low.z) - long];
+  const [wide, tall, deep] = [place(high.x) - x0 + 1 + long, place(high.y) - y0 + 1 + long, place(high.z) - z0 + 1 + long];
+  const leaves = new Float64Array(wide * tall * deep);
+  const index = (p: THREE.Vector3) => ((place(p.x) - x0) * tall + place(p.y) - y0) * deep + place(p.z) - z0;
+  const full: number[] = [];
+  for (const s of sk.sprays) {
+    if (s.moss) continue;
+    const at = index(s.p);
+    if (!leaves[at]) full.push(at);
+    leaves[at]! += s.size * s.size;
+  }
   let total = 0;
-  for (const v of grid.values()) total += v;
-  const thick = 0.62 / (total / grid.size);
-  const rays = [v3(0, 1, 0), v3(0.7, 0.7, 0), v3(-0.7, 0.7, 0), v3(0, 0.7, 0.7), v3(0, 0.7, -0.7)];
-  const q = new THREE.Vector3();
+  for (const at of full) total += leaves[at]!;
+  const thick = 0.62 / (total / full.length);
+  const rays = [v3(0, 1, 0), v3(0.7, 0.7, 0), v3(-0.7, 0.7, 0), v3(0, 0.7, 0.7), v3(0, 0.7, -0.7), v3()];
+  const outward = rays[5]!;
   const seen = (p: THREE.Vector3) => {
     let sum = 0;
-    const out = v3(p.x, 0.25 * sk.reach, p.z).normalize();
-    for (const ray of [...rays, out]) {
+    outward.set(p.x, 0.25 * sk.reach, p.z).normalize();
+    for (let n = 0; n < 6; n++) {
+      const { x, y, z } = rays[n]!;
       let depth = 0;
-      for (let k = 1; k <= 5; k++) {
-        q.copy(p).addScaledVector(ray, k * cell);
-        depth += grid.get(key(q.x, q.y, q.z)) ?? 0;
+      for (let k = 1; k <= long; k++) {
+        const far = k * cell;
+        // Nothing in the box is below zero, so cutting off the fraction is rounding down.
+        const i = ((p.x + x * far) / cell - x0) | 0;
+        const j = ((p.y + y * far) / cell - y0) | 0;
+        depth += leaves[(i * tall + j) * deep + (((p.z + z * far) / cell - z0) | 0)]!;
       }
       sum += Math.exp(-depth * thick);
     }
@@ -811,28 +863,27 @@ function* light(sk: Skeleton): Generator<void> {
     if (++n % 800 === 0) yield;
     s.lit = seen(s.p);
   }
+  // What is the same all over one cell: its light, or the way out of the leaves in those round it.
   const middle = v3();
-  const cells = new Map<number, { lit?: number; out?: THREE.Vector3; all: number }>();
-  /** What is the same all over one cell: its light, or the way out of the leaves in those round it. */
-  const cellOf = (p: THREE.Vector3) => {
-    middle.set(Math.floor(p.x / cell) + 0.5, Math.floor(p.y / cell) + 0.5, Math.floor(p.z / cell) + 0.5).multiplyScalar(cell);
-    const at = key(p.x, p.y, p.z);
-    let c = cells.get(at);
-    if (!c) cells.set(at, (c = { all: 0 }));
-    return c;
-  };
+  const toMiddle = (p: THREE.Vector3) => middle.set(place(p.x) + 0.5, place(p.y) + 0.5, place(p.z) + 0.5).multiplyScalar(cell);
+  const shades = new Float64Array(leaves.length).fill(-1);
   for (const s of sk.nodes) {
     if (++n % 800 === 0) yield;
-    s.lit = cellOf(s.p).lit ??= seen(middle);
+    const at = index(s.p);
+    if (shades[at]! < 0) shades[at] = seen(toMiddle(s.p));
+    s.lit = shades[at]!;
   }
   // A crown is made of boughs, each bright above and dark below. Lit by the way out of it alone, a tree looks like a ball.
+  const ways: ({ out: THREE.Vector3; all: number } | undefined)[] = new Array(leaves.length);
+  const q = v3();
   for (const s of sk.sprays) {
     if (++n % 800 === 0) yield;
-    const c = cellOf(s.p);
-    if (!c.out) {
-      c.out = v3();
+    const at = index(s.p);
+    let c = ways[at];
+    if (!c) {
+      ways[at] = c = { out: v3(), all: 0 };
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
-        const thick = i || j || k ? grid.get(key(middle.x + i * cell, middle.y + j * cell, middle.z + k * cell)) : 0;
+        const thick = i || j || k ? leaves[at + (i * tall + j) * deep + k]! : 0;
         if (!thick) continue;
         const far = cell * Math.hypot(i, j, k);
         c.out.addScaledVector(q.set(i, j, k), (-thick * cell) / far / far);
@@ -840,12 +891,12 @@ function* light(sk: Skeleton): Generator<void> {
       }
     }
     // Its own cell pushes it away from the middle.
-    q.copy(s.p).sub(middle);
-    const [own, near] = [grid.get(key(s.p.x, s.p.y, s.p.z)) ?? 0, Math.max(0.3, q.length())];
+    q.copy(s.p).sub(toMiddle(s.p));
+    const [own, near] = [leaves[at]!, Math.max(0.3, q.length())];
     s.open = q.multiplyScalar(own / near / near).add(c.out).multiplyScalar(1 / (c.all + own / near || 1)).clone();
   }
-  const all = sk.sprays.map((s) => s.lit).sort((a, b) => a - b);
-  const [lo, hi] = [all[Math.floor(all.length * 0.04)]!, all[Math.floor(all.length * 0.96)]!];
+  const all = Float64Array.from(sk.sprays, (s) => s.lit);
+  const [lo, hi] = [ranked(all, Math.floor(all.length * 0.04)), ranked(all, Math.floor(all.length * 0.96))];
   for (const s of [...sk.sprays, ...sk.nodes]) s.lit = clamp01((s.lit! - lo) / (hi - lo || 1));
 }
 
@@ -1039,15 +1090,32 @@ function gather(sprays: Spray[], want: number): Spray[] {
     }
     return m;
   };
+  // Whether cells of this size are too many. A table of the ones met so far, marked with the round, says so as soon as it is clear.
+  const bits = Math.ceil(Math.log2(want + 2)) + 1;
+  const [met, round] = [new Int32Array(1 << bits), new Uint8Array(1 << bits)];
+  const tooMany = (cell: number, now: number) => {
+    let n = 0;
+    for (const s of sprays) {
+      const k = key(s.p, cell);
+      let at = Math.imul(k, 0x9e3779b1) >>> (32 - bits);
+      while (round[at] === now && met[at] !== k) at = (at + 1) & (met.length - 1);
+      if (round[at] === now) continue;
+      met[at] = k;
+      round[at] = now;
+      if (++n > want) return true;
+    }
+    return false;
+  };
   let [lo, hi] = [0.1, 6];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 1; i <= 9; i++) {
     const c = (lo + hi) / 2;
-    if (new Set(sprays.map((q) => key(q.p, c))).size > want) lo = c;
+    if (tooMany(c, i)) lo = c;
     else hi = c;
   }
   const cell = hi;
-  const typical = sprays.length / bin(cell).size;
-  return [...bin(cell).values()].map((l) => {
+  const joined = [...bin(cell).values()];
+  const typical = sprays.length / joined.length;
+  return joined.map((l) => {
     const [p, d] = [v3(), v3()];
     let [size, join, out, lit] = [0, 0, 0, 0];
     const open = v3();

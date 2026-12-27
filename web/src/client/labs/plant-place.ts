@@ -9,7 +9,7 @@ import { gathering } from "../../models/gather";
 import { rng } from "../../models/kit";
 import { PLANT } from "../../models/plant-size";
 import { YARD } from "../../models/plant-yard";
-import { landInSteps, road, tracks } from "../../models/scenery";
+import { APART, landInSteps, road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { type ForestOptions, makeForest, prepareTrees, type Placement } from "../../models/trees";
@@ -46,7 +46,7 @@ export interface Place {
   /** Cars and leaves move on by some seconds. */
   step(seconds: number): void;
 }
-const close = (light: boolean): ForestOptions => ({ lod: light ? "far" : "mid", variants: 1, smooth: true, seed: 3 });
+const close = (light: boolean): ForestOptions => ({ ...APART, lod: light ? "far" : "mid", variants: 1, smooth: true });
 /** To be called first of all: see `orderWoods`. */
 export function orderTrees(light: boolean) {
   void prepareTrees(NEAR.map((t) => t.species), close(light));

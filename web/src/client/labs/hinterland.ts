@@ -5,17 +5,17 @@
  */
 import * as THREE from "three";
 import { clamp01, Noise3, smoothstep } from "../../models/maths";
-import { DISTANT, woodInSteps } from "../../models/scenery";
+import { AMONG, APART, DISTANT, woodInSteps } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeForest, prepareTrees, type ForestOptions, type Placement, type Species } from "../../models/trees";
 import { breathe } from "./stage";
 
-/** Trees for a wood's edge, for what stands behind it, and for bushes. Scenes on one stage share them if their seeds agree. */
+/** Trees for a wood's edge, for what stands behind it, and for bushes. */
 export const distant = (light: boolean): Record<"edge" | "deep" | "brush", ForestOptions> => ({
   // On the side of the light a tree at the edge keeps its low limbs.
-  edge: { ...DISTANT, variants: light ? 1 : 2, seed: 6, shadows: false, open: true },
-  deep: { ...DISTANT, lod: "speck", variants: 1, seed: 21, shadows: false },
-  brush: { ...DISTANT, lod: "speck", variants: 1, seed: 33, shadows: false, open: true },
+  edge: { ...DISTANT, ...APART, variants: light ? 1 : 2, shadows: false },
+  deep: { ...DISTANT, ...AMONG, lod: "speck", variants: 1, shadows: false },
+  brush: { ...DISTANT, ...APART, lod: "speck", variants: 1, shadows: false },
 });
 
 /** Which species stand where. */
@@ -24,7 +24,7 @@ const woods = (light: boolean, afar = false): ReturnType<typeof distant> => {
   const usual = distant(light);
   if (!afar) return usual;
   const variants = light ? 1 : 2;
-  return { edge: { ...usual.deep, variants, seed: 5 }, deep: { ...usual.deep, lod: "mote", variants }, brush: { ...usual.brush, lod: "mote" } };
+  return { edge: { ...usual.deep, variants }, deep: { ...usual.deep, lod: "mote", variants }, brush: { ...usual.brush, lod: "mote" } };
 };
 /**
  * Has the trees for a country painted and grown. `grow` waits for that too, but a scene that asks for it first of all has

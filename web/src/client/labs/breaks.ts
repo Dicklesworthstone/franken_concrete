@@ -14,7 +14,7 @@ import { CLEAR, type Weather } from "../../models/light";
 import { mixerParts } from "../../models/mixer";
 import { makeBarrow } from "../../models/pallet";
 import { curingInSteps, ink, letters, PRESS, pressInSteps, type Pattern, type PressPose } from "../../models/press";
-import { belt, DISTANT, landInSteps } from "../../models/scenery";
+import { APART, belt, DISTANT, landInSteps } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { makeForest, prepareTrees, type Species } from "../../models/trees";
@@ -81,7 +81,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
 
   // The helpers grow these while the hall is built.
   const kinds: Species[] = ["whiteoak", "redmaple", "poplar"];
-  const far = { ...DISTANT, variants: 1, seed: 6 };
+  const far = { ...DISTANT, ...APART, variants: 1 };
   void prepareTrees(kinds, far);
 
   /* ---------- What there is ---------- */

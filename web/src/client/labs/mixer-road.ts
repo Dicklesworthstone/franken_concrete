@@ -12,7 +12,7 @@ import { makeForest, prepareTrees, SPECIES, type ForestOptions, type Placement, 
 import { Noise3 } from "../../models/maths";
 import type { Surface } from "../../machines/mixer";
 import { distant } from "./hinterland";
-import { WOODS, woodland } from "./mixer-yard";
+import { nearTrees, WOODS } from "./mixer-yard";
 import { breathe, mix } from "./stage";
 
 /** The land and what stands on it repeat after this many metres, and the road's own grain after that many. */
@@ -115,8 +115,12 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
   };
   const rim = 13;
   const dark = (t: Placement) => ({ ...t, dim: gloom(inWoods(t.x, t.z)) });
-  const edge = grid(light ? 10 : 7.5, WOODS, [0.62, 0.92], (x, z) => inWoods(x, z) > 1 && inWoods(x, z) < rim).map(dark);
-  const deep = grid(light ? 19 : 14, DEEP, [0.8, 1.02], (x, z) => inWoods(x, z) >= rim && inWoods(x, z) < (x > MIDDLE ? 95 : 40)).map(dark);
+  const strip = grid(light ? 10 : 7.5, WOODS, [0.62, 0.92], (x, z) => inWoods(x, z) > 1 && inWoods(x, z) < rim).map(dark);
+  const behind = grid(light ? 19 : 14, DEEP, [0.8, 1.02], (x, z) => inWoods(x, z) >= rim && inWoods(x, z) < (x > MIDDLE ? 95 : 40)).map(dark);
+  // The low limbs of the front rows hide the rest of the strip, where coarser trees do.
+  const inFront = (t: Placement) => inWoods(t.x, t.z) < 9;
+  const edge = strip.filter(inFront);
+  const deep = [...behind, ...strip.filter((t) => !inFront(t)).map((t) => ({ ...t, species: DEEP.includes(t.species) ? t.species : DEEP[0]! }))];
   // Bushes: many stems from the ground, which a sapling sunk to its lowest limbs looks like.
   const brush = grid(light ? 5.5 : 3.6, BRUSH, [0.1, 0.24], (x, z) => Math.abs(inWoods(x, z) - 0.5) < 3.5).map((t) => ({ ...t, y: t.y! - t.height! * 0.24, crown: t.height! * 0.46 }));
   const single: Placement[] = [];
@@ -131,10 +135,9 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
     single.push({ species: "redcedar", x, z, y: height(x, z), height: mix(1.8, 6.5, r() ** 1.4), yaw: r() * 6.28 });
   }
   await breathe();
-  const { close } = woodland(light);
+  const close = nearTrees(light);
   const { edge: far, deep: back, brush: low } = distant(light);
-  const lone: ForestOptions = { ...close, open: true };
-  await Promise.all([prepareTrees(WOODS, far), prepareTrees(DEEP, back), prepareTrees(BRUSH, low), prepareTrees(FIELD, lone)]);
+  await Promise.all([prepareTrees(WOODS, far), prepareTrees(DEEP, back), prepareTrees(BRUSH, low), prepareTrees(FIELD, close)]);
   // Half a lap at a time, so that what lies behind the camera isn't drawn.
   const [first, count] = [-REACH, Math.ceil((2 * REACH + LAP) / (LAP / 2))];
   for (let part = 0; part < count; part++) {
@@ -144,7 +147,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
         const z = t.z + Math.ceil((from - t.z) / LAP) * LAP;
         return z < from + LAP / 2 ? [{ ...t, z }] : [];
       });
-    for (const [list, options] of [[edge, far], [deep, back], [brush, low], [single, lone]] as const) {
+    for (const [list, options] of [[edge, far], [deep, back], [brush, low], [single, close]] as const) {
       const placed = here(list);
       if (placed.length) country.add(makeForest(placed, options).group);
       await breathe();

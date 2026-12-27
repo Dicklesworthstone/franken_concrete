@@ -585,6 +585,12 @@ export function* woodInSteps(o: WoodOptions): Generator<void, Placement[]> {
   return out;
 }
 export const wood = (o: WoodOptions) => atOnce(woodInSteps(o));
+/**
+ * The forms of trees that all scenes share: of those that grew with room on every side, and of those from the middle of a
+ * wood. To grow one takes far longer than all that is made from it, and each tree stands at a size of its own and turned
+ * its own way.
+ */
+export const [APART, AMONG] = [{ seed: 4, open: true }, { seed: 21, open: false }] as const;
 /** What to ask of `makeForest` for a belt nobody comes near. */
 export const DISTANT: ForestOptions = { small: true, lod: "far", variants: 2, smooth: true };
 
