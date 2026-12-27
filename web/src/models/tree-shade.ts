@@ -8,12 +8,14 @@ import { clamp01, lerp } from "./maths";
 import { paper } from "./paper";
 import { SPECIES, type Placement } from "./trees";
 
-/** Red is how much of the sun the crowns keep off, green is leaf litter. It comes round again along z. */
+/** Red is how much of the sun the crowns keep off, green is leaf litter, blue is mown. It comes round again along z. */
 export interface Shade {
   picture: THREE.CanvasTexture;
   /** Its corner with the least x and z, and its sides, m. */
   at: readonly [x: number, z: number];
   size: readonly [x: number, z: number];
+  /** Whether anything in it is mown. */
+  mown?: boolean;
 }
 
 /** A ray goes on by this much at a time, m, and gives up after so many steps. */
@@ -40,6 +42,10 @@ export function lands(x: number, y: number, z: number, sunward: THREE.Vector3, h
 export function* shadeInSteps(o: {
   trees: readonly Placement[];
   litter: readonly (readonly [x: number, z: number, radius: number])[];
+  /** From where to where across it the land is mown at a place along z, and round spots that the mower keeps clear of. */
+  mown?: { from(z: number): readonly [x0: number, x1: number]; but: readonly (readonly [x: number, z: number, radius: number])[] };
+  /** Round things that stand in the sun: where, how high, and how wide from their middle. */
+  things?: readonly (readonly [x: number, z: number, high: number, radius: number])[];
   sunward: THREE.Vector3;
   height(x: number, z: number): number;
   at: Shade["at"];
@@ -50,8 +56,22 @@ export function* shadeInSteps(o: {
   const g = canvas.getContext("2d")!;
   g.fillStyle = "#000";
   g.fillRect(0, 0, ...o.dots);
-  g.globalCompositeOperation = "lighter";
   const [kx, kz] = [o.dots[0] / o.size[0], o.dots[1] / o.size[1]];
+  if (o.mown) {
+    g.fillStyle = "#00f";
+    for (let i = 0; i < o.dots[1]; i++) {
+      const [x0, x1] = o.mown.from(o.at[1] + (i + 0.5) / kz);
+      if (x1 > x0) g.fillRect((x0 - o.at[0]) * kx, i, (x1 - x0) * kx, 1);
+    }
+    g.fillStyle = "#000";
+    for (const [x, z, radius] of o.mown.but) {
+      g.beginPath();
+      g.ellipse((x - o.at[0]) * kx, (z - o.at[1]) * kz, radius * kx, radius * kz, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    yield;
+  }
+  g.globalCompositeOperation = "lighter";
   /** A round spot with a soft edge, in one color. */
   const spot = (color: string) => {
     const c = paper(64, 64);
@@ -90,9 +110,15 @@ export function* shadeInSteps(o: {
     }
     if (++done % 30 === 0) yield;
   }
+  for (const [x, z, high, radius] of o.things ?? [])
+    for (const up of [0.15, 0.5, 0.85]) {
+      const at = lands(x, o.height(x, z) + up * high, z, o.sunward, o.height);
+      if (at) press(dark, at[0], at[1], radius, 0.55);
+    }
+  yield;
   const picture = new THREE.CanvasTexture(canvas);
   picture.flipY = false;
   picture.wrapT = THREE.RepeatWrapping;
   picture.anisotropy = 8;
-  return { picture, at: o.at, size: o.size };
+  return { picture, at: o.at, size: o.size, mown: !!o.mown };
 }

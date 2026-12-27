@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { breeze } from "../../models/breeze";
 import { gathering } from "../../models/gather";
 import { rng } from "../../models/kit";
+import { fringe, meadow, stalks } from "../../models/meadow";
 import { PLANT } from "../../models/plant-size";
 import { YARD } from "../../models/plant-yard";
 import { APART, landInSteps, road, tracks } from "../../models/scenery";
@@ -14,6 +15,7 @@ import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { type ForestOptions, makeForest, prepareTrees, type Placement } from "../../models/trees";
 import { carsInSteps, type Parked } from "../../models/cars";
+import { beyond, hayfield } from "./hayfield";
 import { hinterland, type Kinds, orderWoods } from "./hinterland";
 import { ROAD, ROUTE, type Spot } from "./plant-trucks";
 import { breathe } from "./stage";
@@ -52,7 +54,9 @@ export function orderTrees(light: boolean) {
   void prepareTrees(NEAR.map((t) => t.species), close(light));
   void orderWoods(light, WOODS);
 }
-const COUNTRY = hinterland({ seed: 162, level: -0.1, flat: 260, off: (x, z) => Math.hypot(x + 4, z - 3) - 124, way: COUNTY });
+/** The fence round the neighbor's hay, behind the plant. The woods keep off it. */
+const FIELD: [x: number, z: number][] = [[-238, -104], [-150, -70], [-46, -84], [-28, -228], [-206, -236]];
+const COUNTRY = hinterland({ seed: 162, level: -0.1, flat: 260, off: (x, z) => Math.min(Math.hypot(x + 4, z - 3) - 124, beyond(FIELD, x, z) - 7), way: COUNTY });
 /** Gravel where wheels go, dirt where only some do, and ruts under every way, fraying out into the grass. */
 function worn(dots: number) {
   const { slab } = PLANT;
@@ -118,7 +122,9 @@ export async function makePlace(detail: "full" | "light"): Promise<Place> {
   const { pit } = PLANT;
   const wear = worn(light ? 768 : 1536);
   await breathe();
+  const hay = await slowly(hayfield({ outline: FIELD, way: 0.16, height: COUNTRY.height, fenced: [0, 3], seed: 9, light }));
   group.add(
+    hay.group,
     await slowly(landInSteps({
       kind: "grass",
       radius: 1900,
@@ -126,8 +132,21 @@ export async function makePlace(detail: "full" | "light"): Promise<Place> {
       worn: { kind: "wood", at: COUNTRY.litter },
       cut: [[-pit.x, -pit.z, pit.x, pit.z]],
       tracks: wear,
+      hay: hay.picture,
     })),
   );
+  await breathe();
+  // Weeds where the gravel frays out: no wheel goes there, and no mower gets to them.
+  const weeds = [
+    meadow({ places: fringe(wear, light ? 0.55 : 0.3, 31), tall: 0.5, blades: 11, broad: 2, limp: 0.35, name: "weeds" }),
+    stalks("ragweed", 0, { places: fringe(wear, light ? 1 : 0.6, 35), differ: 0.35 }),
+    stalks("dock", 0, { places: fringe(wear, light ? 2.2 : 1.4, 36), differ: 0.3 }),
+    ...(light ? [] : [stalks("fescue", 0, { places: fringe(wear, 0.9, 32) }), stalks("lace", 0, { places: fringe(wear, 1.9, 33) })]),
+  ];
+  for (const w of weeds) {
+    w.mesh.position.y = COUNTRY.height(0, 0);
+    group.add(w.mesh);
+  }
   await breathe();
   const { lane } = ROAD;
   // The middle of a lane lies at 0, where the wheels are.
@@ -176,6 +195,7 @@ export async function makePlace(detail: "full" | "light"): Promise<Place> {
     gone += seconds * TRAFFIC.speed;
     for (let i = 0; i < TRAFFIC.count; i++) cars.move(still + i, ((gone + (i * TRAFFIC.long) / TRAFFIC.count + (i % 2) * 34) % TRAFFIC.long) - TRAFFIC.long / 2, ROAD.z + lane, Math.PI / 2);
     wind?.step(seconds);
+    for (const w of weeds) w.step(0, 0, seconds);
   };
   step(0);
   return { group, step };

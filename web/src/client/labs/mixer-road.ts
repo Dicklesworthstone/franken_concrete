@@ -5,12 +5,14 @@
  */
 import * as THREE from "three";
 import { bakeFree, bar, box, cyl, mats, paint, rng, v3 } from "../../models/kit";
-import { gloom, land, landInSteps, meadow, road } from "../../models/scenery";
+import { meadow, stalks, underfoot, type Herb, type Patch } from "../../models/meadow";
+import { gloom, land, landInSteps, road } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { shadeInSteps } from "../../models/tree-shade";
 import { makeForest, prepareTrees, SPECIES, type ForestOptions, type Placement, type Species } from "../../models/trees";
 import { Noise3 } from "../../models/maths";
 import type { Surface } from "../../machines/mixer";
+import { ACROSS, bale, EVERY, ROWS, SWATH } from "./hayfield";
 import { distant } from "./hinterland";
 import { nearTrees, WOODS } from "./mixer-yard";
 import { breathe, mix } from "./stage";
@@ -22,6 +24,11 @@ const GRAIN = 1000 / 9;
 const REACH = 700;
 const MIDDLE = 1.8;
 const POLES = LAP / 12;
+/** The fence of the field stands here, and its first swath begins here. */
+const FENCE = MIDDLE + 12.5;
+const HAY = FENCE + 2.2;
+/** Waves to a lap, as a factor of z in GLSL. */
+const turns = (n: number) => ((2 * Math.PI * n) / LAP).toFixed(5);
 /** Oaks and gums that a farmer left in the field, cedars that birds sowed along the fence, and what fills a wood's edge. */
 const FIELD: Species[] = ["whiteoak", "sweetgum", "redcedar"];
 const DEEP: Species[] = ["whiteoak", "poplar", "sweetgum"];
@@ -121,8 +128,14 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
   const inFront = (t: Placement) => inWoods(t.x, t.z) < 9;
   const edge = strip.filter(inFront);
   const deep = [...behind, ...strip.filter((t) => !inFront(t)).map((t) => ({ ...t, species: DEEP.includes(t.species) ? t.species : DEEP[0]! }))];
+  // It comes up in clumps along the edge, and behind a crest, where the land falls away and light gets in under the crowns.
+  const brushy = (x: number, z: number) => {
+    const deep = inWoods(x, z);
+    if (Math.abs(deep - 0.5) < 3.5) return noise.noise(x / 9, 7, z / 9) > -0.18;
+    return deep > 6 && deep < 62 && x > MIDDLE && height(x + 26, z) < height(x, z) - 0.3 && r() < 0.55;
+  };
   // Bushes: many stems from the ground, which a sapling sunk to its lowest limbs looks like.
-  const brush = grid(light ? 5.5 : 3.6, BRUSH, [0.1, 0.24], (x, z) => Math.abs(inWoods(x, z) - 0.5) < 3.5).map((t) => ({ ...t, y: t.y! - t.height! * 0.24, crown: t.height! * 0.46 }));
+  const brush = grid(light ? 5.5 : 3.6, BRUSH, [0.07, 0.27], brushy).map((t) => ({ ...t, y: t.y! - t.height! * 0.24, crown: t.height! * 0.46 }));
   const single: Placement[] = [];
   while (single.length < (light ? 9 : 14)) {
     const [x, z] = [MIDDLE + 32 + r() * 72, r() * LAP];
@@ -134,10 +147,23 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
     const [x, z] = [MIDDLE + 13.4 + r() * 1.2, r() * LAP];
     single.push({ species: "redcedar", x, z, y: height(x, z), height: mix(1.8, 6.5, r() ** 1.4), yaw: r() * 6.28 });
   }
+  // The field behind the fence is hay, cut and baled: three swaths to a windrow and a bale every 118 m of it.
+  const mownTo = (z: number) => MIDDLE + 85 - inWoods(MIDDLE + 92, z);
+  const bales: { x: number; z: number; turn: number; tint: number }[] = [];
+  let gone = EVERY * 0.4;
+  for (let x = HAY + 1.5 * SWATH; x < 175; x += SWATH * ROWS)
+    for (let z = 0; z < LAP; z += 2) {
+      if (x > mownTo(z) - 4 || single.some((t) => Math.hypot(t.x - x, t.z - z) < 7) || (gone += 2) < EVERY) continue;
+      gone -= EVERY * (0.93 + 0.14 * r());
+      // It rolls a little as it leaves the baler, and comes to lie across the swath.
+      bales.push({ x: x + r() - 0.5, z, turn: (r() - 0.5) * 0.5, tint: 0.9 + 0.2 * r() });
+    }
   await breathe();
   const close = nearTrees(light);
   const { edge: far, deep: back, brush: low } = distant(light);
   await Promise.all([prepareTrees(WOODS, far), prepareTrees(DEEP, back), prepareTrees(BRUSH, low), prepareTrees(FIELD, close)]);
+  const [roll, straw] = [bale(!light), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })];
+  const [place, shade] = [new THREE.Matrix4(), new THREE.Color()];
   // Half a lap at a time, so that what lies behind the camera isn't drawn.
   const [first, count] = [-REACH, Math.ceil((2 * REACH + LAP) / (LAP / 2))];
   for (let part = 0; part < count; part++) {
@@ -152,6 +178,18 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
       if (placed.length) country.add(makeForest(placed, options).group);
       await breathe();
     }
+    const rolls = bales.flatMap((b) => {
+      const z = b.z + Math.ceil((from - b.z) / LAP) * LAP;
+      return z < from + LAP / 2 ? [{ ...b, z }] : [];
+    });
+    const mesh = new THREE.InstancedMesh(roll, straw, rolls.length);
+    rolls.forEach(({ x, z, turn, tint }, i) => {
+      mesh.setMatrixAt(i, place.makeRotationY(turn).setPosition(x, height(x, z), z));
+      mesh.setColorAt(i, shade.setScalar(tint));
+    });
+    mesh.name = "bales";
+    mesh.receiveShadow = true;
+    country.add(mesh);
   }
   const ground = await slowly(landInSteps({
     kind: "grass",
@@ -160,6 +198,8 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
       shadeInSteps({
         trees: [...edge, ...deep, ...brush, ...single],
         litter: [...edge, ...deep].map((t) => [t.x, t.z, light ? 13 : 10] as const),
+        mown: { from: (z) => [HAY, mownTo(z)], but: single.map((t) => [t.x, t.z, 2.4] as const) },
+        things: bales.map((b) => [b.x, b.z, ACROSS, ACROSS / 2] as const),
         sunward,
         height,
         at: [MIDDLE - 200, 0],
@@ -174,26 +214,46 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
   country.add(ground);
   await breathe();
 
-  // Tall grass along the road, down into the ditch and up to the fence. Its patches fit a lap, so none jumps after one.
+  // A mower keeps the shoulders short once a month. Beyond its cut, and under the fence, everything grows as it likes. The
+  // patches fit a lap, so none jumps after one.
   const [x0, z0, x1, z1] = (paved ?? []).map((v) => v.toFixed(2));
-  const verge = meadow({
+  const off = `abs(mP.x - ${MIDDLE.toFixed(1)})`;
+  const unpaved = paved ? ` * smoothstep(0.02, 0.3, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1})))` : "";
+  /** 1 where it stands uncut: from 8.5 m off the road's middle on the right, and round the fence on the left. */
+  const rough = `${paved ? `smoothstep(1.6, 2.8, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1}))) * ` : ""}(mP.x < ${MIDDLE.toFixed(1)} ? smoothstep(8.2, 9.4, ${off} + 0.5 * sin(mP.y * ${turns(47)})) : smoothstep(1.5, 0.7, abs(mP.x - ${FENCE.toFixed(1)})))`;
+  const lie: Patch = {
     side: LAP / 9,
-    tufts: light ? 5000 : 26000,
-    tall: 0.24,
     y: -0.07,
-    thick: `smoothstep(4.6, 5.3, abs(mP.x - ${MIDDLE.toFixed(1)}))${paved ? ` * smoothstep(0.02, 0.3, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1})))` : ""}`,
-    rise: `-0.25 * (1.0 - cos((clamp(abs(mP.x - ${MIDDLE.toFixed(1)}), 5.0, 8.0) - 5.0) * 2.0944)) + 12.0 * pow(max(0.0, abs(mP.x - ${MIDDLE.toFixed(1)}) - 14.0) / 130.0, 2.0)`,
-  });
-  let blown = 0;
-  // It lies where the camera looks, and is laid there as it is drawn, so it is right in a single picture too.
-  const to = new THREE.Vector3();
-  verge.mesh.onBeforeRender = (_, __, camera) => {
-    camera.getWorldDirection(to);
-    const flat = Math.hypot(to.x, to.z) || 1;
-    verge.step(camera.position.x + (to.x / flat) * 24 - group.position.x, camera.position.z + (to.z / flat) * 24 - group.position.z - country.position.z, blown);
-    blown = 0;
+    rise: `-0.25 * (1.0 - cos((clamp(${off}, 5.0, 8.0) - 5.0) * 2.0944)) + 12.0 * pow(max(0.0, ${off} - 14.0) / 130.0, 2.0)`,
   };
-  country.add(verge.mesh);
+  /** Where it stands uncut: a strip on the right as wide as the camera sees from above it, and the fence. */
+  const band = `(spot.x < 0.86 ? mix(-25.0, -6.2, spot.x / 0.86) : mix(${(FENCE - 1.4).toFixed(1)}, ${(FENCE + 1.4).toFixed(1)}, (spot.x - 0.86) / 0.14))`;
+  const grown = [
+    meadow({ ...lie, tufts: light ? 3000 : 14000, tall: 0.24, thick: `smoothstep(4.6, 5.3, ${off}) * mix(0.7, 1.3, ${rough}) * (mP.x > ${HAY.toFixed(1)} ? 0.4 : 1.0)${unpaved}` }),
+    meadow({ ...lie, band, tufts: light ? 4200 : 9000, tall: 0.46, limp: 0.4, thick: `${rough}${unpaved}`, name: "rough" }),
+    // Every kind keeps to patches of its own, which come round again after a lap.
+    ...(
+      [
+        ["fescue", 6500, 2600, 13, 0.21, -0.6],
+        ["daisy", 1700, 800, 17, 0.33, 0.12],
+        ["lace", 1000, 0, 11, 0.27, 0.25],
+        ["clover", 1100, 0, 23, 0.41, 0.15],
+      ] as [Herb, number, number, number, number, number][]
+    ).flatMap(([kind, many, few, k, across, bar]) =>
+      (light ? few : many)
+        ? [
+            stalks(kind, light ? few : many, {
+              ...lie,
+              band,
+              thick: `${rough} * step(${bar.toFixed(2)} + 0.9 * (spot.z - 0.5), sin(mP.y * ${turns(k)} + 1.7 * sin(mP.x * ${across})) * sin(mP.x * ${(across * 1.7).toFixed(3)} + 1.3 * sin(mP.y * ${turns(2 * k + 5)})))${unpaved}`,
+            }),
+          ]
+        : [],
+    ),
+  ];
+  const blow = underfoot(grown, 24);
+  for (const g of grown) country.add(g.mesh);
+  await breathe();
 
   // Power line: poles of 11 m with a crossarm and a transformer here and there, wires that hang between them.
   const poles = new THREE.Group();
@@ -219,7 +279,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
   // Fence of the field on the left: posts and three strands.
   await breathe();
   const fence = new THREE.Group();
-  const fx = MIDDLE + 12.5;
+  const fx = FENCE;
   const step = LAP / 160;
   for (let z = -240; z < 260 + LAP; z += step) bar(fence, timber, v3(fx, height(fx, z) - 0.1, z), v3(fx, height(fx, z) + 1.25, z), 0.055, 5);
   const strands: number[] = [];
@@ -301,6 +361,6 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
       b.at = went;
       b.h.visible = true;
     },
-    blow: (seconds) => void (blown += seconds),
+    blow,
   };
 }

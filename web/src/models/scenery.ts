@@ -117,16 +117,18 @@ const TRODDEN = /* glsl */ `
   tBump = max(tBump, tBare) * (1.0 - tWet);
 }`;
 /** Stubble is paler and yellower than standing grass, and shows a swath by the way its stalks lean. */
-const MOWN = /* glsl */ `
+const mownBy = (plan: string) => /* glsl */ `
 {
-  vec2 hU = (vGPos.xz - hAt.xy) / hAt.z + 0.5;
-  vec4 hP = all(greaterThan(hU, vec2(0.0))) && all(lessThan(hU, vec2(1.0))) ? texture2D(hPlan, hU) : vec4(0.0);
+  ${plan}
   float hShort = smoothstep(0.25, 0.75, hP.r + (gB.r - 0.5) * 0.35 * step(0.02, hP.r));
   // What stands uncut beside it is taller, and darker between its stalks.
   vec3 hStubble = diffuseColor.rgb * vec3(1.62, 1.3, 1.12) + vec3(0.022, 0.016, 0.004);
   hStubble *= (0.94 + 0.2 * gB.g) * (1.07 - 0.17 * hP.g);
   diffuseColor.rgb = mix(diffuseColor.rgb, hStubble, hShort) * (1.0 - 0.75 * hP.b);
 }`;
+const MOWN = mownBy("vec2 hU = (vGPos.xz - hAt.xy) / hAt.z + 0.5;\n  vec4 hP = all(greaterThan(hU, vec2(0.0))) && all(lessThan(hU, vec2(1.0))) ? texture2D(hPlan, hU) : vec4(0.0);");
+/** The same beside a road: swaths of 3 m run along it, and the picture of the shade tells what is mown. */
+const ALONG = mownBy("float hOff = (abs(fract(vGPos.x / 6.0) - 0.5) - 0.25) * 6.0;\n  float hWide = max(0.2, fwidth(vGPos.x));\n  vec4 hP = vec4(sSeen.b, 1.5 * smoothstep(-hWide, hWide, hOff), 0.0, 0.0);");
 /**
  * Grass without a pattern. The picture of blades comes twice, turned and in another size, in patches; once a blade is too
  * small to see, its average takes over, and what is left is how the stand itself differs: thick and thin, lush and dry.
@@ -339,7 +341,7 @@ export function* landInSteps(o: LandOptions = {}): Generator<void, THREE.Mesh> {
             "float gDirt = max(gMud, gDust);",
             `float gDirt = max(gMud, gDust);
 sSeen = texture2D(sPlan, (vGPos.xz - sAt.xy) / sAt.zw);
-diffuseColor.rgb = mix(diffuseColor.rgb, sLitter * (0.6 + 0.8 * gB.g), smoothstep(0.3, 0.7, sSeen.g + (gB.r - 0.5) * 0.4));`,
+diffuseColor.rgb = mix(diffuseColor.rgb, sLitter * (0.6 + 0.8 * gB.g), smoothstep(0.3, 0.7, sSeen.g + (gB.r - 0.5) * 0.4));${shade.mown ? ALONG : ""}`,
           )
           // A crown lets a tenth of the sun through, and its edge is ragged. The sky still lights the ground under it.
           .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directDiffuse *= 1.0 - 0.9 * smoothstep(0.2, 0.62, sSeen.r + ((gB.b - 0.5) * 0.5 + (gB.r - 0.5) * 0.5) * step(0.02, sSeen.r));");
@@ -358,7 +360,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, sLitter * (0.6 + 0.8 * gB.g), smoothste
         .replace("float gDirt = max(gMud, gDust);", `float gDirt = max(gMud, gDust);\n${TRODDEN}`)
         .replace("roughnessFactor = mix(roughnessFactor, 0.96, gDirt);", "roughnessFactor = mix(mix(roughnessFactor, 0.96, gDirt), 0.07, tWet);");
     };
-    m.customProgramCacheKey = () => `land ${green} ${worn} ${!!t} ${!!o.dry} ${!!shade} ${!!hay} ${cuts.join()}`;
+    m.customProgramCacheKey = () => `land ${green} ${worn} ${!!t} ${!!o.dry} ${!!shade} ${!!shade?.mown} ${!!hay} ${cuts.join()}`;
   }
   const mesh = new THREE.Mesh(shape, m);
   mesh.name = "land";
@@ -366,89 +368,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, sLitter * (0.6 + 0.8 * gB.g), smoothste
   return mesh;
 }
 export const land = (o?: LandOptions) => atOnce(landInSteps(o));
-
-/* ---------- Grass near by ---------- */
-
-export interface Meadow {
-  mesh: THREE.Mesh;
-  /** Lays the patch round a place, and lets the wind through it for `dt` seconds. The tufts stay where they stand. */
-  step(x: number, z: number, dt: number): void;
-}
-/**
- * Blades of grass on a square patch that goes along with the camera. Every tuft has its own place in the world: one that
- * falls out behind comes back in front, on the spot that is due there. None grow on `bare` ground.
- */
-export function meadow({ side = 64, tufts = 20000, tall = 0.17, y = 0, bare, wind = [0.8, 0.6], thick, rise }: { side?: number; tufts?: number; /** Length of a blade, m. */ tall?: number; y?: number; bare?: Tracks; wind?: readonly [number, number]; /** How well it grows at the place `mP`, 0 to 1, and how high the ground is there, m. In GLSL. */ thick?: string; rise?: string }): Meadow {
-  const r = rng(83);
-  const g = new THREE.InstancedBufferGeometry();
-  const [at, colors, index]: [number[], number[], number[]] = [[], [], []];
-  const [root, tip, straw, c] = [new THREE.Color("#3d4622"), new THREE.Color("#7f8c43"), new THREE.Color("#a99c5a"), new THREE.Color()];
-  for (let i = 0; i < 8; i++) {
-    const [a, from, long, lean, half] = [r() * Math.PI * 2, 0.09 * Math.sqrt(r()), lerp(0.55, 1.2, r()), lerp(0.2, 0.9, r()), lerp(0.004, 0.0075, r())];
-    const [dx, dz] = [Math.cos(a), Math.sin(a)];
-    const dry = r() < 0.2 ? 0.8 : 0.2 * r();
-    const start = at.length / 3;
-    for (const [t, w] of [[0, 1], [0.55, 0.8], [1, 0]] as const) {
-      const out = from + long * lean * t * t * tall;
-      c.copy(root).lerp(tip, smoothstep(0, 0.6, t)).lerp(straw, dry * t);
-      for (const q of w ? [-1, 1] : [0]) {
-        at.push(dx * out - dz * half * w * q, long * tall * t * (1 - 0.3 * lean * t), dz * out + dx * half * w * q);
-        colors.push(c.r, c.g, c.b);
-      }
-    }
-    index.push(start, start + 1, start + 3, start, start + 3, start + 2, start + 2, start + 3, start + 4);
-  }
-  const n = at.length / 3;
-  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  g.setIndex(index);
-  g.setAttribute("spot", new THREE.InstancedBufferAttribute(Float32Array.from({ length: tufts * 4 }, () => r()), 4));
-  g.instanceCount = tufts;
-  const uniforms = {
-    mAt: { value: new THREE.Vector4(0, 0, side, 0) },
-    mWind: { value: new THREE.Vector2(...wind) },
-    mPlan: { value: bare?.picture ?? null },
-    mArea: { value: new THREE.Vector3(bare?.at[0], bare?.at[1], bare?.side) },
-  };
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uniforms);
-    s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 spot;\nuniform vec4 mAt;\nuniform vec2 mWind;\nuniform vec3 mArea;\nuniform sampler2D mPlan;")
-      .replace(
-        "#include <begin_vertex>",
-        `vec2 mOff = (fract(spot.xy - mAt.xy / mAt.z + 0.5) - 0.5) * mAt.z;
-vec2 mP = mAt.xy + mOff;
-float mSize = (0.55 + 0.9 * spot.w) * (1.0 - smoothstep(0.34, 0.5, length(mOff) / mAt.z));
-${bare ? "vec4 mGone = texture2D(mPlan, (mP - mArea.xy) / mArea.z + 0.5);\nmSize *= 1.0 - smoothstep(0.12, 0.4, max(mGone.r, mGone.g));" : ""}
-${thick ? `mSize *= ${thick};` : ""}
-float mTurn = spot.z * 6.2832;
-vec3 transformed = position * mSize;
-transformed.xz = mat2(cos(mTurn), sin(mTurn), -sin(mTurn), cos(mTurn)) * transformed.xz;
-float mGust = 0.5 + 0.5 * sin(mAt.w * 1.9 - dot(mP, mWind) * 0.42 + spot.z * 1.3) + 0.35 * sin(mAt.w * 5.1 + spot.w * 6.0);
-transformed.xz += mWind * mGust * transformed.y * transformed.y * 1.6;
-transformed.xz += mP;
-${rise ? `transformed.y += ${rise};` : ""}`,
-      )
-      .replace("#include <color_vertex>", "#include <color_vertex>\nvColor.rgb *= mix(vec3(0.82, 0.92, 0.8), vec3(1.22, 1.1, 0.92), spot.w);");
-    // Lit from above on both sides, like the lawn it stands on.
-    s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""));
-  };
-  m.customProgramCacheKey = () => `meadow ${!!bare} ${thick} ${rise}`;
-  const mesh = new THREE.Mesh(g, m);
-  mesh.name = "meadow";
-  mesh.position.y = y;
-  mesh.frustumCulled = false;
-  mesh.receiveShadow = true;
-  return {
-    mesh,
-    step(x, z, dt) {
-      const v = uniforms.mAt.value;
-      v.set(x, z, side, v.w + dt);
-    },
-  };
-}
 
 /* ---------- Roads ---------- */
 

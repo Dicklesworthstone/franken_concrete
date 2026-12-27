@@ -14,10 +14,10 @@ import { tracks, type Tracks } from "../../models/scenery";
 import { awayFrom } from "./hinterland";
 
 type XZ = readonly [x: number, z: number];
-const [ACROSS, WIDE] = [1.52, 1.52];
-const SWATH = 3;
+export const [ACROSS, WIDE] = [1.52, 1.52];
+export const SWATH = 3;
 /** Swaths to a windrow, and metres that the baler goes for a bale. */
-const [ROWS, EVERY] = [3, 118];
+export const [ROWS, EVERY] = [3, 118];
 const POST = { high: 1.37, thick: 0.1, apart: 4.27 };
 /** Between the fence and the first swath, m. */
 const MARGIN = 2.6;
@@ -38,8 +38,14 @@ function inside(outline: readonly XZ[], x: number, z: number): boolean {
   return odd;
 }
 
+/** How far a place lies outside a field, m. Below zero, how far inside. */
+export function beyond(outline: readonly XZ[], x: number, z: number): number {
+  const off = awayFrom([...outline, outline[0]!], x, z);
+  return inside(outline, x, z) ? -off : off;
+}
+
 /** A bale on its side, its axis along x and the ground at y = 0. The ends show the turns it was rolled in. */
-function bale(fine: boolean): THREE.BufferGeometry {
+export function bale(fine: boolean): THREE.BufferGeometry {
   const [r, half] = [ACROSS / 2, WIDE / 2];
   const rings = fine ? [0, 0.2, 0.38, 0.56, 0.74, 0.9, 1] : [0, 0.5, 1];
   // Out over one end, along the side, and in over the other. The rim is worn round.
