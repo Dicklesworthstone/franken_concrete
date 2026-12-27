@@ -84,7 +84,8 @@ export function hinterland({ seed, level, flat, off, way = [], height: own, clos
       const group = new THREE.Group();
       const { edge, deep, brush } = woods(light, afar);
       await orderWoods(light, kinds, afar);
-      const [rim, near] = [14, afar ? 480 : 340];
+      // Their low limbs hide what stands behind them, so a row or two of the finer trees is enough.
+      const [rim, near] = [9, afar ? 480 : 340];
       const plant = async (trees: Placement[], options: ForestOptions) => {
         if (!trees.length) return;
         // The near ones first, and the depth of the wood after its edge: what they cover isn't painted then.

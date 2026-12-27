@@ -322,7 +322,7 @@ export default async function (stage: Stage): Promise<Lab> {
   const plantTrees = async () => {
     const height = (x: number, z: number) => GROUND + hill(x, z);
     await grown;
-    const [first, last] = [15, 900];
+    const [first, last] = [10, 900];
     for (const [options, trees] of [
       [edge, wood({ apart: light ? 11 : 8, reach: 330, mix: WOODS, seed: 5, height, where: (x, z) => inWoods(x, z) > 2 && inWoods(x, z) < first, inside: inWoods })],
       [deep, wood({ apart: light ? 22 : 16.5, reach: last, mix: WOODS, seed: 6, height, size: [0.95, 1.3], where: (x, z) => inWoods(x, z) >= (Math.hypot(x, z) < 330 ? first : 4), inside: inWoods })],
