@@ -11,7 +11,7 @@ import { breeze } from "../../models/breeze";
 import { TOWER } from "../../models/building";
 import { rusty } from "../../models/crane-steel";
 import { repeat, welding } from "../../models/crane-weld";
-import { bar, box, cyl, gravelNormal, grime, mats, node, paint, rng, tube, v3 } from "../../models/kit";
+import { bar, box, cyl, gravelNormal, grime, mats, node, noiseTexture, paint, rng, tube, v3 } from "../../models/kit";
 import { gathering } from "../../models/gather";
 import { PICK, PLACES } from "../../models/jobsite";
 import { lerp } from "../../models/maths";
@@ -209,6 +209,69 @@ export async function makeCity({ detail }: { detail: "full" | "light" }): Promis
 
 /* ---------- Ground ---------- */
 
+/** How far the asphalt's middle lies north of the building's, m. */
+const NORTH = 40;
+/**
+ * Traffic on every street: two paths that wheels have polished in each lane, oil dripped between them, and more of it where
+ * engines stand at the kerb. Three streets run along x, and the others along z from corner to corner.
+ */
+function driven(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  const before = m.onBeforeCompile;
+  m.customProgramCacheKey = () => "town-asphalt-1";
+  m.onBeforeCompile = (s, r) => {
+    before.call(m, s, r);
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        "float gDirt = max(gMud, gDust);",
+        `float gDirt = max(gMud, gDust);
+float rWheel = 0.0;
+{
+  float z = vGPos.z - ${NORTH.toFixed(1)}, off = z - ${STREET.mid.toFixed(2)}, half_ = ${HALF.toFixed(2)};
+  if (abs(z + 62.0) < abs(off)) off = z + 62.0;
+  if (abs(z - 105.0) < abs(off)) off = z - 105.0;
+  float cross_ = mod(vGPos.x - ${STREET.west.toFixed(1)} + 67.0, 134.0) - 67.0;
+  bool east = abs(off) < half_ && abs(cross_) > half_;
+  float run = east ? vGPos.x : z;
+  if (!east) off = cross_;
+  float near = 1.0 - smoothstep(0.12, 0.55, length(fwidth(vGPos.xz)));
+  if (abs(off) < half_ && near > 0.0) {
+    float side = off > 0.0 ? 1.0 : -1.0;
+    float lane = abs(off) - 2.25 + (texture2D(gNoise, vec2(run * 0.0051, side * 0.21)).r - 0.5) * 0.6;
+    rWheel = near * exp(-pow((abs(lane) - 0.84) / 0.3, 2.0)) * (0.5 + texture2D(gNoise, vec2(run * 0.027, off * 0.17)).g);
+    float drops = 0.45 + 1.1 * texture2D(gNoise, vec2(run * 0.21, off * 0.8)).g;
+    float oil = exp(-pow(lane / 0.3, 2.0)) * (0.3 + 1.1 * texture2D(gNoise, vec2(run * 0.015, side * 0.37)).r) * drops;
+    float kerb = smoothstep(${(HALF - 2.4).toFixed(2)}, ${(HALF - 1.9).toFixed(2)}, abs(off)) * smoothstep(0.5, 0.68, texture2D(gNoise, vec2(run * 0.043, side * 0.11 + off * 0.05)).b) * drops;
+    diffuseColor.rgb *= (1.0 + 0.2 * rWheel) * (1.0 - near * (0.34 * min(1.0, oil) + 0.3 * min(1.0, kerb)));
+  }
+}`,
+      )
+      .replace("roughnessFactor = mix(roughnessFactor, 0.96, gDirt);", "roughnessFactor = mix(roughnessFactor, 0.96, gDirt) - 0.17 * rWheel;");
+  };
+  return m;
+}
+
+/** Paint on asphalt, which shows through where tires have worn it. Tar and patches are darker than any paint, and stay whole. */
+function wornPaint(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  m.customProgramCacheKey = () => "town-paint-1";
+  m.onBeforeCompile = (s) => {
+    s.uniforms.gNoise = { value: noiseTexture() };
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vRoad;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRoad = (modelMatrix * vec4(position, 1.0)).xz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vRoad;\nuniform sampler2D gNoise;").replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+if (diffuseColor.r > 0.3) {
+  float grit = texture2D(gNoise, vRoad * 2.3).r * 0.5 + texture2D(gNoise, vRoad * 0.37).g * 0.5;
+  float close_ = 1.0 - smoothstep(0.02, 0.2, length(fwidth(vRoad)));
+  float gone = mix(0.16, smoothstep(0.5, 0.62, grit), close_) * (0.55 + 0.9 * texture2D(gNoise, vRoad * 0.031).b);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1), min(0.9, gone));
+}`,
+    );
+  };
+  return m;
+}
+
 function ground(fine: boolean): THREE.Group {
   const group = new THREE.Group();
   const bare = (m: THREE.Mesh) => {
@@ -223,7 +286,7 @@ function ground(fine: boolean): THREE.Group {
   plan.setAttribute("color", new THREE.BufferAttribute(new Float32Array(12).fill(1), 3));
   const uv = plan.getAttribute("uv");
   for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * 2600, uv.getY(i) * 2250);
-  bare(new THREE.Mesh(plan, grime(new THREE.MeshStandardMaterial({ name: "asphalt", color: "#57575a", roughness: 0.93, ...stone, normalScale: new THREE.Vector2(0.16, 0.16) }), { scale: 0.05, variation: 2.2, mudAmount: 0, dustAmount: 0 }))).position.z = -40;
+  bare(new THREE.Mesh(plan, driven(grime(new THREE.MeshStandardMaterial({ name: "asphalt", color: "#57575a", roughness: 0.93, ...stone, normalScale: new THREE.Vector2(0.16, 0.16) }), { scale: 0.05, variation: 2.2, mudAmount: 0, dustAmount: 0 })))).position.z = -NORTH;
 
   const [walk, marks] = [new Faces(), new Faces()];
   const tone = (hex: string, k = 1) => new THREE.Color(hex).multiplyScalar(k);
@@ -311,7 +374,7 @@ function ground(fine: boolean): THREE.Group {
       flat(x, z, x + w, z + d, patch, 0.003);
     }
   }
-  marks.mesh(group, new THREE.MeshStandardMaterial({ name: "marks", vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false);
+  marks.mesh(group, wornPaint(new THREE.MeshStandardMaterial({ name: "marks", vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), false);
 
   group.add(...jobsiteEarth(LOT, STREET.near, fine));
   return group;
