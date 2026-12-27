@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { LENGTH, place } from "./client/routes";
 import { run } from "./client/wasi";
+import aim, { FC, PRICES, ruleAim, STRONGER, YARDS } from "./figures/aim";
 import bridge from "./figures/bridge";
 import { CARDS } from "./cards";
 import { staysOf } from "./client/labs/fleet-day";
@@ -542,6 +543,34 @@ test.skipIf(!knows.has("mix setting"))("colder concrete sets later, and the mort
       expect(final, `${m.id} ${temp}`).toBeLessThan(d.latest[1]);
     }
   }
+}, 60_000);
+
+test("the figure's rule is the one of ACI 301 after 30 tests", () => {
+  // Whichever is more: fc + 1.34 s, or fc + 2.33 s - 500.
+  for (let sd = 500; sd <= 900; sd += 50) expect(ruleAim(sd)).toBe(Math.ceil(Math.max(FC + 1.34 * sd, FC + 2.33 * sd - 500) - 1e-6));
+});
+
+test.skipIf(!knows.has("quality target"))("a higher aim leaves fewer low tests, and no aim is cheaper than the cheapest", async () => {
+  const table = JSON.parse(readFileSync(new URL("../../archive/twin/strength.json", import.meta.url), "utf8"));
+  says(`by *${Number(table.sources.tests).toLocaleString("en-US")} real tests*`);
+  const kept = table.rule_kept.find((r: any) => r.record_tests === "30" && r.job_tests === "30");
+  expect(Math.round(Number(kept.low_averages.seen_percent))).toBe(7);
+  for (let sd = 500; sd <= 900; sd += 100)
+    for (const price of PRICES) {
+      let before = Infinity;
+      for (let over = 0; over <= 1400; over += 200) {
+        const s = { sd, over, price };
+        const name = JSON.stringify(s);
+        const d = await aim.run(ask, s);
+        expect(d.rule.aim, name).toBe(ruleAim(sd));
+        expect(d.yours.averages, name).toBeLessThan(before);
+        before = d.yours.averages;
+        const mine = (over / 100) * STRONGER + (Number(price) * d.yours.tests) / 100 / YARDS;
+        // The shares come with two decimals, which is up to half a hundredth of a percent of the price.
+        expect(d.best.stronger + d.best.low, name).toBeLessThanOrEqual(mine + Number(price) / 2e6 + 0.02);
+        expect(`${aim.say(s, d)}${aim.view(s, d)}`, name).not.toMatch(/NaN|undefined|null/);
+      }
+    }
 }, 60_000);
 
 test("the bills that are put right add up line by line", () => {

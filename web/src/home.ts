@@ -32,6 +32,7 @@ import rerunPanel from "./panels/rerun";
 import shockPanel from "./panels/shock";
 import stockPanel from "./panels/stock";
 import stopsPanel from "./panels/stops";
+import aimPanel from "./panels/aim";
 import billsPanel from "./panels/bills";
 import settingPanel from "./panels/setting";
 import joulesPanel from "./panels/joules";
@@ -81,6 +82,8 @@ const plays = knows.has("gym play");
 const sizes = knows.has("gym fleet");
 /** Whether it can work out the heat of a whole kiln line yet. */
 const traces = knows.has("kiln line");
+/** Whether it can set a target strength by real tests yet. */
+const targets = knows.has("quality target");
 /** Whether it can tell when cold and hot concrete sets yet. */
 const sets = knows.has("mix setting");
 /** Whether it can hold bills against tickets and contracts yet. */
@@ -316,7 +319,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: strength.label,
       title: strength.headline,
       lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
-      jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], ["breaks", "Break a cylinder"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
+      jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], ["breaks", "Break a cylinder"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], targets && ["aim", "How high to aim"], ["drift", "Drift"], ["season", "Late lab reports"]],
       sections: [
         {
           id: "yard",
@@ -385,6 +388,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             note: "Scatter is the standard deviation of 30 tests. The dots show where 30 results would fall on each curve. Put your own strength per pound and cement price in `compare.json` to see your plant’s number.",
           }),
         },
+        targets &&
+          {
+            id: "aim",
+            verb: "quality target",
+            title: "Set your target by *36,031 real tests*.",
+            text: "The usual rule picks an average that should leave one result in a hundred low. After the records of Tennessee’s road and bridge mixes it would have left nearly seven in a hundred low, because a good record is partly luck and summer concrete comes out weaker. The engine counts what really followed, and finds where stronger concrete and low tests cost least together.",
+            to: tryIt("quality target"),
+            body: aimPanel(),
+          },
         {
           id: "drift",
           verb: "mix match-risk",

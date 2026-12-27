@@ -198,7 +198,7 @@ async function reach(page: Page, id: string) {
   await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
 }
 /** Those that wait for the compiled engine to know their command. */
-const LATER = ["fleet", "trucks", "bills", "joules", "haul", "shock", "rerun", "fuel", "price", "stock", "closings", "stops", "bids", "drying", "swap", "heat", "setting", "wait"].filter(pageOf);
+const LATER = ["fleet", "trucks", "bills", "joules", "haul", "shock", "rerun", "fuel", "price", "stock", "closings", "stops", "bids", "drying", "swap", "heat", "setting", "wait", "aim"].filter(pageOf);
 const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
 const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
@@ -325,7 +325,7 @@ async function labs(browser: Browser, name: string) {
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
-    ...([["setting", /^Mixed at 1 pm and 50 °F, this mix starts to set at about 9:15 pm and is hard at about 4 am the next day\./], ["joules", /^A tonne of clinker takes 3\.11 GJ of coal\. That’s 56 MJ less than the line as it was built\. In a year with a million tonnes of clinker that comes to about 5,000 tonnes less CO₂\./], ["bills", /^\$914\.00 was left off the bills\. That’s \$29\.97 for every cubic yard/], ["swap", /^With 20% fly ash, 4\d\d lb of cement do the work of 4\d\d\./], ["rerun", /^Told only what 55 areas wanted from January 2008 on, the run has US kilns ship 7\d\.\d million tonnes that year\. USGS counted 83\.2\./], ["fuel", /^Let natural gas give 50% of the heat that coal gave in 2023, and US cement gives off 2\.3 million tonnes less CO₂\. Whatever burns, 59 to 62% of it all comes out of the stone\./], ["price", /^In 2023 a tonne of cement sold for \$111 at the mill in Kansas and \$187 in Colorado and Wyoming\. The country’s mean was \$151\./], ["stock", /^Stop 1 of the 8 kilns in California from April to June, and the stock gets as low as 9 days, at the end of October\. At no month’s end since 2005 was it lower than 13 days, in September 2020\./], ["closings", /^40% of the fly ash sold near Denver comes from units that run past 2030\./], ["trucks", /^48 trucks earn the most in Minnesota\./], ["wait", /^At 50\s°F, wait 14 days for 3,500 psi\./], ["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/], ["drying", /On August 17, 2023, \d+ hours near San Antonio dried 90\s°F concrete fast enough to make cracks likelier/], ["heat", /The middle peaks at 157 °F, 61 hours after the pour\. The thermometer in it read 153\.5 °F/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
+    ...([["aim", /^Aim at 4,298 psi, and 24 of 100 jobs see a low average of three\. At the rule’s 3,898 psi it’s 51\. When a low test costs \$10,000, 4,028 psi is the cheapest aim\./], ["setting", /^Mixed at 1 pm and 50 °F, this mix starts to set at about 9:15 pm and is hard at about 4 am the next day\./], ["joules", /^A tonne of clinker takes 3\.11 GJ of coal\. That’s 56 MJ less than the line as it was built\. In a year with a million tonnes of clinker that comes to about 5,000 tonnes less CO₂\./], ["bills", /^\$914\.00 was left off the bills\. That’s \$29\.97 for every cubic yard/], ["swap", /^With 20% fly ash, 4\d\d lb of cement do the work of 4\d\d\./], ["rerun", /^Told only what 55 areas wanted from January 2008 on, the run has US kilns ship 7\d\.\d million tonnes that year\. USGS counted 83\.2\./], ["fuel", /^Let natural gas give 50% of the heat that coal gave in 2023, and US cement gives off 2\.3 million tonnes less CO₂\. Whatever burns, 59 to 62% of it all comes out of the stone\./], ["price", /^In 2023 a tonne of cement sold for \$111 at the mill in Kansas and \$187 in Colorado and Wyoming\. The country’s mean was \$151\./], ["stock", /^Stop 1 of the 8 kilns in California from April to June, and the stock gets as low as 9 days, at the end of October\. At no month’s end since 2005 was it lower than 13 days, in September 2020\./], ["closings", /^40% of the fly ash sold near Denver comes from units that run past 2030\./], ["trucks", /^48 trucks earn the most in Minnesota\./], ["wait", /^At 50\s°F, wait 14 days for 3,500 psi\./], ["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/], ["drying", /On August 17, 2023, \d+ hours near San Antonio dried 90\s°F concrete fast enough to make cracks likelier/], ["heat", /The middle peaks at 157 °F, 61 hours after the pour\. The thermometer in it read 153\.5 °F/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
   ];
   // Chapter by chapter.
   opens.sort(([a], [b]) => CHAPTERS.indexOf(pageOf(a)!) - CHAPTERS.indexOf(pageOf(b)!));
@@ -614,16 +614,26 @@ async function lost(browser: Browser, name: string, path: string) {
       small.drawImage(c as HTMLCanvasElement, 0, 0, 32, 20);
       return [...small.getImageData(0, 0, 32, 20).data].filter((_, i) => i % 4 < 3);
     });
-  // What the reader sees of it, whether that is the canvas or the still picture under it.
+  // What the reader sees of it, whether that is the canvas or the still picture under it: the average color of 32 by 20
+  // fields. Shrinking it in one step would only take a dot of each, and compare how sharp the two are.
   const desk = await context.newPage();
   const sight = async (canvas: Locator) => {
     const shot = (await canvas.screenshot()).toString("base64");
     return desk.evaluate(async (shot) => {
       const image = Object.assign(new Image(), { src: `data:image/png;base64,${shot}` });
       await image.decode();
-      const small = Object.assign(document.createElement("canvas"), { width: 32, height: 20 }).getContext("2d")!;
-      small.drawImage(image, 0, 0, 32, 20);
-      return [...small.getImageData(0, 0, 32, 20).data].filter((_, i) => i % 4 < 3);
+      const { width, height } = image;
+      const whole = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d")!;
+      whole.drawImage(image, 0, 0);
+      const { data } = whole.getImageData(0, 0, width, height);
+      const [sums, dots] = [new Array<number>(32 * 20 * 3).fill(0), new Array<number>(32 * 20).fill(0)];
+      for (let y = 0; y < height; y++)
+        for (let x = 0; x < width; x++) {
+          const field = Math.floor((y * 20) / height) * 32 + Math.floor((x * 32) / width);
+          dots[field]!++;
+          for (let c = 0; c < 3; c++) sums[field * 3 + c]! += data[(y * width + x) * 4 + c]!;
+        }
+      return sums.map((v, i) => v / dots[Math.floor(i / 3)]!);
     }, shot);
   };
   const apart = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]!), 0) / a.length;
@@ -643,9 +653,11 @@ async function lost(browser: Browser, name: string, path: string) {
   expect(await all("loseContext"), `${name}: there was no graphics card to take away`);
   await home(last);
   await page.waitForTimeout(600);
-  // A canvas that shows its own drawing goes blank with the card, and the still picture that takes its place is a little softer.
+  // A canvas that shows its own drawing goes blank with the card, and the still picture takes its place. The right one is
+  // about 1 apart, and one that lies four dots to the side already 2.
   const without = apart(whole, await sight(last));
-  expect(without < 4, `${name} ${scenes.at(-1)}: the picture did not stay while the graphics card was gone (${without.toFixed(1)} of 255 apart)`);
+  notes.push(`${name} ${scenes.at(-1)}: ${without.toFixed(2)} of 255 apart without a graphics card`);
+  expect(without < 2, `${name} ${scenes.at(-1)}: the picture did not stay while the graphics card was gone (${without.toFixed(1)} of 255 apart)`);
   await all("restoreContext");
   for (const id of scenes.toReversed()) {
     const canvas = await go(id);
