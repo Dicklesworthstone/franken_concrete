@@ -665,6 +665,26 @@ async function lost(browser: Browser, name: string, path: string) {
     expect(off < 1.5, `${name} ${id}: the scene did not come back as it was (${off.toFixed(1)} of 255 apart)`);
   }
   expect(scenes.length > (path === "/" ? 3 : 0), `${name}: only ${scenes.length} scenes lost their graphics card`);
+  if (scenes.length < 2) return void (await context.close());
+  // Once more, and now it goes while the next scene is being built. That one has to wait, or it shows an empty canvas. The card
+  // stays away for as long as the scene would need, so that a fault shows every time.
+  await page.goto(base + path, { waitUntil: "load" });
+  const showing = (id: string) => page.locator(`#${id} [data-stage3].live`).count();
+  const middle = (id: string) => page.locator(`#${id} [data-stage3]`).evaluate((c) => c.scrollIntoView({ block: "center", behavior: "instant" }));
+  await middle(scenes[0]!);
+  await page.waitForSelector(`#${scenes[0]} [data-stage3].live`, { timeout: 60_000 });
+  let next = 1;
+  while (next < scenes.length && (await showing(scenes[next]!))) next++;
+  await middle(scenes[next - 1]!);
+  await all("loseContext");
+  if (next < scenes.length) await page.waitForSelector(`#${scenes[next]} [data-stage3].live`, { timeout: 14_000 }).catch(() => undefined);
+  const dark = async (canvas: Locator) => !(await look(canvas)).some((v) => v > 40);
+  for (const id of scenes) {
+    const canvas = page.locator(`#${id} [data-stage3] canvas`);
+    if (await showing(id)) expect(!(await dark(canvas)), `${name} ${id}: the scene shows without a graphics card, and is black`);
+  }
+  await all("restoreContext");
+  for (const id of scenes) expect(!(await dark(await go(id))), `${name} ${id}: the scene is black after it lost its graphics card on the way`);
   await context.close();
 }
 

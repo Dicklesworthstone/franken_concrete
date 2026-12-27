@@ -810,8 +810,11 @@ export function room(stage: Stage, o: RoomOptions): Room {
     blank = true;
     stage.classList.remove("live");
   };
+  /** How often the graphics card was taken away. */
+  let losses = 0;
   renderer.domElement.addEventListener("webglcontextlost", () => {
     gone = true;
+    losses++;
     marks.length = 0;
     if (alone) veil();
     if (asleep && close) setTimeout(() => renderer.forceContextRestore());
@@ -1089,9 +1092,16 @@ export function room(stage: Stage, o: RoomOptions): Room {
       await measured;
       fit();
       frame(performance.now());
-      await build(renderer, scene, camera);
-      await upload(renderer, scene);
-      await rehearse(renderer, scene, camera, scene, null);
+      // A graphics card that is taken away meanwhile takes all of it along, and without one there is no first picture. The still one stays until then.
+      const lost = () => renderer.getContext().isContextLost();
+      for (let had = -1; had !== losses || lost(); ) {
+        if (lost()) await new Promise<void>((go) => renderer.domElement.addEventListener("webglcontextrestored", () => go(), { once: true }));
+        had = losses;
+        await build(renderer, scene, camera);
+        await upload(renderer, scene);
+        await rehearse(renderer, scene, camera, scene, null);
+      }
+      blank = false;
       ready = true;
       picture((born = performance.now()));
       if (alone) await done(renderer);
