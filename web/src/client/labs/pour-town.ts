@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { rng } from "../../models/kit";
 import { lerp } from "../../models/maths";
 import { Faces, picture } from "./pour-walls";
+import type { Cover, Roofs } from "./roofing";
 
 type P = readonly [x: number, y: number, z: number];
 export interface TownLot {
@@ -163,14 +164,14 @@ const shops = () =>
 const HUES = ["#94604a", "#a5735a", "#83503f", "#ab9172", "#b9ac95", "#968c7f", "#775b4d", "#9c7860", "#c4b8a2", "#8a4e3b"].map((c) => new THREE.Color(c));
 const TRIMS = ["#d9d0bc", "#b7ab95", "#8c8375", "#e4dccb", "#6f675c"].map((c) => new THREE.Color(c));
 /** Tar, gravel, white sheet and silver paint. */
-const ROOFS = ["#55534f", "#8b8880", "#c3c4bf", "#77756f", "#a3a5a3", "#64625d"].map((c) => new THREE.Color(c));
+const ROOFS = ([["gravel", "#6a665f"], ["gravel", "#8b8880"], ["sheet", "#c3c4bf"], ["felt", "#77756f"], ["felt", "#a3a5a3"], ["felt", "#64625d"]] as const).map(([cover, c]): [Cover, THREE.Color] => [cover, new THREE.Color(c)]);
 const GLASS = ["#ffffff", "#c9dcf0", "#cfe3da", "#e6d3bd", "#b9c6d2"].map((c) => new THREE.Color(c));
 const [METAL, DARK, CEDAR, CAP] = ["#a9aca8", "#4b4e4e", "#7d654b", "#5f5d57"].map((c) => new THREE.Color(c)) as [THREE.Color, THREE.Color, THREE.Color, THREE.Color];
 const STOREY = 3.7;
 const STREET = 4.4;
 
 /** Blocks of buildings on the grid of streets. `skip` leaves room for what is built in full; `fine` adds what small screens can't show. */
-export function* town(parent: THREE.Object3D, lots: TownLot[], skip: (x: number, z: number) => boolean, fine: boolean): Generator<void> {
+export function* town(parent: THREE.Object3D, lots: TownLot[], skip: (x: number, z: number) => boolean, roofs: Roofs, fine: boolean): Generator<void> {
   const r = rng(77);
   const pick = <T>(list: readonly T[]) => list[Math.floor(r() * list.length)]!;
   const walls = FACES.map(() => new Faces());
@@ -187,11 +188,14 @@ export function* town(parent: THREE.Object3D, lots: TownLot[], skip: (x: number,
     side([x0, 0, z1], [x1, 0, z1]), side([x1, 0, z0], [x0, 0, z0]), side([x1, 0, z1], [x1, 0, z0]), side([x0, 0, z0], [x0, 0, z1]);
   };
   /** A flat roof behind its parapet, `h` up. */
-  const roof = (x0: number, z0: number, x1: number, z1: number, h: number, wall: THREE.Color, trim: THREE.Color, cover: THREE.Color) => {
+  const roof = (x0: number, z0: number, x1: number, z1: number, h: number, wall: THREE.Color, trim: THREE.Color, [cover, tone]: [Cover, THREE.Color]) => {
     const [t, up] = [0.35, h + 0.95];
-    if (!fine) return void rest.block(x0, h, z0, x1, up, z1, cover);
+    if (!fine) {
+      rest.block(x0, h, z0, x1, up, z1, tone, "tb");
+      return roofs.add(x0, z0, x1, z1, up, tone, cover);
+    }
     const inside = wall.clone().multiplyScalar(0.72);
-    rest.quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], cover);
+    roofs.add(x0 + t, z0 + t, x1 - t, z1 - t, h, tone, cover);
     rest.block(x0, h, z0, x1, up, z0 + t, wall, "tb"), rest.block(x0, h, z1 - t, x1, up, z1, wall, "tb");
     rest.block(x0, h, z0 + t, x0 + t, up, z1 - t, inside, "tbns"), rest.block(x1 - t, h, z0 + t, x1, up, z1 - t, inside, "tbns");
     const c = 0.06;

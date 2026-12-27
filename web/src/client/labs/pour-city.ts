@@ -22,6 +22,7 @@ import { makeForest, prepareTrees, type Placement } from "../../models/trees";
 import { carsInSteps, type Parked } from "../../models/cars";
 import { town, type TownLot } from "./pour-town";
 import { Faces, house, skins, type House } from "./pour-walls";
+import { Roofs } from "./roofing";
 import { breathe } from "./stage";
 import { paper } from "../../models/paper";
 
@@ -77,9 +78,9 @@ export async function makeCity({ detail }: { detail: "full" | "light" }): Promis
 
   /* Houses, near and far. */
   const skin = skins();
-  const [wall, plain, glass, kit] = [new Faces(), new Faces(), new Faces(), new THREE.Group()];
+  const [wall, plain, glass, roofs, kit] = [new Faces(), new Faces(), new Faces(), new Roofs(), new THREE.Group()];
   for (const [i, h] of NEAR.entries()) {
-    house(h, wall, plain, glass, kit, fine && h.z[1] < 30);
+    house(h, wall, plain, glass, roofs, kit, fine && h.z[1] < 30);
     if (i % 4 === 3) await breathe();
   }
   wall.mesh(group, skin.brick);
@@ -91,7 +92,8 @@ export async function makeCity({ detail }: { detail: "full" | "light" }): Promis
   for (let i = fine ? -5 : -3; i <= 2; i++)
     for (const [z0, z1] of [[-51.9, 9.2], [29.4, 94.9], [-132.9, -72.1], [115.1, 175], [-214, -153], [-295, -235], [-376, -316], [-457, -397]] as const) if (i > -4 || z0 < 0) lots.push({ x0: -53 + 134 * i, x1: 67 + 134 * i, z0, z1 });
   const built = (x: number, z: number) => x > -54 && x < 68 && z > -52 && z < (x > -10 && x < 44 ? 95 : 52);
-  await slowly(town(group, lots, built, fine));
+  await slowly(town(group, lots, built, roofs, fine));
+  roofs.mesh(group);
   await breathe();
 
   /* What stands along the street, and in the yard. */

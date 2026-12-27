@@ -10,6 +10,7 @@ import { box, cyl, grime, mats, node, paint, rng } from "../../models/kit";
 import { lerp } from "../../models/maths";
 import { paper } from "../../models/paper";
 import { still } from "../../models/still";
+import { type Cover, Roofs } from "./roofing";
 
 type P = readonly [x: number, y: number, z: number];
 
@@ -141,15 +142,14 @@ export interface House {
   shop?: string;
   awning?: string;
   cornice?: number;
-  /** What the roof is covered with, and whether a water tank stands on it. */
-  roof?: string;
+  /** Whether a water tank stands on its roof. */
   tank?: boolean;
   seed?: number;
 }
 const PANES = ["#1b242b", "#212c33", "#18212a", "#2b343a", "#3a3f40", "#6f6a5e"].map((c) => new THREE.Color(c));
 
 /** Draws a house into the shared faces, and what stands on its roof into `kit`. */
-export function house(o: House, wall: Faces, plain: Faces, glass: Faces, kit: THREE.Object3D, fine: boolean) {
+export function house(o: House, wall: Faces, plain: Faces, glass: Faces, roofs: Roofs, kit: THREE.Object3D, fine: boolean) {
   const r = rng(o.seed ?? 1);
   const ground = o.ground ?? 4.3;
   const storey = o.storey ?? 3.5;
@@ -291,7 +291,7 @@ export function house(o: House, wall: Faces, plain: Faces, glass: Faces, kit: TH
   }
   /* Coping, the parapet's inner faces and the roof. */
   const [t, high] = [0.3, top + 0.9];
-  const roof = new THREE.Color(o.roof ?? "#8b8983");
+  const [cover, roof] = COVERS[(o.seed ?? 1) % COVERS.length]!;
   plain.block(x0 - 0.04, high, z0 - 0.04, x1 + 0.04, high + 0.09, z0 + t, trimC, "");
   plain.block(x0 - 0.04, high, z1 - t, x1 + 0.04, high + 0.09, z1 + 0.04, trimC, "");
   plain.block(x0 - 0.04, high, z0 + t, x0 + t, high + 0.09, z1 - t, trimC, "ns");
@@ -301,9 +301,10 @@ export function house(o: House, wall: Faces, plain: Faces, glass: Faces, kit: TH
   inner([x1 - t, 0, z1 - t], [x0 + t, 0, z1 - t]);
   inner([x0 + t, 0, z1 - t], [x0 + t, 0, z0 + t]);
   inner([x1 - t, 0, z0 + t], [x1 - t, 0, z1 - t]);
-  plain.quad([x0 + t, top, z1 - t], [x1 - t, top, z1 - t], [x1 - t, top, z0 + t], [x0 + t, top, z0 + t], roof);
+  roofs.add(x0 + t, z0 + t, x1 - t, z1 - t, top, roof, cover);
   roofscape(o, plain, wall, kit, top, r, fine, wallC, roof);
 }
+const COVERS = ([["felt", "#8f8d87"], ["sheet", "#c9c9c2"], ["gravel", "#857e72"], ["felt", "#6f6d69"], ["gravel", "#a09a8d"]] as const).map(([cover, c]): [Cover, THREE.Color] => [cover, new THREE.Color(c)]);
 const BLIND = new THREE.Color("#b9b2a1");
 const STEEL = new THREE.Color("#7d807c");
 const CANVAS = new THREE.Color("#ded8c8");
@@ -314,8 +315,6 @@ function roofscape(o: House, plain: Faces, wall: Faces, kit: THREE.Object3D, top
   const [w, d] = [x1 - x0, z1 - z0];
   if (w < 3 || d < 3) return;
   const pick = (m: number): [number, number] => [x0 + m + r() * Math.max(0, w - 2 * m), z0 + m + r() * Math.max(0, d - 2 * m)];
-  // Seams of the roofing, a little lighter and darker.
-  for (let s = o.z[0] + 0.9; s < o.z[1] - 1; s += 1.9) plain.block(o.x[0] + 0.32, top, s, o.x[1] - 0.32, top + 0.006, s + 0.09, roof.clone().multiplyScalar(0.8), "bnsew");
   const [hx, hz] = pick(1.8);
   if (w > 7) (o.brick === false ? plain : wall).block(hx - 1.4, top, hz - 1.8, hx + 1.4, top + 2.5, hz + 1.8, wallC), plain.block(hx - 1.5, top + 2.5, hz - 1.9, hx + 1.5, top + 2.62, hz + 1.9, roof, "");
   const metal = new THREE.Color("#a7aaa6");
