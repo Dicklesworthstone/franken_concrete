@@ -24,6 +24,7 @@ export const FILM = { mud: "#a19d93", dust: "#c9c5ba" } as const;
 /** Adds rust that starts at chips in the paint and runs down from them, and pale runs of wetted cement. */
 export function weathered<M extends THREE.MeshStandardMaterial>(mat: M, o: Grime & { rust?: number; runs?: number; run?: string } = {}): M {
   grime(mat, { ...FILM, ...o });
+  mat.userData.runs = o.runs ?? 0.5;
   const dirt = mat.onBeforeCompile;
   const gAge = { value: new THREE.Vector2(o.rust ?? 0.5, o.runs ?? 0.5) };
   const gRunC = { value: new THREE.Color(o.run ?? "#c5c1b6") };
@@ -475,7 +476,7 @@ export function* rigging(root: THREE.Object3D, moving: THREE.Object3D[], wear: W
     for (const m of baked.children as THREE.Mesh[]) {
       const own = m.material as THREE.Material;
       const plain = isPlain(own, all);
-      const mat = plain ? plainPaint() : own;
+      const mat = plain ? plainPaint(all) : own;
       const list = lots.get(mat) ?? [];
       list.push({ geometry: m.geometry, bone, shadow: m.castShadow, tone: plain ? own : undefined });
       lots.set(mat, list);
@@ -498,18 +499,19 @@ export function* rigging(root: THREE.Object3D, moving: THREE.Object3D[], wear: W
       g.setAttribute(name, new THREE.BufferAttribute(a, size));
     }
     if (list[0]!.tone) {
-      const [color, gloss] = [new Float32Array(total * 3), new Float32Array(total * 2)];
+      const size = all ? 3 : 2;
+      const [color, gloss] = [new Float32Array(total * 3), new Float32Array(total * size)];
       let at = 0;
       for (const l of list) {
         yield;
         const n = l.geometry.getAttribute("position").count;
         const t = tones(l.tone!, n, all);
         color.set(t.color, at * 3);
-        gloss.set(t.gloss, at * 2);
+        gloss.set(t.gloss, at * size);
         at += n;
       }
       g.setAttribute("color", new THREE.BufferAttribute(color, 3));
-      g.setAttribute("gloss", new THREE.BufferAttribute(gloss, 2));
+      g.setAttribute("gloss", new THREE.BufferAttribute(gloss, size));
     }
     const [bones, weights] = [new Uint16Array(total * 4), new Float32Array(total * 4)];
     const index = new Uint32Array(list.reduce((n, l) => n + l.geometry.index!.count, 0));
