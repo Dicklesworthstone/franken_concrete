@@ -213,7 +213,7 @@ async function listens(page: Page, id: string) {
 }
 /** Those that wait for the compiled engine to know their command. */
 const LATER = ["fleet", "ownday", "trucks", "bills", "joules", "haul", "shock", "rerun", "fuel", "price", "stock", "closings", "stops", "bids", "drying", "swap", "heat", "setting", "wait", "aim", "early", "salt", "owners"].filter(pageOf);
-const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hose", "bare", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
+const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hose", "bare", "cores", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
 const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
   crossing: { view: "bridge", yards: "max", mph: "max" },
@@ -338,6 +338,7 @@ async function labs(browser: Browser, name: string) {
     ["bridge", /^Clear to load\..*All 16 checks pass/],
     ["hose", /^The ticket says 0\.442, and the drum is at 0\.465\. The sand brought 15\.6 gallons that nobody wrote down/],
     ["bare", /^The last 4\.5 feet stay bare\. The four trucks brought 31\.6 of 32 yards, and low ground took 1\.0 more than planned\./],
+    ["cores", /^The case stays open until the repair is done\. The cores average 3,433 psi, which is enough, but the weakest has 2,900 and needs 3,000\./],
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
@@ -368,6 +369,19 @@ async function labs(browser: Browser, name: string) {
     await tells("The engine stops the hose after 20 gallons.");
     await page.locator('#fig-hose [data-key="out"][data-value="1"]').click();
     await tells("The hose stays shut.");
+  }
+  // A case closes once its repair is done, stays open without its cores, and needs none where there is strength to spare.
+  {
+    const tells = (text: string) =>
+      page.waitForFunction((t) => document.querySelector("#fig-cores [data-say]")!.textContent!.startsWith(t), text, { timeout: 20_000 }).catch(async () => faults.push(`${name} cores: says “${await said("cores")}” and not “${text}…”`));
+    await reach(page, "cores");
+    await page.locator('#fig-cores [data-key="mended"]').click();
+    await tells("Closed, now that the repair is done.");
+    await page.locator('#fig-cores [data-key="skip"]').click();
+    await tells("The engine won’t close the case.");
+    await page.locator('#fig-cores [data-key="calc"][data-value="spare"]').click();
+    await tells("Closed without a core.");
+    expect(await page.locator('#fig-cores input[data-key="first"]').isHidden(), `${name} cores: the cores can still be set where none are drilled`);
   }
   // Ground where it should be still leaves the slab short by what never came, and lighter concrete fills it.
   {

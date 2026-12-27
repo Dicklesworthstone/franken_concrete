@@ -37,6 +37,7 @@ import earlyPanel from "./panels/early";
 import billsPanel from "./panels/bills";
 import ownersPanel from "./panels/owners";
 import barePanel from "./panels/bare";
+import coresPanel from "./panels/cores";
 import hosePanel from "./panels/hose";
 import saltPanel from "./panels/salt";
 import settingPanel from "./panels/setting";
@@ -358,7 +359,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: strength.label,
       title: strength.headline,
       lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
-      jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], salts && ["salt", "Salt from the sea"], ["breaks", "Break a cylinder"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], targets && ["aim", "How high to aim"], earlies && ["early", "Day 28 from day 7"], ["drift", "Drift"], ["season", "Late lab reports"]],
+      jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], salts && ["salt", "Salt from the sea"], ["breaks", "Break a cylinder"], ["cores", "After a low break"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], targets && ["aim", "How high to aim"], earlies && ["early", "Day 28 from day 7"], ["drift", "Drift"], ["season", "Late lab reports"]],
       sections: [
         {
           id: "yard",
@@ -404,6 +405,14 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
           text: "Set the strength you promise and how far your tests scatter, then break the next three. The engine holds every result to both of ACI 318’s acceptance rules and works out the average your plant has to aim for.",
           to: tryIt("quality evaluate"),
           body: breaksPanel(),
+        },
+        {
+          id: "cores",
+          verb: "quality investigate",
+          title: "Follow a low break *until its case is closed*.",
+          text: "One test broke 620 psi under the 4,000 on the order. The lab looks for mistakes in the test, an engineer works out whether that spot needs the strength, and if it does, three cores are drilled. The engine keeps track of which steps the findings call for, and it won’t close the case while one of them is open.",
+          to: tryIt("quality investigate"),
+          body: coresPanel(),
         },
         sets &&
           {

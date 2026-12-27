@@ -36,6 +36,7 @@ import rawmix, { saturation } from "./figures/rawmix";
 import repair from "./figures/repair";
 import rescue from "./figures/rescue";
 import bare, { POUNDS, takes } from "./figures/bare";
+import cores, { BREAKS, ORDER } from "./figures/cores";
 import hose, { LOAD } from "./figures/hose";
 import season from "./figures/season";
 import shock from "./figures/shock";
@@ -205,6 +206,44 @@ test("the short pour: the trucks bring what their pounds fill, and an eighth of 
         else expect(words, name).toContain(short < -0.05 ? `The slab is full, with ${(-short).toFixed(1)} yards to spare.` : "The slab is full.");
         expect(words + bare.view(s, d), name).not.toMatch(/NaN|undefined|null|Infinity|:-\d/);
       }),
+    ),
+  );
+}, 60_000);
+
+test("a low break: the engine closes the case exactly when no required step is left", async () => {
+  says("One test broke 620 psi under the 4,000 on the order.");
+  expect(ORDER - (BREAKS[0]! + BREAKS[1]!) / 2).toBe(620);
+  const calcs = ["short", "spare"] as const;
+  // Both sides of both rules, and right on them: an average of 3,400 and a weakest core of 3,000.
+  const drilled: [first: number, others: number][] = [[3000, 3600], [2950, 3700], [3000, 3550], [3400, 3400], [4400, 2900], [4400, 3000], [2400, 2400]];
+  await Promise.all(
+    calcs.flatMap((calc) =>
+      drilled.flatMap(([first, others]) =>
+        [[false, false], [false, true], [true, false], [true, true]].map(async ([skip, mended]) => {
+          const s = { calc, first, others, skip: skip!, mended: mended! };
+          const d = await cores.run(ask, s);
+          const name = JSON.stringify(s);
+          const [mean, least] = [(first + 2 * others) / 3, Math.min(first, others)];
+          const sound = first + 2 * others >= 10_200 && least >= 3000;
+          const taken = calc === "short" && !skip;
+          expect(d.closed, name).toBe(calc === "spare" || (taken && (sound || !!mended)));
+          expect(d.refusal, name).toBe(d.closed ? null : "FCONC-REF-116");
+          expect(d.steps, name).toMatchObject({
+            ValidityReview: "done",
+            StructuralCalc: "done",
+            Cores: calc === "spare" ? "off" : taken ? "done" : "open",
+            Remediation: !taken || sound ? "off" : mended ? "done" : "open",
+            Closure: "open",
+          });
+          if (taken) {
+            expect(d.cores!.mean, name).toBeCloseTo(mean, 6);
+            expect([d.cores!.least, d.cores!.meanOk, d.cores!.leastOk], name).toEqual([least, first + 2 * others >= 10_200, least >= 3000]);
+          } else expect(d.cores, name).toBeNull();
+          const words = cores.say(s, d);
+          expect(/^<b>Closed/.test(words), name).toBe(d.closed);
+          expect(words + cores.view(s, d), name).not.toMatch(/NaN|undefined|null|Infinity/);
+        }),
+      ),
     ),
   );
 }, 60_000);
