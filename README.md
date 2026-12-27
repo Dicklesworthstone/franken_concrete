@@ -2489,6 +2489,12 @@ The replay admits one opening residual per source load and one opening source pe
 different source-relative drum counters. A named destination clock anchor must already be observed and
 consistent with recorded material readings.
 
+**Known fault, not repaired yet:** a file with many partly emptied trucks is refused although it is right. Each
+part of a split load carries an exact share of its cost, and from about the tenth such truck on the sum over all
+trucks no longer fits the command's exact numbers. The later handoffs then come back with refusal 172, and their
+concrete still counts as aboard. Up to seven such trucks went through in every trial, so give more of them in
+several files, as long as no load of one file goes to a truck of another.
+
 New returns can enter after the opening snapshot through explicit `receive` events:
 
 ```bash
