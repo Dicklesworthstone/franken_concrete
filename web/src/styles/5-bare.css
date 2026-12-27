@@ -1,0 +1,158 @@
+/* A slab that comes up short: from above, from the side, and where the missing yards went. */
+.barefloor .yl {
+  margin-bottom: 0.6rem;
+}
+.barefloor .slab {
+  position: relative;
+  aspect-ratio: 108 / 24;
+  /* Boards around gravel with a steel mesh on it. */
+  border: 5px solid #a87f4c;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, rgb(190 200 210 / 0.34) 0 1px, transparent 1px 2.3148%),
+    repeating-linear-gradient(0deg, rgb(190 200 210 / 0.34) 0 1px, transparent 1px 10.4167%),
+    radial-gradient(circle at 25% 30%, #7d705e 0 1.2px, transparent 1.7px) 0 0 / 7px 8px,
+    radial-gradient(circle at 70% 65%, #564c40 0 1.4px, transparent 1.9px) 0 0 / 9px 7px,
+    #675c4d;
+}
+.barefloor .slab i {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(172deg, #b9bbba, #989b9b);
+  box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.28);
+  color: #14171a;
+  font-style: normal;
+  transition:
+    left 0.25s var(--ease),
+    width 0.25s var(--ease);
+}
+.barefloor .slab i b {
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.barefloor .slab i small {
+  font: 500 0.8rem/1.3 var(--mono);
+  white-space: nowrap;
+}
+.barefloor .slab em {
+  position: absolute;
+  inset-block: 0;
+  box-shadow:
+    inset 0 0 0 2px var(--hold),
+    inset 0 0 1.6rem color-mix(in srgb, var(--hold) 55%, transparent);
+}
+.barefloor .bare {
+  margin: 0.45rem 0 1.5rem;
+  text-align: right;
+  font: 600 0.85rem/1.3 var(--mono);
+  color: var(--hold);
+}
+.barefloor .bare.full {
+  color: var(--go);
+}
+.side-on svg {
+  display: block;
+  width: 100%;
+  height: clamp(3.6rem, 9cqi, 5.4rem);
+}
+.side-on .ground {
+  fill: #5d5244;
+}
+.side-on .poured {
+  fill: #a9acab;
+}
+.side-on .plan {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 9 7;
+  vector-effect: non-scaling-stroke;
+}
+.barefloor .depths {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.45rem 0 1.5rem;
+  font: 500 0.8rem/1.3 var(--mono);
+  color: var(--soft);
+}
+.barefloor .depths .deeper {
+  color: var(--hold);
+}
+.went {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.went p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.92rem;
+  color: var(--soft);
+}
+.went p b {
+  font-size: 1.1rem;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: #fff;
+}
+.went li > div {
+  position: relative;
+  height: 1.5rem;
+  border-radius: 0.35rem;
+  background: rgb(255 255 255 / 0.045);
+}
+.went i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 0.25rem;
+  background: #a9acab;
+  transition:
+    left 0.25s var(--ease),
+    width 0.25s var(--ease);
+}
+.went i.ground {
+  background: #b08a58;
+}
+.went i.spare {
+  background: var(--go);
+}
+.barefloor .scale {
+  position: relative;
+  height: 1.4rem;
+}
+.barefloor .scale i {
+  position: absolute;
+  top: 0.45rem;
+  translate: -50%;
+  font: 500 0.75rem/1 var(--mono);
+  color: var(--muted);
+}
+.barefloor .scale i:last-child {
+  translate: -100%;
+}
+@media (max-width: 620px) {
+  .barefloor .slab {
+    aspect-ratio: 108 / 38;
+    border-width: 4px;
+  }
+  .barefloor .slab i b {
+    font-size: 0.8rem;
+  }
+  .barefloor .slab i small {
+    font-size: 0.7rem;
+  }
+}

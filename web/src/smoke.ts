@@ -213,7 +213,7 @@ async function listens(page: Page, id: string) {
 }
 /** Those that wait for the compiled engine to know their command. */
 const LATER = ["fleet", "ownday", "trucks", "bills", "joules", "haul", "shock", "rerun", "fuel", "price", "stock", "closings", "stops", "bids", "drying", "swap", "heat", "setting", "wait", "aim", "early", "salt", "owners"].filter(pageOf);
-const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
+const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hose", "bare", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
 const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
   crossing: { view: "bridge", yards: "max", mph: "max" },
@@ -336,6 +336,8 @@ async function labs(browser: Browser, name: string) {
     ["rescue", /From \$2,220 lost to \$24/],
     ["bridges", /51 of 204 bridges/],
     ["bridge", /^Clear to load\..*All 16 checks pass/],
+    ["hose", /^The ticket says 0\.442, and the drum is at 0\.465\. The sand brought 15\.6 gallons that nobody wrote down/],
+    ["bare", /^The last 4\.5 feet stay bare\. The four trucks brought 31\.6 of 32 yards, and low ground took 1\.0 more than planned\./],
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
@@ -354,6 +356,30 @@ async function labs(browser: Browser, name: string) {
     const was = await said(id);
     await page.locator(`#fig-${id} ${press}`).first().click();
     await page.waitForFunction(([id, was]) => document.querySelector(`#fig-${id} [data-say]`)!.textContent !== was, [id, was] as const).catch(() => faults.push(`${name} ${id}: pressing one changes nothing`));
+  }
+  // A plant that measures the sand brings the ticket and the drum together, and the order's limit stops the hose.
+  {
+    const tells = (text: string) =>
+      page.waitForFunction((t) => document.querySelector("#fig-hose [data-say]")!.textContent!.startsWith(t), text, { timeout: 20_000 }).catch(async () => faults.push(`${name} hose: says “${await said("hose")}” and not “${text}…”`));
+    await reach(page, "hose");
+    await page.locator('#fig-hose [data-key="probe"]').click();
+    await tells("Ticket and drum agree at 0.442.");
+    await page.locator('#fig-hose input[data-key="ask"]').evaluate((el) => (((el as HTMLInputElement).value = "40"), el.dispatchEvent(new Event("input", { bubbles: true }))));
+    await tells("The engine stops the hose after 20 gallons.");
+    await page.locator('#fig-hose [data-key="out"][data-value="1"]').click();
+    await tells("The hose stays shut.");
+  }
+  // Ground where it should be still leaves the slab short by what never came, and lighter concrete fills it.
+  {
+    const tells = (text: string) =>
+      page.waitForFunction((t) => document.querySelector("#fig-bare [data-say]")!.textContent!.startsWith(t), text, { timeout: 20_000 }).catch(async () => faults.push(`${name} bare: says “${await said("bare")}” and not “${text}…”`));
+    const slide = (key: string, value: string) =>
+      page.locator(`#fig-bare input[data-key="${key}"]`).evaluate((el, value) => (((el as HTMLInputElement).value = value), el.dispatchEvent(new Event("input", { bubbles: true }))), value);
+    await reach(page, "bare");
+    await slide("low", "0");
+    await tells("The last 1.3 feet stay bare.");
+    await slide("pcf", "147");
+    await tells("The slab is full, with 0.5 yards to spare.");
   }
   // A press on a day opens it, and a shorter month keeps to its last day.
   if (LATER.includes("drying")) {

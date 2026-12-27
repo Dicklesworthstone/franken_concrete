@@ -56,7 +56,7 @@ const RULES: { name: string; ask: string; codes: string; at: keyof typeof PARTS;
   { name: "The axles", ask: "Is it legal on the bridge formula and every posted limit on the way?", codes: "103", at: "axles", to: "#weight" },
   { name: "The permit", ask: "Does it cover this truck, on these roads, until it arrives?", codes: "104", at: "hood", to: "#simulate" },
   { name: "The driver", ask: "Can they finish the next leg inside the federal hours limits?", codes: "105", at: "cab", to: "#hours" },
-  { name: "The water", ask: "Was every gallon added on site within what the order permits?", codes: "107", at: "hose", to: tryIt("load adjust") },
+  { name: "The water", ask: "Was every gallon added on site within what the order permits?", codes: "107", at: "hose", to: "#water" },
   { name: "The drum", ask: "Is anything left from the last job, and who may use it?", codes: "119", at: "drum", to: tryIt("load returns") },
 ];
 export const rules = () => `<div class="six"><div class="six-art"><img src="/media/art/truck.webp" width="1800" height="780" alt="A concrete mixer truck seen from the side, with six numbered points on it" loading="lazy" decoding="async">${RULES.map(

@@ -1,0 +1,188 @@
+/* Water at the site: the delivery ticket, and beside it how much water is on top of the batch in both books. */
+#fig-hose .choose {
+  grid-template-columns: repeat(3, 1fr);
+}
+#fig-hose .choose button {
+  justify-content: center;
+  text-align: center;
+}
+.twobooks {
+  --in: #4fb4ff;
+  --sand: #d9a95f;
+  display: grid;
+  grid-template-columns: minmax(0, 15.5rem) minmax(0, 1fr);
+  gap: 1.4rem 2.4rem;
+  align-items: center;
+}
+.slip10 {
+  position: relative;
+  padding: 1.1rem 1.15rem 1.35rem;
+  background: linear-gradient(176deg, #f6f1e4, #e6dfcd);
+  color: #24211b;
+  font: 500 0.78rem/1.35 var(--mono);
+  box-shadow: 0 1.1rem 2.4rem -1.2rem #000;
+  /* Torn off along the bottom. */
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 0.62rem 100%;
+}
+.slip10 > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.55rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1.5px solid currentcolor;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.slip10 dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.16rem 0;
+}
+.slip10 dt {
+  color: #6a6353;
+}
+.slip10 dd {
+  white-space: nowrap;
+}
+.slip10 dl > div:last-child {
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  margin-inline: -0.5rem;
+  background: rgb(36 33 27 / 0.08);
+  font-weight: 700;
+}
+.slip10 dl > div:last-child dt {
+  color: inherit;
+}
+/* Room for eight pulls, so that the ticket keeps its length. */
+.slip10 ol {
+  display: grid;
+  grid-auto-rows: 1.15rem;
+  min-height: 9.2rem;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: #1c55b5;
+}
+.slip10 li.no {
+  color: #b3321c;
+}
+.hosed {
+  min-width: 0;
+}
+.hosed .both {
+  position: relative;
+  margin-top: 0.9rem;
+}
+.hosed .both ul {
+  display: grid;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 1.9rem 0 1rem;
+  list-style: none;
+}
+.hosed li p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0 0 0.45rem;
+  font-size: 0.92rem;
+  color: var(--soft);
+}
+.hosed li p b {
+  font-size: 1.5rem;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--go);
+}
+.hosed li.over p b {
+  color: var(--hold);
+}
+.hosed li > div {
+  position: relative;
+  height: 2.9rem;
+  border-radius: 0.55rem;
+  background: rgb(255 255 255 / 0.045);
+  overflow: hidden;
+}
+.hosed li > div :is(i, s) {
+  position: absolute;
+  inset-block: 0;
+  transition:
+    left 0.25s var(--ease),
+    width 0.25s var(--ease);
+}
+.hosed .in {
+  background: linear-gradient(#6cc3ff, #2f8fe0);
+  box-shadow: inset -2px 0 0 #0e1115;
+}
+.hosed .sand {
+  background: radial-gradient(circle at 30% 40%, #f0cd92 0 1px, transparent 1.4px) 0 0 / 7px 7px, radial-gradient(circle at 70% 70%, #9a7238 0 1px, transparent 1.4px) 0 0 / 9px 9px, var(--sand);
+  box-shadow: inset -2px 0 0 #0e1115;
+}
+.hosed .no {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed color-mix(in srgb, var(--hold) 75%, transparent);
+  border-radius: 0.3rem;
+  font: 600 0.8rem/1 var(--mono);
+  color: var(--hold);
+}
+/* What is past the limit. */
+.hosed li s {
+  background: repeating-linear-gradient(-52deg, #f2553a 0 6px, #a92c18 6px 12px);
+}
+.hosed .cap {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  border-left: 2px solid #fff;
+  font: 500 0.78rem/1.2 var(--mono);
+  color: #fff;
+  transition: left 0.25s var(--ease);
+}
+.hosed .cap span {
+  position: absolute;
+  top: 0;
+  left: 0.5rem;
+  white-space: nowrap;
+}
+.hosed .scale {
+  position: relative;
+  height: 1.5rem;
+  border-top: 1px solid var(--line-2);
+}
+.hosed .scale i {
+  position: absolute;
+  top: 0.4rem;
+  translate: -50%;
+  font: 500 0.75rem/1 var(--mono);
+  color: var(--muted);
+}
+.hosed .scale i:first-child {
+  translate: 0;
+}
+.hosed .key {
+  margin-top: 0.9rem;
+}
+.hosed .key .past {
+  background: repeating-linear-gradient(-52deg, #f2553a 0 3px, #a92c18 3px 6px);
+}
+.hosed .key .no {
+  display: inline-block;
+}
+@media (max-width: 620px) {
+  .twobooks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hosed {
+    order: -1;
+  }
+  .slip10 {
+    justify-self: center;
+    width: min(100%, 19rem);
+  }
+}

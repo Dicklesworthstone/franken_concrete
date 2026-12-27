@@ -36,6 +36,8 @@ import aimPanel from "./panels/aim";
 import earlyPanel from "./panels/early";
 import billsPanel from "./panels/bills";
 import ownersPanel from "./panels/owners";
+import barePanel from "./panels/bare";
+import hosePanel from "./panels/hose";
 import saltPanel from "./panels/salt";
 import settingPanel from "./panels/setting";
 import joulesPanel from "./panels/joules";
@@ -275,7 +277,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: load.label,
       title: load.headline,
       lede: "Audit the measured weight against every limit on that road, and the driver’s record against the federal rules. If the scale leaves any doubt, the load is held.",
-      jumps: [["bridges", "204 real bridges"], moves && ["crossing", "Cross one"], ["rules", "Six rules, one truck"], ["weight", "Weight and axles"], moves && ["mixer", "Inside the mixer"], ["hours", "Driver hours"]],
+      jumps: [["bridges", "204 real bridges"], moves && ["crossing", "Cross one"], ["rules", "Six rules, one truck"], ["weight", "Weight and axles"], moves && ["mixer", "Inside the mixer"], ["water", "Water at the site"], ["yield", "A short pour"], ["hours", "Driver hours"]],
       sections: [
         {
           id: "bridges",
@@ -319,6 +321,22 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "Two spiral fins lift the concrete up one side and let it slide back over itself. Change the slump and it climbs higher or runs lower, because FrankenSim is computing the flow as you watch. Then take the truck over a bump and read each axle next to its federal limit.",
             body: mixerPanel(),
           },
+        {
+          id: "water",
+          verb: "load adjust",
+          title: "Know how much water *the load can still take*.",
+          text: "When concrete arrives stiff, somebody reaches for the hose, and every order caps what may go in. The engine keeps two books for a load: what the ticket says and what is in the drum. If the sand came in one point wetter than anybody wrote down, the drum is nearly 16 gallons ahead before the hose opens.",
+          to: tryIt("load adjust"),
+          body: hosePanel(),
+        },
+        {
+          id: "yield",
+          verb: "yield audit",
+          title: "Find out why the pour *came up short*.",
+          text: "The slab was figured at 32 yards, the tickets add up to 32, and the last strip is still bare. Weigh a measure of the fresh concrete, and the engine turns the pounds in the trucks into the yards that really came. The rest is in the ground: where it sits an eighth of an inch too low, this slab takes one more yard.",
+          to: tryIt("yield audit"),
+          body: barePanel(),
+        },
         {
           id: "hours",
           verb: "driver clocks",

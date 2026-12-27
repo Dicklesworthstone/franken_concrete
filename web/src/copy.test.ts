@@ -35,6 +35,8 @@ import { tables, type Ask } from "./figures/lib";
 import rawmix, { saturation } from "./figures/rawmix";
 import repair from "./figures/repair";
 import rescue from "./figures/rescue";
+import bare, { POUNDS, takes } from "./figures/bare";
+import hose, { LOAD } from "./figures/hose";
 import season from "./figures/season";
 import shock from "./figures/shock";
 import trucks from "./figures/trucks";
@@ -153,6 +155,59 @@ test("the booster takes the truck from 4 cubic yards to 9, 35 feet behind the fr
   const d = await bridge.run(ask, bridge.state);
   expect([d.ok, d.checks.length, Math.floor(d.checks.find((c) => c.to - c.from === 4 && c.feet)!.feet)]).toEqual([true, 16, 35]);
 });
+
+test("the hose stops at the order’s limit, and the drum knows of the sand what the ticket doesn’t", async () => {
+  says("If the sand came in one point wetter than anybody wrote down, the drum is nearly 16 gallons ahead before the hose opens.");
+  const { yards, cement, sand, batched, most } = LOAD;
+  // By hand: a pull is 5 gallons of 8.33 lb, and a point is a hundredth of the sand's dry weight.
+  const room = ((most - batched) * cement) / 8.33;
+  for (const points of [0, 1, 2])
+    for (const out of ["0", "0.25", "1"])
+      await Promise.all(
+        [5, 15, 20, 25, 40].flatMap((asked) =>
+          [false, true].map(async (probe) => {
+            const s = { ask: asked, sand: points, out, probe };
+            const d = await hose.run(ask, s);
+            const name = JSON.stringify(s);
+            const left = 1 - Number(out) / yards;
+            const pulls = out === "1" ? 0 : Math.min(asked, 5 * Math.floor((room * left) / 5)) / 5;
+            expect(d.pulls.map((p) => p === null), name).toEqual(d.pulls.map((_, i) => i < pulls));
+            const water = (pulls * 5 * 8.33) / (cement * left);
+            expect(d.ticket, name).toBeCloseTo(batched + water, 4);
+            expect(d.drum, name).toBeCloseTo(batched + water + (probe ? 0 : (points * sand) / 100 / cement), 4);
+            expect(d.room, name).toBeCloseTo(room * left, 2);
+            expect(d.extra, name).toBeCloseTo(probe ? 0 : (points * sand * left) / 100 / 8.33, 2);
+            expect(hose.say(s, d) + hose.view(s, d), name).not.toMatch(/NaN|undefined|null|Infinity|-\d/);
+          }),
+        ),
+      );
+  const d = await hose.run(ask, hose.state);
+  expect([d.ticket.toFixed(3), d.drum.toFixed(3), d.extra.toFixed(1), d.room.toFixed(1)]).toEqual(["0.442", "0.465", "15.6", "20.3"]);
+}, 60_000);
+
+test("the short pour: the trucks bring what their pounds fill, and an eighth of an inch takes one more yard", async () => {
+  says("where it sits an eighth of an inch too low, this slab takes one more yard.");
+  // CIP 8's own example: 32,220 lb at 151 lb a cubic foot come to 7.9 yards of the 8.
+  expect([POUNDS, takes(4), takes(4.125) - takes(4)]).toEqual([32_220, 32, 1]);
+  await Promise.all(
+    [147, 149, 149.5, 151, 153].flatMap((pcf) =>
+      [0, 0.125, 0.5].map(async (low) => {
+        const s = { pcf, low };
+        const d = await bare.run(ask, s);
+        const name = JSON.stringify(s);
+        const yards = 32_220 / (pcf * 27);
+        expect(d.trucks.length, name).toBe(4);
+        for (const came of [...d.trucks, d.relative * 8]) expect(came, name).toBeCloseTo(yards, 6);
+        const short = (108 * 24 * (4 + low)) / 12 / 27 - 4 * yards;
+        const words = bare.say(s, d);
+        const feet = 108 - (4 * yards * 27 * 12) / (4 + low) / 24;
+        if (feet > 0.2) expect(words, name).toContain(`The last ${feet.toFixed(1)} feet stay bare.`);
+        else expect(words, name).toContain(short < -0.05 ? `The slab is full, with ${(-short).toFixed(1)} yards to spare.` : "The slab is full.");
+        expect(words + bare.view(s, d), name).not.toMatch(/NaN|undefined|null|Infinity|:-\d/);
+      }),
+    ),
+  );
+}, 60_000);
 
 test("the raw mix chart’s lines pass through what the engine says of the blend", async () => {
   for (const low of [70, 80, 86]) {
