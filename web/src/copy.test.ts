@@ -33,6 +33,7 @@ import season from "./figures/season";
 import shock from "./figures/shock";
 import trucks from "./figures/trucks";
 import swap from "./figures/swap";
+import billed from "./figures/bills";
 import wait from "./figures/wait";
 import stops from "./figures/stops";
 import { site, stateName } from "./names";
@@ -40,6 +41,7 @@ import { points, records, skies } from "./records";
 import { allowed, groups, limitOf, most, weigh } from "./scenarios/axles";
 import { calm, play, type Day } from "./scenarios/day";
 import { TESTED } from "./scenarios/swap";
+import { ALL, bills, FIXES, flip, trips } from "./scenarios/bills";
 import { MIXES } from "./scenarios/wait";
 import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
 
@@ -481,6 +483,26 @@ test.skipIf(!knows.has("mix change"))("ash brings the strength down and the ceme
       expect(broken.psi, id).toBeGreaterThan(range[0]);
       expect(broken.psi, id).toBeLessThan(range[1]);
     }
+}, 60_000);
+
+test("the bills that are put right add up line by line", () => {
+  expect(trips.map((t) => t.yards)).toEqual([8, 9, 7.5, 6]);
+  for (const l of bills(ALL).invoices.flatMap((i) => i.lines)) expect(Number(l.quantity) * Number(l.usd_each), `${l.ticket_id} ${l.charge}`).toBeCloseTo(Number(l.usd), 6);
+  let all = "";
+  for (const f of FIXES) all = flip(all, f.id);
+  expect(all).toBe(ALL);
+});
+
+test.skipIf(!knows.has("recon run"))("each entry of the bills that is put right leaves the list, and no other does", async () => {
+  says("$914 nobody billed");
+  for (let k = 0; k < 2 ** FIXES.length; k++) {
+    const left = FIXES.filter((_, i) => !(k & (1 << i)));
+    const s = { fixed: FIXES.filter((f) => !left.includes(f)).map((f) => f.id).join(" ") };
+    const d = await billed.run(ask, s);
+    expect(d.items.map((i) => `${i.ticket} ${i.charge}`).sort(), s.fixed).toEqual(left.map((f) => `${f.ticket} ${f.charge}`).sort());
+    expect(`${billed.say(s, d)}${billed.view(s, d)}`, s.fixed).not.toMatch(/NaN|undefined|null/);
+    if (!k) expect([d.missing, d.over, d.ask]).toEqual([914, 60.5, 25]);
+  }
 }, 60_000);
 
 test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix and strength on the sliders", async () => {

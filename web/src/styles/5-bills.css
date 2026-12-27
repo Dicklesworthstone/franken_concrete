@@ -1,0 +1,155 @@
+/* The bills of a morning: one slip for each load, and what doesn't fit is a button. */
+.billing .fine {
+  margin-top: 0.9rem;
+}
+.billing .reads {
+  margin-top: 0;
+}
+.slips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.9rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) and (max-width: 1179px) {
+  .slips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.slips > li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.95rem 1rem 0.9rem;
+  border: 1px solid var(--line-2);
+  border-top: 3px solid var(--hold);
+  border-radius: 0.3rem 0.3rem 0.85rem 0.85rem;
+  background: rgb(255 255 255 / 0.028);
+  transition: border-color 0.3s;
+}
+.slips > .fits {
+  border-top-color: var(--go);
+}
+.slips header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.7rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.slips header b {
+  font-size: 1.05rem;
+  color: #fff;
+}
+.slips header :last-child {
+  margin-left: auto;
+}
+.slips > li > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0.6rem 0 0.7rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px dashed var(--line-2);
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.slips > li > p b {
+  display: block;
+  font: 600 0.92rem / 1.4 var(--mono);
+  color: var(--soft);
+}
+.slips ol {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+.slips ol > li:not(:has(button)),
+.slips ol button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.7rem;
+  width: 100%;
+  padding: 0.3rem 0.6rem;
+  text-align: left;
+  font-size: 0.88rem;
+  color: var(--soft);
+}
+.slips ol b {
+  font: 600 0.86rem / 1.55 var(--mono);
+}
+.slips ol button {
+  min-height: 2.75rem;
+  align-content: center;
+  border: 1px solid color-mix(in srgb, var(--hold) 45%, transparent);
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--hold) 10%, transparent);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.slips ol .ask button {
+  border-color: color-mix(in srgb, var(--paint) 45%, transparent);
+  background: color-mix(in srgb, var(--paint) 8%, transparent);
+}
+.slips ol .right button {
+  border-color: color-mix(in srgb, var(--go) 38%, transparent);
+  background: color-mix(in srgb, var(--go) 7%, transparent);
+}
+@media (hover: hover) {
+  .slips ol .off button:hover {
+    background: color-mix(in srgb, var(--hold) 22%, transparent);
+  }
+  .slips ol .ask button:hover {
+    background: color-mix(in srgb, var(--paint) 18%, transparent);
+  }
+}
+.slips button small {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.slips .right button small {
+  color: var(--go);
+}
+.slips button em {
+  grid-column: 1 / -1;
+  font-style: normal;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--hold);
+}
+.slips .ask button em {
+  color: var(--paint);
+}
+.slips footer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.3rem 0.7rem;
+  margin-top: auto;
+  padding: 0.7rem 0.6rem 0;
+  border-top: 1px solid var(--line-2);
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.slips footer b {
+  font: 700 1.02rem / 1.3 var(--mono);
+  color: #fff;
+}
+.slips .undo {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 2.75rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}

@@ -32,6 +32,7 @@ import rerunPanel from "./panels/rerun";
 import shockPanel from "./panels/shock";
 import stockPanel from "./panels/stock";
 import stopsPanel from "./panels/stops";
+import billsPanel from "./panels/bills";
 import swapPanel from "./panels/swap";
 import trucksPanel from "./panels/trucks";
 import waitPanel from "./panels/wait";
@@ -76,6 +77,8 @@ const dries = knows.has("twin weather");
 const plays = knows.has("gym play");
 /** Whether it can size a fleet of trucks yet. */
 const sizes = knows.has("gym fleet");
+/** Whether it can hold bills against tickets and contracts yet. */
+const bills = knows.has("recon run");
 /** Whether it can tell how long cold concrete needs yet. */
 const waits = knows.has("mix wait");
 /** Whether it can tell what a changed mix does to the strength yet. */
@@ -215,6 +218,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             title: "This is what *the schedule is for*.",
             text: "A pump feeds the deck through a folding boom while a tower crane carries buckets to the core. Set the pump’s pace, press the deck to move the hose, or fly the crane’s hook. FrankenSim works out how the boom droops and how the load swings while you do it.",
             body: pourPanel(),
+          },
+        bills &&
+          {
+            id: "bills",
+            verb: "recon run",
+            title: "Find the *$914 nobody billed*.",
+            text: "Every load has a ticket, every ticket falls under a contract, and the bills are typed up at the end of a long day. The engine lays all three side by side and lists what was left off, charged too much or credited without a reason, down to the minute on the ticket that shows it. Press an entry to put it right, and it goes through the whole pile again.",
+            to: tryIt("recon run"),
+            body: billsPanel(),
           },
         dries &&
           {

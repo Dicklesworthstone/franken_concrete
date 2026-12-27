@@ -10,8 +10,8 @@ const GROUPS: [name: string, chapter: string, clusters: string[]][] = [
   ["Strength and mixes", "strength", ["quality", "mix", "maturity"]],
   ["Kiln", "kiln", ["rawmix", "kiln"]],
   ["Market and forecasts", "market", ["market", "twin", "forecast"]],
-  ["Records and money", "proof", ["ledger", "econ", "evidence", "sources", "mirror", "envelope", "time"]],
-  ["Finding your way", "dispatch", ["root", "refusal"]],
+  ["Records and money", "proof", ["ledger", "econ", "recon", "evidence", "sources", "mirror", "reg", "envelope", "time"]],
+  ["Finding your way", "dispatch", ["root", "refusal", "units"]],
 ];
 /** A journal on a real disk, or the socket of a program on the same machine. A browser tab has neither. */
 export const outside = (example: string) => /--store|--sealer-socket/.test(example);

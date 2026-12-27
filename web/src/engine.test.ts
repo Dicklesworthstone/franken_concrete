@@ -29,7 +29,7 @@ const examples = verbs.flatMap((v) => v.examples.map((e) => [v.name, e] as const
 test("every verb has an example, and every example file exists", () => {
   expect(verbs.length).toBeGreaterThanOrEqual(46);
   for (const v of verbs) expect(v.examples.length, v.name).toBeGreaterThan(0);
-  for (const [, e] of examples) for (const [, path] of e.matchAll(/--(?:input|recipe|file) (\S+)/g)) if (path!.startsWith("fixtures/")) expect(existsSync(resolve(import.meta.dir, "../..", path!)), e).toBe(true);
+  for (const [, e] of examples) for (const [, path] of e.matchAll(/--(?:input|recipe|file|loads|billing|artifact) (\S+)/g)) if (path!.startsWith("fixtures/")) expect(existsSync(resolve(import.meta.dir, "../..", path!)), e).toBe(true);
 });
 
 test("every documented example runs in the browser build", async () => {

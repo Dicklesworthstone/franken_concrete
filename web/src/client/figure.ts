@@ -99,8 +99,7 @@ export function start(root: HTMLElement, spec: Figure) {
     else if (el.dataset.do === "save") {
       // The page was drawn when it was built; the input behind that drawing is made on demand.
       if (!shot) await run();
-      const [name, body] = Object.entries(shot?.files ?? {})[0] ?? [];
-      if (name) save(name, JSON.stringify(body, null, 2) + "\n");
+      for (const [name, body] of Object.entries(shot?.files ?? {})) save(name, JSON.stringify(body, null, 2) + "\n");
     }
   });
 

@@ -114,8 +114,8 @@ const noted = (note: Note, state: Record<string, any>, text: (s: string) => stri
 const caption = (state: Record<string, any>, note: Note, sources?: Note) =>
   `<figcaption>${sources ? `<p>${noted(note, state, copy)}</p><details><summary>Sources and method${icon("down")}</summary><p>${noted(sources, state, copy)}</p></details>` : noted(note, state, copy)}</figcaption>`;
 const footer = (s: Still, note?: Note, sources?: Note) => {
-  const file = Object.keys(s.shot.files ?? {})[0];
-  return `<footer><div class="run"><code data-line tabindex="0">${wrapped(s.shot.args)}</code><span class="exit" data-exit="${s.exit}">exit ${s.exit}</span><button type="button" data-do="copy">Copy</button>${file ? `<button type="button" data-do="save">Get ${escape(file)}</button>` : ""}</div>${note ? caption(s.spec.state, note, sources) : ""}</footer>`;
+  const [file, more] = Object.keys(s.shot.files ?? {});
+  return `<footer><div class="run"><code data-line tabindex="0">${wrapped(s.shot.args)}</code><span class="exit" data-exit="${s.exit}">exit ${s.exit}</span><button type="button" data-do="copy">Copy</button>${file ? `<button type="button" data-do="save">Get ${more ? "both files" : escape(file)}</button>` : ""}</div>${note ? caption(s.spec.state, note, sources) : ""}</footer>`;
 };
 /** A live figure that is a whole place: a 3D stage the width of the page, with the controls and the answer laid over it. */
 export function lab(o: { name: string; todo: Note; controls: string; note: Note; sources: Note; alt: string }) {
