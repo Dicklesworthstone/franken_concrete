@@ -87,9 +87,9 @@ export interface Played {
   paused: number;
   refused: number;
   short: number;
-  /** Trucks out at once, and minutes since midnight when the last came home, on nine days in ten. */
+  /** Trucks out at once, and minutes since midnight when the last came home, on nine days in ten. No truck may have gone out. */
   out: number;
-  home: number;
+  home: number | null;
   orders: Order[];
   timetable: Load[];
 }
@@ -112,14 +112,15 @@ export function read(data: any): Played {
     refused: Number(day.days_load_refused),
     short: Number(day.days_not_all_poured),
     out: Number(day.most_trucks_out),
-    home: minute(day.last_truck_home),
+    home: time(day.last_truck_home),
     orders: data.orders.map((o: any) => ({
       id: o.id,
       yards: Number(o.yd3),
       start: minute(o.start),
       late: ranks(o.first_pour_late_minutes),
       waits: ranks(o.crew_waits_minutes),
-      ends: ranks(o.ends, minute),
+      // Null when some of its concrete was never poured.
+      ends: o.ends ? ranks(o.ends, minute) : [Infinity, Infinity],
       paused: o.days_gap_too_long === null ? null : Number(o.days_gap_too_long),
       refused: Number(o.days_load_refused),
       short: Number(o.days_not_all_poured),

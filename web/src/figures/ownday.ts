@@ -144,7 +144,7 @@ export default figure<State, Data>({
       ["Orders of the day", `${fmt(p.yards, p.yards % 1 ? 1 : 0)} yd³`, `${p.loads} loads for ${p.orders.length} sites`],
       ["A pour stops too long", days(p.paused), `of ${p.days}${p.refused ? `, and a load is refused on ${p.refused}` : ""}`, p.paused > 10 ? "hold" : p.paused ? undefined : "go"],
       p.short ? ["An order comes up short", days(p.short), `of ${p.days}, by closing time`, "hold"] : ["Trucks out at once", String(p.out), "at most, on nine days in ten"],
-      ["Last truck home", clock(p.home), "or sooner, on nine days in ten"],
+      p.home === null ? ["Last truck home", "None went out"] : ["Last truck home", clock(p.home), "or sooner, on nine days in ten"],
     ])}</div></div>`;
   },
   shot: (s) => ({ args: args(s.by), files: { "day.json": input(s) } }),
