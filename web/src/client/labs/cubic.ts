@@ -5,17 +5,18 @@
  */
 import * as THREE from "three";
 import type { Scene, View } from "../../figures/cubic";
-import { timber } from "../../models/building-forms";
-import { concrete, cubeInSteps, heapInSteps, makeAir, makeWater, plain, VESSEL, YARD as SIDE, type Amount } from "../../models/cubic";
+import { concrete, cubeInSteps, heapInSteps, makeAir, plain, YARD as SIDE, type Amount } from "../../models/cubic";
 import { fair } from "../../models/fair-sky";
 import { gathering } from "../../models/gather";
-import { box, gravelNormal } from "../../models/kit";
+import { box, gravelNormal, paint } from "../../models/kit";
 import { GOLDEN, type Weather } from "../../models/light";
 import { plantInSteps } from "../../models/plant";
 import { YARD, yardInSteps } from "../../models/plant-yard";
 import { landInSteps, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
+import { SHADE, throughInSteps } from "../../models/sun-through";
+import { makeWater, VESSEL } from "../../models/vessel";
 import { hinterland, type Kinds, orderWoods } from "./hinterland";
 import { breathe, clamp, mix, type Lab, type Look, type Pin, room, smooth, V, type Stage } from "./stage";
 
@@ -29,11 +30,17 @@ const SPOT = [-0.5, -17.6] as const;
 type Id = "stone" | "sand" | "cement" | "slag" | "fly-ash" | "added" | "carried" | "air";
 const NAMES: Record<Id, string> = { stone: "Stone", sand: "Sand", cement: "Cement", slag: "Slag", "fly-ash": "Fly ash", added: "Water to add", carried: "Water in the piles", air: "Air" };
 /** Where each stands as the camera sees it: to the right, and towards it. */
-const PLACES: Record<Id, readonly [right: number, near: number]> = {
-  stone: [-1.45, -0.75], sand: [1.45, -1], cement: [-1.15, 1.15], slag: [-0.35, 2.35], "fly-ash": [0.22, 1.36], added: [1.02, 0.8], carried: [1.42, 1.4], air: [0.26, -0.12],
+const WIDE: Record<Id, readonly [right: number, near: number]> = {
+  stone: [-1.45, -0.75], sand: [1.45, -1], cement: [-1.15, 1.15], slag: [-0.35, 2.35], "fly-ash": [0.22, 1.36], added: [1.44, 1.4], carried: [2.16, 1.02], air: [0.26, -0.12],
 };
-/** The slab it all stands on: its size, and how far it rises over the yard. */
-const SLAB = { wide: 6.6, deep: 6, up: 0.1 } as const;
+/** An upright picture has room in front of the heaps instead of beside them. */
+const TALL: typeof WIDE = { ...WIDE, added: [0.95, 2.2], carried: [1.32, 1.3] };
+/** The slab it all stands on: its size, how far it rises over the yard, and how far its middle lies in front of the cube. */
+const SLAB = { wide: 6.6, deep: 6, up: 0.1, near: 0.4 } as const;
+/** The heaps in the order the slab knows them, and what each sheds on it: chips, grains, or powder in a color of its own. */
+const SHEDS = { stone: "", sand: "", cement: "#80827d", slag: "#dedbd0", "fly-ash": "#77736d" } as const;
+type Dry = keyof typeof SHEDS;
+const DRY = Object.keys(SHEDS) as Dry[];
 /** Volumes the heaps are built for, m³. Any other is the same heap to scale. */
 const BUILT = { stone: 0.29, sand: 0.21, cement: 0.06, slag: 0.036, "fly-ash": 0.046 } as const;
 const CUBIC_YARD = 0.764554857984;
@@ -45,6 +52,7 @@ export default async function (stage: Stage): Promise<Lab> {
   const air = r.air!;
   const light = r.detail === "light";
   void orderWoods(light, WOODS);
+  const PLACES = r.narrow() ? TALL : WIDE;
   /** To the right and towards the camera, as a place on the ground. */
   const [sin, cos] = [Math.sin((TURN * Math.PI) / 180), Math.cos((TURN * Math.PI) / 180)];
   const at = (right: number, near: number, up = 0) => V(right * cos + near * sin, up, near * cos - right * sin);
@@ -52,11 +60,13 @@ export default async function (stage: Stage): Promise<Lab> {
   /* ---------- The yard, taken apart ---------- */
   const cube = await slowly(cubeInSteps({ detail: r.detail }));
   const TIMBER = 0.0889;
+  const BLOCK = ((TURN + 33) * Math.PI) / 180;
   cube.group.position.y += TIMBER;
   const block = new THREE.Group().add(cube.group);
   // On two timbers, as a fork sets it down.
-  for (const x of [-0.27, 0.27]) box(block, timber(), TIMBER, TIMBER, 1.1, x, TIMBER / 2, 0, { r: 0.004 });
-  block.rotation.y = ((TURN + 33) * Math.PI) / 180;
+  const dunnage = paint("#7d6a50", { rough: 0.9, coat: 0, dustAmount: 0.8 });
+  for (const x of [-0.27, 0.27]) box(block, dunnage, TIMBER, TIMBER, 1.1, x, TIMBER / 2, 0, { r: 0.004 });
+  block.rotation.y = BLOCK;
   r.scene.add(block);
   await breathe();
   const parts = {} as Record<Id, Amount>;
@@ -67,8 +77,21 @@ export default async function (stage: Stage): Promise<Lab> {
     if (id === "sand") damp = heap.stuff;
     await breathe();
   }
-  parts.added = makeWater(0.1, { detail: r.detail });
-  parts.carried = makeWater(0.03, { detail: r.detail });
+  // What the water bends into sight, and what the slab is told of the things on it.
+  const middle = at(0, SLAB.near);
+  const heaps = DRY.map(() => new THREE.Vector4());
+  const around = {
+    sun: air.sunward,
+    beam: new THREE.Color().copy(air.sun.color).multiplyScalar(air.sun.intensity),
+    slab: { at: [middle.x, middle.z], half: [SLAB.wide / 2, SLAB.deep / 2], turn: (TURN * Math.PI) / 180 },
+    block: { at: [0, 0], half: SIDE / 2, turn: BLOCK, up: TIMBER },
+    heaps,
+    tones: DRY.map((id) => new THREE.Color(SHEDS[id] || (id === "sand" ? "#a3967c" : "#8d8b85"))),
+  } as const;
+  parts.added = makeWater(0.1, { detail: r.detail, around });
+  parts.carried = makeWater(0.03, { detail: r.detail, around });
+  // The scale faces the reader.
+  parts.added.group.rotation.y = parts.carried.group.rotation.y = (TURN * Math.PI) / 180;
   parts.air = makeAir(0.042);
   for (const [id, part] of Object.entries(parts) as [Id, Amount][]) {
     part.group.position.copy(at(...PLACES[id]));
@@ -79,11 +102,46 @@ export default async function (stage: Stage): Promise<Lab> {
   await breathe();
 
   /* ---------- Where it stands ---------- */
+  /** Patches the light behind each vessel is worked out for: along it, and across. */
+  const GRID = light ? ([180, 84] as const) : ([336, 156] as const);
+  const through = new THREE.DataTexture(new Uint16Array(GRID[0] * GRID[1] * 2).fill(THREE.DataUtils.toHalfFloat(1)), GRID[0], GRID[1] * 2, THREE.RedFormat, THREE.HalfFloatType);
+  through.minFilter = through.magFilter = THREE.LinearFilter;
+  through.needsUpdate = true;
+  const lies = DRY.map(() => new THREE.Vector4());
+  const stand = (id: Id) => [PLACES[id][0], PLACES[id][1] - SLAB.near] as const;
+  const [right, front] = [V(cos, 0, -sin), V(sin, 0, cos)];
+  const slab = concrete("slab", {
+    own: true,
+    told: {
+      cHeap: { value: lies },
+      cShed: { value: around.tones },
+      cBlock: { value: new THREE.Vector4(0, -SLAB.near, Math.cos(BLOCK - (TURN * Math.PI) / 180), Math.sin(BLOCK - (TURN * Math.PI) / 180)) },
+      cStands: { value: new THREE.Vector4(...stand("added"), ...stand("carried")) },
+      cAway: { value: new THREE.Vector2(-air.sunward.dot(right), -air.sunward.dot(front)).normalize() },
+      cShade: { value: new THREE.Vector3(SHADE.from, SHADE.long, SHADE.wide) },
+      cThrough: { value: through },
+    },
+  });
+  const lit = [-1, -1];
+  /** Sends the sun through both vessels again where the water stands at another height. */
+  const shine = async () => {
+    for (const [i, id] of (["added", "carried"] as const).entries()) {
+      const level = VESSEL.base + clamp(now[id] / WATERLINE, 0.001, VESSEL.h - 0.01);
+      if (Math.abs(level - lit[i]!) < 0.002) continue;
+      lit[i] = level;
+      const share = await slowly(throughInSteps(level, Math.asin(air.sunward.y), GRID, light ? 2 : 3));
+      // The water may have moved on meanwhile, and then the next one is on its way.
+      if (lit[i] !== level) continue;
+      const half = through.image.data as unknown as Uint16Array;
+      for (let k = 0; k < share.length; k++) half[i * share.length + k] = THREE.DataUtils.toHalfFloat(share[k]!);
+      through.needsUpdate = true;
+    }
+  };
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {
       const [wide, deep] = [SLAB.wide / 2 - 0.008, SLAB.deep / 2 - 0.008];
-      const cast = new THREE.Mesh(plain(new THREE.BoxGeometry(wide, 0.3, deep), [(x * SLAB.wide) / 4, (z * SLAB.deep) / 4, wide / 2, deep / 2]), concrete("slab"));
-      cast.position.copy(at((x * SLAB.wide) / 4, 0.4 + (z * SLAB.deep) / 4, -0.15));
+      const cast = new THREE.Mesh(plain(new THREE.BoxGeometry(wide, 0.3, deep), [(x * SLAB.wide) / 4, (z * SLAB.deep) / 4, wide / 2, deep / 2]), slab);
+      cast.position.copy(at((x * SLAB.wide) / 4, SLAB.near + (z * SLAB.deep) / 4, -0.15));
       cast.rotation.y = (TURN * Math.PI) / 180;
       cast.castShadow = cast.receiveShadow = true;
       r.scene.add(cast);
@@ -141,6 +199,12 @@ export default async function (stage: Stage): Promise<Lab> {
       parts[id as Id].set(now[id as Id]);
       if (id === "added" || id === "carried") parts[id].group.visible = true;
     }
+    DRY.forEach((id, i) => {
+      const [{ radius, height }, there] = [parts[id], now[id] > 1e-5];
+      const { x, z } = parts[id].group.position;
+      heaps[i]!.set(x, z, there ? radius : 0, height);
+      lies[i]!.set(PLACES[id][0], PLACES[id][1] - SLAB.near, there ? radius : 0, i + 1);
+    });
     damp!.color.copy(pale).lerp(dark, smooth(clamp(wet / 0.09)));
     air.sun.shadow.needsUpdate = true;
   };
@@ -150,9 +214,9 @@ export default async function (stage: Stage): Promise<Lab> {
   const pins = () => {
     if (!shown) return;
     const out: Pin[] = [];
-    const add = (id: Id, up: number) => {
-      const p = parts[id].group.position;
-      if (now[id] > 0.0005) out.push({ at: V(p.x, up, p.z), html: `<b>${NAMES[id]}</b><i>${share(id)}</i>`, cls: `m-${id}` });
+    const add = (id: Id, up: number, before = 0) => {
+      const [right, near] = PLACES[id];
+      if (now[id] > 0.0005) out.push({ at: at(right, near + before, up), html: `<b>${NAMES[id]}</b><i>${share(id)}</i>`, cls: `m-${id}` });
     };
     if (shown.view === "cube") out.push({ at: V(0, SIDE + 0.2, 0), html: `<b>One cubic yard</b><i>${shown.pounds.toLocaleString("en-US")} lb</i>` });
     else {
@@ -162,7 +226,12 @@ export default async function (stage: Stage): Promise<Lab> {
       }
       if (shown.view === "water") add("sand", parts.sand.height + 0.06);
       else for (const id of ["cement", "slag", "fly-ash"] as const) add(id, parts[id].height + 0.08);
-      if (shown.view !== "powder") for (const id of ["added", "carried"] as const) add(id, now[id] / WATERLINE + 0.12);
+      if (shown.view !== "powder") {
+        add("added", 0, VESSEL.r + 0.22);
+        // In an upright picture the one stands behind the other.
+        if (PLACES === TALL) add("carried", VESSEL.h + 0.14);
+        else add("carried", 0, VESSEL.r + 0.22);
+      }
       if (shown.view === "all") add("air", SIDE + 0.09 + parts.air.height + 0.05);
     }
     r.pins(out);
@@ -173,7 +242,7 @@ export default async function (stage: Stage): Promise<Lab> {
     const n = r.narrow();
     if (view === "cube") return { at: V(0, 0.56, 0), distance: n ? 4 : 3.1, turn: TURN + 6, rise: 12 };
     if (view === "powder") return { at: at(-0.42, 1.55, n ? 0.4 : 0.22), distance: n ? 7.8 : 5.2, turn: TURN, rise: 19 };
-    if (view === "water") return { at: at(1.3, 0.4, 0.4), distance: n ? 6.5 : 5.2, turn: TURN, rise: 16 };
+    if (view === "water") return n ? { at: at(1.02, 0.7, 0.36), distance: 6.6, turn: TURN, rise: 17 } : { at: at(1.5, 0.4, 0.4), distance: 5.2, turn: TURN, rise: 16 };
     return { at: at(n ? 0 : 0.05, 0.1, n ? 1 : 0.78), distance: n ? 11.2 : 8.6, turn: TURN, rise: n ? 11 : 9 };
   };
   /** The square the sun's shadows are drawn for goes along with the camera. */
@@ -202,6 +271,7 @@ export default async function (stage: Stage): Promise<Lab> {
   Object.assign(now, { stone: 0.29, sand: 0.208, cement: 0.053, "fly-ash": 0.046, added: 0.1, carried: 0.024, air: 0.042 });
   air.sun.shadow.autoUpdate = false;
   lay();
+  await shine();
   show("all", true);
   air.shadowAt(...boxes.all);
   await r.start();
@@ -220,6 +290,7 @@ export default async function (stage: Stage): Promise<Lab> {
         wet = mix(dry, next.wet, k);
         lay();
         pins();
+        if (t === 1) void shine();
       };
       if (was) r.move("fill", 900, fill);
       else fill(1);

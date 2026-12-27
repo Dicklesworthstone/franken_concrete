@@ -15,7 +15,7 @@
  *
  * Sources: ASTM C33 No. 57 limits as printed in state specifications; C. Pashias and others, "A fifty cent rheometer for
  * yield stress measurement", J. Rheol. 40 (1996), for the slump theory; engineeringtoolbox.com angles of repose. Mix
- * volumes, voids in the heaps and the vessel are ordinary practice.
+ * volumes and voids in the heaps are ordinary practice.
  *
  * Metres and kilograms. y is up.
  */
@@ -535,6 +535,123 @@ export type Face = "sawn" | "cast" | "trowelled" | "broken" | "piece" | "crushed
 /** Faces of a `piece`: cast, trowelled, broken with its stones in a map, and broken with stones from the solid field. */
 export const SIDE = { cast: 2, trowelled: 3, mapped: 4, broken: 5 } as const;
 
+const YARD_SLAB = /* glsl */ `
+// A yard slab some years old: floated, broomed across, and its edges run with a tool. The attribute \`stone\` says where the
+// panel lies among the others, and half its size. \`cHeap\` holds what lies on it: x, z and radius in the slab's own frame,
+// and what it sheds (1 stone, 2 sand, from 3 on a powder in the color cShed).
+uniform vec4 cHeap[5];
+uniform vec3 cShed[5];
+uniform vec4 cBlock;
+uniform vec4 cStands;
+uniform vec2 cAway;
+uniform vec3 cShade;
+uniform sampler2D cThrough;
+float cSun = 1.0, cHid = 1.0;
+// How much of the sun gets through the two vessels to this place.
+float cLet(vec2 q, vec2 stand, float half0) {
+  vec2 to = q - stand;
+  vec2 at = vec2((dot(to, cAway) - cShade.x) / cShade.y, dot(to, vec2(-cAway.y, cAway.x)) / cShade.z + 0.5);
+  vec2 in2 = step(vec2(0.0), at) * step(at, vec2(1.0));
+  return mix(1.0, texture2D(cThrough, vec2(at.x, (at.y + half0) * 0.5)).r, in2.x * in2.y);
+}
+vec3 cSlab(vec3 p, float px, vec4 panel, vec3 flat3) {
+  if (flat3.y < 0.5) {
+    // The side was cast against the earth and a board, and dirt has splashed up it.
+    float face = cNoise(p * vec3(9.0, 21.0, 9.0)) * 0.5 + cNoise(p * 48.0) * 0.3 + cNoise(p * 150.0) * 0.2;
+    return mix(${linear("#6d6a63")}, ${linear("#8a877f")}, smoothstep(0.25, 0.75, face)) * mix(vec3(0.27, 0.24, 0.2), vec3(0.62), smoothstep(0.03, 0.15, p.y + 0.12 * (face - 0.5)));
+  }
+  vec2 q = p.xz + panel.xy;
+  vec2 inside = panel.zw - abs(p.xz);
+  float edge = min(inside.x, inside.y);
+  float broomed = smoothstep(0.042, 0.05, edge);
+  // How the water stood on it as it set, from a hand to a stride wide.
+  vec2 w = q + 0.05 * vec2(cNoise(vec3(q * 5.0, 1.0)), cNoise(vec3(q * 5.0, 6.0)));
+  float cloud = cNoise(vec3(w * 0.9, 3.0)) * 0.36 + cNoise(vec3(w * 3.1, 4.0)) * 0.26 + cNoise(vec3(w * 12.0, 5.0)) * 0.2 + cNoise(vec3(w * 41.0, 8.0)) * 0.18;
+  vec3 c = mix(${linear("#908f8a")}, ${linear("#b2b0a9")}, smoothstep(0.26, 0.74, cloud));
+  // Each pass of the broom is as wide as its head, and its bristles leave lines 5 mm apart.
+  float bent = q.y + 0.03 * cNoise(vec3(q.x * 0.9, q.y * 0.4, 2.0));
+  float pass = bent / 0.61;
+  float turn = cHash(ivec3(int(floor(pass)), 3, 8), 1).x;
+  c *= 1.0 + broomed * (0.05 * (turn - 0.5) - 0.03 * smoothstep(0.03, 0.0, abs(fract(pass) - 0.5) - 0.47));
+  float fine = smoothstep(1.0, 0.3, px / 0.0052) * broomed;
+  if (fine > 0.0) {
+    float line = cNoise(vec3(q.x * 3.2 + turn * 40.0, bent * 205.0, 2.0)) - 0.5;
+    c *= 1.0 + 0.16 * fine * line;
+    cBump.z += 0.45 * fine * line;
+  }
+  // Sand that the rain has laid bare, and pits.
+  float grit = smoothstep(1.2, 0.35, px / 0.008);
+  if (grit > 0.0) {
+    float g = cNoise(vec3(q * 150.0, 7.0)), h = cNoise(vec3(q * 83.0, 9.0));
+    c *= 1.0 + grit * (0.34 * (g - 0.5) - 0.3 * smoothstep(0.8, 0.9, h));
+  }
+  // Rain has stood on it and dried from the edge in: darker inside, with a line where the last of it left its dirt.
+  float stood = cNoise(vec3(w * 0.72 + 20.0, 1.0)) * 0.55 + cNoise(vec3(w * 2.9, 2.0)) * 0.3 + cNoise(vec3(w * 17.0, 4.0)) * 0.15;
+  c *= 1.0 - 0.1 * smoothstep(0.55, 0.575, stood) - 0.08 * smoothstep(0.02, 0.0, abs(stood - 0.557)) - 0.08 * smoothstep(0.63, 0.66, stood);
+  // Rubber, where wheels have turned on it.
+  for (int i = 0; i < 2; i++) {
+    float r = length(q - vec2(-6.1, 7.4)) - (i == 0 ? 7.05 : 8.95);
+    if (abs(r) > 0.24) continue;
+    float tread = 0.55 + 0.45 * smoothstep(0.35, 0.6, cNoise(vec3(q * vec2(9.0, 26.0), 14.0)));
+    c *= 1.0 - 0.3 * smoothstep(0.2, 0.13, abs(r + 0.02 * cNoise(vec3(q * 2.0, 1.0)))) * tread * smoothstep(0.3, 0.62, cNoise(vec3(q * 1.7, 15.0)));
+  }
+  // Yard dirt lies in the joints first.
+  float dirt = 0.75 * smoothstep(0.06, 0.0, edge + 0.05 * (cNoise(vec3(q * 9.0, 4.0)) - 0.5));
+  vec2 rim = vec2(3.3, 3.0) - abs(q);
+  float blown = cNoise(vec3(q * 3.3, 21.0)) * 0.6 + cNoise(vec3(q * 14.0, 22.0)) * 0.4;
+  dirt = max(dirt, 0.8 * smoothstep(0.34 * blown + 0.05, 0.0, min(rim.x, rim.y)));
+  c = mix(c, ${linear("#6f6554")} * (0.8 + 0.4 * blown), dirt);
+  // A hairline crack or two, drawn no thinner than a pixel and fainter instead.
+  float level = cNoise(vec3(q * 0.62 + 0.05 * cNoise(vec3(q * 11.0, 3.0)), 12.0)) - 0.5;
+  float part = smoothstep(0.55, 0.7, cNoise(vec3(q * 0.45 + 7.0, 5.0)));
+  c *= 1.0 - 0.7 * part * min(1.0, 0.0018 / px) * smoothstep(1.4, 0.3, abs(level) / max(fwidth(level), 1e-5));
+  // What the heaps have shed: a film of powder that thins out, and grains and chips that rolled clear.
+  float loose = 0.0, sandy = 0.0;
+  for (int i = 0; i < 5; i++) {
+    vec4 h = cHeap[i];
+    if (h.z < 0.01) continue;
+    float off = length(q - h.xy) - h.z;
+    cHid *= 1.0 - 0.24 * exp(-max(off, 0.0) / 0.04);
+    if (off > 0.9) continue;
+    if (h.w > 2.5) {
+      // Thick at the foot, where it frays, and further out a dusting that lies in the pores.
+      float torn = cNoise(vec3(q * 22.0, 24.0)) * 0.6 + cNoise(vec3(q * 61.0, 25.0)) * 0.4;
+      c = mix(c, cShed[i], 0.75 * smoothstep(0.1, -0.1, off - 0.11 * blown + 0.14 * (torn - 0.5)) + 0.4 * smoothstep(0.5, 0.0, off) * smoothstep(0.36, 0.7, torn * 0.6 + blown * 0.4));
+    }
+    else if (h.w > 1.5) sandy = max(sandy, exp(-max(off, 0.0) / 0.13));
+    else loose = max(loose, exp(-max(off, 0.0) / 0.2));
+  }
+  c = mix(c, ${linear("#a3967c")} * (0.8 + 0.4 * blown), 0.75 * smoothstep(0.42, 0.95, sandy + 0.5 * (blown - 0.5)));
+  for (int k = 0; k < 2; k++) {
+    float size = k == 0 ? 0.011 : 0.034;
+    if (px > size * 0.7) continue;
+    vec2 g = (mat2(0.8, 0.6, -0.6, 0.8) * q) / size + float(k) * 17.0;
+    ivec3 cell = ivec3(ivec2(floor(g)), 31 + k);
+    vec3 id = cHash(cell, 2);
+    float odds = k == 0 ? 0.03 + 0.75 * sandy * sandy + 0.12 * loose : 0.012 + 0.5 * loose * loose;
+    if (id.x > odds) continue;
+    vec3 more = cHash(cell, 3);
+    float r = (k == 0 ? 0.22 : 0.2) + 0.14 * id.y;
+    vec2 o = fract(g) - (0.4 + 0.2 * more.xy);
+    float round0 = length(o * (0.8 + 0.5 * more.yx)) - r, thrown = length(o - mat2(0.8, 0.6, -0.6, 0.8) * cAway * r * 1.3) - r;
+    float soft = px / size;
+    c *= 1.0 - 0.5 * clamp(0.5 - thrown / soft, 0.0, 1.0);
+    c = mix(c, (sandy > loose ? cSand(id.z) : mix(${linear("#74777a")}, ${linear("#b3ada0")}, id.z)) * 1.1, clamp(0.5 - round0 / soft, 0.0, 1.0));
+    cBump.xz += transpose(mat2(0.8, 0.6, -0.6, 0.8)) * o / r * step(round0, 0.0) * 0.7;
+  }
+  // Little daylight comes in under the block.
+  vec2 b = q - cBlock.xy;
+  b = abs(vec2(b.x * cBlock.z - b.y * cBlock.w, b.x * cBlock.w + b.y * cBlock.z)) - 0.457;
+  float under = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0);
+  cHid *= mix(0.2 + 0.25 * smoothstep(-0.25, 0.0, under), 1.0 - 0.45 * exp(-max(under, 0.0) / 0.16), smoothstep(-0.01, 0.01, under));
+  for (int i = 0; i < 2; i++) cHid *= 1.0 - 0.45 * exp(-max(length(q - (i == 0 ? cStands.xy : cStands.zw)) - 0.276, 0.0) / 0.03);
+  cSun = cLet(q, cStands.xy, 0.0) * cLet(q, cStands.zw, 1.0);
+  // The rounded edge.
+  float round = smoothstep(0.012, 0.0, edge);
+  cBump += (inside.x < inside.y ? vec3(sign(p.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(p.z))) * round * 0.9;
+  cRough = 0.93;
+  return c;
+}`;
 const LOOK = /* glsl */ `
 vec3 cRough3(vec3 p, float f) { return vec3(cNoise(p * f), cNoise(p * f + 5.0), cNoise(p * f + 11.0)) - 0.5; }
 vec3 cSawn(vec3 p, vec4 stone, float px, float edge) {
@@ -559,53 +676,6 @@ vec3 cTrowelled(vec3 p, float px) {
   vec3 c = mix(cSkin(p, px, cBump, cRough), cMortar(p, px, 0.3, 0.6, cBump, cRough), 0.25 + 0.45 * cNoise(p * 90.0));
   cBump += vec3(0.33, 0.0, 1.0) * (sweep - 0.5) * 0.3;
   return c * (0.9 + 0.16 * sweep);
-}
-// A yard slab some years old: floated, broomed across, and its edges run with a tool. The attribute \`stone\` says where the
-// panel lies among the others, and half its size.
-vec3 cSlab(vec3 p, float px, vec4 panel, vec3 flat3) {
-  if (flat3.y < 0.5) {
-    // The side was cast against the earth and a board, and dirt has splashed up it.
-    float face = cNoise(p * vec3(9.0, 21.0, 9.0)) * 0.5 + cNoise(p * 48.0) * 0.3 + cNoise(p * 150.0) * 0.2;
-    return mix(${linear("#7c7a73")}, ${linear("#9a978e")}, smoothstep(0.25, 0.75, face)) * mix(vec3(0.74, 0.65, 0.54), vec3(1.0), smoothstep(-0.06, 0.1, p.y + 0.05 * (face - 0.5)));
-  }
-  vec2 q = p.xz + panel.xy;
-  vec2 inside = panel.zw - abs(p.xz);
-  float edge = min(inside.x, inside.y);
-  float broomed = smoothstep(0.042, 0.05, edge);
-  // How the water stood on it as it set, from a hand to a stride wide.
-  vec2 w = q + 0.05 * vec2(cNoise(vec3(q * 5.0, 1.0)), cNoise(vec3(q * 5.0, 6.0)));
-  float cloud = cNoise(vec3(w * 1.1, 3.0)) * 0.3 + cNoise(vec3(w * 3.7, 4.0)) * 0.24 + cNoise(vec3(w * 13.0, 5.0)) * 0.22 + cNoise(vec3(w * 41.0, 8.0)) * 0.24;
-  vec3 c = mix(${linear("#8b8982")}, ${linear("#aeaba2")}, smoothstep(0.26, 0.74, cloud));
-  // Each pass of the broom is as wide as its head, and its bristles leave lines 5 mm apart.
-  float bent = q.y + 0.03 * cNoise(vec3(q.x * 0.9, q.y * 0.4, 2.0));
-  float pass = bent / 0.61;
-  float turn = cHash(ivec3(int(floor(pass)), 3, 8), 1).x;
-  c *= 1.0 + broomed * (0.1 * (turn - 0.5) - 0.06 * smoothstep(0.03, 0.0, abs(fract(pass) - 0.5) - 0.47));
-  // Seen from further off, bristles that stick together leave streaks a finger wide.
-  float tufts = cNoise(vec3(q.x * 1.1 + turn * 40.0, bent * 62.0, 5.0)) * 0.6 + cNoise(vec3(q.x * 2.4 + turn * 40.0, bent * 118.0, 9.0)) * 0.4 - 0.5;
-  c *= 1.0 + 0.24 * broomed * tufts * smoothstep(1.0, 0.3, px / 0.016);
-  cBump.z += 0.3 * broomed * tufts * smoothstep(1.0, 0.3, px / 0.016);
-  float fine = smoothstep(1.0, 0.3, px / 0.0052) * broomed;
-  if (fine > 0.0) {
-    float line = cNoise(vec3(q.x * 2.2 + turn * 40.0, bent * 205.0, 2.0)) - 0.5;
-    c *= 1.0 + 0.3 * fine * line;
-    cBump.z += 0.55 * fine * line;
-  }
-  float grit = smoothstep(1.0, 0.3, px / 0.007);
-  if (grit > 0.0) c *= 1.0 + grit * 0.22 * (cNoise(vec3(q * 170.0, 7.0)) - 0.5);
-  // Yard dirt, carried on by wheels and boots, lies in the joints first.
-  float dirt = smoothstep(0.46, 0.74, cNoise(vec3(w * 0.8 + 20.0, 1.0)) * 0.5 + cNoise(vec3(w * 4.6, 2.0)) * 0.26 + cNoise(vec3(w * 29.0, 4.0)) * 0.24);
-  dirt = max(dirt * 0.42, 0.8 * smoothstep(0.07, 0.0, edge + 0.05 * (cNoise(vec3(q * 9.0, 4.0)) - 0.5)));
-  c = mix(c, c * vec3(0.72, 0.62, 0.5), dirt);
-  // A hairline crack or two, drawn no thinner than a pixel and fainter instead.
-  float level = cNoise(vec3(q * 0.62 + 0.05 * cNoise(vec3(q * 11.0, 3.0)), 12.0)) - 0.5;
-  float part = smoothstep(0.55, 0.7, cNoise(vec3(q * 0.45 + 7.0, 5.0)));
-  c *= 1.0 - 0.7 * part * min(1.0, 0.0018 / px) * smoothstep(1.4, 0.3, abs(level) / max(fwidth(level), 1e-5));
-  // The rounded edge.
-  float round = smoothstep(0.012, 0.0, edge);
-  cBump += (inside.x < inside.y ? vec3(sign(p.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(p.z))) * round * 0.9;
-  cRough = 0.93;
-  return c;
 }
 vec3 cTorn(vec3 p, float px) {
   vec3 c = cMortar(p, px, 0.7, 0.8, cBump, cRough) * 1.12;
@@ -675,8 +745,13 @@ vec3 cRubble(vec3 p, float px) {
 }
 // Washed sand: nothing but grains, each lit for itself.
 vec3 cPile(vec3 p, float px) {
-  float damp = smoothstep(0.42, 0.62, cNoise(p * 9.0) * 0.7 + cNoise(p * 31.0) * 0.3);
-  vec3 c = ${linear("#a8997c")} * (0.82 + 0.3 * cNoise(p * 40.0));
+  float damp = smoothstep(0.46, 0.56, cNoise(p * vec3(5.0, 9.0, 5.0)) * 0.7 + cNoise(p * 31.0) * 0.3);
+  float lies = length(p.xz);
+  float round = atan(p.x, p.z);
+  float ran = cNoise(vec3(round * 26.0, lies * 2.2, 3.0)) * 0.6 + cNoise(vec3(round * 61.0, lies * 4.0, 8.0)) * 0.4;
+  vec3 c = ${linear("#aa9f8a")} * (0.8 + 0.2 * cNoise(p * 40.0) + 0.24 * ran);
+  // Grains too small for a pixel still leave it uneven.
+  c *= 1.0 + 0.5 * (cNoise(p * 170.0) - 0.5) * smoothstep(0.012, 0.004, px) + 0.34 * (cNoise(p * 68.0) - 0.5);
   float SIZE[4] = float[4](0.0008, 0.0014, 0.0026, 0.0052);
   float SHARE[4] = float[4](0.95, 0.85, 0.5, 0.16);
   for (int i = 0; i < 4; i++) {
@@ -727,14 +802,14 @@ const cache = new Map<string, THREE.MeshStandardMaterial>();
  * means the piece outside that surface. `coarse` has the material draw stones up to 11 mm as well. `tint` is the colour of
  * a powder.
  */
-export function concrete(face: Face, o: { map?: THREE.Texture; relief?: THREE.Texture; coarse?: boolean; tint?: string; /** Not shared with anything else, so that it can be changed. */ own?: boolean } = {}): THREE.MeshStandardMaterial {
+export function concrete(face: Face, o: { map?: THREE.Texture; relief?: THREE.Texture; coarse?: boolean; tint?: string; /** Not shared with anything else, so that it can be changed. */ own?: boolean; /** What the slab is told of the things on it. */ told?: Record<string, { value: unknown }> } = {}): THREE.MeshStandardMaterial {
   const key = `${face}:${o.coarse ?? false}`;
   const name = `${key}:${o.tint ?? ""}`;
   const hit = o.map || o.own ? undefined : cache.get(name);
   if (hit) return hit;
   const m = new THREE.MeshStandardMaterial({ color: o.tint ?? "#ffffff", roughness: 0.9, metalness: 0 });
   m.name = `concrete:${face}`;
-  const uniforms = { cMap: { value: o.map ?? null }, cRelief: { value: o.relief ?? null } };
+  const uniforms = { cMap: { value: o.map ?? null }, cRelief: { value: o.relief ?? null }, ...o.told };
   m.customProgramCacheKey = () => `concrete:${key}`;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
@@ -779,7 +854,7 @@ uniform sampler2D cRelief;
 vec3 cBump;
 float cRough;
 ${FIELD}
-${LOOK}`)
+${LOOK}${face === "slab" ? YARD_SLAB : ""}`)
       .replace("#include <color_fragment>", `#include <color_fragment>
 {
   vec3 p = vRest;
@@ -808,7 +883,8 @@ ${LOOK}`)
   vec3 flatN = normalize(vFlat);
   ${face === "piece" ? "vec3 lean = texture2D(cRelief, vAt).xyz * 2.0 - 1.0; if (vRim > 3.5 && vRim < 4.5) flatN = normalize(lean * (vStone.w < 0.0 ? -1.0 : 1.0));" : ""}
   normal = normalize(vFrame * normalize(flatN + cBump - 0.5 * flatN * dot(flatN, cBump)));
-}`);
+}`)
+      .replace("#include <aomap_fragment>", face === "slab" ? "reflectedLight.directDiffuse *= cSun;\nreflectedLight.directSpecular *= cSun;\nreflectedLight.indirectDiffuse *= cHid;\nreflectedLight.indirectSpecular *= cHid;" : "#include <aomap_fragment>");
   };
   if (!o.map && !o.own) cache.set(name, m);
   return m;
@@ -1061,7 +1137,7 @@ export const HEAP: Record<Dry, { voids: number; repose: number; blunt: number; r
   slag: { voids: 0.585, repose: 31, blunt: 0.18, rough: 0.0055 },
   ash: { voids: 0.58, repose: 27, blunt: 0.26, rough: 0.005 },
 };
-const TINT: Record<Dry, string> = { stone: "#ffffff", sand: "#ffffff", cement: "#80827d", slag: "#dedbd0", ash: "#a08f78" };
+const TINT: Record<Dry, string> = { stone: "#ffffff", sand: "#ffffff", cement: "#80827d", slag: "#dedbd0", ash: "#77736d" };
 
 /** One part of the yard, standing on the ground at its own origin. */
 export interface Amount {
@@ -1225,137 +1301,6 @@ function clod(seed: number): THREE.BufferGeometry {
   return plain(g);
 }
 
-/** The clear vessel the water stands in: inner radius, height, wall and base. */
-export const VESSEL = { r: 0.25, h: 0.8, wall: 0.006, base: 0.018 } as const;
-/**
- * Water, followed ray by ray: a line of sight bends as it goes in, runs to the far wall, the surface or the bottom, and
- * leaves bent again or is thrown back, up to four times. What it meets outside is the scene's environment, or the dark floor.
- */
-function waterStuff(): { material: THREE.MeshStandardMaterial; level: { value: number } } {
-  const level = { value: 0.5 };
-  const m = new THREE.MeshStandardMaterial({ name: "water", color: "#000000", roughness: 0.03, transparent: true });
-  m.onBeforeCompile = (s) => {
-    s.uniforms["wLevel"] = level;
-    s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vIn;\nvarying vec3 vOutward;\nvarying vec3 vEye;\nvarying mat3 vWorld;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvIn = position;\nvOutward = normal;\nvEye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;\nvWorld = mat3(modelMatrix);");
-    s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", `#include <common>
-varying vec3 vIn;
-varying vec3 vOutward;
-varying vec3 vEye;
-varying mat3 vWorld;
-uniform float wLevel;
-float wFresnel(float c) { return 0.02 + 0.98 * pow(1.0 - clamp(c, 0.0, 1.0), 5.0); }`)
-      .replace("#include <opaque_fragment>", `
-#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
-{
-  const float R = ${VESSEL.r.toFixed(4)};
-  vec3 d = normalize(vIn - vEye), n = normalize(vOutward);
-  float f = wFresnel(-dot(d, n));
-  vec3 t = refract(d, n, 1.0 / 1.333), at = vIn, light = vec3(0.0);
-  vec3 over = textureCubeUV(envMap, envMapRotation * vec3(0.0, 1.0, 0.0), 0.8).rgb * envMapIntensity;
-  float left = 1.0, run = 0.0, solid = 0.0;
-  for (int i = 0; i < 4; i++) {
-    float a = dot(t.xz, t.xz), b = dot(at.xz, t.xz), c = dot(at.xz, at.xz) - R * R;
-    float side = a > 1e-6 ? (-b + sqrt(max(0.0, b * b - a * c))) / a : 1e3;
-    float cap = t.y > 1e-5 ? (wLevel - at.y) / t.y : t.y < -1e-5 ? -at.y / t.y : 1e3;
-    float go = max(0.0, min(side, cap));
-    at += t * go;
-    run += go;
-    vec3 thin = exp(-vec3(0.62, 0.16, 0.1) * run);
-    if (cap < side && t.y < 0.0) {
-      // The base, under a net of light the surface throws down.
-      float net = pow(abs(sin(at.x * 23.0 + 2.0 * sin(at.z * 17.0)) * sin(at.z * 27.0 + 2.0 * sin(at.x * 19.0))), 0.5);
-      light += left * thin * over * vec3(0.3, 0.26, 0.22) * (1.1 - 0.25 * net);
-      solid += left;
-      break;
-    }
-    vec3 wall = cap < side ? vec3(0.0, 1.0, 0.0) : vec3(at.x / R, 0.0, at.z / R);
-    vec3 leave = refract(t, -wall, 1.333);
-    float back = 1.0;
-    if (dot(leave, leave) > 0.5) {
-      back = wFresnel(dot(leave, wall));
-      vec3 far = vWorld * leave;
-      vec3 sky = textureCubeUV(envMap, envMapRotation * far, 0.12).rgb * envMapIntensity;
-      float up = smoothstep(-0.03, 0.05, far.y);
-      light += left * (1.0 - back) * thin * sky * up;
-      solid += left * (1.0 - back) * up;
-    }
-    left *= back;
-    t = reflect(t, -wall);
-  }
-  vec3 glint = textureCubeUV(envMap, envMapRotation * (vWorld * reflect(d, n)), 0.05).rgb * envMapIntensity;
-  // Daylight scattered back out of the water itself; and what is behind shows through where a ray went straight on.
-  light += over * vec3(0.012, 0.06, 0.07) * (1.0 - exp(-2.6 * run));
-  outgoingLight = light * (1.0 - f) + glint * f + reflectedLight.directSpecular;
-  diffuseColor.a = clamp(0.5 + 0.5 * max(solid, f), 0.0, 1.0);
-}
-#endif
-#include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => "water";
-  return { material: m, level };
-}
-/** Water in a clear cylinder, its surface drawn up 3 mm where it meets the wall. `set` takes cubic metres. */
-export function makeWater(volume: number = MIX.water, o: { detail?: "full" | "light" } = {}): Amount {
-  const seg = o.detail === "light" ? 32 : 96;
-  const { r: R, h, wall, base } = VESSEL;
-  const group = new THREE.Group();
-  const { material, level } = waterStuff();
-  // Up the wall, then the curl of the meniscus in to the middle. Radius, height (0 the foot, 1 the level) and normal.
-  const profile: [number, number, number, number][] = [[R - 0.0004, 0, 1, 0], [R - 0.0004, 1, 1, 0]];
-  const capillary = 0.0027;
-  for (const d of [0, 0.0006, 0.0015, 0.003, 0.0055, 0.009, 0.016]) {
-    const y = 0.003 * Math.exp(-d / capillary);
-    const l = Math.hypot(1, y / capillary);
-    profile.push([R - 0.0004 - d, 1 + y, -y / capillary / l, 1 / l]);
-  }
-  profile.push([0, 1, 0, 1]);
-  const n = profile.length;
-  const pos = new Float32Array(n * (seg + 1) * 3);
-  const out = new Float32Array(pos.length);
-  const index: number[] = [];
-  const angle = (i: number) => (i / seg) * TAU;
-  for (let i = 0; i <= seg; i++)
-    profile.forEach(([, , nr, ny], j) => {
-      const [a, k] = [angle(i), i * n + j];
-      out.set([Math.sin(a) * nr, ny, Math.cos(a) * nr], k * 3);
-      if (i < seg && j < n - 1) index.push(k, k + n, k + n + 1, k, k + n + 1, k + 1);
-    });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  g.setAttribute("normal", new THREE.BufferAttribute(out, 3));
-  g.setIndex(index);
-  const water = new THREE.Mesh(g, material);
-  water.position.y = base;
-  const clear = new THREE.MeshPhysicalMaterial({ name: "acrylic", color: "#e9f3f5", roughness: 0.04, transparent: true, opacity: 0.1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide });
-  const edge = new THREE.MeshPhysicalMaterial({ name: "acrylic edge", color: "#cfe3e6", roughness: 0.12, transparent: true, opacity: 0.5, envMapIntensity: 1.6 });
-  const shell = new THREE.Mesh(new THREE.CylinderGeometry(R + wall, R + wall, h, seg, 1, true).translate(0, base + h / 2, 0), clear);
-  shell.renderOrder = 4;
-  const lip = new THREE.Mesh(new THREE.RingGeometry(R, R + wall, seg).rotateX(-Math.PI / 2).translate(0, base + h, 0), edge);
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.022, R + 0.022, base, seg).translate(0, base / 2, 0), edge);
-  // A mark for every ten litres, a long one every fifty.
-  const ticks: number[] = [];
-  for (let i = 1; i * 0.01 < h * Math.PI * R * R; i++) {
-    const arc = new THREE.CylinderGeometry(R + wall + 0.0004, R + wall + 0.0004, 0.0016, 6, 1, true, 0.35, i % 5 ? 0.07 : 0.15);
-    ticks.push(...arc.translate(0, base + (i * 0.01) / (Math.PI * R * R), 0).toNonIndexed().getAttribute("position").array);
-    arc.dispose();
-  }
-  const lines = new THREE.BufferGeometry();
-  lines.setAttribute("position", new THREE.Float32BufferAttribute(ticks, 3));
-  lines.computeVertexNormals();
-  group.add(water, shell, lip, foot, new THREE.Mesh(lines, new THREE.MeshStandardMaterial({ name: "ticks", color: "#dfe4e4", roughness: 0.6, side: THREE.DoubleSide })));
-  const set = (v: number) => {
-    const y = Math.min(h - 0.01, Math.max(0.001, v / (Math.PI * R * R)));
-    level.value = y;
-    for (let i = 0; i <= seg; i++) profile.forEach(([q, t], j) => pos.set([Math.sin(angle(i)) * q, t < 1 ? 0 : y + t - 1, Math.cos(angle(i)) * q], (i * n + j) * 3));
-    g.getAttribute("position").needsUpdate = true;
-    g.computeBoundingSphere();
-  };
-  set(volume);
-  return { group, radius: R + 0.022, height: h + base, set };
-}
 /** Air: a cube of that volume, marked out and empty. */
 export function makeAir(volume: number = MIX.air): Amount {
   const group = new THREE.Group();
@@ -1803,7 +1748,7 @@ export function exhibit(option: string) {
   if (cube) object.add(cube.group);
   if (option.includes("mix") || option.includes("yard")) {
     let x = cube ? 0.8 : -3.7;
-    for (const part of [...(["stone", "sand", "cement", "slag", "ash"] as const).map((k) => atOnce(heapInSteps(k, MIX[k], { detail }))), makeWater(MIX.water, { detail }), makeAir()]) {
+    for (const part of [...(["stone", "sand", "cement", "slag", "ash"] as const).map((k) => atOnce(heapInSteps(k, MIX[k], { detail }))), makeAir()]) {
       part.group.position.x = x + part.radius;
       x += part.radius * 2 + 0.16;
       object.add(part.group);
