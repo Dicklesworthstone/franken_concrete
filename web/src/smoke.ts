@@ -32,7 +32,7 @@ async function visit(browser: Browser, name: string, path: string, options: Brow
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   const asked: string[] = [];
-  page.on("pageerror", (e) => faults.push(`${name}: ${e.message}`));
+  page.on("pageerror", (e) => faults.push(`${name} ${page.url().slice(base.length)}: ${e.message}${e.stack ? ` (${e.stack.split("\n")[0]!.slice(0, 200)})` : ""}`));
   page.on("crash", () => faults.push(`${name} ${path}: the page crashed`));
   // WebKit calls it a matter of access control when the reader leaves while something of our own is still loading.
   // And it fetches pages ahead only over HTTPS, which the site has and this server hasn't.

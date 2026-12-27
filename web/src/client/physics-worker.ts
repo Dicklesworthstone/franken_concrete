@@ -120,8 +120,11 @@ here.onmessage = async ({ data }) => {
     if (data.script && data.wasm) engine ??= open(data.script, data.wasm);
     if (!engine) return;
     if (data.wind) return wind(await engine, data.wind);
-    if (data.job) sim = engine.then((e) => start((kinds[data.job!] as (e: Physics, make: unknown) => Running<Kind>)(e, data.make), data));
-    else (await sim)?.(data);
+    if (data.job) {
+      sim = engine.then((e) => start((kinds[data.job!] as (e: Physics, make: unknown) => Running<Kind>)(e, data.make), data));
+      // The next order waits for it and tells the page if it failed. Until that comes, nobody is listening.
+      sim.catch(() => {});
+    } else (await sim)?.(data);
   } catch (error) {
     fail(error);
   }

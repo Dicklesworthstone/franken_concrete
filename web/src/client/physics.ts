@@ -7,6 +7,7 @@ import type { PlaneArrays } from "../models/bridge-plane";
 import type { RunPose } from "../models/chassis";
 import { DRUM, MASS, MIXER, depthAt, heldBelow, levelOf, radiusAt } from "../models/mixer-size";
 import { onHidden, page } from "./page";
+import { sure } from "./sure";
 
 interface RawTrees {
   hertz(tree: number): number;
@@ -458,8 +459,8 @@ export const addresses = () => {
 
 /** Opens the engine from its script and module. */
 export async function open(script: string, wasm: string | Uint8Array | WebAssembly.Module): Promise<Physics> {
-  const glue = (await import(script)) as Glue;
-  const { memory } = await glue.default({ module_or_path: wasm });
+  const glue = (await sure(() => import(script))) as Glue;
+  const { memory } = await sure(() => glue.default({ module_or_path: wasm }));
   const floats = (at: number, n: number) => new Float32Array(memory.buffer, at, n);
   return {
     trees(list, speed, seed) {
