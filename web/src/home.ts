@@ -34,6 +34,8 @@ import stockPanel from "./panels/stock";
 import stopsPanel from "./panels/stops";
 import aimPanel from "./panels/aim";
 import billsPanel from "./panels/bills";
+import ownersPanel from "./panels/owners";
+import saltPanel from "./panels/salt";
 import settingPanel from "./panels/setting";
 import joulesPanel from "./panels/joules";
 import swapPanel from "./panels/swap";
@@ -82,6 +84,10 @@ const plays = knows.has("gym play");
 const sizes = knows.has("gym fleet");
 /** Whether it can work out the heat of a whole kiln line yet. */
 const traces = knows.has("kiln line");
+/** Whether it can tell who had which plant yet. */
+const owned = knows.has("twin owners");
+/** Whether it can tell how deep the sea's salt gets yet. */
+const salts = knows.has("mix salt");
 /** Whether it can set a target strength by real tests yet. */
 const targets = knows.has("quality target");
 /** Whether it can tell when cold and hot concrete sets yet. */
@@ -319,7 +325,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: strength.label,
       title: strength.headline,
       lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
-      jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], ["breaks", "Break a cylinder"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], targets && ["aim", "How high to aim"], ["drift", "Drift"], ["season", "Late lab reports"]],
+      jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], salts && ["salt", "Salt from the sea"], ["breaks", "Break a cylinder"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], targets && ["aim", "How high to aim"], ["drift", "Drift"], ["season", "Late lab reports"]],
       sections: [
         {
           id: "yard",
@@ -348,6 +354,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "As cement hardens it gives off heat, and the middle of a thick footing can’t get rid of it. Most specifications stop it at 160 °F. These footings stand under two bridges over the Missouri, with thermometers cast inside. Cut one open, change what it was made of, and watch the engine’s curve run beside what was read.",
             to: tryIt("twin pour"),
             body: heatPanel(),
+          },
+        salts &&
+          {
+            id: "salt",
+            verb: "mix salt",
+            title: "Keep the sea *off the steel*.",
+            text: "Salt works its way into a pier year after year, and once enough of it is at the steel, the steel can rust. What the concrete is made of decides how fast that goes. Put your mix beside one with slag, ash or silica fume, and the engine tells how deep the salt is in both. Its rule comes from concretes that stood in the sea for up to 20 years.",
+            to: tryIt("mix salt"),
+            body: saltPanel(),
           },
         {
           id: "breaks",
@@ -514,7 +529,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: market.label,
       title: market.headline,
       lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
-      jumps: [["country", "90 real plants"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+      jumps: [["country", "90 real plants"], owned && ["owners", "Who owned them"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
       sections: [
         {
           id: "country",
@@ -526,6 +541,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
           to: tryIt("twin bounds"),
           body: countryPanel(),
         },
+        owned &&
+          {
+            id: "owners",
+            verb: "twin owners",
+            title: "Who owned *every cement plant*, year by year.",
+            text: "At the end of 1994 the country had 119 cement plants, and 42 owners. Since then plants have been sold, merged and closed, and the names in old contracts and tables no longer match the gates. The engine keeps every spell of ownership since then, so you can look up any plant, any company or any day.",
+            to: tryIt("twin owners"),
+            body: ownersPanel(),
+          },
         priced &&
           {
             id: "price",

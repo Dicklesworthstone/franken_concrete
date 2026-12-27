@@ -6,6 +6,7 @@ import { LENGTH, place } from "./client/routes";
 import { run } from "./client/wasi";
 import aim, { FC, PRICES, ruleAim, STRONGER, YARDS } from "./figures/aim";
 import bridge from "./figures/bridge";
+import salt, { AGES, erfc, LEVELS, OTHERS, way } from "./figures/salt";
 import { CARDS } from "./cards";
 import { staysOf } from "./client/labs/fleet-day";
 import { deal, lotsOf, nearest, sitesOf, supply, type Table } from "./client/labs/haul-plan";
@@ -19,6 +20,7 @@ import drying, { PLACES } from "./figures/drying";
 import { districts } from "./districts";
 import closings, { CITIES } from "./figures/closings";
 import fuel, { FUELS } from "./figures/fuel";
+import owners, { FIRST, LAST, short, TILES } from "./figures/owners";
 import price from "./figures/price";
 import stock from "./figures/stock";
 import rerun from "./figures/rerun";
@@ -543,6 +545,64 @@ test.skipIf(!knows.has("mix setting"))("colder concrete sets later, and the mort
       expect(final, `${m.id} ${temp}`).toBeLessThan(d.latest[1]);
     }
   }
+}, 60_000);
+
+test("companies go by the names that people use, and no two by the same", () => {
+  const table = JSON.parse(readFileSync(new URL("../../archive/twin/owners.json", import.meta.url), "utf8"));
+  for (const [name, said] of [["Cemex S A", "Cemex"], ["Holcim Ltd", "Holcim"], ["CRH PLC", "CRH"], ["Quikrete Holdings Inc.", "Quikrete"], ["GCC SAB de CV", "GCC"], ["Ash Grove Cement Company", "Ash Grove"], ["Taiheiyo Cement Corp", "Taiheiyo Cement"]] as const) expect(short(name)).toBe(said);
+  // No place for a plant may be missing from the map.
+  for (const p of table.plants) expect(TILES.some(([state]) => state === p.state), p.state).toBe(true);
+  expect(new Set(TILES.map(([, x, y]) => `${x} ${y}`)).size).toBe(TILES.length);
+});
+
+test.skipIf(!knows.has("twin owners"))("every plant of a year is on the map once, and every company in the list finds its own", async () => {
+  for (let year = FIRST; year <= LAST; year++) {
+    const { years, ...d } = await owners.run(ask, { year, who: "" });
+    if (year === FIRST) says(`the country had ${d.plants} cement plants, and ${d.companies.length} owners`);
+    const names = d.companies.map((c) => short(c.name)).filter((n) => n !== "A private owner");
+    expect(new Set(names).size, String(year)).toBe(names.length);
+    for (const who of [d.companies[0]!.name, d.companies.at(-1)!.name, "CRH PLC"]) {
+      const s = { year, who };
+      const html = `${owners.say(s, { ...d, years })}${owners.view(s, { ...d, years })}`;
+      const at = d.companies.filter((c) => c.name === who).reduce((n, c) => n + c.at.length, 0);
+      expect(html, `${year} ${who}`).not.toMatch(/NaN|undefined|null/);
+      expect([...html.matchAll(/<i( class="his")? title=/g)].length, `${year} ${who}`).toBe(d.plants);
+      expect([...html.matchAll(/<i class="his" title=/g)].length, `${year} ${who}`).toBe(at);
+    }
+  }
+}, 60_000);
+
+test("the shade in the cut follows the error function", () => {
+  for (const [z, share] of [[0, 1], [0.5, 0.4795], [1, 0.1573], [1.5, 0.0339]] as const) expect(erfc(z)).toBeCloseTo(share, 3);
+});
+
+test.skipIf(!knows.has("mix salt"))("salt goes deeper with the years and with more water, and never past what was measured", async () => {
+  const table = JSON.parse(readFileSync(new URL("../../archive/twin/salt.json", import.meta.url), "utf8"));
+  says(`stood in the sea for up to ${Math.floor(Math.max(...table.mixes.filter((m: any) => m.region === "Sweden").map((m: any) => Number(m.oldest_years))))} years`);
+  for (const other of Object.keys(OTHERS))
+    for (const level of LEVELS)
+      for (const cover of [1, 1.5, 2]) {
+        let before = -1;
+        for (const water of [38, 42, 46, 50]) {
+          const s = { water, other, cover, level, years: "10" };
+          const name = JSON.stringify(s);
+          const d = await salt.run(ask, s);
+          expect(d.ratio[0], name).toBeLessThan(d.ratio[1]);
+          expect(d.ratio[1], name).toBeLessThan(1);
+          const at = d.mine.ages[0]!.in[1] ?? 2.1;
+          expect(at, name).toBeGreaterThanOrEqual(before);
+          before = at;
+          for (const m of [d.mine, d.other])
+            for (const which of [0, 1, 2] as const) {
+              const points = way(m, which);
+              for (const [i, [year, depth]] of points.entries()) {
+                expect(depth, name).toBeLessThanOrEqual(2);
+                if (i) expect(year > points[i - 1]![0] && depth >= points[i - 1]![1], name).toBe(true);
+              }
+            }
+          for (const years of AGES) expect(`${salt.say({ ...s, years }, d)}${salt.view({ ...s, years }, d)}`, name).not.toMatch(/NaN|undefined|null|Infinity/);
+        }
+      }
 }, 60_000);
 
 test("the figure's rule is the one of ACI 301 after 30 tests", () => {
