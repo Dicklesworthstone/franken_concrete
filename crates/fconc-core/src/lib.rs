@@ -59,6 +59,7 @@ pub mod kiln;
 /// Exact measured-input audits of supplied Sim axle, gross, vehicle, route and permit bounds.
 pub mod load_limits;
 pub mod money;
+pub mod money_bridge;
 /// Numeric profiles (`FMT-NUMPROF-1`), determinism classes, and `FX-NUM-PROFILE-01` cross-ISA fixtures (plan §12.4–§12.5).
 pub mod numprof;
 // Generated from registries/refusals.toml; `xtask check-refusals` compares its bytes with a fresh generation.
