@@ -136,6 +136,13 @@ function* ground() {
         });
         c.stroke();
       }
+    // They fade before the plant's slab, which has tracks of its own.
+    c.globalCompositeOperation = "multiply";
+    c.fillStyle = "rgb(255 255 150)";
+    for (const grow of [4.6, 3.6, 2.7, 1.9, 1.1]) {
+      paddock(slab.x0, slab.z0, slab.x1, 12)(c, grow);
+      paddock(-4.6, 11, 4.6, slab.z1)(c, grow);
+    }
   });
   const own = 0.4;
   const mesh = yield* landInSteps({

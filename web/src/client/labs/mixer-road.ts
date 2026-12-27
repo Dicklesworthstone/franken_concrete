@@ -57,7 +57,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
     // A shoulder, a shallow ditch, then fields that rise and fall.
     const ditch = off < 5 ? 0 : off < 8 ? -0.5 * (1 - Math.cos(((off - 5) / 3) * Math.PI * 2)) * 0.5 : 0;
     const far = Math.min(1, Math.max(0, (off - 14) / 130));
-    return -0.06 + ditch + far * far * (12 + 26 * field(x, z));
+    return -0.07 + ditch + far * far * (12 + 26 * field(x, z));
   };
   const across: number[] = [];
   for (let d = 0; d < 1100; d += d < 9 ? 1 : d < 30 ? 3 : d < 210 ? 9 : d < 480 ? 30 : 110) across.push(d);
@@ -180,7 +180,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
     side: LAP / 9,
     tufts: light ? 5000 : 26000,
     tall: 0.24,
-    y: -0.06,
+    y: -0.07,
     thick: `smoothstep(4.6, 5.3, abs(mP.x - ${MIDDLE.toFixed(1)}))${paved ? ` * smoothstep(0.02, 0.3, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1})))` : ""}`,
     rise: `-0.25 * (1.0 - cos((clamp(abs(mP.x - ${MIDDLE.toFixed(1)}), 5.0, 8.0) - 5.0) * 2.0944)) + 12.0 * pow(max(0.0, abs(mP.x - ${MIDDLE.toFixed(1)}) - 14.0) / 130.0, 2.0)`,
   });
@@ -232,10 +232,10 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
   /* ---------- Road ---------- */
   const straight: [number, number][] = [[MIDDLE, -REACH], [MIDDLE, REACH + GRAIN]];
   // The middle of a lane lies at 0, where the wheels are.
-  const asphalt = road(straight, { lanes: 2, width: 9, lift: -0.054 });
+  const asphalt = road(straight, { lanes: 2, width: 9.8, lift: -0.062 });
   lane.add(asphalt);
   await breathe();
-  const dirt = road(straight, { lanes: 2, width: 9, lift: -0.054, marks: false });
+  const dirt = road(straight, { lanes: 2, width: 9.8, lift: -0.062, marks: false });
   const loose = land({ kind: "gravel", radius: 1 });
   (loose.material as THREE.MeshStandardMaterial).normalScale.setScalar(1.1);
   dirt.traverse((o) => {

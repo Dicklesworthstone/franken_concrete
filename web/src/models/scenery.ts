@@ -3,7 +3,7 @@
  * haze that takes the far end of it all into the color of the sky. Metres, y up.
  */
 import * as THREE from "three";
-import { gravelNormal, grime } from "./kit";
+import { gravelNormal, grime, noiseTexture } from "./kit";
 import type { Outdoors } from "./light";
 import { lerp, Noise3, rng, smoothstep } from "./maths";
 import { SPECIES, type ForestOptions, type Placement, type Species } from "./trees";
@@ -508,6 +508,80 @@ function cast(m: THREE.MeshStandardMaterial) {
   return m;
 }
 /**
+ * Asphalt that has lain for years: gray, with its stones showing, cracks across it that a crew has sealed, and an edge that
+ * crumbles into a shoulder of gravel. The shoulder frays into the grass. All of it comes round again after 1000/9 m, since
+ * the road under a driving truck does, so every step along it is a multiple of 0.009. Where each crack lies is made up.
+ */
+const COUNTY = /* glsl */ `
+float cSeal = 0.0, cLies = 0.0;
+{
+  float d = vCast.x, s = vCast.y, end = vCast.z, side = d > 0.0 ? 1.0 : -1.0;
+  vec2 px = max(fwidth(vCast.xy), vec2(1e-4));
+  vec4 wide = texture2D(gNoise, vec2(d * 0.045 + side * 0.3, s * 0.027));
+  vec4 mid = texture2D(gNoise, vec2(d * 0.31, s * 0.288));
+  vec4 near = texture2D(gNoise, vec2(d * 0.83, s * 0.828));
+  vec4 fine = texture2D(gNoise, vec2(d * 3.1, s * 3.105));
+  float seen = 1.0 - smoothstep(0.006, 0.05, length(px));
+  diffuseColor.rgb *= vec3(1.0, 0.985, 0.95) * (1.95 + 0.7 * (wide.r - 0.5) + 0.4 * (mid.b - 0.5)) * (1.0 + seen * ((fine.b - 0.5) * 0.7 + (near.r - 0.5) * 0.3));
+  // Oil between the wheels.
+  float lane = abs(d) - 1.8 + (texture2D(gNoise, vec2(s * 0.009, side * 0.21)).r - 0.5) * 0.4;
+  diffuseColor.rgb *= 1.0 - 0.3 * exp(-pow(lane / 0.28, 2.0)) * (0.3 + texture2D(gNoise, vec2(side * 0.37, s * 0.018)).g) * (0.5 + mid.g);
+  // Cracks across, over one lane or both.
+  float across = s * 0.126, no = mod(floor(across), 14.0);
+  vec2 dice = fract(sin(vec2(no * 12.9898 + 4.1, no * 78.233 + side * 3.7)) * 43758.5453);
+  float bend = (textureLod(gNoise, vec2(d * 0.06, no * 0.37), 0.0).r - 0.5) * 1.6 + (textureLod(gNoise, vec2(d * 0.41, no * 0.61), 0.0).g - 0.5) * 0.24;
+  float gap = abs((fract(across) - 0.3 - 0.4 * dice.x) * 7.937 + bend);
+  if (dice.x < 0.42 || dice.y < 0.3) cSeal = (1.0 - smoothstep(0.018, 0.018 + px.y, gap)) * min(1.0, 0.034 / px.y);
+  float run = abs(d - 0.32 + (textureLod(gNoise, vec2(0.7, s * 0.018), 0.0).r - 0.5) * 0.24 + (textureLod(gNoise, vec2(0.3, s * 0.171), 0.0).g - 0.5) * 0.08);
+  cSeal = max(cSeal, (1.0 - smoothstep(0.014, 0.014 + px.x, run)) * min(1.0, 0.028 / px.x) * smoothstep(0.44, 0.5, texture2D(gNoise, vec2(0.11, s * 0.009)).b));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.022, 0.024), cSeal * 0.9);
+  // The pavement ends a hand's breadth beyond the white line, where there is room for a shoulder.
+  if (end > 4.0) {
+    float over = abs(d) - 3.88 + (mid.g - 0.5) * 0.36 + (wide.b - 0.5) * 0.3;
+    float loose = smoothstep(-0.9, 0.0, over);
+    cLies = max(smoothstep(-px.x - 0.02, px.x + 0.02, over), step(1.02 - 0.42 * loose, near.a * 0.6 + fine.g * 0.5) * step(0.01, loose) * seen);
+    diffuseColor.rgb = mix(diffuseColor.rgb, cGravel * 0.8, 0.3 * loose * smoothstep(0.35, 0.7, mid.r));
+    diffuseColor.rgb = mix(diffuseColor.rgb, cGravel * (0.42 + 0.34 * fine.b + 0.4 * near.b + 0.26 * near.a) * (0.8 + 0.4 * wide.g), cLies);
+    if (abs(d) > end - 0.75 * smoothstep(0.3, 0.75, 0.5 * mid.r + 0.3 * near.g + 0.2 * wide.a)) discard;
+  }
+}`;
+function aged(m: THREE.MeshStandardMaterial) {
+  const grimy = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    grimy.call(m, s, r);
+    s.uniforms.cGravel = { value: new THREE.Color(EARTH.gravel.color) };
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 edge;\nvarying vec4 vCast;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvCast = vec4(uv, edge);");
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec4 vCast;\nuniform vec3 cGravel;")
+      .replace("float gDirt = max(gMud, gDust);", `float gDirt = max(gMud, gDust);\n${COUNTY}`)
+      .replace("roughnessFactor = mix(roughnessFactor, 0.96, gDirt);", "roughnessFactor = mix(mix(roughnessFactor, 0.96, max(gDirt, cLies)), 0.5, cSeal);");
+  };
+  m.customProgramCacheKey = () => "county road";
+  return m;
+}
+/**
+ * Paint on asphalt, which shows through where tires have worn it. What is darker than any paint, as tar is, stays whole. It
+ * comes round again after 1000/9 m along z, as the road does.
+ */
+export function wornPaint(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  m.customProgramCacheKey = () => "worn paint";
+  m.onBeforeCompile = (s) => {
+    s.uniforms.gNoise = { value: noiseTexture() };
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vRoad;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRoad = position.xz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vRoad;\nuniform sampler2D gNoise;").replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+if (diffuseColor.r > 0.3) {
+  float grit = texture2D(gNoise, vRoad * 2.304).r * 0.5 + texture2D(gNoise, vRoad * 0.369).g * 0.5;
+  float seen = 1.0 - smoothstep(0.008, 0.045, length(fwidth(vRoad)));
+  float gone = mix(0.2, smoothstep(0.5, 0.62, grit), seen) * (0.55 + 0.9 * texture2D(gNoise, vRoad * 0.027).b);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1), min(0.9, gone));
+}`,
+    );
+  };
+  return m;
+}
+/**
  * A road along a line of points, with a 2 % crown, wheel paths a little darker and smoother than the rest, and markings of
  * the MUTCD: 4 in lines, and dashes of 10 ft every 40.
  */
@@ -566,15 +640,15 @@ export function* roadInSteps(points: XZ[], o: RoadOptions = {}): Generator<void,
     g.computeVertexNormals();
     return still(g);
   };
-  asphalt ??= grime(new THREE.MeshStandardMaterial({ color: "#4a4a4b", vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, normalMap: stones(3), normalScale: new THREE.Vector2(0.22, 0.22) }), { mud: "#5f564a", dust: "#8c8577", scale: 0.09, variation: 1 });
+  asphalt ??= aged(grime(new THREE.MeshStandardMaterial({ color: "#4a4a4b", vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, normalMap: stones(3), normalScale: new THREE.Vector2(0.22, 0.22) }), { mud: "#5f564a", dust: "#8c8577", scale: 0.09, variation: 1 }));
   slab ??= cast(grime(new THREE.MeshStandardMaterial({ color: "#9b978d", vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, normalMap: stones(3), normalScale: new THREE.Vector2(0.15, 0.15) }), { mud: "#6b6356", dust: "#b3ab9c", scale: 0.08, variation: 1 }));
-  paint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  paint ??= wornPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   const group = new THREE.Group();
   group.name = "road";
   const wheels = Array.from({ length: lanes }, (_, i) => (i - (lanes - 1) / 2) * 3.6).flatMap((m) => [m - 0.95, m + 0.95]);
   const worn = (d: number) => 1 - 0.16 * Math.max(...wheels.map((w) => Math.exp(-(((d - w) / 0.35) ** 2))));
   const surface = new THREE.Mesh(yield* strip(-width / 2, width / 2, Math.ceil(width / 0.3), 0, worn), o.concrete ? slab : asphalt);
-  if (o.concrete) surface.geometry.setAttribute("edge", new THREE.BufferAttribute(new Float32Array(surface.geometry.getAttribute("position").count * 2).map((_, i) => (i % 2 ? Number(o.strewn ?? false) : width / 2)), 2));
+  surface.geometry.setAttribute("edge", new THREE.BufferAttribute(new Float32Array(surface.geometry.getAttribute("position").count * 2).map((_, i) => (i % 2 ? Number(o.strewn ?? false) : width / 2)), 2));
   surface.receiveShadow = true;
   group.add(surface);
   if (o.marks !== false) {

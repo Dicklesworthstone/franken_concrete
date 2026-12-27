@@ -11,11 +11,12 @@ import { breeze } from "../../models/breeze";
 import { TOWER } from "../../models/building";
 import { rusty } from "../../models/crane-steel";
 import { repeat, welding } from "../../models/crane-weld";
-import { bar, box, cyl, gravelNormal, grime, mats, node, noiseTexture, paint, rng, tube, v3 } from "../../models/kit";
+import { bar, box, cyl, gravelNormal, grime, mats, node, paint, rng, tube, v3 } from "../../models/kit";
 import { gathering } from "../../models/gather";
 import { PICK, PLACES } from "../../models/jobsite";
 import { lerp } from "../../models/maths";
 import { YARD, makeBarrier, makeCement, makeCone, makeFence, makeRebar, makeToilet, yardPaints } from "../../models/pallet";
+import { wornPaint } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding, walking, type Standing } from "../../models/standing";
 import { makeForest, prepareTrees, type Placement } from "../../models/trees";
@@ -249,28 +250,6 @@ diffuseColor.rgb *= 1.0 + stones * ((texture2D(gNoise, vGPos.xz * 3.1).b - 0.5) 
 }`,
       )
       .replace("roughnessFactor = mix(roughnessFactor, 0.96, gDirt);", "roughnessFactor = mix(roughnessFactor, 0.96, gDirt) - 0.17 * rWheel;");
-  };
-  return m;
-}
-
-/** Paint on asphalt, which shows through where tires have worn it. Tar and patches are darker than any paint, and stay whole. */
-function wornPaint(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
-  m.customProgramCacheKey = () => "town-paint-1";
-  m.onBeforeCompile = (s) => {
-    s.uniforms.gNoise = { value: noiseTexture() };
-    s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vRoad;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRoad = (modelMatrix * vec4(position, 1.0)).xz;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vRoad;\nuniform sampler2D gNoise;").replace(
-      "#include <color_fragment>",
-      `#include <color_fragment>
-if (diffuseColor.r > 0.3) {
-  float grit = texture2D(gNoise, vRoad * 2.3).r * 0.5 + texture2D(gNoise, vRoad * 0.37).g * 0.5;
-  float close_ = 1.0 - smoothstep(0.02, 0.2, length(fwidth(vRoad)));
-  float gone = mix(0.16, smoothstep(0.5, 0.62, grit), close_) * (0.55 + 0.9 * texture2D(gNoise, vRoad * 0.031).b);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1), min(0.9, gone));
-}`,
-    );
   };
   return m;
 }
