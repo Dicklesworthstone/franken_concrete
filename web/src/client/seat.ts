@@ -19,12 +19,16 @@ export function keepSeat() {
   let seats: Seat[] = [];
   const most = matchMedia("(hover: hover)").matches ? 0.1 : 0.25;
   let width = innerWidth;
+  const tall = () => document.documentElement.scrollHeight;
+  /** How far down the page was, and how long, when the reader's line was looked up. */
+  let [down, long] = [0, 1];
   let [still, rest] = [0, 0];
   /** Whether the browser had lost the place this time. Then the last step is exact too. */
   let lost = false;
 
   const sit = () => {
     seats = [];
+    [down, long] = [scrollY, tall()];
     // Between two pieces there is only the section, which is too tall to go by. The next piece is a little further down.
     for (let y = line(); y < innerHeight * 0.75; y += 30) {
       const el = document.elementFromPoint(innerWidth / 2, y);
@@ -46,6 +50,18 @@ export function keepSeat() {
     lost = true;
     scrollBy({ top: off, behavior: "instant" });
   };
+  /**
+   * On a slow computer the page hears of a new width before it hears that the reader has scrolled, and then the seat is an
+   * old one. A browser leaves the page as far down as it was, or at its end, or in proportion to its new length. Anywhere
+   * else, and far from the seat, it was the reader who moved.
+   */
+  const moved = () => {
+    const seat = seats.find((s) => s.el.getClientRects().length);
+    if (!seat) return false;
+    const box = seat.el.getBoundingClientRect();
+    if (Math.abs(box.top + box.height * seat.part - line()) < innerHeight * 1.5) return false;
+    return [down, Math.min(down, tall() - innerHeight), (down * tall()) / long].every((y) => Math.abs(scrollY - y) > innerHeight);
+  };
   const settled = () => {
     if (main.querySelector(`:is(${LATE}):not(.laid)`)) return void (rest = window.setTimeout(settled, 100));
     back();
@@ -59,7 +75,8 @@ export function keepSeat() {
     if (innerWidth === width) return;
     width = innerWidth;
     clearTimeout(still);
-    back();
+    if (!rest && moved()) sit();
+    else back();
     clearTimeout(rest);
     rest = window.setTimeout(settled, 300);
   });

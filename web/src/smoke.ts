@@ -955,6 +955,14 @@ async function ways(browser: Browser, name: string) {
       await turned.page.waitForTimeout(300);
       const off = (await top()) - was;
       expect(Math.abs(off) < most, `${name}: after new widths and back to ${wide} the reader is ${off}px from their place`);
+      // A slow computer tells the page of a new width before it tells that the reader has jumped to the top.
+      const jumped = await turned.page.evaluate(() => {
+        scrollTo({ top: 0, behavior: "instant" });
+        Object.defineProperty(window, "innerWidth", { configurable: true, value: innerWidth - 100 });
+        dispatchEvent(new Event("resize"));
+        return Math.round(scrollY);
+      });
+      expect(jumped === 0, `${name}: a new width at ${wide} takes a reader who has just gone to the top back down ${jumped}px`);
       await turned.done();
     }),
   );
