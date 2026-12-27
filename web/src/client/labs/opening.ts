@@ -284,7 +284,7 @@ export default async function (stage: Stage): Promise<Lab> {
   early(yard.group);
   await breathe();
   /** The trucks as they are seen from far away and, on a large screen, from near by. */
-  const fleets = [await slowly(fleetInSteps(4, { detail: "light" }))];
+  const fleets = [await slowly(fleetInSteps(4, { detail: light ? "near" : "light" }))];
   if (!light) fleets.push(await slowly(fleetInSteps(4, { detail: "middle" })));
   for (const f of fleets) {
     for (const t of f.trucks) scene.add(t);

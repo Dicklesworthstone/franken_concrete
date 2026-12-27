@@ -47,7 +47,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const truck = await slowly(mixerParts({ detail: light ? "near" : "middle", unit: "27", pose: backed }));
   truck.group.position.set(PLACES.truck.x, 0, PLACES.truck.z);
   truck.group.rotation.y = PLACES.truck.yaw;
-  const feeder = await slowly(mixerParts({ detail: "light", drum: { body: "#ebe9e1", band: "#2f6fb0" }, pose: { ...backed, slope: 0.3 } }));
+  const feeder = await slowly(mixerParts({ detail: "near", drum: { body: "#ebe9e1", band: "#2f6fb0" }, pose: { ...backed, slope: 0.3 } }));
   feeder.group.position.set(FEEDER.x, 0.03, FEEDER.z);
   feeder.group.rotation.y = FEEDER.yaw;
   await breathe();

@@ -59,7 +59,7 @@ export async function makeSite(light: boolean): Promise<Site> {
   const yard = await slowly(yardInSteps({ detail: "light" }));
   site.add(yard.group);
   await breathe();
-  const next = await slowly(mixerParts({ detail: light ? "light" : "middle", unit: "31", cab: "#e9e6dd", pose: { ladder: 0 } }));
+  const next = await slowly(mixerParts({ detail: light ? "near" : "middle", unit: "31", cab: "#e9e6dd", pose: { ladder: 0 } }));
   next.group.position.z = 4.75;
   site.add(next.group);
   await breathe();
