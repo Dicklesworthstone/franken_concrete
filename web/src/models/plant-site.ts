@@ -32,9 +32,9 @@ function slabMaterial() {
     const { x0, x1, z0, z1 } = PLANT.slab;
     s.uniforms.sGravel = { value: new THREE.Color(EARTH.gravel.color) };
     s.uniforms.sPlan = { value: new THREE.Vector4(x0, x1, z0, z1) };
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSlab, vAlong, vAcross;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSlab = position;\nvAlong = normalMatrix * vec3(1.0, 0.0, 0.0);\nvAcross = normalMatrix * vec3(0.0, 0.0, 1.0);");
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSlab, vAlong, vAcross;\nvarying vec2 vLand;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSlab = position;\nvLand = (modelMatrix * vec4(position, 1.0)).xz;\nvAlong = normalMatrix * vec3(1.0, 0.0, 0.0);\nvAcross = normalMatrix * vec3(0.0, 0.0, 1.0);");
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vSlab, vAlong, vAcross;\nuniform sampler2D sNoise, sGrain;\nuniform vec4 sPlan;\nuniform vec3 sGravel;\nfloat sWet, sLies;\nvec3 sBent;\n#define gNoise sNoise\n${STONES}`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vSlab, vAlong, vAcross;\nvarying vec2 vLand;\nuniform sampler2D sNoise, sGrain;\nuniform vec4 sPlan;\nuniform vec3 sGravel;\nfloat sWet, sLies;\nvec3 sBent;\n#define gNoise sNoise\n${STONES}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -69,20 +69,24 @@ float reach = 0.1 + 1.5 * smoothstep(0.42, 0.8, 0.6 * d.g + 0.4 * a.b) + 1.6 * e
 float spilled = smoothstep(0.32, 0.52, smoothstep(reach, 0.15 * reach, inside) + (c.a - 0.5) * 0.9);
 spilled = max(spilled * step(inside, 2.0 * reach), step(vSlab.y, -0.003));
 float lying;
-sBent = texture2D(sGrain, p * 1.2).xyz;
+sBent = texture2D(sGrain, vLand * 1.2).xyz;
 sLies = spilled;
-col = mix(col, sGravel * rolled(p) * stones(p, p, sBent.z, lying), spilled);
+// In the land's own places, or its wide patches break off at the slab's edge where the plant stands off the land's middle.
+col = mix(col, sGravel * rolled(vLand) * stones(vLand, vLand, sBent.z, lying), spilled);
+// 0.1855 and 0.37 are where the land's own shader takes this noise from.
+float low = sunk(vLand, texture2D(sNoise, vLand * 0.1855 + 0.37).r) + 0.04 * (texture2D(sNoise, vLand * 1.9).r - 0.5);
+col *= 1.0 - 0.4 * spilled * smoothstep(0.625, 0.685, low);
 float pool = 0.62 * exp(-pow((p.y - 16.5) / 3.2, 2.0) - pow((p.x - 0.6) / 4.0, 2.0)) + 0.34 * exp(-pow((load - 2.6) / 1.5, 2.0));
 // Water stands in the low places. Round it the concrete is damp: dark without a shine, with a ragged edge where it dries.
 float water = pool + a.g * 0.3 + b.r * 0.2 + (d.r - 0.5) * 0.16 + (c.r - 0.5) * 0.07;
-sWet = smoothstep(0.615, 0.66, water);
+sWet = max(smoothstep(0.615, 0.66, water), spilled * smoothstep(0.7, 0.718, low));
 col *= mix(1.0, 0.66, smoothstep(0.49, 0.545, water + (c.b - 0.5) * 0.05)) * mix(1.0, 0.74, sWet);
 diffuseColor.rgb = col;`,
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.86 + 0.12 * c.b, 0.16, sWet * sWet);")
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nsBent = (sBent * 2.0 - 1.0) * 0.5 * sLies * (1.0 - sWet);\nnormal = normalize(normal + normalize(vAlong) * sBent.x + normalize(vAcross) * sBent.y);");
   };
-  m.customProgramCacheKey = () => "plant-slab-4";
+  m.customProgramCacheKey = () => "plant-slab-6";
   return m;
 }
 /** The slab, in plan a yard with the lane running on out of it: the lane and the plant's own yard, with the pit left open. */

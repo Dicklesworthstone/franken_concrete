@@ -72,12 +72,16 @@ export function tracks(at: XZ, side: number, dots: number, draw: (brush: CanvasR
  * Crushed stone rolled into its own dust, as shades of its color. Wheels have pressed it dark in lanes and left the loose
  * stones pale between them. The dents between stones come from the picture that also bends their light. `loose` tells how
  * much of it lies loose. Only the wide patches follow the `bent` ground: bent grain would curl like fur. Where much rolls
- * over a yard it is packed smooth and dark, and elsewhere pale dust settles on it, as `rolled` tells. Needs `gNoise`.
+ * over a yard it is packed smooth and dark, and elsewhere pale dust settles on it, as `rolled` tells. `sunk` is how low the
+ * ground lies: damp above 0.625, under water above 0.7. Its `near` is the land's own noise of about 5 m. Needs `gNoise`.
  */
 export const STONES = /* glsl */ `
 vec3 rolled(vec2 at) {
   float much = 0.6 * texture2D(gNoise, mat2(0.91, -0.41, 0.41, 0.91) * at * 0.021).g + 0.4 * texture2D(gNoise, mat2(0.41, 0.91, -0.91, 0.41) * at * 0.063).r;
   return mix(vec3(0.75, 0.74, 0.725), vec3(1.17, 1.14, 1.08), smoothstep(0.3, 0.7, much));
+}
+float sunk(vec2 at, float near) {
+  return 0.5 * texture2D(gNoise, mat2(0.91, -0.41, 0.41, 0.91) * at * 0.021).r + 0.3 * texture2D(gNoise, mat2(0.41, 0.91, -0.91, 0.41) * at * 0.063).g + 0.2 * near;
 }
 vec3 stones(vec2 at, vec2 bent, float dents, out float loose) {
   vec4 broad = texture2D(gNoise, mat2(0.83, 0.56, -0.56, 0.83) * bent * 0.29);
@@ -103,7 +107,7 @@ const TRODDEN = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb, tLaid, tStone);
   diffuseColor.rgb *= 1.0 - 0.46 * min(tP.b, 1.0) * (0.6 + 0.8 * gB.r);
   // Rain stands in the ruts and the lowest places, with damp ground round it.
-  float tLow = 0.5 * texture2D(gNoise, mat2(0.91, -0.41, 0.41, 0.91) * vGPos.xz * 0.021).r + 0.3 * texture2D(gNoise, mat2(0.41, 0.91, -0.91, 0.41) * vGPos.xz * 0.063).g + 0.2 * gB.r + 0.14 * min(tP.b, 1.0) + 0.04 * (tFine.r - 0.5);
+  float tLow = sunk(vGPos.xz, gB.r) + 0.14 * min(tP.b, 1.0) + 0.04 * (tFine.r - 0.5);
   float tBare = max(tDirt, tStone);
   diffuseColor.rgb *= 1.0 - 0.4 * tBare * smoothstep(0.625, 0.685, tLow);
 #ifndef DRY
