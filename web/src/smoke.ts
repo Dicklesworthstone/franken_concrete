@@ -618,6 +618,8 @@ async function shape(browser: Browser, name: string, path: string, width: number
   const v = await visit(browser, `${name} ${path} ${width}`, path, { viewport: { width, height: 900 }, hasTouch: touch, reducedMotion: "reduce" });
   const { page } = v;
   await page.evaluate(() => document.fonts.ready);
+  // What is far below lays itself out one section after the other, and the rules must not read places while they move.
+  await page.waitForFunction(() => !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)"));
   const found = await page.evaluate(() => {
     const root = document.documentElement;
     const wide = [...document.querySelectorAll<HTMLElement>("main *")]
