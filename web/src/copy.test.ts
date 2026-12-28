@@ -39,6 +39,8 @@ import tariff, { parts, spoken as rule } from "./figures/tariff";
 import * as bill from "./scenarios/tariff";
 import overhaul from "./figures/overhaul";
 import { begins, REGIONS, spoken } from "./scenarios/overhaul";
+import lasting, { first } from "./figures/lasting";
+import * as ahead from "./scenarios/lasting";
 import repair from "./figures/repair";
 import replan, { END, longest } from "./figures/replan";
 import rescue from "./figures/rescue";
@@ -921,6 +923,40 @@ test.skipIf(!knows.has("mill bill"))("a mill's year on a tariff: the parts of th
           expect(tariff.say(s, d) + tariff.view(s, d), JSON.stringify(s)).not.toMatch(/NaN|undefined|null|Infinity|−\$0\b|\$−/);
         }
       }
+    }
+}, 120_000);
+
+test.skipIf(!knows.has("kiln stock"))("a plant's stock: the first setting is the engine's example, and the field of plays adds up", async () => {
+  const example = JSON.parse(readFileSync(new URL("../../fixtures/kiln_stock/in_the_overhaul.json", import.meta.url), "utf8"));
+  expect(ahead.input(lasting.state)).toEqual(example);
+  says("With 30,000 tons of clinker on June 28 it’s 206");
+  const start = await lasting.run(ask, lasting.state);
+  expect([start.bare.plays, start.plan.plays]).toEqual([946, 206]);
+  for (const late of ["0", "1", "2", "3"] as const)
+    for (const [ship, week] of [
+      [0, 2],
+      [10, 2],
+      [30, 0],
+      [30, 6],
+      [60, 0],
+      [60, 12],
+    ] as const) {
+      const s = { ship, week, late };
+      const name = JSON.stringify(s);
+      const d = await lasting.run(ask, s);
+      // More clinker never makes it worse, and every play is in one group.
+      expect(d.plan.plays, name).toBeLessThanOrEqual(d.bare.plays);
+      expect(d.plan.short, name).toBeLessThanOrEqual(d.bare.short);
+      for (const p of [d.plan, d.bare]) {
+        const groups = first(p);
+        expect(groups.reduce((sum, [, , plays]) => sum + plays, 0), name).toBe(1000);
+        expect(groups.at(-1)![2], name).toBe(1000 - p.plays);
+        expect(Math.min(...groups.map(([, , plays]) => plays)), name).toBeGreaterThanOrEqual(0);
+      }
+      const [words, view] = [lasting.say(s, d), lasting.view(s, d)];
+      expect(words + view, name).not.toMatch(/NaN|undefined|null|Infinity/);
+      expect(view.split('class="thousand"').length - 1, name).toBe(ship ? 2 : 1);
+      expect(words, name).toContain(d.bare.plays.toLocaleString("en-US"));
     }
 }, 120_000);
 

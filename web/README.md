@@ -138,6 +138,7 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | Two kilns by the hour | `archive/twin/stops.json`: the hourly filings of Catskill and Glens Falls to EPA's Clean Air Markets Division, 2002 to 2018 |
 | A day in San Antonio | `archive/twin/ground.json`: US Census streets, centers of population and homes built since 2020; EPA Facility Registry Service for the seven plants. For the look of it: USGS and USDA aerial photographs, USGS elevation and the laser surveys of 2017 and 2018, which also give the heights of the freeways and bridges, FEMA and Oak Ridge building outlines |
 | Which weeks a kiln stands | `archive/twin/kiln_year.json`: the hourly filings of Catskill, New York, to EPA's Clean Air Markets Division, 2003 to 2008; USGS Mineral Industry Surveys for the seasons of 18 regions |
+| Whether the stock lasts | The same table; `fixtures/kiln_stock/in_the_overhaul.json` for the plant, which is made up. A test holds `src/scenarios/lasting.ts` to that file |
 | When to grind | `archive/twin/power.json`: California ISO, day-ahead prices by the hour. `src/scenarios/grind.ts` has eight of its days, and a test compares them |
 | A mill's year on a tariff | `fixtures/mill/bill.json`: City of Riverside, California, Schedule TOU, rates of 2027; the mill is made up. A test holds `src/scenarios/tariff.ts` to that file |
 | Where a kiln's heat goes | `archive/twin/kiln_line.json`: heat contents from USGS Bulletin 2131 and from Hanein, Glasser and Bannerman; four kiln lines from three published studies |

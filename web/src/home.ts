@@ -33,6 +33,7 @@ import shockPanel from "./panels/shock";
 import grindPanel from "./panels/grind";
 import tariffPanel from "./panels/tariff";
 import overhaulPanel from "./panels/overhaul";
+import lastingPanel from "./panels/lasting";
 import stockPanel from "./panels/stock";
 import stopsPanel from "./panels/stops";
 import aimPanel from "./panels/aim";
@@ -103,6 +104,8 @@ const grinds = knows.has("mill hours");
 const billed = knows.has("mill bill");
 /** Whether it can play a cement plant’s year yet. */
 const rests = knows.has("kiln year");
+/** Whether it can play a cement plant’s stock from today on yet. */
+const lasts = knows.has("kiln stock");
 /** Whether it can tell who had which plant yet. */
 const owned = knows.has("twin owners");
 /** Whether it can tell how deep the sea's salt gets yet. */
@@ -518,7 +521,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: kiln.label,
       title: kiln.headline,
       lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Then follow the carbon from the rock to the stack.",
-      jumps: [moves && ["kiln-line", "Inside a kiln"], traces && ["joules", "Where the heat goes"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], rests && ["overhaul", "When to stop it"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], ["slag", "Lime without carbon"], burns && ["fuel", "Swap the fuel"]],
+      jumps: [moves && ["kiln-line", "Inside a kiln"], traces && ["joules", "Where the heat goes"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], rests && ["overhaul", "When to stop it"], lasts && ["lasting", "Will the stock last?"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], ["slag", "Lime without carbon"], burns && ["fuel", "Swap the fuel"]],
       sections: [
         moves &&
           {
@@ -565,6 +568,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "Once a year a kiln stops for weeks of repairs, and the plant sells from its stores. Where building stops in winter, the season decides: this plant’s own stock falls 78,000 tons a year short with an overhaul from April 9, and 29,000 with one from January 8. The engine plays 200 years for every week of the calendar, with a real kiln’s breakdowns in them.",
             to: tryIt("kiln year"),
             body: overhaulPanel(),
+          },
+        lasts &&
+          {
+            id: "lasting",
+            verb: "kiln stock",
+            title: "One ship of clinker *prevents 740 of 946 shortages*.",
+            text: "This plant is in the third week of an overhaul of five, and its stores are running down. The engine plays the next 365 days from today’s stock 1,000 times, with a real kiln’s breakdowns and real misses of sales. Without a ship, cement runs short in 946 of the plays. With 30,000 tons of clinker on June 28 it’s 206. Move the ship, or let the overhaul run late.",
+            to: tryIt("kiln stock"),
+            body: lastingPanel(),
           },
         {
           id: "rawmix",

@@ -1,0 +1,143 @@
+/* Whether the stock lasts: two fields of 1,000 plays, and what stays in the stores through the year. */
+.lasting {
+  --a: #ff6b4f;
+  --b: #d9583f;
+  --c1: #b04a37;
+  --d: #87402f;
+  --e: #663629;
+  --f: #4c2f27;
+  --ok: #1f6b5c;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1.6rem clamp(1.4rem, 3vw, 3rem);
+  align-items: start;
+  margin-bottom: 1.4rem;
+}
+.thousand {
+  margin-top: 0.8rem;
+}
+.thousand p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.45rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.thousand p b {
+  font-weight: 600;
+  color: var(--text);
+}
+.thousand p em {
+  font-style: normal;
+  font-weight: 700;
+  color: #fff;
+}
+.thousand svg {
+  display: block;
+  width: 100%;
+}
+.thousand .gap {
+  fill: none;
+  stroke: var(--panel);
+  stroke-width: 1.8;
+}
+.thousand .gap.wide {
+  stroke-width: 4.5;
+}
+.lasting .a {
+  fill: var(--a);
+  background: var(--a);
+}
+.lasting .b {
+  fill: var(--b);
+  background: var(--b);
+}
+.lasting .c {
+  fill: var(--c1);
+  background: var(--c1);
+}
+.lasting .d {
+  fill: var(--d);
+  background: var(--d);
+}
+.lasting .e {
+  fill: var(--e);
+  background: var(--e);
+}
+.lasting .f {
+  fill: var(--f);
+  background: var(--f);
+}
+.lasting .ok {
+  fill: var(--ok);
+  background: var(--ok);
+}
+.lasting > div > .key {
+  margin-top: 0.9rem;
+}
+.lasting .chart {
+  --ys: 2.4rem;
+  margin-top: 1.7rem;
+}
+.lasting .plot .stands {
+  fill: rgb(255 107 79 / 0.14);
+}
+.lasting .plot .band {
+  fill: rgb(255 255 255 / 0.1);
+}
+.lasting .plot .plan {
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.lasting .plot .bare {
+  stroke: var(--a);
+  stroke-width: 2;
+}
+.lasting .plot .ship {
+  stroke: var(--go);
+  stroke-width: 2;
+}
+.lasting .plot .until {
+  top: 0.5rem;
+  margin-left: 0.3rem;
+  padding: 0.1rem 0.3rem;
+  background: var(--panel);
+}
+.lasting .plot .lands {
+  top: -1.4rem;
+  translate: -0.4rem 0;
+  color: var(--go);
+}
+.lasting .lines {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.lasting .lines li::before {
+  content: "";
+  display: inline-block;
+  width: 1.1rem;
+  height: 3px;
+  margin-right: 0.55rem;
+  border-radius: 2px;
+  background: #fff;
+  vertical-align: middle;
+}
+.lasting .lines .bare::before {
+  background: var(--a);
+}
+@media (min-width: 1000px) {
+  .lasting .plot {
+    height: 24rem;
+  }
+}
+@media (max-width: 759px) {
+  .lasting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
