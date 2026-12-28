@@ -239,7 +239,7 @@ minute of a record of stops from which the kiln goes on.
 one overhaul or none. `kiln_year::plays` draws the years.
 
 - Inputs: clinker in grams, cement in kilograms, a kiln's runs and stops in minutes, the plan of sales by month, and
-  what real months came to in thousandths of the plan.
+  what real months came to in thousandths of the plan, and by what years a plant missed what its region did.
 - Invariants: no store holds more than it can or less than nothing; the mills grind no more than there is clinker for;
   what is made with full stores is counted as `over`, and what is wanted with empty ones as `short`. Equal inputs give
   equal years.

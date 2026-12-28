@@ -40,7 +40,7 @@ fn random_years_stay_within_their_bounds() {
     let months = [900, 800, 1100, 1000, 1300, 1250, 1200, 1400, 1000, 990, 800, 700].map(|tons| tons * 1000);
     let misses = [[1000; 12], [900, 1100, 1300, 700, 1000, 1000, 1000, 1200, 800, 1000, 900, 1500]];
     let plant = Plant { store: 300_000_000, silos: 200_000, mills: 60_000, factor: 900, overhaul: 21 };
-    for play in plays(41_000_000, &stops, &months, &misses, 20) {
+    for play in plays(41_000_000, &stops, &months, &misses, &[700, 1000, 1400], 20) {
         let year = plant.year(&play, None);
         let wanted: i64 = play.wants.iter().sum();
         let made: i64 = play.made.iter().sum();
@@ -48,6 +48,23 @@ fn random_years_stay_within_their_bounds() {
         assert!(year.ends.iter().all(|&end| (0..=200_000 + 300_000_000 / 900).contains(&end)));
         assert_eq!(year.ends.len(), 12);
     }
+}
+
+/// 2,800 t a month are 90,322 kg on a day of January and 100,000 on one of February.
+#[test]
+fn a_plant_misses_on_top_of_its_region() {
+    let of = |region: i64, more: &[i64], count: u64| -> Vec<(i64, i64)> {
+        let plays = plays(1440, &[(90, 10)], &[2_800_000; 12], &[[region; 12]], more, count);
+        plays.iter().map(|play| (play.wants[0], play.wants[31])).collect()
+    };
+    assert_eq!(of(1000, &[1000], 1), [(90_322, 100_000)]);
+    assert_eq!(of(1000, &[1500], 1), [(135_483, 150_000)]);
+    assert_eq!(of(800, &[1500], 1), [(108_387, 120_000)]);
+    // Each play has one of the years, and all of them come.
+    let mut found: Vec<i64> = of(1000, &[500, 1000, 1500], 60).iter().map(|day| day.1).collect();
+    found.sort_unstable();
+    found.dedup();
+    assert_eq!(found, [50_000, 100_000, 150_000]);
 }
 
 #[test]

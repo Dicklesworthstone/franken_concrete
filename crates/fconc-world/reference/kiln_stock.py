@@ -6,7 +6,8 @@
 Each play has the next 365 days once. The kiln goes on from a drawn minute of its record in which it did what it does
 now. Sales miss the plan as those of a real region did in two years in a row: the first for the rest of this year of the
 calendar, the second for the months of the next. So each month misses the same month of the year before, which is known
-today. The table is that of `kiln_year.py`, and so are the units: grams of clinker, kilograms of cement, minutes.
+today. `one_plant` has the same plays with sales that also miss as the output of a plant missed its region's in two years
+in a row. The table is that of `kiln_year.py`, and so are the units: grams of clinker, kilograms of cement, minutes.
 """
 from bisect import bisect_right
 from calendar import monthrange
@@ -92,18 +93,20 @@ def supplied(file, table):
     now, rate = kiln.get('now'), units(kiln['tons_per_day'], 1) * 100_000
     ran, stood = sum(run for run, _ in stops), sum(stop for _, stop in stops)
     among = {'runs': ran, 'stands': stood, None: ran + stood}[now]
-    plays, lasts = [], [monthrange(d.year, d.month)[1] for d in dates]
+    own = [two for row in table['plants'] for years in [[int(part) for part in row.split()]] for two in zip(years, years[1:])]
+    region, alone, lasts = [], [], [monthrange(d.year, d.month)[1] for d in dates]
     for seed in range(PLAYS):
         ring = rest_of(stops, now, between(draw(seed, 'stops', 0), 0, among - 1))
         pair = pairs[between(draw(seed, 'size', 0), 0, len(pairs) - 1)]
-        plays.append(([rate * part // 1440 for part in minutes(ring, 0, DAYS)],
-                      [months[d.month - 1] * pair[d.year - today.year][d.month - 1] // (1000 * days)
-                       for d, days in zip(dates, lasts)]))
+        made = [rate * part // 1440 for part in minutes(ring, 0, DAYS)]
+        for plays, more in ((region, (1000, 1000)), (alone, own[between(draw(seed, 'size', 1), 0, len(own) - 1)])):
+            plays.append((made, [months[d.month - 1] * pair[d.year - today.year][d.month - 1] * more[d.year - today.year]
+                                 // (10**6 * days) for d, days in zip(dates, lasts)]))
 
     def tons(kg):
         return str(half_up(kg, 1000))
 
-    def courses(start):
+    def courses(plays, start):
         return [course(plant, clinker, cement, bought, *play, start) for play in plays]
 
     def shortage(found):
@@ -128,16 +131,20 @@ def supplied(file, table):
                       for day in ends]}
 
     begins = (date.fromisoformat(overhaul['starts']) - today).days if overhaul else None
-    starts = []
-    if begins is not None and begins >= 0:
-        for start in range(0, DAYS - plant['overhaul'] + 1, 7):
-            found = courses(start)
-            starts.append({'starts': str(dates[start])} | shortage(found) | {'left_tons': stock(found, DAYS - 1)[1]})
+
+    def told(plays):
+        starts = []
+        if begins is not None and begins >= 0:
+            for start in range(0, DAYS - plant['overhaul'] + 1, 7):
+                found = courses(plays, start)
+                starts.append({'starts': str(dates[start])} | shortage(found) | {'left_tons': stock(found, DAYS - 1)[1]})
+        return {'plan': plan(courses(plays, begins)),
+                'without_overhaul': shortage(courses(plays, None)) if overhaul else None, 'starts': starts}
+
     share = half_up(1000 * ran, ran + stood)
     return {
         'today': str(today), 'until': str(dates[-1]), 'runs_percent': f'{share // 10}.{share % 10}',
-        'plays': str(PLAYS), 'plan': plan(courses(begins)),
-        'without_overhaul': shortage(courses(None)) if overhaul else None, 'starts': starts,
+        'plays': str(PLAYS), **told(region), 'one_plant': told(alone),
     }
 
 

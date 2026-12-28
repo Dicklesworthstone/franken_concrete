@@ -41,6 +41,42 @@ class Record(unittest.TestCase):
             for part, a, b in zip(told.split(), now, was):
                 self.assertLessEqual(abs(int(part) - 1000 * int(a) / int(b)), 0.5)
 
+    def test_a_plant_is_held_against_its_region(self):
+        # The region's 12 kt a year become 24 and 12 again. A plant that does the same has missed it by nothing, and one
+        # that burned as much as before by half. Years without a report and a plant that was rebuilt make a gap.
+        years = {"Kansas": {year: ([1000 * n] * 12, [1] * 12) for year, n in ((2010, 1), (2011, 2), (2012, 1), (2013, 1), (2014, 1))}}
+        same = [["2010", "50"], ["2011", "100"], ["2012", "50"], ["2013", "55.5"], ["2014", "50"]]
+        lazy = [["2010", "50"], ["2011", "50.0"], ["2012", "0"], ["2013", "50"], ["2014", "60"]]
+        sites = {"districts": [{"district": "Kansas", "reported_by": ["1", "2"]}],
+                 "plants": [{"msha_id": "1", "co2_by_year_t": same}, {"msha_id": "2", "co2_by_year_t": lazy},
+                            {"msha_id": "3", "co2_by_year_t": same}, {"msha_id": "2", "co2_by_year_t": []}]}
+        self.assertEqual(x.plants(sites, years), (["1000 1000 1110 901", "1200"], 1))
+
+    def test_two_ways_tell_alike_how_far_one_plant_misses(self):
+        told = TABLE["checks"]["one_plant"]
+        years = [int(part) for row in TABLE["plants"] for part in row.split()]
+        self.assertEqual(len(years), int(told["plant_years"]))
+        self.assertTrue(all(666 <= year <= 1500 for year in years))
+        low, high = map(float, told["one_plant_by_the_regions_percent"])
+        self.assertTrue(low < float(told["misses_by_percent"]) < high, told)
+        self.assertGreater(low, 1.5 * float(told["regions_miss_by_percent"]))
+
+    def test_the_regions_alone_find_a_plants_misses_that_were_planted(self):
+        # Regions of 1, 4 and 25 plants, each of which misses the nation by a tenth for itself, up and down in turn.
+        regions = [(f"{n} plants, {k}", n, 0.1 / n ** .5 * (-1) ** k) for n in (1, 4, 25) for k in (0, 1)]
+        years, sites = {}, {"districts": []}
+        for name, n, off in regions:
+            sold, record = 1e9, {}
+            for year in range(2010, 2024):
+                record[year] = ([1] * 12, [sold / 12] * 12)
+                sold *= 1 + off * (-1) ** year
+            years[name] = record
+            sites["districts"].append({"district": name, "usgs_plants": str(n)})
+        told = x.one_plant(sites, years, ["1100 900"], 3)
+        self.assertEqual((told["misses_by_percent"], told["left_out"], told["regions"]), ("10.0", "3", "6"))
+        for percent in told["one_plant_by_the_regions_percent"]:
+            self.assertAlmostEqual(float(percent), 10, delta=0.4)
+
     def test_each_region_has_a_whole_season(self):
         self.assertEqual(len(TABLE["regions"]), 18)
         for region in TABLE["regions"]:

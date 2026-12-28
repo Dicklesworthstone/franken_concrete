@@ -102,15 +102,17 @@ def supplied(file, table):
              'overhaul': int(file['overhaul']['days'])}
     rate = units(kiln['tons_per_day'], 1) * 100_000
     misses = [[int(part) for part in row[2].split()] for row in table['sales']]
-    plays = []
+    own = [int(part) for row in table['plants'] for part in row.split()]
+    region, alone = [], []
     for seed in range(PLAYS):
         first = between(draw(seed, 'stops', 0), 0, len(stops) - 1)
         miss = misses[between(draw(seed, 'size', 0), 0, len(misses) - 1)]
         made = [rate * ran // 1440 for ran in minutes(stops, first, 2 * YEAR)]
-        plays.append((made, [months[m] * miss[m] // (1000 * DAYS[m]) for m in OF_DAY]))
+        for plays, more in ((region, 1000), (alone, own[between(draw(seed, 'size', 1), 0, len(own) - 1)])):
+            plays.append((made, [months[m] * miss[m] * more // (10**6 * DAYS[m]) for m in OF_DAY]))
     every = sum(months)
 
-    def all_years(start, plant=plant):
+    def all_years(start, plant=plant, plays=region):
         return [year(plant, start, *play) for play in plays]
 
     def tons(kg):
@@ -130,12 +132,15 @@ def supplied(file, table):
             'stock_days': [{'end_of': name, **{key: f'{n // 10}.{n % 10}' for key, n in zip(('one_in_ten', 'median', 'nine_in_ten'), three)}}
                            for name, three in zip(MONTHS, days)]}
 
-    def with_store(part):
+    def with_store(part, plays=region):
         other = plant | {'store': plant['store'] * part // 100}
-        at_best = row(best, all_years(best, other))
+        at_best = row(best, all_years(best, other, plays))
         return {'holds_tons': str(other['store'] // 10**6), 'short_tons': at_best['short_tons'],
-                'yours_short_tons': mine and row(day_of(mine), all_years(day_of(mine), other))['short_tons'],
+                'yours_short_tons': mine and row(day_of(mine), all_years(day_of(mine), other, plays))['short_tons'],
                 'not_made_tons': at_best['not_made_tons']}
+
+    def without(plays):
+        return tons(half_up(sum(y[0] for y in all_years(None, plays=plays)), PLAYS))
 
     found = {start: all_years(start) for start in range(0, YEAR - 1, 7)}
     order = {start: (sum(y[0] for y in years), sum(y[1] for y in years), start) for start, years in found.items()}
@@ -146,14 +151,15 @@ def supplied(file, table):
     stands = lambda day: (day - best) % YEAR < plant['overhaul']
     return {
         'runs_percent': (lambda n: f'{n // 10}.{n % 10}')(half_up(1000 * ran, ran + stood)),
-        'kiln_makes_tons': str(half_up(sum(made[day] for made, _ in plays for day in range(YEAR, 2 * YEAR) if not stands(day)), 10**6 * PLAYS)),
+        'kiln_makes_tons': str(half_up(sum(made[day] for made, _ in region for day in range(YEAR, 2 * YEAR) if not stands(day)), 10**6 * PLAYS)),
         'sales_need_tons': str(half_up(every * plant['factor'], 10**6)),
         'best': whole(best, found[best]),
         'yours': mine and whole(day_of(mine), all_years(day_of(mine))),
         'nearly_as_good': [date_of(start) for start in found if order[start][0] <= limit],
-        'without_overhaul_short_tons': tons(half_up(sum(y[0] for y in all_years(None)), PLAYS)),
+        'without_overhaul_short_tons': without(region),
         'starts': [row(start, years) for start, years in found.items()],
         'stores': [with_store(part) for part in STORES],
+        'one_plant': {'without_overhaul_short_tons': without(alone), 'stores': [with_store(part, alone) for part in STORES]},
     }
 
 

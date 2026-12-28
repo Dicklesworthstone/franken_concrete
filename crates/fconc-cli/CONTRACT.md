@@ -2051,6 +2051,8 @@ mill on the compiled prices of `archive/twin/power.json` and emits `FMT-MILL-YEA
   the first for the rest of this calendar year, the second for the next.
 - `plan` is the file as it is, `without_overhaul` the same without one. `starts` has an overhaul from each week on that
   ends within the days, and nothing if it is under way. All meet the same plays.
+- `one_plant` has all three once more: each play's sales also miss by two years in a row of one plant against its region
+  (`plants` in the table). It is meant as the upper end, as the first answer is the lower one.
 - `plan.stock` tells the stock at the end of each month: a tenth of the plays have less than `one_in_ten_tons`.
 - Refusals: 175 for a number that is not a string or not canonical, 172 for one that does not fit (exit 3). Everything
   else is a usage error (exit 2) that names the field; an unreadable file exits 5.
@@ -2072,7 +2074,8 @@ mill on the compiled prices of `archive/twin/power.json` and emits `FMT-MILL-YEA
   years. Each year is played twice in a row and counted the second time.
 - `best` is the start with the least cement short, then the least clinker not made, then the earliest in the year.
   `nearly_as_good` has the starts within half a percent of the year's sales. `stores` plays half, once, twice and
-  three times the clinker store with `best` and with the file's start.
+  three times the clinker store with `best` and with the file's start. `one_plant` does so with sales that also miss as
+  the output of single plants missed their region's (`plants` in the table).
 - Refusals: 175 for a number that is not a string or not canonical, 172 for one that does not fit (exit 3). Everything
   else is a usage error (exit 2) that names the field; an unreadable file exits 5.
 - `limitation` is always there: the years are made up from one kiln's stops and from the sales of whole regions, and

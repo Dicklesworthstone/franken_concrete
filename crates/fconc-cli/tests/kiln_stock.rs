@@ -48,7 +48,7 @@ fn number(value: &Json) -> i64 {
 /// Every field that the reference gives, in the command's answer.
 fn same(answer: &Json, expected: &Json, name: &str) {
     let Json::Obj(fields) = expected else { panic!("an object") };
-    assert_eq!(fields.len(), 7, "{name}");
+    assert_eq!(fields.len(), 8, "{name}");
     for (key, value) in fields {
         assert_eq!(at(answer, &["data", key]), value, "{key} of {name}");
     }
@@ -98,6 +98,9 @@ fn an_early_overhaul_and_bought_clinker_help() {
     for key in ["plays_short", "short_tons", "one_in_ten_tons"] {
         assert_eq!(at(&starts[8], &[key]), at(&planned, &["data", "plan", key]), "{key}");
     }
+    let alone = at(&planned, &["data", "one_plant"]);
+    assert_eq!(rows(at(alone, &["starts"])).len(), 49);
+    assert_eq!(at(&rows(at(alone, &["starts"]))[8], &["short_tons"]), at(alone, &["plan", "short_tons"]));
     let short = |row: &Json| number(at(row, &["short_tons"]));
     assert!(2 * short(&starts[1]) < short(&starts[8]), "{}", starts[1].encode());
     assert!(short(at(&planned, &["data", "without_overhaul"])) < short(&starts[1]));
@@ -111,6 +114,10 @@ fn an_early_overhaul_and_bought_clinker_help() {
 
     let during = said(&fixture("in_the_overhaul.json"), 0);
     assert_eq!(rows(at(&during, &["data", "starts"])).len(), 0);
+    // One plant's sales miss by more than a region's, so its stock runs out in more of the plays.
+    let plan = |key: &str| number(at(&during, &["data", key, "plays_short"]));
+    let alone = number(at(&during, &["data", "one_plant", "plan", "plays_short"]));
+    assert!(2 * alone > 3 * plan("plan"), "{alone} and {}", plan("plan"));
     let alone = DURING.replacen("{\"on\": \"2027-06-28\", \"tons\": \"30000\"}", "", 1);
     assert_ne!(alone, DURING);
     let alone = said(&saved("alone", &alone), 0);

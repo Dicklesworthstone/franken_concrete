@@ -11,18 +11,25 @@
 - `sales`: for each region and year from 2006 to 2023, the cement that its plants shipped in each month, in thousandths
   of the same month of the year before, from archive/twin/stock.json. A plant that expects this year's sales again next
   year is wrong by as much.
+- `plants`: how single plants missed their region. A row is years in a row of one plant, without its name: the CO2 of
+  its kilns against the year before, from archive/twin/plants.json, over the same for its region's clinker, in
+  thousandths. Years that changed by more than half are left out. This is what a plant made and not what it sold, so it
+  has the kiln's own trouble in it and is more than its sales missed by. `fconc kiln stock` plays with it.
 - `regions`: each region's sales by month, in millionths of the year, from its last five years; and the month in which
   its kilns made the least clinker a day, over all its years.
 
-`checks` holds two simple rules against the same record; the plan says what comes of it. `--answers` works out with
+`checks` holds two simple rules against the same record, and tells from the regions how much one plant may miss by
+(`one_plant`); the plan says what comes of it. `--answers` works out with
 `crates/fconc-world/reference/kiln_year.py` what `fconc kiln year` must say about the examples.
 """
 
 import argparse
 import datetime
+from fractions import Fraction
 import hashlib
 import importlib.util
 import json
+import math
 from pathlib import Path
 import statistics
 import sys
@@ -30,9 +37,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 TABLE, ANSWERS = ROOT / "archive/twin/kiln_year.json", ROOT / "fixtures/twin/kiln_year_answers.json"
 STOPS, STOCK = ROOT / "archive/twin/stops.json", ROOT / "archive/twin/stock.json"
+PLANTS = ROOT / "archive/twin/plants.json"
 EXAMPLES = ("cold_region.json", "warm_region.json")
 OVERHAUL_HOURS = 14 * 24
 BEFORE_THE_SLUMP = 2008
+MOST = 1.5      # a plant whose year changes by more was shut, restarted or rebuilt, which it knew beforehand
+SINCE = 2011    # the first year in which EPA's reports of plants can be held against the year before
 DAYS = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 STARTS = [sum(DAYS[:m]) for m in range(13)]
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
@@ -88,6 +98,51 @@ def misses(years):
                 pairs = zip(record[year][1], record[year - 1][1])
                 rows.append([name, str(year), " ".join(str((2000 * now + was) // (2 * was)) for now, was in pairs)])
     return rows
+
+
+def plants(table, years):
+    """Years in a row of each plant against its region, in thousandths, and how many years were left out."""
+    home = {plant: row["district"].replace("Indiana, Ohio", "Indiana and Ohio") for row in table["districts"]
+            for plant in row["reported_by"]}
+    rows, out = [], 0
+    for plant in table["plants"]:
+        record = years.get(home.get(plant["msha_id"]), {})
+        burned = {int(year): Fraction(tons) for year, tons in plant["co2_by_year_t"] or []}
+        row = []
+        for year in range(min(burned, default=0), max(burned, default=0) + 2):
+            now, was = burned.get(year, 0), burned.get(year - 1, 0)
+            part = None
+            if now > 0 and was > 0 and year in record and year - 1 in record:
+                part = now / was * sum(record[year - 1][0]) / sum(record[year][0])
+                if not 1 / Fraction(MOST) <= part <= Fraction(MOST):
+                    part, out = None, out + 1
+            if part is not None:
+                row.append(str(math.floor(1000 * part + Fraction(1, 2))))
+            elif row:
+                rows.append(" ".join(row))
+                row = []
+    return rows, out
+
+
+def one_plant(table, years, rows, out):
+    """How far a plant misses its region in a year (root mean square), by EPA's reports of plants and by the regions
+    alone: the more plants a region has, the less it misses the nation by. If each plant missed for itself, a region of
+    n plants would miss by a plant's part over the root of n; if regions also miss as a whole, a plant misses by less."""
+    own = [int(part) / 1000 - 1 for row in rows for part in row.split()]
+    count = {row["district"].replace("Indiana, Ohio", "Indiana and Ohio"): int(row["usgs_plants"]) for row in table["districts"]}
+    span = range(SINCE - 1, 2024)
+    sold = {name: {year: sum(record[year][1]) for year in span} for name, record in years.items() if all(y in record for y in span)}
+    nation = {year: sum(record[year] for record in sold.values()) for year in span}
+    points = []
+    for name, record in sold.items():
+        off = [record[y] / record[y - 1] / (nation[y] / nation[y - 1]) - 1 for y in span if y - 1 in span]
+        points.append((1 / count[name], statistics.mean(v * v for v in off)))
+    across, up = (statistics.mean(point[k] for point in points) for k in (0, 1))
+    slope = sum((a - across) * (b - up) for a, b in points) / sum((a - across) ** 2 for a, _ in points)
+    alone = [max(0, up - slope * across) + slope, statistics.mean(b / a for a, b in points)]
+    percent = lambda squares: f"{100 * squares ** .5:.1f}"
+    return {"plant_years": str(len(own)), "left_out": str(out), "misses_by_percent": percent(statistics.mean(v * v for v in own)),
+            "regions": str(len(points)), "regions_miss_by_percent": percent(up), "one_plant_by_the_regions_percent": [percent(v) for v in alone]}
 
 
 def parts(tons, whole=1_000_000):
@@ -175,18 +230,21 @@ def checks(years, stock):
 
 
 def build():
-    stops, stock = (json.loads(path.read_bytes()) for path in (STOPS, STOCK))
+    stops, stock, sites = (json.loads(path.read_bytes()) for path in (STOPS, STOCK, PLANTS))
     years = years_of(stock)
+    own, out = plants(sites, years)
     return {
         "schema": "twin-kiln-year/1",
-        "last_evidence_us": max(stops["last_evidence_us"], stock["last_evidence_us"]),
-        "credit": "U.S. Environmental Protection Agency, Clean Air Markets Division; U.S. Geological Survey, Minerals "
-                  "Yearbook and Mineral Industry Surveys, Cement. Computed from their data by this project",
-        "made_from": {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in (STOCK, STOPS)},
+        "last_evidence_us": max(source["last_evidence_us"] for source in (stops, stock, sites)),
+        "credit": "U.S. Environmental Protection Agency, Clean Air Markets Division and Greenhouse Gas Reporting Program; "
+                  "U.S. Geological Survey, Minerals Yearbook and Mineral Industry Surveys, Cement. Computed from their data "
+                  "by this project",
+        "made_from": {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in (STOCK, STOPS, PLANTS)},
         "kiln": kiln(stops),
         "regions": regions(years),
-        "checks": checks(years, stock),
+        "checks": checks(years, stock) | {"one_plant": one_plant(sites, years, own, out)},
         "sales": misses(years),
+        "plants": own,
     }
 
 
@@ -228,7 +286,7 @@ def main():
     if args.write:
         TABLE.write_bytes(data)
     elif data != TABLE.read_bytes():
-        raise Refusal(f"{TABLE} is not what stops.json and stock.json give; run --write")
+        raise Refusal(f"{TABLE} is not what stops.json, stock.json and plants.json give; run --write")
     print(f"{TABLE.relative_to(ROOT)}: {len(data)} bytes, sha256 {hashlib.sha256(data).hexdigest()}")
 
 

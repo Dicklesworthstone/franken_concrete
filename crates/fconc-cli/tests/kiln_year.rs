@@ -48,7 +48,7 @@ fn tons(value: &Json) -> i64 {
 /// Every field that the reference gives, in the command's answer.
 fn same(answer: &Json, expected: &Json, name: &str) {
     let Json::Obj(fields) = expected else { panic!("an object") };
-    assert_eq!(fields.len(), 9, "{name}");
+    assert_eq!(fields.len(), 10, "{name}");
     for (key, value) in fields {
         assert_eq!(at(answer, &["data", key]), value, "{key} of {name}");
     }
@@ -93,6 +93,18 @@ fn the_date_matters_in_a_cold_region_and_not_in_a_warm_one() {
     // With three times the store the April date costs hardly more than the best one.
     let large = rows(at(&cold, &["data", "stores"])).last().unwrap();
     assert!(tons(at(large, &["yours_short_tons"])) < tons(at(large, &["short_tons"])) + 5000, "{}", large.encode());
+    // One plant's sales miss by more. So more is short, and yet the better week and the larger store save about as much.
+    let region = rows(at(&cold, &["data", "stores"]));
+    let alone = rows(at(&cold, &["data", "one_plant", "stores"]));
+    assert_eq!(at(&region[1], &["short_tons"]), best);
+    let short = |row: &Json| tons(at(row, &["short_tons"]));
+    let saves = |stores: &[Json]| {
+        [tons(at(&stores[1], &["yours_short_tons"])) - short(&stores[1]), short(&stores[1]) - short(&stores[2])]
+    };
+    assert!(2 * short(&alone[1]) > 3 * short(&region[1]), "{}", alone[1].encode());
+    for (one, other) in saves(region).into_iter().zip(saves(alone)) {
+        assert!(one > 10_000 && (one - other).abs() < one / 8, "{one} and {other}");
+    }
     let warm = said(&fixture("warm_region.json"), 0);
     assert_eq!(rows(at(&warm, &["data", "nearly_as_good"])).len(), 52);
     assert_eq!(at(&warm, &["data", "yours"]), &Json::Null);
@@ -105,6 +117,7 @@ fn it_says_what_is_real_in_its_years() {
     let real = at(&cold, &["data", "played_with"]);
     assert_eq!(text(at(real, &["stops_of"])), "Catskill, New York");
     assert_eq!(rows(at(real, &["overhauls"])).len(), 5);
+    assert_eq!(["years_of_sales", "years_of_plants"].map(|key| tons(at(real, &[key]))), [320, 1050]);
     assert_eq!(at(&cold, &["epistemic", "decision_grade"]), &Json::Bool(false));
 }
 

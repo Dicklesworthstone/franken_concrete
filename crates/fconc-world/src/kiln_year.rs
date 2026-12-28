@@ -143,20 +143,29 @@ pub fn minutes(stops: &[(i64, i64)], first: usize, days: usize) -> Vec<i64> {
 }
 
 /// `count` years of a kiln that makes `rate` grams of clinker in a day without a stop, and of sales that are planned
-/// at `months` kilograms. `misses` are what real months came to, in thousandths of the same month a year before.
+/// at `months` kilograms. `misses` are what real months came to, in thousandths of the same month a year before. `more`
+/// are years by which a plant missed what its region did, in thousandths; 1000 alone leaves the misses as they are.
 ///
 /// # Panics
-/// Without stops or misses.
+/// Without stops, misses or `more`.
 #[must_use]
-pub fn plays(rate: i64, stops: &[(i64, i64)], months: &[i64; 12], misses: &[[i64; 12]], count: u64) -> Vec<Play> {
-    let one_of = |seed: u64, stream: Stream, length: usize| {
+pub fn plays(
+    rate: i64,
+    stops: &[(i64, i64)],
+    months: &[i64; 12],
+    misses: &[[i64; 12]],
+    more: &[i64],
+    count: u64,
+) -> Vec<Play> {
+    let one_of = |seed: u64, stream: Stream, which: u64, length: usize| {
         let last = i64::try_from(length).expect("a short list") - 1;
-        usize::try_from(between(draw(seed, stream, 0, 0), 0, last)).expect("a place in the list")
+        usize::try_from(between(draw(seed, stream, which, 0), 0, last)).expect("a place in the list")
     };
     let play = |seed: u64| {
-        let ran = minutes(stops, one_of(seed, Stream::Stops, stops.len()), 2 * YEAR);
-        let miss = &misses[one_of(seed, Stream::Size, misses.len())];
-        let wants = (0..YEAR).map(|day| month_of(day).0).map(|m| months[m] * miss[m] / (1000 * DAYS[m]));
+        let ran = minutes(stops, one_of(seed, Stream::Stops, 0, stops.len()), 2 * YEAR);
+        let miss = &misses[one_of(seed, Stream::Size, 0, misses.len())];
+        let more = more[one_of(seed, Stream::Size, 1, more.len())];
+        let wants = (0..YEAR).map(|day| month_of(day).0).map(|m| months[m] * miss[m] * more / (1_000_000 * DAYS[m]));
         Play { made: ran.into_iter().map(|ran| rate * ran / DAY).collect(), wants: wants.collect() }
     };
     (0..count).map(play).collect()

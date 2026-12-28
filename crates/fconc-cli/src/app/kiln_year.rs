@@ -36,7 +36,7 @@ const MONTHS: [&str; 12] = [
     "November",
     "December",
 ];
-const LIMITATION: &str = "A plant as your file describes it, played for 200 made-up years. Two things in them are real. The kiln stops as one old kiln in New York did from 2003 to 2008, and your plan of sales misses as all plants of a region together missed the same months of the year before; one plant misses by more. Each played year comes again and again, so a year of good sales meets the stores that such years leave behind. There is one kiln, one cement and one overhaul a year, sales are the same on all days of a month, and the mills never fail. Frost, prices, the free weeks of a repair crew, bought clinker and cement from abroad are left out. short_tons is cement that your own stock could not give; whether that sale is lost, late or met with bought cement is not told. It is no forecast, and no plant has been held against it. Real kilns do not always stand when this says: those of Michigan make the least clinker in April. With a larger store such a date costs little, see stores, but whether that is their reason is not known.";
+const LIMITATION: &str = "A plant as your file describes it, played for 200 made-up years. Two things in them are real. The kiln stops as one old kiln in New York did from 2003 to 2008, and your plan of sales misses as all plants of a region together missed the same months of the year before. One plant misses by more: one_plant plays the same with what the kilns of single plants made against their region, which has their own stops in it and so is more than their sales missed by. Expect something between the two. Each played year comes again and again, so a year of good sales meets the stores that such years leave behind. There is one kiln, one cement and one overhaul a year, sales are the same on all days of a month, and the mills never fail. Frost, prices, the free weeks of a repair crew, bought clinker and cement from abroad are left out. short_tons is cement that your own stock could not give; whether that sale is lost, late or met with bought cement is not told. It is no forecast, and no plant has been held against it. Real kilns do not always stand when this says: those of Michigan make the least clinker in April. With a larger store such a date costs little, see stores, but whether that is their reason is not known.";
 
 /// `MM-DD` of a day of the year, and back.
 fn date(day: usize) -> String {
@@ -68,6 +68,8 @@ pub(super) fn place(tenths: usize, length: usize) -> usize {
 struct Own {
     plant: Plant,
     plays: Vec<Play>,
+    /// The same with sales that also miss as the output of one plant missed its region's.
+    alone: Vec<Play>,
     /// Kilograms of cement that the plan sells in a year.
     planned: i64,
     runs: i64,
@@ -135,6 +137,12 @@ pub(super) fn misses(row: &Json) -> [i64; 12] {
     std::array::from_fn(|_| parts.next().and_then(|part| part.parse().ok()).expect("twelve numbers"))
 }
 
+/// Years in a row of single plants against their region, in thousandths.
+pub(super) fn plants(table: &Json) -> Vec<Vec<i64>> {
+    let year = |part: &str| part.parse::<i64>().expect("the table has whole numbers");
+    items(field(table, "plants")).iter().map(|row| text(row).split(' ').map(year).collect()).collect()
+}
+
 impl Own {
     fn read(file: &Json, table: &Json) -> Result<Self, CliError> {
         s::object(file, "file", &["schema", "kiln", "overhaul", "clinker_store", "mills", "cement_silos", "sales"])?;
@@ -172,7 +180,8 @@ impl Own {
         let stood: i64 = stops.iter().map(|pair| pair.1).sum();
         Ok(Own {
             plant,
-            plays: plays(rate, &stops, &months, &misses, PLAYS.unsigned_abs()),
+            plays: plays(rate, &stops, &months, &misses, &[1000], PLAYS.unsigned_abs()),
+            alone: plays(rate, &stops, &months, &misses, &plants(table).concat(), PLAYS.unsigned_abs()),
             planned: months.iter().sum(),
             runs: tons(1000 * ran, ran + stood),
             mine,
@@ -180,8 +189,29 @@ impl Own {
         })
     }
 
-    fn years(&self, plant: &Plant, start: Option<usize>) -> Vec<Year> {
-        self.plays.iter().map(|play| plant.year(play, start)).collect()
+    fn years(plays: &[Play], plant: &Plant, start: Option<usize>) -> Vec<Year> {
+        plays.iter().map(|play| plant.year(play, start)).collect()
+    }
+
+    /// What is short with other clinker stores, at one start and at the file's.
+    fn stores(&self, plays: &[Play], best: usize) -> Json {
+        let row = |part: i64| {
+            let plant = Plant { store: self.plant.store * part / 100, ..self.plant };
+            let years = Self::years(plays, &plant, Some(best));
+            let mine = self.mine.map(|start| num(Self::short(&Self::years(plays, &plant, Some(start)))));
+            Json::obj(vec![
+                ("holds_tons", num(plant.store / 1_000_000)),
+                ("short_tons", num(Self::short(&years))),
+                ("yours_short_tons", mine.unwrap_or(Json::Null)),
+                ("not_made_tons", num(Self::not_made(&years))),
+            ])
+        };
+        Json::Arr(STORES.map(row).to_vec())
+    }
+
+    /// What is short in the mean of all years if the kiln has no overhaul.
+    fn without(&self, plays: &[Play]) -> Json {
+        num(Self::short(&Self::years(plays, &self.plant, None)))
     }
 
     /// The mean of a year's short tons.
@@ -243,25 +273,16 @@ pub(super) fn year(args: &[String]) -> Result<VerbOutput, CliError> {
     let table = Json::parse(TABLE).expect("the compiled table is JSON");
     let own = Own::read(&source.value, &table)?;
     let found: Vec<(usize, Vec<Year>)> =
-        (0..YEAR - 1).step_by(WEEK).map(|start| (start, own.years(&own.plant, Some(start)))).collect();
+        (0..YEAR - 1).step_by(WEEK).map(|start| (start, Own::years(&own.plays, &own.plant, Some(start)))).collect();
     let lost = |years: &[Year]| {
         (years.iter().map(|year| year.short).sum::<i64>(), years.iter().map(|year| year.over).sum::<i64>())
     };
     let (best, best_years) = found.iter().min_by_key(|(start, years)| (lost(years), *start)).expect("52 weeks");
     let limit = lost(best_years).0 + PLAYS * own.planned * NEAR / 1000;
     let near = found.iter().filter(|(_, years)| lost(years).0 <= limit).map(|(start, _)| Json::Str(date(*start)));
-    let mine = own.mine.map(|start| own.told(start, &own.years(&own.plant, Some(start))));
-    let stores = STORES.map(|part| {
-        let plant = Plant { store: own.plant.store * part / 100, ..own.plant };
-        let years = own.years(&plant, Some(*best));
-        let mine = own.mine.map(|start| num(Own::short(&own.years(&plant, Some(start)))));
-        Json::obj(vec![
-            ("holds_tons", num(plant.store / 1_000_000)),
-            ("short_tons", num(Own::short(&years))),
-            ("yours_short_tons", mine.unwrap_or(Json::Null)),
-            ("not_made_tons", num(Own::not_made(&years))),
-        ])
-    });
+    let mine = own.mine.map(|start| own.told(start, &Own::years(&own.plays, &own.plant, Some(start))));
+    let alone =
+        vec![("without_overhaul_short_tons", own.without(&own.alone)), ("stores", own.stores(&own.alone, *best))];
     let kiln = field(&table, "kiln");
     let real = |key: &'static str| (key, field(kiln, key).clone());
     Ok(VerbOutput::KilnYear(JsonDocument(Json::obj(vec![
@@ -274,8 +295,9 @@ pub(super) fn year(args: &[String]) -> Result<VerbOutput, CliError> {
         ("best", own.told(*best, best_years)),
         ("yours", mine.unwrap_or(Json::Null)),
         ("nearly_as_good", Json::Arr(near.collect())),
-        ("without_overhaul_short_tons", num(Own::short(&own.years(&own.plant, None)))),
-        ("stores", Json::Arr(stores.to_vec())),
+        ("without_overhaul_short_tons", own.without(&own.plays)),
+        ("stores", own.stores(&own.plays, *best)),
+        ("one_plant", Json::obj(alone)),
         ("starts", Json::Arr(found.iter().map(|(start, years)| Json::obj(Own::row(*start, years))).collect())),
         (
             "played_with",
@@ -288,6 +310,7 @@ pub(super) fn year(args: &[String]) -> Result<VerbOutput, CliError> {
                 real("stood_hours"),
                 real("overhauls"),
                 ("years_of_sales", num(items(field(&table, "sales")).len())),
+                ("years_of_plants", num(plants(&table).concat().len())),
             ]),
         ),
         ("region", own.region.clone()),

@@ -4634,10 +4634,14 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
                 "stores",
                 "The same with other clinker stores: `short_tons` and `not_made_tons` at the best start, `yours_short_tons` at yours, or null. A large store lets a plant choose its date freely.",
             ),
+            (
+                "one_plant",
+                "The same `without_overhaul_short_tons` and `stores`, at the same two starts, with sales that miss by more; the row with your own store tells how `best` and `yours` do. The answers above let your sales miss as all plants of a region together did. One plant misses by more, so each year here also has a year of a single plant: what its kilns made against its region, from its reports to EPA. That has the kilns' own trouble in it and so is more than sales miss by. Your plant should lie between the two. In the examples much more is short, but a better week and a larger store save about as much.",
+            ),
             ("starts", "Every week of the year as the start."),
             (
                 "played_with",
-                "What the years are made of. The kiln's stops are those of a real kiln, between `from` and `to`; its own `overhauls`, a date and days each, are not among them. Each played year begins at another place in that record. The plan of sales misses, month by month, as one of `years_of_sales` did: what a region sold in a year, against the year before.",
+                "What the years are made of. The kiln's stops are those of a real kiln, between `from` and `to`; its own `overhauls`, a date and days each, are not among them. Each played year begins at another place in that record. The plan of sales misses, month by month, as one of `years_of_sales` did: what a region sold in a year, against the year before. `years_of_plants` counts the years of single plants behind `one_plant`.",
             ),
             (
                 "region",
@@ -4757,6 +4761,10 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             (
                 "starts[]",
                 "The overhaul from today on or from a week later, two weeks later and so on, as long as it ends within the days. Empty if it goes on already. `left_tons` is the stock at the end of the last day, in the median: a late overhaul can look good here only because its gap comes after these days.",
+            ),
+            (
+                "one_plant",
+                "`plan`, `without_overhaul` and `starts` once more, with sales that miss by more. The first answers let your sales miss as all plants of a region together did. One plant misses by more, so each play here also has two years in a row of a single plant: what its kilns made against its region, from its reports to EPA. That has the kilns' own trouble in it and so is more than sales miss by. Your plant should lie between the two answers.",
             ),
             (
                 "played_with",

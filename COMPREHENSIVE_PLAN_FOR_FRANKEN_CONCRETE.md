@@ -18224,8 +18224,17 @@ stands for weeks, and the plant lives on its stores (§14.1 plans it as a campai
   the season of the stock better than "no season" in the nine regions whose sales change the most over the year: 6
   days of sales off instead of 18 in Michigan, 5 instead of 20 in Iowa and its neighbors. In the other nine it is
   worse, because many kilns take turns there.
+- **One plant misses by more than a region.** The regions' sales missed the nation's by 6.6% a year since 2011 (root
+  mean square). If the plants of a region miss each for itself, the regions with few plants must miss by more, and one
+  plant alone would miss by 11 to 14%. EPA's reports say the same: what the kilns of a plant made missed its region by
+  13.5% a year, in 1,050 years of a plant, without 54 in which a plant was shut, restarted or rebuilt. That has the
+  kilns' own stops in it, so it is taken as the upper end. `one_plant` plays with it, and `kiln stock` with two such
+  years
+  in a row. In the example 55,866 tons are then short at the best start and 96,397 from 5 April, but the better week
+  and
+  twice the store save within an eighth of what they saved before. A decision is told better than a shortage.
 - **What it does not claim.** No plant's stock or output is told, and none was held against the command. The kiln is
-  one old kiln, and a region's sales miss by less than one plant's. Bought clinker, ships, a second kiln, prices,
+  one old kiln, and how far one plant's sales miss is only bracketed. Bought clinker, ships, a second kiln, prices,
   frost and the free weeks of a repair crew are left out. A year repeats itself; the way from today's stock is played
   in §44.57.
 - **How it is held.** `crates/fconc-world/reference/kiln_year.py` works it out with other code, and a year done by
@@ -18301,9 +18310,14 @@ when.
   held 90 to 94% of what was sold in 3, 6 and 12 months from 2015 on. The years from 2015 on give a range that held
   only
   54 to 59% of the earlier ones, with the fall of 2007 to 2010. Both halves are played with.
-- **What it does not claim.** `plays_short` is a count and is not called a chance: one plant misses its plan by more
-  than
-  a region, and the kiln is one old kiln. A late overhaul looks good within the 365 days, because its gap comes after
+- **Sales decide, and hardly the kiln.** The plant in its overhaul would never run short if every plan of sales held.
+  With
+  the stops of the kiln at Glens Falls (§44.33) it runs short in 224 plays instead of 206. So the misses of one plant
+  (§44.55) are played as well: 326 plays run short, with 18,162 tons in the mean instead of 5,420. The first plant is
+  99,630 tons short with its overhaul as planned and 64,591 with one from 15 February.
+- **What it does not claim.** `plays_short` is a count and is not called a chance: how far one plant's sales miss is
+  only
+  bracketed, and the kiln is one old kiln. A late overhaul looks good within the 365 days, because its gap comes after
   them; the stock on the last day stands beside it, and no best week is named. The plan stays as it is when stock runs
   low. Ships that come late, other grinding of bought clinker, a second kiln and prices are left out.
 - **How it is held.** `crates/fconc-world/reference/kiln_stock.py` works it out with other code, and days done by hand

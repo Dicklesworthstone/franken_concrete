@@ -73,6 +73,45 @@ class Answers(unittest.TestCase):
                 self.assertEqual(int(end["plays_short"]) >= 100, end["at_end_of"] >= plan["one_in_ten_short_by"])
 
 
+class Luck(unittest.TestCase):
+    """Which of the two real things decides, the kiln's stops or the sales? Tried on the plant in its overhaul."""
+
+    @classmethod
+    def setUpClass(cls):
+        # Its file says how much of the time the kiln runs, so every record is stretched to the same share.
+        cls.file = json.loads((x.EXAMPLES / "in_the_overhaul.json").read_text(encoding="utf-8"))
+        assert cls.file["kiln"]["runs_percent"] == ANSWERS[1]["data"]["runs_percent"]
+
+    def short(self, **other):
+        plan = x.supplied(self.file, TABLE | other)["plan"]
+        return int(plan["plays_short"]), int(plan["short_tons"])
+
+    def test_the_stops_of_another_kiln_change_little(self):
+        # Glens Falls, New York, May to September of 2003 to 2018, without its stops of two weeks and more.
+        pairs, run = [], 0
+        for record in json.loads((ROOT / "archive/twin/stops.json").read_text(encoding="utf-8"))["records"]:
+            if record["kiln"] != "Glens Falls" or record["year"] == "2002":
+                continue
+            at = 0
+            for start, length in ((int(a), int(n)) for a, n in record["stops"]):
+                run, at = run + start - at, start + length
+                if length < 14 * 24:
+                    pairs.append([str(run), str(length)])
+                    run = 0
+            run += int(record["hours"]) - at
+        self.assertEqual(len(pairs), 204)
+        plays, tons = self.short(kiln=TABLE["kiln"] | {"stops": pairs})
+        as_told = ANSWERS[1]["data"]["plan"]
+        self.assertEqual((plays, tons), (224, 6319))
+        self.assertEqual((as_told["plays_short"], as_told["short_tons"]), ("206", "5420"))
+
+    def test_the_sales_decide(self):
+        right = [[name, year, " ".join(["1000"] * 12)] for name, year, _ in TABLE["sales"]]
+        self.assertEqual(self.short(sales=right), (0, 0))
+        alone = ANSWERS[1]["data"]["one_plant"]["plan"]
+        self.assertGreater(int(alone["short_tons"]), 3 * int(ANSWERS[1]["data"]["plan"]["short_tons"]))
+
+
 class Misses(unittest.TestCase):
     """What a region sold in the next 3, 6 or 12 months, in thousandths of the same months a year before."""
 

@@ -2029,6 +2029,11 @@ day through 200 made-up years, with each week as the start.
 - **Two things in the played years are real.** The kiln stops as one at Catskill, New York, did from 2003 to 2008, by
   the hours in its filings to EPA; `runs_percent` makes these stops longer or shorter. Sales miss the plan as 18
   regions missed the same month of the year before, from the counts of the U.S. Geological Survey.
+- **One plant misses its plan by more than a region.** So `one_plant` plays the years again. Sales then also miss as the
+  kilns of single plants missed what their region made, 1,050 years of a plant from their reports to EPA. That has the
+  kilns' own trouble in it and is more than sales miss by, so your plant should lie between the two answers. Much more is
+  short, 55,866 tons at the best start and 96,397 from 5 April. But the better week and the larger store save about as
+  much as before.
 - **It does not tell when real kilns stand.** In Michigan they make the least clinker in April, and not in January.
   Larger stores could be the reason, but no source here tells what they hold. A simple rule, that kilns stand when
   this needs the smallest store, was tried on the regions and missed by 13 and 26 days in the median. To say "in the
@@ -2037,7 +2042,7 @@ day through 200 made-up years, with each week as the start.
 - **What is left out:** bought clinker, ships, prices, frost, a second kiln, and mills that fail. Cement that the
   stock could not give is not always a lost sale.
 
-`python3 -I tools/twin/kiln_year_table.py --check` rebuilds the real part from the tables of kiln stops and of stock.
+`python3 -I tools/twin/kiln_year_table.py --check` rebuilds the real part from the tables of kiln stops, of stock and of plants.
 `crates/fconc-world/reference/kiln_year.py` works the command out a second time.
 
 ## See whether the stock lasts from today on
@@ -2075,7 +2080,11 @@ overhaul is planned for 5 April.
 - **A late overhaul only looks good.** From 10 January on it costs nothing in these 365 days. But 61,645 tons are left
   at their end and not 115,217, so the gap comes in the next season: `left_tons` tells it.
 - **The count of plays is not a chance.** The kiln's stops and the misses of sales are real, as in the last section,
-  but one plant's sales miss the plan by more than those of a whole region.
+  but one plant's sales miss the plan by more than those of a whole region. `one_plant` plays with more, and your plant
+  should lie between the two. The first one is then 99,630 tons short with the overhaul as planned and 64,591 with the
+  one from 15 February. The second runs short in 326 plays instead of 206.
+- **Sales decide, and hardly the stops of the kiln.** If every plan of sales held, the second plant would never run
+  short. With the stops of another kiln, at Glens Falls, New York, it runs short in 224 plays instead of 206.
 - **How far do the misses of some years hold for others?** What 18 regions sold from 2015 to 2023 lay for 90 to 94%
   within the range that the years up to 2014 give for eight cases in ten. The other way round it was only 54 to 59%,
   because sales have not fallen since 2015 as they did from 2007 to 2010. The command plays with both.

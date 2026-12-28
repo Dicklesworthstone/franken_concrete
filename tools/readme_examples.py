@@ -53,6 +53,7 @@ ELSEWHERE = {
     },
     "See whether the stock lasts from today on": {
         "946": "tools/twin/test_kiln_stock.py: the second file without its row of bought clinker",
+        "224": "tools/twin/test_kiln_stock.py: the second file with the stops of the kiln at Glens Falls",
     },
     "Look up the weather a plant really had": {
         "170": "NOAA's file of one station: a reading that test_weather_table.py plants too",
