@@ -65,12 +65,9 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     if (!state) return;
     const out: Pin[] = [];
     if (state.view === "cut") {
-      const say = (p: typeof core) => (state!.tint === "heat" ? degrees(hourly(p.seen, hour)) : "");
-      if (state.tint === "heat")
-        out.push(
-          { at: spots[0]!.clone().add(V(0, 0.03, 0)), html: `<b>Middle</b><i>${say(core)}</i>`, cls: "warm" },
-          { at: spots[2]!.clone().add(V(0, 0.03, 0)), html: `<b>Corner</b><i>${say(edge)}</i>`, cls: "cool" },
-        );
+      // The colors are what FrankenSim worked out, and these are what the thermometers read.
+      const read = (p: typeof core, k: number, cls: string) => ({ at: spots[k]!.clone().add(V(0, 0.03, 0)), html: `<b>Thermometer</b><i>${degrees(hourly(p.seen, hour))}</i>`, cls });
+      if (state.tint === "heat") out.push(read(core, 0, "warm"), read(edge, 2, "cool"));
     } else if (state.view === "whole") out.push({ at: V(0, HIGH.cut, HALF.z + 0.3), html: "<b>Thermometers</b><i>75 ft up</i>", cls: "" });
     else out.push({ at: V(0, HIGH.cut, HALF.z + 0.3), html: "<b>The column</b>", cls: "" });
     r.pins(out);
