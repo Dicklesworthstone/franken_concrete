@@ -111,7 +111,7 @@ for (const file of new Bun.Glob("**/index.html").scanSync(folder)) {
 const FRAMES: Record<string, string | undefined> = { country: "0 0 1 1.6", haul: "0 0 1 1.6" };
 const framed = (at: string, frame: string) => async (page: Page) => void (await page.evaluate(([at, frame]) => (document.querySelector<HTMLElement>(`${at} .stage3`)!.dataset.frame = frame), [at, frame] as const));
 const unknown = names.filter((n) => n !== "opening" && !scenes.has(n));
-if (unknown.length || !scenes.size) throw Error(`No scene on the built pages is called ${unknown.join(" or ") || "anything"}.`);
+if (unknown.length || (!scenes.size && names.join() !== "opening")) throw Error(`No scene on the built pages is called ${unknown.join(" or ") || "anything"}.`);
 for (const [name, on] of scenes) {
   if (names.length && !names.includes(name)) continue;
   const at = `#fig-${name}`;

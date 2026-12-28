@@ -10,6 +10,7 @@ import { APART, landInSteps, road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding, type PoseName } from "../../models/standing";
 import { makeForest, prepareTrees, type ForestOptions, type Placement, type Species } from "../../models/trees";
+import { shadeUnder } from "../../models/under";
 import { hinterland, type Kinds, orderWoods } from "./hinterland";
 import { breathe } from "./stage";
 
@@ -57,7 +58,7 @@ export async function makeSite(light: boolean): Promise<Site> {
   site.add(plant.group);
   await breathe();
   const yard = await slowly(yardInSteps({ detail: "light" }));
-  site.add(yard.group);
+  site.add(yard.group, shadeUnder("plant"));
   await breathe();
   const next = await slowly(mixerParts({ detail: light ? "near" : "middle", unit: "31", cab: "#e9e6dd", pose: { ladder: 0 } }));
   next.group.position.z = 4.75;

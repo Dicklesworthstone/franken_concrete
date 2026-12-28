@@ -17,6 +17,7 @@ import { clamp01, lerp } from "./maths";
 import { TAU, copies, welding, type Detail } from "./pump-parts";
 import { alu, bright, chassis, turn } from "./running";
 import { atOnce } from "./slowly";
+import { shadeUnder } from "./under";
 
 export type CarKind = "sedan" | "wagon" | "pickup" | "van";
 /** How close a car is seen: beside the camera, along a street, or small in the distance. */
@@ -709,11 +710,20 @@ export function* carsInSteps(list: readonly Parked[], sight: Sight): Generator<v
     const painted = group.children.slice(first) as THREE.InstancedMesh[];
     const rest = copies(group, yield* welding(DETAIL[sight], trim, DUST), mine.length);
     const rubber = copies(group, yield* welding(DETAIL[sight], wheel(kind, sight), { mudTop: 5, mudBottom: -1, mud: 0.2, dust: 0.2 }), mine.length * 4);
+    const one = shadeUnder(kind);
+    const shade = new THREE.InstancedMesh(one.geometry, one.material, mine.length);
+    shade.name = one.name;
+    shade.position.copy(one.position);
+    shade.renderOrder = one.renderOrder;
+    shade.receiveShadow = shade.userData.noShadow = true;
+    group.add(shade);
     mine.forEach((s, i) => {
       for (const m of painted) m.setColorAt(i, new THREE.Color(s.color));
       s.put = (m) => {
         paintOver(i, m);
         rest(i, m);
+        shade.setMatrixAt(i, m);
+        shade.instanceMatrix.needsUpdate = true;
       };
       s.spin = (k, m) => rubber(i * 4 + k, m);
     });

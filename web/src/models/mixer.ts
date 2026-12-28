@@ -23,6 +23,7 @@ import { FULL, LIGHT, MIDDLE, NEAR, pipe, weld, type Detail } from "./pump-parts
 import { WEAR, WHEEL, bright, chassis, sides, turn } from "./running";
 import { atOnce } from "./slowly";
 import { still } from "./still";
+import { shadeUnder } from "./under";
 
 export { DRUM, MASS, MIXER, VOLUME, CHUTE, DRIVE, levelOf, onAxis, radiusAt } from "./mixer-size";
 export { RATIO } from "./mixer-drive";
@@ -117,6 +118,7 @@ export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> 
   const lens = lenses();
   const [group, body, ground] = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
   group.add(ground, body);
+  ground.add(shadeUnder(options.booster ? "booster" : "mixer"));
   body.matrixAutoUpdate = false;
 
   /* Everything that is one with the frame. */

@@ -29,6 +29,7 @@ import { CELL } from "./pump-size";
 import { OUTRIGGERS, makeTruck } from "./pump-truck";
 import { atOnce } from "./slowly";
 import { HOSE, makeStanding } from "./standing";
+import { shadeUnder } from "./under";
 
 export { BOOM, BOOM_CYLINDERS, BOOM_MASS, FOOT, LIFT_MASS, LINE_MASS, LINKAGES, SECTIONS, STROKES, TURRET_MASS, boomShape, cylinderArm, cylinderLength, jointAngle, jointRate, links, raised, toSlopes, within } from "./pump-boom";
 export type { BoomAngles } from "./pump-boom";
@@ -152,6 +153,7 @@ export function* pumpInSteps(options: PumpOptions = {}): Generator<void, Pump> {
   const boom = yield* makeBoom(p, d, lens);
   truck.body.add(cell.group, boom.plane);
   group.add(truck.ground, truck.body);
+  truck.ground.add(shadeUnder("pump"));
   const pose: PumpPose = { ...STOWED };
   const where: Pump["where"] = { pins: [], hose: [], feet: [], rise: 0 };
   const inverse = new THREE.Matrix4();

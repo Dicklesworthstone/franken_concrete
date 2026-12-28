@@ -20,6 +20,7 @@ import type { Aggregate } from "./plant-size";
 import { massMaterial, pour, tile, tint } from "./plant-stone";
 import { atOnce } from "./slowly";
 import { tape, turn as lathe } from "./running";
+import { shadeUnder } from "./under";
 
 type P2 = [z: number, y: number];
 
@@ -638,7 +639,7 @@ function* assemble(o: LoaderOptions) {
   const panes = yield* bakingFree(glass);
   rear.remove(glass);
   yield* rigging(group, moving, wear, !fine);
-  rear.add(panes);
+  rear.add(panes, shadeUnder("loader"));
   yield;
   const load = heaped(bucket, o.kind ?? "stone");
   const lip = node(group);

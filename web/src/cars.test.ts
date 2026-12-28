@@ -11,7 +11,8 @@ test("a car has the size it says, from near and from afar, and every point of it
     for (const [kind, [long, wide, high]] of Object.entries(SIZES) as [CarKind, [number, number, number]][]) {
       const { group } = one(kind, sight);
       const all = new THREE.Box3();
-      for (const m of parts(group)) if (m.count === 1) all.union(m.geometry.computeBoundingBox() ?? m.geometry.boundingBox!);
+      // The shade on the ground reaches past the car.
+      for (const m of parts(group)) if (m.count === 1 && m.name !== "shade under it") all.union(m.geometry.computeBoundingBox() ?? m.geometry.boundingBox!);
       const { min, max } = all;
       const name = `${sight} ${kind}`;
       expect(Math.abs(max.z - min.z - long), name).toBeLessThan(0.05);

@@ -13,6 +13,7 @@ import { atWork, PLANT, plantInSteps } from "../../models/plant";
 import { batchOf, carry, read, volumeOf, type Batch, type Load } from "../../models/plant-batch";
 import { feeding, yardInSteps } from "../../models/plant-yard";
 import { slowly } from "../../models/slowly";
+import { shadeUnder } from "../../models/under";
 import { tumbling } from "./mixer-live";
 import { WAITING, makePlace, orderTrees } from "./plant-place";
 import { makeTrucks, placeOf } from "./plant-trucks";
@@ -43,7 +44,7 @@ export default async function (stage: Stage, _choose: (values: Record<string, un
   const yard = await slowly(yardInSteps({ detail: r.detail }));
   await breathe();
   // What never moves is drawn together, the plant's with the yard's. Some moments of a round tell what does move.
-  const works = new THREE.Group().add(plant.group, yard.group);
+  const works = new THREE.Group().add(plant.group, yard.group, shadeUnder("plant"));
   const kept: Restless = { moving: new Set(), bending: new Set() };
   const usual = batchOf({ yards: 9, moisture: 5 });
   const pose = (s: number, t: number) => {

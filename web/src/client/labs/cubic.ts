@@ -17,6 +17,7 @@ import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { SHADE, throughInSteps } from "../../models/sun-through";
 import { makeWater, VESSEL } from "../../models/vessel";
+import { shadeUnder } from "../../models/under";
 import { hinterland, type Kinds, orderWoods } from "./hinterland";
 import { breathe, clamp, mix, type Lab, type Look, type Pin, room, smooth, V, type Stage } from "./stage";
 
@@ -154,7 +155,7 @@ export default async function (stage: Stage): Promise<Lab> {
   works.add(yard.group);
   await breathe();
   const plant = await slowly(plantInSteps({ detail: "light", noWash: true }));
-  works.add(plant.group);
+  works.add(plant.group, shadeUnder("plant"));
   // The yard's frame becomes the scene's, moved so that the cube is over the origin.
   works.rotation.y = -YARD.at.ry;
   works.position.set(-YARD.at.x, 0, -YARD.at.z).applyAxisAngle(V(0, 1, 0), -YARD.at.ry).add(V(-SPOT[0], -SLAB.up, -SPOT[1]));

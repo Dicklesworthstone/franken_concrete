@@ -26,6 +26,7 @@ import { crewInSteps, type Crew } from "../../models/standing-crew";
 import { makeForest, prepareTrees, type Forest, type Placement, type Species } from "../../models/trees";
 import { FLOOR as SLAB, warehouseInSteps, type Warehouse } from "../../models/warehouse";
 import { carsInSteps, type Parked } from "../../models/cars";
+import { shadeUnder } from "../../models/under";
 import { makeSlide, makeStream } from "./pour-flow";
 import { breathe, clamp, mix, room, smooth, V, type Lab, type Look, type Pin, type Stage } from "./stage";
 import type { Layout } from "../link";
@@ -288,7 +289,7 @@ export default async function (stage: Stage): Promise<Lab> {
   }
   await breathe();
   const yard: Yard = await slowly(yardInSteps({ detail: "light" }));
-  scene.add(yard.group);
+  scene.add(yard.group, shadeUnder("plant"));
   early(yard.group);
   await breathe();
   /** The trucks as they are seen from far away and, on a large screen, from near by. */
