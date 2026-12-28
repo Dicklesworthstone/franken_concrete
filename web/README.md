@@ -143,6 +143,7 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | A mill's year on a tariff | `fixtures/mill/bill.json`: City of Riverside, California, Schedule TOU, rates of 2027; the mill is made up. A test holds `src/scenarios/tariff.ts` to that file |
 | Where a kiln's heat goes | `archive/twin/kiln_line.json`: heat contents from USGS Bulletin 2131 and from Hanein, Glasser and Bannerman; four kiln lines from three published studies |
 | Lime from slag | The three feeds worked out in [US patent 5,421,880](https://patents.google.com/patent/US5421880A/en); 40 CFR 98.83 for the CO₂ |
+| Where ships land cement | `archive/twin/docks.json`: NOAA's ship positions of 2023; the Corps of Engineers' navigation facilities; USGS's monthly imports by customs district |
 | Who owned which plant | `archive/twin/owners.json`: MSHA's history of controllers and operators; USGS Minerals Yearbook |
 | A target strength, and day 28 from an early break | `archive/twin/strength.json` and `early.json`: weekly cylinder breaks of the Tennessee Department of Transportation |
 | Cement traded for ash or slag | `archive/twin/mix.json`: strengths published by I-C. Yeh and in 41 studies |

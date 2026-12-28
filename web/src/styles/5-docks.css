@@ -1,0 +1,109 @@
+/* A dock's year: twelve rows of days with every stay, beside the map of all the docks. */
+.docks {
+  display: grid;
+  gap: 1.4rem 2.2rem;
+  margin-bottom: 1.4rem;
+}
+@media (min-width: 1000px) {
+  .docks {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+.berth {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.berth li {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  align-items: center;
+}
+.berth b {
+  font: 500 0.75rem / 1 var(--mono);
+  color: var(--muted);
+}
+/* A row is as long as its month, with a fine line for every day. */
+.berth div {
+  position: relative;
+  width: calc(var(--days) / 31 * 100%);
+  height: clamp(15px, 1.75vw, 22px);
+  overflow: hidden;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 1px), rgb(7 8 10 / 0.75) 0) 0 / calc(100% / var(--days)) 100%,
+    rgb(255 255 255 / 0.055);
+}
+.berth i {
+  position: absolute;
+  inset-block: 0;
+}
+.docks .ship {
+  border-radius: 3px;
+  background: var(--c);
+}
+.docks .wait {
+  background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--c) 55%, transparent) 0 2px, transparent 2px 5px);
+}
+/* A stay that began the month before or goes on into the next one has no end here. */
+.berth .on {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.berth .off {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.docks .key {
+  margin-top: 0.8rem;
+  padding-left: 2.4rem;
+}
+.docks .land {
+  position: relative;
+}
+.docks svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.docks .states {
+  fill: #1a2028;
+  stroke: #0b0d11;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.docks .quiet {
+  fill: none;
+  stroke: rgb(206 218 234 / 0.42);
+  stroke-width: 7px;
+  stroke-linecap: round;
+}
+.docks circle {
+  fill: color-mix(in srgb, var(--c) 62%, transparent);
+  stroke: #0b0d11;
+  stroke-width: 2px;
+}
+.docks .here {
+  fill: #fff;
+  stroke: var(--c);
+  stroke-width: 6px;
+}
+.docks .land > b {
+  position: absolute;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.35rem;
+  background: rgb(7 8 10 / 0.72);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #fff;
+}
+.docks .land > .right {
+  translate: 16px -50%;
+}
+.docks .land > .left {
+  translate: calc(-100% - 16px) -50%;
+}

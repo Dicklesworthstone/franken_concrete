@@ -12,6 +12,7 @@ import { ANSWER, LINES } from "./own";
 import { choose, escape, figure, front, icon, later, moves, onward, panel, pickOne, select, slide, title, toggle, whole, type Chapter } from "./parts";
 import bidsPanel from "./panels/bids";
 import closingsPanel from "./panels/closings";
+import docksPanel from "./panels/docks";
 import breaksPanel from "./panels/breaks";
 import bridgePanel from "./panels/bridge";
 import bridgesPanel from "./panels/bridges";
@@ -108,6 +109,8 @@ const rests = knows.has("kiln year");
 const lasts = knows.has("kiln stock");
 /** Whether it can tell who had which plant yet. */
 const owned = knows.has("twin owners");
+/** Whether it knows the docks yet. */
+const lands = knows.has("twin docks");
 /** Whether it can tell how deep the sea's salt gets yet. */
 const salts = knows.has("mix salt");
 /** Whether it can set a target strength by real tests yet. */
@@ -629,7 +632,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: market.label,
       title: market.headline,
       lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
-      jumps: [["country", "90 real plants"], owned && ["owners", "Who owned them"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], grinds && ["grind", "When to grind"], billed && ["tariff", "The power bill"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+      jumps: [["country", "90 real plants"], owned && ["owners", "Who owned them"], lands && ["docks", "Where ships land it"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], grinds && ["grind", "When to grind"], billed && ["tariff", "The power bill"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
       sections: [
         {
           id: "country",
@@ -649,6 +652,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "At the end of 1994 the country had 119 cement plants, and 42 owners. Since then plants have been sold, merged and closed, and the names in old contracts and tables no longer match the gates. The engine keeps every spell of ownership since then, so you can look up any plant, any company or any day.",
             to: tryIt("twin owners"),
             body: ownersPanel(),
+          },
+        lands &&
+          {
+            id: "docks",
+            verb: "twin docks",
+            title: "Watch a year at the dock *where cement comes ashore*.",
+            text: "Large ships send their position by radio, all day and night. We went through the three billion reports of 2023 for the ships that lay at cement docks, and the engine holds every one of their stays beside what the silos hold and what customs counted. Pick a dock and see each ship come in, wait outside and unload.",
+            to: tryIt("twin docks"),
+            body: docksPanel(),
           },
         priced &&
           {

@@ -53,6 +53,7 @@ export const ABOUT: Record<string, string> = {
   "twin bounds": "Work out what published totals prove about each plant inside them.",
   "twin plants": "Look up any US cement plant: where it is, who owns it, what it burns and what leaves its stacks.",
   "twin owners": "See which company controlled each US cement plant on any day since the end of 1994.",
+  "twin docks": "See where cement comes ashore: what each dock's silos hold, which ships lay there in 2023 and for how long.",
   "twin terminals": "Find the cement terminals near a job, each one traced to the public record that names it.",
   "twin ash": "See how much fly ash each US power plant made in 2025, and how much of it was sold.",
   "twin closings": "See which US coal units are due to close or turn to gas, and how much of the fly ash sold near a county came from units that go on.",

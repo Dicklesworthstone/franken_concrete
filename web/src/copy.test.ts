@@ -22,6 +22,8 @@ import bids, { ITEMS, quarters } from "./figures/bids";
 import drying, { PLACES } from "./figures/drying";
 import { districts } from "./districts";
 import closings, { CITIES } from "./figures/closings";
+import docks, { busy, DOCKS } from "./figures/docks";
+import { mills, onMap } from "./districts";
 import fuel, { FUELS } from "./figures/fuel";
 import owners, { BANDS, FIRST, LAST, short, TILES } from "./figures/owners";
 import price from "./figures/price";
@@ -795,6 +797,52 @@ test.skipIf(!knows.has("twin owners"))("every plant of a year is on the map once
       expect([...html.matchAll(/<i class="his" title=/g)].length, `${year} ${who}`).toBe(at);
     }
   }
+}, 60_000);
+
+test("every dock in the list takes nothing but cement, and the map puts places where the data step does", () => {
+  const read = (name: string) => JSON.parse(readFileSync(new URL(`../../archive/twin/${name}.json`, import.meta.url), "utf8"));
+  const table = read("docks").docks;
+  for (const [id, name] of DOCKS) {
+    const dock = table.find((d: any) => d.id === id);
+    expect(dock.takes, name).toBe("cement");
+    expect(Number(dock.cement_ships), name).toBeGreaterThanOrEqual(5);
+  }
+  const stands = new Map(read("plants").plants.map((p: any) => [p.msha_id, p.stands]));
+  const placed = read("haul").origins.filter((o: any) => o.kind === "plants").flatMap((o: any) =>
+    o.sites.map((site: any) => {
+      const { latitude, longitude } = stands.get(site.id) as any;
+      const [x, y] = onMap(Number(latitude), Number(longitude))!;
+      return `M${Math.round(x)} ${Math.round(y)}h0`;
+    }));
+  expect(placed.join("")).toBe(mills);
+  // San Juan and Honolulu lie beyond its edges.
+  expect([onMap(18.45, -66.1), onMap(21.3, -157.9)]).toEqual([undefined, undefined]);
+});
+
+test("two ships at a dock at once keep it busy once, and what lies outside the year doesn't count", () => {
+  const call = (from: number, hours: number) => ({ from, hours, waited: 0 });
+  expect(busy([call(10, 10), call(15, 10)])).toBe(15);
+  expect(busy([call(-5, 10), call(8755, 10)])).toBe(10);
+  expect(busy([call(0, 100), call(20, 10), call(90, 20)])).toBe(110);
+});
+
+test.skipIf(!knows.has("twin docks"))("a dock's year holds every stay, and its figures are the engine's", async () => {
+  for (const [dock, name] of DOCKS) {
+    const s = { dock };
+    const d = await docks.run(ask, s);
+    const html = `${docks.say(s, d)}${docks.view(s, d)}`;
+    expect(html, name).not.toMatch(/NaN|undefined|null|Infinity/);
+    // The bars of all months together are as long as the stays, in days.
+    const months = [...html.matchAll(/style="--days:(\d+)">(.*?)<\/div>/g)];
+    expect(months.length).toBe(12);
+    const drawn = (kind: string) => months.reduce((sum, [, days, bars]) => sum + [...bars!.matchAll(new RegExp(`class="${kind}[^"]*" style="left:[\\d.]+%;width:([\\d.]+)%`, "g"))].reduce((a, [, w]) => a + (Number(w) / 100) * Number(days), 0), 0);
+    expect(drawn("ship"), name).toBeCloseTo(busy(d.dock.calls) / 24, 1);
+    expect(d.spots.some((p) => p.id === dock), name).toBe(true);
+  }
+  const seattle = await docks.run(ask, docks.state);
+  expect(docks.say(docks.state, seattle)).toContain("for 59% of 2023");
+  const { data } = await ask(["twin", "docks"]);
+  expect(data.docks.reduce((n: number, k: any) => n + Number(k.cement_ships), 0)).toBeGreaterThanOrEqual(Number(data.ships.cement_ships));
 }, 60_000);
 
 test("the shade in the cut follows the error function", () => {

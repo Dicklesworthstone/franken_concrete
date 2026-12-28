@@ -21,7 +21,7 @@ const cards = [...(await (await fetch(server.url)).text()).matchAll(/<a href="(\
 const browser = await chromium.launch({ channel: "chrome" });
 const [WIDE, HIGH] = [800, 500];
 /** Where the drawing itself begins, for those that open with a row of numbers. */
-const FROM: Record<string, string> = { joules: ".line-heat", owners: ".held b.rest", bills: ".slips", cores: ".threecores", slag: ".slagfeed", silo: ".monthend", overhaul: ".overhaul", lasting: ".micro + .thousand", grind: ".grind", tariff: ".tariff" };
+const FROM: Record<string, string> = { joules: ".line-heat", owners: ".held b.rest", docks: ".berth", bills: ".slips", cores: ".threecores", slag: ".slagfeed", silo: ".monthend", overhaul: ".overhaul", lasting: ".micro + .thousand", grind: ".grind", tariff: ".tariff" };
 
 async function shrink(from: string, input: Uint8Array | undefined, id: string) {
   const p = Bun.spawn(["magick", from, "-gravity", input ? "NorthWest" : "Center", "-crop", `${WIDE}:${HIGH}`, "+repage", "-resize", `${WIDE}x${HIGH}!`, "-quality", "74", "-define", "webp:method=6", join(media, "peek", `${id}.webp`)], { stdin: input });
@@ -34,7 +34,7 @@ for (const path of new Set(cards.map((c) => c.path))) {
   await page.goto(new URL(path, server.url).href, { waitUntil: "load" });
   await page.addStyleTag({ content: ".top,.nudge{visibility:hidden!important}.reveal{opacity:1!important;transform:none!important}" });
   // What would stand cut in half at the foot of a card.
-  await page.addStyleTag({ content: ".casefile~*,.slagfeed>div+div,.price-of .xs,.tariff .key,.tariff .key~*{visibility:hidden!important}" });
+  await page.addStyleTag({ content: ".tally:has(+.docks),.docks .land,.casefile~*,.slagfeed>div+div,.price-of .xs,.tariff .key,.tariff .key~*{visibility:hidden!important}" });
   for (const { id } of cards.filter((c) => c.path === path)) {
     const scene = await page.evaluate((id) => document.querySelector<HTMLElement>(`#${id} .fig.lab`)?.id.slice(4), id);
     const still = join(media, "lab", `${scene}.webp`);
