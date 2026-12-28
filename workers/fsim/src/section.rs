@@ -22,7 +22,7 @@ use crate::weather::{Air, SIGMA, convection};
 pub struct Settings {
     /// Cells across the half depth. They are finest at the outer faces.
     pub cells: usize,
-    /// Time step, h.
+    /// Time step, h: the hour is cut into as many equal steps as come nearest, at least one.
     pub step_h: f64,
     /// Share of the sunlight that the forms absorb.
     pub absorptivity: f64,
@@ -94,15 +94,21 @@ impl Run {
     /// A field's value at a point given by its distances from the outer faces.
     #[must_use]
     pub fn read(&self, field: &[f64], at: [f64; 2]) -> f64 {
-        let find = |lines: &[f64], v: f64| {
-            let i = lines.partition_point(|&line| line <= v).clamp(1, lines.len() - 1) - 1;
-            (i, ((v - lines[i]) / (lines[i + 1] - lines[i])).clamp(0.0, 1.0))
-        };
-        let ((i, u), (j, v)) = (find(&self.lines[0], at[0]), find(&self.lines[1], at[1]));
-        let n = self.lines[1].len();
-        let along = |i: usize| field[i * n + j] * (1.0 - v) + field[i * n + j + 1] * v;
-        along(i) * (1.0 - u) + along(i + 1) * u
+        read(&self.lines, field, at)
     }
+}
+
+/// The value of a field on these grid lines at a point given by its distances from the outer faces.
+#[must_use]
+pub fn read(grid: &[Vec<f64>; 2], field: &[f64], at: [f64; 2]) -> f64 {
+    let find = |lines: &[f64], v: f64| {
+        let i = lines.partition_point(|&line| line <= v).clamp(1, lines.len() - 1) - 1;
+        (i, ((v - lines[i]) / (lines[i + 1] - lines[i])).clamp(0.0, 1.0))
+    };
+    let ((i, u), (j, v)) = (find(&grid[0], at[0]), find(&grid[1], at[1]));
+    let n = grid[1].len();
+    let along = |i: usize| field[i * n + j] * (1.0 - v) + field[i * n + j + 1] * v;
+    along(i) * (1.0 - u) + along(i + 1) * u
 }
 
 /// Thickness of the one layer of cells, m. No heat moves along the member, so it changes only the shape of the cells.
@@ -117,39 +123,95 @@ fn lines(n: usize, length: f64) -> Vec<f64> {
     (0..=n).map(|i| if i == n { length } else { length * share(i) * (0.4 + 0.6 * share(i)) }).collect()
 }
 
-/// Solves the section for a whole number of hours.
-///
-/// # Errors
-/// What `fs-conduction` refuses, or a step whose passes do not agree.
-pub fn solve(p: &Problem<'_>, s: &Settings, hours: usize) -> Result<Run, ConductionError> {
-    let across = ((s.cells as f64 * p.half[0] / p.half[1]).round() as usize).max(1);
-    let grid = [lines(across, p.half[0]), lines(s.cells, p.half[1])];
-    let (complex, positions) =
-        structured_tets([across, s.cells, 1], &|i, j, k| [grid[0][i], grid[1][j], LAYER * k as f64]);
-    let tets = complex.tets.clone();
-    let mesh = ConductionMesh::new(complex, positions)?;
-    let n = mesh.positions().len();
-    let (mix, inputs) = (&p.mix, &p.inputs);
-    let linear = LinearConfig { tolerance: 1e-11, ..LinearConfig::default() };
-    let config = StepConfig { linear, energy_tolerance_j: 0.05 };
-    let per_hour = (1.0 / s.step_h).round() as usize;
-    let dt_s = 3600.0 / per_hour as f64;
+/// A section on its way: solved up to some hour, and ready for the next.
+pub struct Section {
+    lines: [Vec<f64>; 2],
+    mesh: ConductionMesh,
+    tets: Vec<[u32; 4]>,
+    mix: Mix,
+    inputs: Inputs,
+    settings: Settings,
+    per_hour: usize,
+    steps: usize,
+    kelvin: Vec<f64>,
+    before: Vec<f64>,
+    age: Vec<f64>,
+    alpha: Vec<f64>,
+    heat: Heat,
+    most_passes: usize,
+    gate: CancelGate,
+    pool: ArenaPool,
+}
 
-    let (gate, pool) = (CancelGate::new(), ArenaPool::new(ArenaConfig::default()));
-    let mut kelvin = vec![p.placed_k; n];
-    let mut before = kelvin.clone();
-    let (mut age, mut alpha) = (vec![0.0; n], vec![0.0; n]);
-    let mut run = Run {
-        lines: grid,
-        hours: Vec::with_capacity(hours),
-        heat: Heat::default(),
-        elements: tets.len(),
-        most_passes: 0,
-    };
-    for step in 0..hours * per_hour {
-        let air = p.air.map(|air| air((step as f64 + 0.5) / per_hour as f64));
+impl Section {
+    /// The section as it is placed. The problem's `air` is not looked at here: every hour is given its own.
+    ///
+    /// # Errors
+    /// What `fs-conduction` refuses of the mesh.
+    pub fn new(p: &Problem<'_>, s: &Settings) -> Result<Self, ConductionError> {
+        let across = ((s.cells as f64 * p.half[0] / p.half[1]).round() as usize).max(1);
+        let grid = [lines(across, p.half[0]), lines(s.cells, p.half[1])];
+        let (complex, positions) =
+            structured_tets([across, s.cells, 1], &|i, j, k| [grid[0][i], grid[1][j], LAYER * k as f64]);
+        let tets = complex.tets.clone();
+        let mesh = ConductionMesh::new(complex, positions)?;
+        let n = mesh.positions().len();
+        Ok(Self {
+            lines: grid,
+            mesh,
+            tets,
+            mix: p.mix,
+            inputs: p.inputs,
+            settings: *s,
+            per_hour: ((1.0 / s.step_h).round() as usize).max(1),
+            steps: 0,
+            kelvin: vec![p.placed_k; n],
+            before: vec![p.placed_k; n],
+            age: vec![0.0; n],
+            alpha: vec![0.0; n],
+            heat: Heat::default(),
+            most_passes: 0,
+            gate: CancelGate::new(),
+            pool: ArenaPool::new(ArenaConfig::default()),
+        })
+    }
+
+    /// Solves one more hour. `air` tells the air at a time in hours after placement; without it no heat gets out.
+    ///
+    /// # Errors
+    /// What `fs-conduction` refuses, or a step whose passes do not agree. The section then stands where its last good
+    /// step left it, which may be within an hour.
+    pub fn hour(&mut self, air: Option<&dyn Fn(f64) -> Air>) -> Result<State, ConductionError> {
+        for _ in 0..self.per_hour {
+            self.step(air.map(|air| air((self.steps as f64 + 0.5) / self.per_hour as f64)))?;
+        }
+        // The two ends of the layer differ only by how the cells are cut: keep their mean.
+        let mean = |v: &[f64]| v.as_chunks::<2>().0.iter().map(|[one, other]| 0.5 * (one + other)).collect();
+        let t_h = (self.steps / self.per_hour) as f64;
+        Ok(State { t_h, kelvin: mean(&self.kelvin), age_h: mean(&self.age) })
+    }
+
+    /// Grid lines across the width and the depth, m from the outer faces. [`read`] takes them.
+    #[must_use]
+    pub fn lines(&self) -> &[Vec<f64>; 2] {
+        &self.lines
+    }
+
+    /// The heat account up to now.
+    #[must_use]
+    pub fn heat(&self) -> Heat {
+        self.heat
+    }
+
+    fn step(&mut self, air: Option<Air>) -> Result<(), ConductionError> {
+        let (mesh, tets, mix, inputs) = (&self.mesh, &self.tets, &self.mix, &self.inputs);
+        let (kelvin, before, age, alpha) = (&self.kelvin, &self.before, &self.age, &self.alpha);
+        let n = kelvin.len();
+        let dt_s = 3600.0 / self.per_hour as f64;
+        let linear = LinearConfig { tolerance: 1e-11, ..LinearConfig::default() };
+        let config = StepConfig { linear, energy_tolerance_j: 0.05 };
         let capacity =
-            kelvin.iter().zip(&alpha).map(|(&t, &a)| VolumetricHeatCapacity::declared(inputs.capacity(mix, a, t)));
+            kelvin.iter().zip(alpha).map(|(&t, &a)| VolumetricHeatCapacity::declared(inputs.capacity(mix, a, t)));
         let capacity = capacity.collect::<Result<Vec<_>, _>>()?;
         let id = |e: usize| MaterialId(e as u32);
         let of_element = tets.iter().enumerate().map(|(e, tet)| {
@@ -160,7 +222,7 @@ pub fn solve(p: &Problem<'_>, s: &Settings, hours: usize) -> Result<Run, Conduct
         let materials = ElementMaterials::new(table, (0..tets.len()).map(id).collect())?;
         let fallback = ConductivityModel::isotropic_declared(inputs.conductivity)?;
 
-        let mut guess: Vec<f64> = kelvin.iter().zip(&before).map(|(&now, &then)| 2.0 * now - then).collect();
+        let mut guess: Vec<f64> = kelvin.iter().zip(before).map(|(&now, &then)| 2.0 * now - then).collect();
         let mut passes = 0;
         let (solved, new_age, new_alpha) = loop {
             passes += 1;
@@ -169,11 +231,11 @@ pub fn solve(p: &Problem<'_>, s: &Settings, hours: usize) -> Result<Run, Conduct
             let new_alpha: Vec<f64> = new_age.iter().map(|&a| inputs.degree(a)).collect();
             let watts = |i: usize| mix.cementitious * inputs.heat * (new_alpha[i] - alpha[i]) / dt_s;
             let source = ScalarField::nodal("heat of hydration", n, (0..n).map(watts).collect())?;
-            let mut faces = ThermalBoundaryBuilder::new(&mesh);
+            let mut faces = ThermalBoundaryBuilder::new(mesh);
             if let Some(air) = air {
-                let film: Vec<f64> = guess.iter().map(|&t| film(t, &air, s.emissivity)).collect();
+                let film: Vec<f64> = guess.iter().map(|&t| film(t, &air, self.settings.emissivity)).collect();
                 // Absorbed sunlight acts on a face as warmer air does.
-                let felt = film.iter().map(|h| air.kelvin + s.absorptivity * air.sun / h).collect();
+                let felt = film.iter().map(|h| air.kelvin + self.settings.absorptivity * air.sun / h).collect();
                 let to_air = ThermalBc::Robin {
                     htc: ScalarField::nodal("film coefficient", n, film)?,
                     t_ref: ScalarField::nodal("air temperature", n, felt)?,
@@ -187,16 +249,16 @@ pub fn solve(p: &Problem<'_>, s: &Settings, hours: usize) -> Result<Run, Conduct
             }
             let boundary = faces.adiabatic_remainder().finish()?;
             let problem = ConductionProblem {
-                mesh: &mesh,
+                mesh,
                 boundary: &boundary,
                 material: &fallback,
                 element_materials: Some(&materials),
                 source: &source,
             };
-            let key = StreamKey { seed: 0, kernel_id: 0, tile: 0, iteration: step as u64 };
-            let solved = pool.scope(|arena| {
-                let cx = Cx::new(&gate, arena, key, Budget::INFINITE, ExecMode::Deterministic);
-                BackwardEuler::nodal(&cx, &mesh, &capacity)?.advance(&cx, problem, None, &kelvin, dt_s, config)
+            let key = StreamKey { seed: 0, kernel_id: 0, tile: 0, iteration: self.steps as u64 };
+            let solved = self.pool.scope(|arena| {
+                let cx = Cx::new(&self.gate, arena, key, Budget::INFINITE, ExecMode::Deterministic);
+                BackwardEuler::nodal(&cx, mesh, &capacity)?.advance(&cx, problem, None, kelvin, dt_s, config)
             })?;
             let moved = solved.temperature.iter().zip(&guess).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max);
             if moved <= AGREED_K {
@@ -212,21 +274,27 @@ pub fn solve(p: &Problem<'_>, s: &Settings, hours: usize) -> Result<Run, Conduct
             }
             guess.clone_from(&solved.temperature);
         };
-        run.most_passes = run.most_passes.max(passes);
-        run.heat.released += solved.source_w * dt_s;
-        run.heat.stored += solved.stored_energy_change_j;
-        run.heat.lost += solved.robin_out_w * dt_s;
-        run.heat.worst_step = run.heat.worst_step.max(solved.energy_residual_j.abs());
-        before = std::mem::replace(&mut kelvin, solved.temperature);
-        (age, alpha) = (new_age, new_alpha);
-        if (step + 1).is_multiple_of(per_hour) {
-            // The two ends of the layer differ only by how the cells are cut: keep their mean.
-            let mean = |v: &[f64]| v.as_chunks::<2>().0.iter().map(|[one, other]| 0.5 * (one + other)).collect();
-            let t_h = ((step + 1) / per_hour) as f64;
-            run.hours.push(State { t_h, kelvin: mean(&kelvin), age_h: mean(&age) });
-        }
+        self.most_passes = self.most_passes.max(passes);
+        self.heat.released += solved.source_w * dt_s;
+        self.heat.stored += solved.stored_energy_change_j;
+        self.heat.lost += solved.robin_out_w * dt_s;
+        self.heat.worst_step = self.heat.worst_step.max(solved.energy_residual_j.abs());
+        self.before = std::mem::replace(&mut self.kelvin, solved.temperature);
+        (self.age, self.alpha) = (new_age, new_alpha);
+        self.steps += 1;
+        Ok(())
     }
-    Ok(run)
+}
+
+/// Solves the section for a whole number of hours.
+///
+/// # Errors
+/// What `fs-conduction` refuses, or a step whose passes do not agree.
+pub fn solve(p: &Problem<'_>, s: &Settings, hours: usize) -> Result<Run, ConductionError> {
+    let mut section = Section::new(p, s)?;
+    let hours = (0..hours).map(|_| section.hour(p.air)).collect::<Result<Vec<_>, _>>()?;
+    let Section { lines, tets, heat, most_passes, .. } = section;
+    Ok(Run { lines, hours, heat, elements: tets.len(), most_passes })
 }
 
 /// Convection plus heat radiation to surroundings at air temperature, W/(m2 K). Steel forms add no resistance

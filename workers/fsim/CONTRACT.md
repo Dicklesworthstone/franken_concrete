@@ -21,6 +21,9 @@ python3 reference/section2d.py cases/austin-column-9.json --sun 0.45
 section every six hours, and the heat account. `compare` prints the tables below for every input set. Exit codes: 0
 done, 2 bad command line, 3 unreadable case, 8 the solver refused.
 
+As a library, `section::Section` solves the same section one hour at a time, each hour in the air it is given, so that
+a program can show an hour while the next is being solved. `section::solve`, which the commands use, is a loop over it.
+
 ## What is solved
 
 A quarter of the section, meshed with tetrahedra one layer deep. The two planes of symmetry and the two ends pass no

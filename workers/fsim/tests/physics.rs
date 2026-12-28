@@ -1,7 +1,7 @@
 //! The solver against answers that do not come from it.
 
 use fconc_fsim_worker::hydration::{Inputs, Mix};
-use fconc_fsim_worker::section::{Problem, Settings, solve};
+use fconc_fsim_worker::section::{Problem, Section, Settings, read, solve};
 use fconc_fsim_worker::weather::Air;
 
 const MIX: Mix = Mix { cementitious: 319.77, water: 137.17, aggregate: 1930.5 };
@@ -123,4 +123,27 @@ fn the_defaults_are_converged_and_the_heat_adds_up() {
         assert!((h.released - h.stored - h.lost).abs() < 1e-6 * h.released, "{h:?}");
         assert!(h.worst_step < 0.05 && h.released > 0.0 && h.lost > 0.0, "{h:?}");
     }
+}
+
+/// Hours taken one at a time are the hours of a whole run, to the last bit, and two sections do not disturb each other.
+#[test]
+fn a_section_advanced_hour_by_hour_is_the_same_run() {
+    let air = |t: f64| Air { kelvin: 285.0 + 5.0 * (t / 4.0).sin(), wind: 2.0, sun: 100.0 };
+    let settings = Settings { cells: 4, ..Settings::default() };
+    let problem = |placed_k| Problem { half: [0.5, 0.4], mix: MIX, inputs: LOD1, placed_k, air: Some(&air) };
+    let whole = solve(&problem(295.0), &settings, 12).unwrap();
+    let mut one = Section::new(&problem(295.0), &settings).unwrap();
+    let mut other = Section::new(&problem(305.0), &settings).unwrap();
+    let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+    for want in &whole.hours {
+        let got = one.hour(Some(&air)).unwrap();
+        let warmer = other.hour(Some(&air)).unwrap();
+        assert_eq!((got.t_h, bits(&got.kelvin), bits(&got.age_h)), (want.t_h, bits(&want.kelvin), bits(&want.age_h)));
+        let at = [0.5, 0.4];
+        assert_eq!(read(one.lines(), &got.kelvin, at).to_bits(), whole.read(&want.kelvin, at).to_bits());
+        assert!(read(other.lines(), &warmer.kelvin, at) > read(one.lines(), &got.kelvin, at), "hour {}", got.t_h);
+    }
+    assert_eq!(whole.hours.len(), 12);
+    let (a, b) = (one.heat(), whole.heat);
+    assert_eq!(bits(&[a.released, a.stored, a.lost]), bits(&[b.released, b.stored, b.lost]));
 }
