@@ -2394,6 +2394,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinDocks"
+name = "twin docks"
+cluster = "twin"
+summary = "List the US docks for cement: what the silos behind each hold, how fast a ship is unloaded, which ships lay there in 2023 and for how long, beside what customs counted in the port's district."
+input_schema = "FMT-TWIN-DOCKS-IN-1"
+output_schema = "FMT-TWIN-DOCKS-OUT-1"
+arguments = ["--state XX (optional; a two-letter code in capitals)", "--id ID (optional; one dock in full, with the words of the Corps of Engineers and every ship that brought cement)"]
+examples = ["fconc twin docks --state FL", "fconc twin docks --id 0Y5E"]
+mistakes = ["Reading `cargo_ships` as ships with cement; most docks take other goods too, and `cement_ships` counts the ones that are sure.", "Reading a dock without ships as unused; barges send no signal, and most river terminals live on barges.", "Taking `silos_hold` as today's capacity; the Corps' surveys are mostly undated and many are decades old.", "Reckoning with `unloads_an_hour`; ships whose tons are known landed far less, see `tons_an_hour`."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: read-only public facility records"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-DOCKS-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "dock ids listed by the command itself"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure read of compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinAsh"
 name = "twin ash"
 cluster = "twin"

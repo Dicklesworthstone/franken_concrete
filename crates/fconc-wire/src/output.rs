@@ -647,6 +647,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "terminals_in_table", "terminals", "states", "left_out",
             "limitation",
         ],
+        "FMT-TWIN-DOCKS-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "year", "ships", "docks_in_table", "docks", "districts",
+            "limitation",
+        ],
         "FMT-TWIN-ASH-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "year", "unit", "asked", "national", "states",
             "plants_in_table", "plants", "limitation",

@@ -8,6 +8,7 @@ mod claims;
 mod closings;
 mod conservation;
 mod cores;
+mod docks;
 mod doctor;
 mod econ;
 mod fleet;
@@ -548,6 +549,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::ClaimAssess => claims::assess(args)?,
         Verb::TwinOwners => owners::owners(args)?,
         Verb::TwinTerminals => terminals::terminals(args)?,
+        Verb::TwinDocks => docks::docks(args)?,
         Verb::TwinAsh => ash::ash(args)?,
         Verb::TwinClosings => closings::closings(args)?,
         Verb::TwinMarket => market::market(args)?,

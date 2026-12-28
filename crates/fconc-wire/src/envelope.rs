@@ -55,6 +55,7 @@ impl Envelope {
             VerbOutput::ClaimAssess(_) => Some(b"\0fconc-compiled-claims-v1\0"),
             VerbOutput::TwinOwners(_) => Some(b"\0fconc-compiled-owners-v1\0"),
             VerbOutput::TwinTerminals(_) => Some(b"\0fconc-compiled-terminals-v1\0"),
+            VerbOutput::TwinDocks(_) => Some(b"\0fconc-compiled-docks-v1\0"),
             VerbOutput::TwinAsh(_) => Some(b"\0fconc-compiled-ash-v1\0"),
             VerbOutput::TwinMarket(_) => Some(b"\0fconc-compiled-market-v1\0"),
             VerbOutput::TwinTrends(_) => Some(b"\0fconc-compiled-trends-v1\0"),

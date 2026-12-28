@@ -51,6 +51,10 @@ ELSEWHERE = {
     "Read an early break": {
         "209": "the committee of the American Concrete Institute that the curve is named after",
     },
+    "See where cement comes ashore": {
+        "136": "tools/twin/test_docks_table.py: the docks of which the Corps tells what their silos hold",
+        "250": "tools/twin/test_docks_table.py: the short tons an hour at which it parts the docks",
+    },
     "See whether the stock lasts from today on": {
         "946": "tools/twin/test_kiln_stock.py: the second file without its row of bought clinker",
         "224": "tools/twin/test_kiln_stock.py: the second file with the stops of the kiln at Glens Falls",

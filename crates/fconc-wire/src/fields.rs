@@ -4781,4 +4781,51 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ("region", "Only with `like`: the years that gave the season, and when kilns there make the least."),
         ],
     ),
+    (
+        &["FMT-TWIN-DOCKS-IN-1"],
+        &[
+            (
+                "--state",
+                "Two capital letters. All docks of the state for which something says that cement is handled there, on the sea, a river or a lake.",
+            ),
+            (
+                "--id",
+                "The Corps of Engineers' id of one dock, four letters and digits such as `0Y5E`. Not together with `--state`.",
+            ),
+        ],
+    ),
+    (
+        &["FMT-TWIN-DOCKS-OUT-1"],
+        &[
+            (
+                "ships",
+                "All sure calls of the year at docks that a ship from the sea can reach. `hours_at_the_dock`: one ship in ten, half of them and nine in ten left within so many hours. `from_anchor` counts the ships that lay at anchor straight before they came to the dock; the mean of `hours_at_anchor` is over all of them. Stays that the turn of the year cuts off are left out of the hours. `loads_known` counts the ships whose tons customs tells (`load_t` in `calls[]`), and `tons_an_hour` is what they landed in an hour at the dock, over days, nights and Sundays: the slowest, half of them and the fastest. Reckon with it rather than with `unloads_an_hour`.",
+            ),
+            (
+                "docks[]",
+                "Without `--id` each dock is a short row, with `--id` its whole record. `known_by`: `words`, the Corps calls it a dock for cement; `name`, it belongs to a cement firm; `ships`, only the ships tell, for vessels that `sure_by` calls `ship` lay there at least twice. `takes` is `cement` where nothing says that the dock takes other goods too.",
+            ),
+            ("depth_ft", "The depth of the water in feet as the Corps lists it, not as it was dredged last."),
+            (
+                "silos_hold, unloads_an_hour",
+                "Short tons of cement, by the Corps' surveys: what all the silos behind the dock hold together, and how fast a ship or barge is unloaded. `silos_words` and `unloads_words` quote the survey. Most surveys have no date and some are decades old. Ships lay as long at docks with a high rate as at those with a low one, and landed far less than it. Null means that the Corps does not say it, not that there are none.",
+            ),
+            (
+                "cargo_ships, cement_ships",
+                "Calls in the year of cargo ships from 80 to 235 m that lay there at least three hours, and those among them that surely came for cement. A call is one stay of one ship.",
+            ),
+            (
+                "calls[]",
+                "The sure calls: when the ship came (UTC), hours at the dock, hours from its first still place at an anchorage to the dock (0: it came straight in, or from another dock), its length to 10 m, and the draught in metres that its crew gave at first and at last, which is often not kept up to date. `sure_by`: `dock`, nothing but cement is handled there; `voyage`, the ship lay at such a dock within 30 days and mostly at docks for cement; `ship`, by its name or by most of its calls the vessel is one that carries cement. `cut`: the stay goes on beyond the year. `load_t`: the metric tons that customs counted, told only where the month had one load from overseas in the district and one such ship; null otherwise.",
+            ),
+            (
+                "hours_at_the_dock, most_hours, most_days_without",
+                "The median and the longest stay of the ships with cement, without the ones that the turn of the year cuts off, and the longest time in the year from one ship's leaving to the next one's coming.",
+            ),
+            (
+                "districts[]",
+                "Customs counts what comes from abroad by district and not by dock. `imported_t` is cement and clinker in metric tons over every port and border crossing of the district, by month and by country (those with 1,000 t or more). Set `imported_by_month_t` beside `cement_ships_by_month` to see how much of it the sure ships can be; customs may count a ship in the month after it came. `silos_hold` adds up the docks in this table whose silos the Corps tells, in short tons.",
+            ),
+        ],
+    ),
 ];

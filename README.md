@@ -1101,6 +1101,46 @@ what the country used.
 `python3 -I tools/twin/rail_table.py --check` rebuilds the table from the archived waybills, and
 `python3 -I tools/twin/test_rail_table.py` adds the tons up again another way.
 
+## See where cement comes ashore
+
+Imported cement comes off a ship at a dock, waits in silos and leaves by truck, train or barge. How much do those
+silos hold? How long does a ship lie there? `twin docks` answers from three public records: what the Corps of
+Engineers wrote down about each dock, the ship tracks of 2023, and what customs counted in that port's district.
+
+```sh
+fconc twin docks --state MA
+fconc twin docks --id 0Y5E
+fconc twin docks --id 0UEB
+fconc robot-docs twin docks
+```
+
+The list has 212 docks in the states on the coasts, rivers and lakes. For 136 of them the Corps tells what the silos
+hold, and for 78 how fast a ship is unloaded, each with its own words beside the number. The tracks are 3,027,580,506
+position reports, of which the program's tools kept only where a cargo ship lay still.
+
+- **A ship can lie there for weeks.** 271 calls surely were for cement. Half of those lasted more than 111 hours, and
+  one in ten more than 310.
+- **Count on some 110 tons an hour, and not on the survey's rate.** For 9 ships customs tells the load, because
+  nothing else came from overseas to that district in the month. In Boston, Portland and Seattle they landed 60 to 169
+  metric tons an hour, nights and Sundays included, half of them 110 or less. The surveys of these docks say 150 to
+  420 short tons.
+- **A dock with a high rate is no faster.** Ships lay for 252 hours in the median where the survey says 250 short tons
+  an hour or less, and for 256 where it says more.
+- **Full silos don't explain it.** A ship with more than the silos hold could have to wait until enough is sold. A
+  rule for that was fixed before the later ships were known, and missed the next four in South Boston by ten days in
+  the mean. The survey's rate alone missed by six. So the rule is not in this program.
+- **It sees a part of the ships.** No track says what a ship carried. So a call counts only if the dock takes nothing
+  but cement, or if the ship's other calls tell. `imported_by_month_t` shows customs' tons beside the ships. In 8 of
+  22 districts with imports not one ship is sure, and barges are missing everywhere. But in the 59 months in which
+  customs counted next to nothing in a district, no sure ship came either.
+- **The silos' sizes are old.** Most of the Corps' surveys have no date, and some are decades old. `null` means that
+  they tell nothing.
+- **No ship has a name here.** The Coast Guard asks that its reports are not passed on. So the table keeps only what a
+  dock would have seen: the hour, the hours at the dock and at anchor before, the length and the draught.
+
+`python3 -I tools/twin/docks_table.py --check` rebuilds the table from its extracts. `tools/twin/ship_stays.py` reads
+the tracks from NOAA again, which takes a night, and keeps what it needs of them on your machine.
+
 ## See what it costs to bring cement somewhere
 
 `twin route` works out what it costs to bring a ton of cement from a plant or port to a county: by truck all the way,
@@ -3523,7 +3563,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 56 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 57 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page
@@ -3671,18 +3711,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 521 beads: 520 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 522 beads: 521 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 149 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 150 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 822 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 825 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

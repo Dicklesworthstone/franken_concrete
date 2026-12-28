@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-144 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-145 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -402,20 +402,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-142 | When a cement plant's kiln should have its yearly overhaul | BD-120, BD-121 | the stops are those of a real kiln by the hour and the misses of sales those of real regions, and both rebuild from the tables of the two units; every week of the year is tried with the same played years; the caller's own date, other stores and a year without an overhaul stand beside the best one; a year worked out by hand comes out of both programs; a simple rule for the date is held against when real kilns stood, and the result is told even though it is bad; the command says what is real in its years, what is left out, and that no plant was held against it (§44.55) |
 | BD-143 | What a mill costs on a tariff that charges for the highest load | BD-141 | the tariff in the example is a real one, with its source and digest in the plan; the cheapest rule is exact for random breakdowns and not the best of some tries; the second program is held to a sum over every breakdown of short spans and to drawn luck, and the command to that program on four tariffs; running until the silo is full and never running in the dearest hours stand beside the cheapest rule; the crew is told with what in the silo to start; a month's charge is counted once and begins anew with the next month, also after a repair; the command says what a bill has that is not in it, and that no bill was held against it (§44.56) |
 | BD-144 | Whether a cement plant's stock lasts from today on | BD-142 | the plant starts with what is in its stores today, with its kiln running or standing, and with an overhaul that may be under way; bought clinker comes on its day, and what finds no room is counted; it is told how often, by when and by how much cement runs short, and the stock at the end of each month for comparison with the caller's own count; other weeks for the overhaul meet the same plays, and the stock on the last day stands beside each, so that a late one does not look better than it is; the misses of sales are tried on years that they do not come from, and the result is told even where it is bad; days worked out by hand come out of both programs; the count of plays is not called a chance (§44.57) |
+| BD-145 | Where cement comes ashore, what the docks can hold and how long ships lie there | BD-107, BD-119 | each of the year's 365 files is named with its size and digest; no ship's name or number is in the repository; the Corps' words stand beside each number read from them; a ship counts for cement only with a reason that its row names, and the count stands beside customs' tons by month, also where the two do not fit; the rules are tried on made-up ships, and a month in which customs saw no cement is looked at; barges, docks that nothing points to and the age of the surveys are named as what is missing (§44.58) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-144 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-144 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-145 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-145 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-144 in §43. Apart from BD-108…BD-144 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-145 in §43. Apart from BD-108…BD-145 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -2802,6 +2803,48 @@ that way is what a plant decides about: whether the overhaul can still wait, and
 - **How it is held.** `crates/fconc-world/reference/kiln_stock.py` works it out with other code, and days done by hand
   come out of both. `crates/fconc-cli/tests/kiln_stock.rs` requires equal answers for the two examples and for a plant
   that was never tried.
+
+### 44.58 Where cement comes ashore (BD-145)
+
+The twin knew the ports as points on a map (§44.32) and the imports as tons by customs district (§44.16). Between them
+stood nothing: which dock, how much its silos hold, how long a ship lies there, whether it had to wait.
+
+- **The command.** `fconc twin docks` lists 212 docks: what the Corps of Engineers says that the silos behind each
+  hold and how fast a ship is unloaded, with its words, which ships lay there in 2023 and for how long, and beside
+  them what customs counted in the port's district by month and country.
+- **What is real.** The ship tracks of 2023 that NOAA publishes, all 365 files, 3,027,580,506 reports. The tools keep
+  where a cargo ship lay still, and of that only what a dock saw. No name or number of a ship enters the repository,
+  because the Coast Guard asks that its reports are not passed on. NOAA allows what is derived from them.
+- **When a ship counts.** The tracks never say what a ship carried. So a call counts for cement only where the dock
+  takes nothing else, on a voyage of which most calls were at docks for cement, or for a ship that carries cement by
+  its name or by most of its calls. Each call names its reason.
+- **What comes out.** 271 calls were surely for cement. Half of them lasted more than 111 hours, one in ten more than
+  310, and 91 ships lay at anchor before.
+- **How fast ships are really unloaded.** Where customs counted one load from overseas in a district's month, and one
+  ship surely came for cement, the load is that ship's. Nine such ships in Boston, Portland (Oregon) and Seattle
+  landed 60 to 169 tons an hour, half of them 110 or less, nights and Sundays included. The surveys of these docks say
+  136 to 381. Ships lay for 252 hours in the median at docks of up to 250 short tons an hour by the survey (43 stays)
+  and for 256 at faster ones (35). Hawaii is not in the table, for nothing names its cement dock. But in each of the
+  nine months in which it got cement one ship lay there for 217 to 485 hours, which makes 78 to 165 tons an hour, in
+  the median 127.
+- **Held to customs.** In 59 months a district's customs counted less than 1,000 tons, and no sure ship came in any of
+  them. If each district's ships were dealt out over its months at random, as few would hit those months in 314 of
+  20,000 tries. Between months with cement, ships follow tons only loosely, for many are not sure and customs may
+  count one later.
+- **Tried and left out: ships that wait for room in the silos.** A ship with more than the silos hold could lie until
+  enough is sold. The rule had the survey's silos and rate of the dock in South Boston, customs' loads from Spain, and
+  sales that follow Massachusetts's months. It was fixed with the tracks read up to 21 March, and it had to beat two
+  simpler ones. The next four ships lay for 223, 256, 258 and 182 hours. The rule said 320, 404, 634 and 508, wrong by
+  237 in the mean; the survey's rate alone was wrong by 154, and the January ship's 537 hours for each of them by 307.
+  So the rule failed, and a command that was built on it for a terminal's plan of ships is not in the program.
+- **What stays open.** Three of Spain's eight loads for the district of Boston (March, October, November) came to no
+  ship in South Boston. The district reaches to Connecticut, but New Haven's docks take so many goods that no ship
+  there is sure.
+- **What it does not claim.** That these are all docks or all ships: barges send nothing, and a mixed dock's other
+  calls are only counted as cargo ships. The Corps' surveys are mostly undated, so `silos_hold` is no capacity of
+  today. No flow from a dock to a buyer, and nothing of any firm's sales.
+- **How it is held.** `tools/twin/test_docks_table.py` tries each rule on made-up ships, rebuilds the table, and finds
+  every ton of the silos in the Corps' words. `crates/fconc-cli/tests/twin_docks.rs` holds the command to the table.
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

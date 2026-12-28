@@ -1558,6 +1558,38 @@ lines of EPA's facility registry and from Tennessee's list of approved cement so
 - `limitation` states what the table can't say: that a state has no other terminals, that a `reported` terminal still
   runs, and any tonnage, capacity or supplying plant.
 
+## The table of docks (BD-145)
+
+`twin docks [--state XX | --id ID]` selects from `archive/twin/docks.json`, compiled in, and emits
+`FMT-TWIN-DOCKS-OUT-1`. It reads no file and estimates nothing. `tools/twin/docks_table.py` builds the table from the
+Corps of Engineers' list of docks, the ship tracks of 2023 that NOAA publishes, customs' tons by district and month as
+USGS prints them, and the Census Bureau's list of ports. `tools/twin/ship_stays.py` turns the tracks into stays.
+
+- The envelope says `ObservedPublic`, dates the answer by `last_evidence_us` and is never decision grade. `credit` names
+  NOAA, the Corps and USGS.
+- Without `--id`, `docks` holds a short row for each selected dock; with `--id` the whole record with its sure ships.
+  `districts` holds each customs district of a dock that is shown, with all its docks, also those in another state.
+  A dock on a river or a lake that no ship from the sea reaches has no district.
+- `cement_ships` counts only calls with a reason to be sure, and each names it in `sure_by`: the dock takes nothing but
+  cement (`dock`), the ship lay at such a dock within 30 days and mostly at docks for cement (`voyage`), or it carries
+  cement by its name or by most of its calls (`ship`). The last takes four calls or more in the year, 60% of them at docks
+  for cement and at least two where nothing else is handled. At docks on the Great Lakes only `ship` counts, for ships
+  with stone and ore lie there in winter.
+- `hours_at_the_dock` and `at_anchor_before` are hours in which a ship lay still, as the tracks show them.
+  `at_anchor_before` is 0 for a ship that came straight in or from another dock, and never says why a ship waited.
+  `ships` sums both up over all docks that a ship from the sea reaches, without the stays that the year cuts off.
+- `silos_hold` and `unloads_an_hour` are null where the Corps does not tell them, never 0.
+- `load_t` is customs' tons of a district and month, written to a call only if one country overseas sent them all
+  (15,000 to 40,000 t; countries with less than 1,000 t don't count) and one sure ship of 150 m or more came there in that
+  month, to a dock that takes nothing but cement. Cement from Canada and Mexico may come by land and is left aside.
+  `tons_an_hour` in `ships` is `load_t` over `hours`, for the slowest, the middle and the fastest of these ships.
+- No name or number of a ship is in the table or in the repository.
+- An unknown id, a state that is not two capital letters, both options together, and any other argument are usage errors
+  (exit 2). A state without a dock gets an empty list, which says nothing of whether cement is landed there.
+- `limitation` states what the table can't say: what a ship carried, any barge, docks that nothing points to, and how
+  old the surveys are.
+- `tests/twin_docks.rs` holds the command to the table, and `tools/twin/test_docks_table.py` the table to its extracts.
+
 ## The weather table (BD-112)
 
 `twin weather [--state XX | --id MSHA_ID [--day DATE --hours FILE [--concrete-f 32..120]]]` selects from
