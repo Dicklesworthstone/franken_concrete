@@ -1,0 +1,4 @@
+# The nightly FrankenSim itself is pinned to.
+[toolchain]
+channel = "nightly-2026-07-06"
+targets = ["wasm32-unknown-unknown"]

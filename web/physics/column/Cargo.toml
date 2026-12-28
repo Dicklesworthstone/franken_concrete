@@ -1,0 +1,46 @@
+# The column solver of `workers/fsim`, for the browser. It has a crate of its own because that worker is pinned to one
+# commit of FrankenSim, and because only one figure of the site loads it.
+[package]
+name = "fconc-column"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "A thick bridge column hardening, solved hour by hour with FrankenSim in the browser."
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+fconc-fsim-worker = { path = "../../../workers/fsim" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.128"
+asupersync = { path = "../../../../asupersync", default-features = false, features = ["wasm-browser-prod"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+
+# As in `web/physics/Cargo.toml`: a cold build must fit a build machine's two hours, so only what does the stepping gets
+# the full optimiser.
+[profile.release.package]
+"*" = { opt-level = 1 }
+asupersync = { opt-level = 0 }
+fconc-fsim-worker = { opt-level = 3 }
+fs-alloc = { opt-level = 3 }
+fs-conduction = { opt-level = 3 }
+fs-exec = { opt-level = 3 }
+fs-la = { opt-level = 3 }
+fs-math = { opt-level = 3 }
+fs-simd = { opt-level = 3 }
+fs-solver = { opt-level = 3 }
+fs-sparse = { opt-level = 3 }
+
+[lints.rust]
+unsafe_code = "forbid"

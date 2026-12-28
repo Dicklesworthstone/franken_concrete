@@ -37,6 +37,15 @@ cargo test -j 1 --locked --profile quick --lib -- --nocapture
 
 Build the module and run the tests from the same snapshot, or a passing test says nothing about the module: FrankenSim changes many times a day. Then give `src/physics-build.ts` the file `target/wasm32-unknown-unknown/release/fconc_motion.wasm` from that folder. It copies the snapshot's `sources.json`, which names the commits, to `physics/out/` beside the module.
 
+### The bridge column
+
+`column/` is a second crate, `fconc-column`. It opens the heat solver of `workers/fsim`, whose temperatures come from FrankenSim's `fs-conduction`, to JavaScript, so that a page can solve a thick column one hour at a time. It has its own lock file because that worker is pinned to one commit of FrankenSim. It builds in a folder that holds what `tools/fsim_job.py` exports for the worker, with `web/physics/column` added:
+
+```sh
+cargo test -j 1 --locked --lib
+cargo build -j 1 --release --locked --target wasm32-unknown-unknown
+```
+
 ## Who computes what
 
 | Machine | FrankenSim computes | Our own code | Recorded or live |
