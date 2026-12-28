@@ -47,6 +47,7 @@ if (!bundle.success) throw new AggregateError(bundle.logs, "The studio page did 
 const script = await bundle.outputs[0]!.text();
 const server = Bun.serve({
   port: 0,
+  hostname: "127.0.0.1",
   async fetch(request) {
     const { pathname } = new URL(request.url);
     if (pathname === "/page.js") return new Response(script, { headers: { "content-type": "text/javascript" } });

@@ -54,7 +54,8 @@ test("it reads a file of the folder it is started in, and says so when there is 
 
 test("it fetches the engine once, and refuses another one", async () => {
   let [asked, served] = [0, new Uint8Array(readFileSync(wasm))];
-  const server = Bun.serve({ port: 0, fetch: () => (asked++, new Response(served)) });
+  // Without a host it listens everywhere, and then another program with the same port on 127.0.0.1 gets the requests.
+  const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => (asked++, new Response(served)) });
   const fresh = mkdtempSync(join(tmpdir(), "fconc-own-"));
   writeFileSync(join(fresh, "fconc.mjs"), launcher().replace(/const FROM = .*/, `const FROM = "http://127.0.0.1:${server.port}/fconc.wasm";`));
   const start = async () => {
