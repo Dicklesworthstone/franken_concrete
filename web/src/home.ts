@@ -41,6 +41,8 @@ import coresPanel from "./panels/cores";
 import hosePanel from "./panels/hose";
 import saltPanel from "./panels/salt";
 import settingPanel from "./panels/setting";
+import slagfeedPanel from "./panels/slagfeed";
+import siloPanel from "./panels/silo";
 import replanPanel from "./panels/replan";
 import joulesPanel from "./panels/joules";
 import swapPanel from "./panels/swap";
@@ -507,7 +509,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: kiln.label,
       title: kiln.headline,
       lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Then follow the carbon from the rock to the stack.",
-      jumps: [moves && ["kiln-line", "Inside a kiln"], traces && ["joules", "Where the heat goes"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], burns && ["fuel", "Swap the fuel"]],
+      jumps: [moves && ["kiln-line", "Inside a kiln"], traces && ["joules", "Where the heat goes"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], ["slag", "Lime without carbon"], burns && ["fuel", "Swap the fuel"]],
       sections: [
         moves &&
           {
@@ -571,6 +573,14 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             controls: `${slide("calcine", "kg", "Limestone", 20, 200, 10)}${slide("calcine", "extent", "Converted", 50, 100, 5)}${slide("calcine", "capture", "Captured", 0, 100, 5)}`,
             note: "Fuel comes on top, and at most plants it adds less than the rock does.",
           }),
+        },
+        {
+          id: "slag",
+          verb: "kiln clinker",
+          title: "Lime from slag *brings no carbon*.",
+          text: "Steel slag has been through a furnace already, so the lime in it has no CO₂ left to give off. Trade 95 kg of limestone for 100 kg of slag, and a tonne of nearly the same clinker sends 37 kg less up the stack. A kiln that makes a million tonnes a year saves 37,200 tonnes.",
+          to: tryIt("kiln clinker"),
+          body: slagfeedPanel(),
         },
         burns &&
           {
@@ -711,7 +721,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: proof.label,
       title: proof.headline,
       lede: "The mix and raw mix solvers return a proof with every optimum. A separate checker goes over it in exact arithmetic and rejects anything that doesn’t add up.",
-      jumps: [["check", "Tamper with an answer"], ["evidence", "What a guess can become"], ["refuse", "Every refusal"], ["agents", "An agent’s session"], ["map", `All ${verbs.length} commands`]],
+      jumps: [["check", "Tamper with an answer"], ["silo", "Count the silo"], ["evidence", "What a guess can become"], ["refuse", "Every refusal"], ["agents", "An agent’s session"], ["map", `All ${verbs.length} commands`]],
       sections: [
         {
           id: "check",
@@ -725,6 +735,14 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             todo: "Pick what to change",
             controls: choose("edit", "Change", [["none", "Nothing"], ["cost", "Shave $1 off the cost"], ["cement", "Drop 1 kg of cement"], ["water", "Add 10 kg of water"], ["proof", "Edit the proof"]], "cost"),
           }),
+        },
+        {
+          id: "silo",
+          verb: "ledger audit",
+          title: "Count the silo and *find the missing cement*.",
+          text: "Cement comes in by the tanker and leaves by the batch, so every week the books and the silo ought to agree. The engine adds up each ticket and each day to the pound. Then it takes out what is only rounding, and what is left is really gone.",
+          to: tryIt("ledger audit"),
+          body: siloPanel(),
         },
         {
           id: "evidence",

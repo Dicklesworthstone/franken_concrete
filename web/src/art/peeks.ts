@@ -21,7 +21,7 @@ const cards = [...(await (await fetch(server.url)).text()).matchAll(/<a href="(\
 const browser = await chromium.launch({ channel: "chrome" });
 const [WIDE, HIGH] = [800, 500];
 /** Where the drawing itself begins, for those that open with a row of numbers. */
-const FROM: Record<string, string> = { joules: ".line-heat", bills: ".slips", cores: ".threecores" };
+const FROM: Record<string, string> = { joules: ".line-heat", bills: ".slips", cores: ".threecores", slag: ".slagfeed", silo: ".monthend" };
 
 async function shrink(from: string, input: Uint8Array | undefined, id: string) {
   const p = Bun.spawn(["magick", from, "-gravity", input ? "NorthWest" : "Center", "-crop", `${WIDE}:${HIGH}`, "+repage", "-resize", `${WIDE}x${HIGH}!`, "-quality", "74", "-define", "webp:method=6", join(media, "peek", `${id}.webp`)], { stdin: input });

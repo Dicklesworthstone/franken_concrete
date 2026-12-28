@@ -1,0 +1,134 @@
+/* A month at the silo: four counts, and under each what doesn't add up. */
+.monthend ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 clamp(0.5rem, 3cqi, 2.4rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.monthend li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+}
+.monthend svg {
+  width: min(7rem, 100%);
+  margin-top: 0.7rem;
+}
+.monthend svg path {
+  fill: none;
+  stroke: var(--line-3);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.monthend svg .legs {
+  stroke-width: 2.5;
+}
+.monthend svg .fill {
+  fill: #b9bdbb;
+  stroke: none;
+}
+.monthend svg .wall {
+  fill: rgb(255 255 255 / 0.04);
+  stroke: #8d959f;
+}
+.monthend dl {
+  width: min(9rem, 100%);
+  margin: 0.7rem 0 0;
+  font-size: 0.86rem;
+}
+.monthend dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.12rem 0;
+}
+.monthend dt {
+  color: var(--muted);
+}
+.monthend dd {
+  margin: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+/* Up from the middle for what is missing, down for what is too much. */
+.monthend .gap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 8rem;
+  margin-top: 0.9rem;
+  background: linear-gradient(var(--line-3), var(--line-3)) 0 50% / 100% 1px no-repeat;
+}
+.monthend .gap i {
+  position: relative;
+  width: min(2.2rem, 36%);
+  border-radius: 3px 3px 0 0;
+  transition: height 0.25s var(--ease);
+}
+.monthend .gap .above {
+  align-self: flex-start;
+  margin-top: 4rem;
+  translate: 0 -100%;
+}
+.monthend .gap .under {
+  align-self: flex-start;
+  margin-top: 4rem;
+  border-radius: 0 0 3px 3px;
+}
+.monthend .rounded {
+  background: repeating-linear-gradient(-52deg, #7b8490 0 3px, #4d555f 3px 6px);
+}
+.monthend .lost {
+  background: var(--hold);
+}
+.monthend li > b {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  text-align: center;
+  color: var(--go);
+}
+.monthend li > .bad {
+  color: var(--hold);
+}
+.monthend .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin-top: 1.1rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.monthend .legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.monthend .legend i {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 2px;
+}
+@media (min-width: 900px) {
+  .monthend li {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: 1.1rem;
+  }
+  .monthend li > :is(p, .gap, b) {
+    grid-column: 1 / -1;
+  }
+  .monthend dl {
+    align-self: center;
+  }
+}
+@media (max-width: 480px) {
+  .monthend dl {
+    font-size: 0.76rem;
+  }
+  .monthend li > b {
+    font-size: 0.78rem;
+  }
+}

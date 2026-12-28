@@ -1,0 +1,67 @@
+/* Slag in a kiln's feed: a tonne of clinker and the CO2 out of its stone, in squares of ten kilograms. */
+.slagfeed {
+  display: grid;
+  gap: 1.6rem 2.6rem;
+}
+@media (min-width: 700px) {
+  .slagfeed {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.slagfeed .tens {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0.8rem 0 1rem;
+}
+@media (max-width: 480px) {
+  .slagfeed .tens {
+    gap: 2px;
+  }
+}
+.slagfeed .tens i {
+  display: flex;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.slagfeed :is(.tens i, .tens u, li i).stone {
+  background: #cdbf9f;
+}
+.slagfeed :is(.tens i, .tens u, li i).slag {
+  background: var(--c);
+}
+.slagfeed :is(.tens i, .tens u, li i).rest {
+  background: #434a54;
+}
+.slagfeed :is(.tens i, .tens u, li i).gas {
+  background: #dfe5ec;
+}
+.slagfeed :is(.tens i, .tens u, li i).spared {
+  background: color-mix(in srgb, var(--go) 20%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--go);
+}
+.slagfeed li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0;
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+.slagfeed li i {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 2px;
+}
+.slagfeed li b {
+  margin-left: auto;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.slagfeed .scale {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

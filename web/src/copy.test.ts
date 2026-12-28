@@ -40,6 +40,9 @@ import bare, { POUNDS, takes } from "./figures/bare";
 import cores, { BREAKS, ORDER } from "./figures/cores";
 import hose, { LOAD } from "./figures/hose";
 import season from "./figures/season";
+import silo, { PRICE } from "./figures/silo";
+import * as cement from "./scenarios/silo";
+import slagfeed, { brought, limestone, MIXES as FEEDS } from "./figures/slagfeed";
 import shock from "./figures/shock";
 import trucks from "./figures/trucks";
 import swap from "./figures/swap";
@@ -247,6 +250,69 @@ test("a plant that stops: loads that are out stay as they are, and the new plan 
       }),
     ),
   );
+}, 60_000);
+
+test("a month at the silo: the engine finds exactly what went wrong, and rounding is told apart from it", async () => {
+  says("The engine adds up each ticket and each day to the pound. Then it takes out what is only rounding, and what is left is really gone.");
+  // Halves go to the even ton.
+  expect([cement.posted(3000), cement.posted(5000), cement.posted(4999), cement.posted(5001)]).toEqual([4000, 4000, 4000, 6000]);
+  for (const cause of ["none", "scale", "short", "gauge"] as const)
+    for (const tons of [0.5, 2.5, 5])
+      for (const round of [true, false]) {
+        const s = { cause, tons, round };
+        const name = JSON.stringify(s);
+        const weeks = cement.month(s);
+        expect(weeks.flatMap((w) => w.tickets).length, name).toBe(cement.CAME);
+        // Loads of 10 cubic yards at 564 lb a yard, each day's batches a few hundred pounds off that.
+        const batched = weeks.flatMap((w) => w.batched).reduce((a, b) => a + b, 0);
+        expect(Math.abs(batched / (cement.CARRIED * 10 * 564) - 1), name).toBeLessThan(0.001);
+        for (const w of weeks) expect(w.closing, name).toBeGreaterThan(0);
+        const d = await silo.run(ask, s);
+        const wrong = { none: [0, 0, 0, 0], scale: [tons, tons, tons, tons], short: [0, 0, tons, 0], gauge: [0, -tons, tons, 0] }[cause];
+        d.weeks.forEach((w, i) => {
+          expect(w.missing, `${name}, week ${i + 1}`).toBeCloseTo(wrong[i]!, 9);
+          expect(w.off, name).toBeCloseTo(w.rounding + w.missing, 9);
+          expect(w.rounding, name).toBeCloseTo(round ? weeks[i]!.batched.reduce((n, v) => n + v - cement.posted(v), 0) / cement.TON : 0, 9);
+          // It never names a cause from a count alone.
+          expect(w.cause, name).toBe("Indeterminate");
+        });
+        const [words, view] = [silo.say(s, d), silo.view(s, d)];
+        expect(words + view, name).not.toMatch(/NaN|undefined|null|Infinity|-0\.0/);
+        expect(view.split(">Adds up<").length - 1, name).toBe(wrong.filter((v) => !v).length);
+        if (cause === "scale") expect(words, name).toContain(`$${(4 * tons * PRICE).toLocaleString("en-US")}.`);
+      }
+}, 60_000);
+
+test("slag in the kiln's feed: the patent's three mixes balance, and the CO2 is what EPA's equation gives", async () => {
+  says("Trade 95 kg of limestone for 100 kg of slag, and a tonne of nearly the same clinker sends 37 kg less up the stack. A kiln that makes a million tonnes a year saves 37,200 tonnes.");
+  expect(limestone(0) - limestone(100)).toBeCloseTo(95, 0);
+  // The slurry of Tables III to V: percent of SiO2 and MgO. The slag has 13.93 and 6.99.
+  const slurry = { 0: [14.01, 0.48, 21.78], 50: [14.11, 0.47, 21.78], 100: [14.13, 0.46, 21.47] } as const;
+  for (const kg of [0, 50, 100] as const) {
+    const m = FEEDS[kg];
+    const [silica, magnesia, inClinker] = slurry[kg];
+    // As much feed as brings the silica that the slag doesn't. Then lime and magnesia have to come out right too.
+    const feed = (inClinker - 0.001 * kg * 13.93) / silica;
+    expect(feed * m.lime + brought(kg).cao, `lime with ${kg} kg`).toBeCloseTo(m.cao, 1);
+    expect(feed * magnesia + brought(kg).mgo, `magnesia with ${kg} kg`).toBeCloseTo(m.mgo, 1);
+    for (const year of [0.5, 1, 2.5]) {
+      const s = { slag: `${kg}` as const, year };
+      const d = await slagfeed.run(ask, s);
+      const co2 = 10 * (0.785 * (m.cao - brought(kg).cao) + 1.092 * (m.mgo - brought(kg).mgo));
+      expect(d.co2, `CO2 with ${kg} kg`).toBeCloseTo(co2, 6);
+      // 178 kJ split a mole of calcite, and some 100 one of magnesite.
+      expect(Math.abs(d.heat / ((m.cao - brought(kg).cao) * 0.0178 / 0.560774 + ((m.mgo - brought(kg).mgo) * 0.01) / 0.403044) - 1), `heat with ${kg} kg`).toBeLessThan(0.01);
+      const [words, view] = [slagfeed.say(s, d), slagfeed.view(s, d)];
+      expect(words + view, `${kg} kg`).not.toMatch(/NaN|undefined|null|Infinity|-\d/);
+      // The squares hold as many kilograms as the lists beside them say.
+      const held = (kind: string) => 10 * view.split(`<i class="${kind}"></i>`).length - 20 + [...view.matchAll(new RegExp(`<u class="${kind}" style="width:([\\d.]+)%"`, "g"))].reduce((n, m) => n + Number(m[1]) / 10, 0);
+      expect(held("gas"), `${kg} kg`).toBeCloseTo(d.co2, 0);
+      expect(held("spared"), `${kg} kg`).toBeCloseTo(d.plain.co2 - d.co2, 0);
+      expect(held("stone") + held("slag") + held("rest"), `${kg} kg`).toBeCloseTo(1000, 0);
+    }
+  }
+  const d = await slagfeed.run(ask, slagfeed.state);
+  expect(slagfeed.view(slagfeed.state, d)).toContain("37,200 t less");
 }, 60_000);
 
 test("a low break: the engine closes the case exactly when no required step is left", async () => {
