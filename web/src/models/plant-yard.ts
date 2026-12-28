@@ -22,9 +22,10 @@ import { LOADER, LOADER_MASS, PINS, linkage, loaderInSteps, tiltFor, type Loader
 import { FILLING, FULL_SECTION, PLANT, batching, feederRuns, feederTime, gravel, makePlant, type BeltState } from "./plant";
 import { bollard, pole } from "./plant-site";
 import { AGGREGATE, type Aggregate } from "./plant-size";
-import { chip, fill, massMaterial, rolledMaterial, stoneInSteps, stoneMaterial, stoneShade, tile, tint } from "./plant-stone";
+import { chip, fill, massMaterial, ROLLED, rolledMaterial, stoneInSteps, stoneMaterial, stoneShade, tile, tint } from "./plant-stone";
 import { tape } from "./running";
 import { atOnce } from "./slowly";
+import { treadsInSteps, type Print, type Step, type Treads } from "./treads";
 
 export { LOADER, LOADER_MASS, PINS, linkage, tiltFor };
 
@@ -303,7 +304,7 @@ function hopper(still: THREE.Object3D, fine: boolean) {
 /* ---------- Ground ---------- */
 
 /** Stone dust rolled hard, darker where the loader's tyres run, feathered out at its edges. */
-function apron(parent: THREE.Object3D, fine: boolean, tracks: Track) {
+function apron(parent: THREE.Object3D, fine: boolean, tracks: Track, treads?: Treads) {
   const { x0, x1, z0, z1 } = YARD.apron;
   const step = fine ? 0.55 : 3;
   const [nx, nz] = [Math.round((x1 - x0) / step), Math.round((z1 - z0) / step)];
@@ -336,11 +337,11 @@ function apron(parent: THREE.Object3D, fine: boolean, tracks: Track) {
     // Fines washed out of the bays.
     if (z < BAYS.mouth + 5) c.lerp(tint(BAYS.kinds[Math.min(3, Math.max(0, Math.floor((x - BAYS.first) / PITCH)))]!, x, 0, z, 0.4, new THREE.Color()).multiplyScalar(0.9), 0.45 * smoothstep(BAYS.mouth + 5, BAYS.mouth + 0.5, z));
     col.set([c.r, c.g, c.b], i * 3);
-    uv.setXY(i, x / 0.62, z / 0.62);
+    uv.setXY(i, x / ROLLED, z / ROLLED);
   }
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, rolledMaterial());
+  const m = new THREE.Mesh(g, rolledMaterial(treads));
   m.receiveShadow = true;
   m.name = "apron";
   parent.add(m);
@@ -389,12 +390,16 @@ function drive(from: Row, way: 1 | -1, before: number, lock: number, hold: numbe
 }
 /** Which bay the loader works, how high its heap stands, and how full the plant's belt runs. */
 const WORK = { bay: 1, level: 0.95 } as const;
+/** How high the heaps stand when the yard is built. */
+const LEVELS: readonly number[] = [0.8, WORK.level, 0.88, 0.72];
 const LOCK = 36 * (Math.PI / 180);
-let track: Track | undefined;
-/** The loader's way from the heap to the hopper: back out through a quarter turn, then forward through another. */
-export function round(): Track {
-  if (track) return track;
-  // The hold that makes a turn come out at a quarter circle.
+const ways = new Map<number, Track>();
+/** How long the lock is held, backing and driving on, for a turn that comes out at a quarter circle. */
+let quarters: readonly [back: number, on: number] | undefined;
+/** The loader's way from a heap to the hopper: back out through a quarter turn, then forward through another. */
+export function round(bay: number = WORK.bay): Track {
+  const known = ways.get(bay);
+  if (known) return known;
   const quarter = (way: 1 | -1, lock: number) => {
     let [a, b] = [0, 12];
     for (let i = 0; i < 24; i++) {
@@ -404,15 +409,38 @@ export function round(): Track {
     }
     return (a + b) / 2;
   };
-  const [back, on] = [quarter(-1, -LOCK), quarter(1, LOCK)];
-  const x = middle(WORK.bay);
+  const [back, on] = (quarters ??= [quarter(-1, -LOCK), quarter(1, LOCK)]);
+  const x = middle(bay);
   const lip = linkage(LOADER.lift.low, LOADER.tilt.level).B[0] + 1.393;
-  const start: Row = [x, heap(BAYS.kinds[WORK.bay], WORK.level).foot - 1.5 + lip, -Math.PI, 0, 0, 0, 0, 0];
+  const start: Row = [x, heap(BAYS.kinds[bay]!, LEVELS[bay]!).foot - 1.5 + lip, -Math.PI, 0, 0, 0, 0, 0];
   const first = drive(start, -1, 2.0, -LOCK, back, 0.3);
   // Straight lengths before and after the second turn put the bucket over the hopper.
   const trial = drive(first.at(-1)!, 1, 0, LOCK, on, 0).at(-1)!;
   const stop = -0.62 - (linkage(LOADER.lift.high, tiltFor(LOADER.lift.high, -50 * (Math.PI / 180))).B[0] + 0.64);
-  return (track = { out: first, across: drive(first.at(-1)!, 1, trial[0] - HOP.x, LOCK, on, Math.max(0, stop - trial[1])) });
+  const track = { out: first, across: drive(first.at(-1)!, 1, Math.max(0, trial[0] - HOP.x), LOCK, on, Math.max(0, stop - trial[1])) };
+  ways.set(bay, track);
+  return track;
+}
+/** What both rear tyres have pressed into the ground on a way, moved aside by `x` and `z`. */
+function printed(rows: readonly Row[], fresh: number, x = 0, z = 0): Print[] {
+  const half = LOADER.tyre.track / 2;
+  return ([1, -1] as const).map((s) => ({
+    fresh,
+    steps: rows.map(([hx, hz, a, , , , rl, rr]): Step => [hx - LOADER.hitch * Math.sin(a) + s * half * Math.cos(a) + x, hz - LOADER.hitch * Math.cos(a) - s * half * Math.sin(a) + z, a, s > 0 ? rr : rl]),
+  }));
+}
+/** The day's traces, the oldest first: a few rounds to every bay, and the last ones to the bay that is being worked. */
+function* traces(parked?: YardOptions["parked"]): Generator<void, Print[]> {
+  const r = rng(58);
+  const all: Print[] = [];
+  const go = (bay: number, fresh: number) => {
+    const { out, across } = round(bay);
+    const [x, z] = [(r() - 0.5) * 1.1, (r() - 0.5) * 0.7];
+    all.push(...printed(out, fresh, x, z), ...printed(across, fresh, x, z));
+  };
+  for (const [fresh, bays] of [[0.4, [0, 3, 2, 1]], [0.55, [2, 0, 1, 3]], [0.75, [3, 1]], [0.95, [1]]] as const) for (const bay of bays) yield go(bay, fresh);
+  if (parked) all.push(...printed(drive([parked.x, parked.z, parked.heading, 0, 0, 0, 0, 0], -1, 1, 0.3, 5, 6), 1));
+  return all;
 }
 /** Seconds the loader takes to go round once and wait its turn, so that it brings what the feeder takes away. */
 const CYCLE = FILLING.period;
@@ -428,7 +456,7 @@ const glide = (s: number, a: number, b: number) => {
 const here: Row = [0, 0, 0, 0, 0, 0, 0, 0];
 const wheels: LoaderPose["wheels"] = [0, 0, 0, 0];
 const now = {
-  heaps: [0.8, WORK.level, 0.88, 0.72],
+  heaps: [...LEVELS],
   bites: [0.35, 0, 0.6, 0.2],
   hopper: 0,
   feeder: { travel: 0, speed: 0, load: 1 },
@@ -480,6 +508,10 @@ export function feeding(t: number): Partial<YardPose> {
 
 export interface YardOptions {
   detail?: "full" | "light";
+  /** Where the loader stands when it isn't at work: its tires have left a trace on the way there. */
+  parked?: { x: number; z: number; heading: number };
+  /** How finely its tires' prints are drawn: dots along the longer side of the yard. */
+  dots?: number;
 }
 /** Builds the yard, placed in the plant's frame. `group` holds it, and `set` moves its joints. */
 export const makeYard = (o?: YardOptions) => atOnce(yardInSteps(o));
@@ -513,7 +545,8 @@ function* assemble(o: YardOptions) {
   yield;
   const way = round();
   yield;
-  apron(body, fine, way);
+  const treads = fine ? yield* treadsInSteps(YARD.apron, { ...LOADER.tyre, lugs: 24 }, yield* traces(o.parked), o.dots) : undefined;
+  apron(body, fine, way, treads);
   yield;
   const piles = heaps(body, fine);
   const { hx, hz, slotX, slotZ, knee, slot, x } = HOP;
@@ -533,7 +566,7 @@ function* assemble(o: YardOptions) {
   body.add(loader.group);
   yield;
 
-  const pose: YardPose = { heaps: [0.8, WORK.level, 0.88, 0.72], bites: [0.35, 0, 0.6, 0.2], hopper: 0.5, feeder: { travel: 0, speed: 0, load: 1 }, loader: {} };
+  const pose: YardPose = { heaps: [...LEVELS], bites: [0.35, 0, 0.6, 0.2], hopper: 0.5, feeder: { travel: 0, speed: 0, load: 1 }, loader: {} };
   const apply = () => {
     piles.forEach((p, i) => p(pose.heaps[i] ?? 0, pose.bites[i] ?? 0));
     held(pose.hopper, 0.45);

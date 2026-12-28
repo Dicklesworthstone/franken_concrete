@@ -147,9 +147,10 @@ export default async function (stage: Stage): Promise<Lab> {
       r.scene.add(cast);
     }
   const works = new THREE.Group();
-  const yard = await slowly(yardInSteps({ detail: "full" }));
-  // In an upright picture it stands further to the left, where it can be seen.
-  yard.set({ loader: { x: 21, z: r.narrow() ? -17.6 : -13.5, heading: 2.2, steer: 0.25 } });
+  // In an upright picture the loader stands further to the left, where it can be seen.
+  const parked = { x: 21, z: r.narrow() ? -17.6 : -13.5, heading: 2.2 };
+  const yard = await slowly(yardInSteps({ detail: "full", parked, dots: light ? 1024 : 2048 }));
+  yard.set({ loader: { ...parked, steer: 0.25 } });
   works.add(yard.group);
   await breathe();
   const plant = await slowly(plantInSteps({ detail: "light", noWash: true }));

@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { Noise3, clamp01, noiseTexture, rng, rockGeometry, smoothstep, v3, type V3 } from "./kit";
 import { AGGREGATE, type Aggregate } from "./plant-size";
 import { atOnce } from "./slowly";
+import type { Treads } from "./treads";
 
 const TAU = Math.PI * 2;
 
@@ -117,15 +118,51 @@ diffuseColor *= near * (0.55 + 0.9 * far);${frayed ? "\nif (near.g < vFray) disc
   return m;
 }
 let hard: THREE.MeshStandardMaterial | undefined;
-/** Stone rolled into its own dust, coloured by vertices: most of each stone is buried, more in some places than in others. */
-export function rolledMaterial() {
-  if (hard) return hard;
+/** Metres of ground to a tile of the rolled stone. */
+export const ROLLED = 0.62;
+/**
+ * Stone rolled into its own dust, coloured by vertices: most of each stone is buried, more in some places than in others.
+ * `pressed` is what tires have left in it, for ground whose texture coordinates are its place in tiles.
+ */
+export function rolledMaterial(pressed?: Treads) {
+  if (hard && !pressed) return hard;
   const t = brokenStone();
-  const m = (hard = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normal, vertexColors: true, roughness: 0.97, normalScale: new THREE.Vector2(0.28, 0.28) }));
+  const m = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normal, vertexColors: true, roughness: 0.97, normalScale: new THREE.Vector2(0.28, 0.28) });
+  if (!pressed) hard = m;
   m.name = "rolled";
   const drift = { value: noiseTexture() };
   m.onBeforeCompile = (s) => {
     s.uniforms.drift = drift;
+    if (pressed) {
+      const { picture, at, dot } = pressed;
+      s.uniforms.tread = { value: picture };
+      s.uniforms.tAt = { value: new THREE.Vector4(at.x0, at.z0, 1 / (at.x1 - at.x0), 1 / (at.z1 - at.z0)) };
+      const last = "normal = normalize( tbn * mapN );";
+      const chunk = THREE.ShaderChunk.normal_fragment_maps;
+      if (!chunk.includes(last)) throw Error("three.js bends its normals in another way now");
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform sampler2D tread;\nuniform vec4 tAt;")
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+vec2 tHere = (vMapUv * ${ROLLED} - tAt.xy) * tAt.zw;
+// A print keeps where fine dust lies, and is gone where stones stand out of it.
+float tKeep = smoothstep(0.26, 0.54, 0.55 * texture2D(drift, vMapUv * 0.071).b + 0.45 * texture2D(drift, vMapUv * 0.23).r) * (1.0 - 0.45 * bare);
+float tDeep = 2.0 * (0.502 - texture2D(tread, tHere).r) * tKeep;
+diffuseColor.rgb *= 1.0 - 0.44 * max(tDeep, 0.0) + 0.3 * max(-tDeep, 0.0);`,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          chunk.replace(
+            last,
+            `vec2 tStep = ${dot.toFixed(5)} * tAt.zw;
+vec2 tSlope = vec2(texture2D(tread, tHere + vec2(tStep.x, 0.0)).r - texture2D(tread, tHere - vec2(tStep.x, 0.0)).r, texture2D(tread, tHere + vec2(0.0, tStep.y)).r - texture2D(tread, tHere - vec2(0.0, tStep.y)).r);
+// Lugs sink in by about two centimeters.
+mapN.xy -= tSlope * tKeep * ${(0.02 / dot).toFixed(3)};
+${last}`,
+          ),
+        );
+    }
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D drift;").replace(
       "#include <map_fragment>",
       `vec3 stone = texture2D(map, vMapUv).rgb;
@@ -135,7 +172,7 @@ float dust = texture2D(drift, mat2(0.8, 0.6, -0.6, 0.8) * vMapUv * 0.47).g;
 diffuseColor.rgb *= mix(vec3(0.34 + 0.2 * dust + 0.2 * grit), stone * 1.16, 0.18 + 0.52 * bare);`,
     );
   };
-  m.customProgramCacheKey = () => "plant-rolled";
+  m.customProgramCacheKey = () => `plant-rolled${pressed ? `:${pressed.dot.toFixed(5)}` : ""}`;
   return m;
 }
 const shades = new Map<Aggregate, THREE.Color[]>();
