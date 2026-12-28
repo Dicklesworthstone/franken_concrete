@@ -1,0 +1,11 @@
+{
+  "schema": "fconc.kiln.year.v1",
+  "kiln": {"tons_per_day": "3000", "runs_percent": "93.5"},
+  "overhaul": {"days": "21"},
+  "clinker_store": {"holds_tons": "40000"},
+  "mills": {"tons_per_day": "4200.5", "clinker_per_ton": "0.905"},
+  "cement_silos": {"holds_tons": "45000"},
+  "sales": {
+    "months": ["79000", "77000", "91000", "88000", "84000", "84000", "81000", "88000", "80000", "87000", "78000", "78000"]
+  }
+}

@@ -2014,6 +2014,27 @@ mill on the compiled prices of `archive/twin/power.json` and emits `FMT-MILL-YEA
   and three mills over two years. `tools/twin/test_power_table.py` holds that program's plans to a trial of every
   pattern of hours.
 
+## When a kiln should have its overhaul (BD-142)
+
+`kiln year --input PATH` reads `fconc.kiln.year.v1` and emits `FMT-KILN-YEAR-OUT-1`, scope `Sim`. The days are
+`fconc_world::kiln_year`; the table compiled in is `archive/twin/kiln_year.json`. It writes and sends nothing.
+
+- The file has the kiln (`tons_per_day`, 1 to 20,000; `runs_percent`, 50 to 99, may be left out), the overhaul
+  (`days`, 1 to 120; `starts`, `MM-DD` of a year without a leap day, may be left out), the clinker store and the
+  cement silos (`holds_tons`, 1 to 5,000,000), the mills (`tons_per_day`, 1 to 50,000; `clinker_per_ton`, 0.3 to 1)
+  and the sales: twelve `months`, or `like`, one of 18 regions, with `year_tons`. All numbers are strings.
+- 200 years are played with each of 52 starts, a week apart, and with the start in the file. All starts meet the same
+  years. Each year is played twice in a row and counted the second time.
+- `best` is the start with the least cement short, then the least clinker not made, then the earliest in the year.
+  `nearly_as_good` has the starts within half a percent of the year's sales. `stores` plays half, once, twice and
+  three times the clinker store with `best` and with the file's start.
+- Refusals: 175 for a number that is not a string or not canonical, 172 for one that does not fit (exit 3). Everything
+  else is a usage error (exit 2) that names the field; an unreadable file exits 5.
+- `limitation` is always there: the years are made up from one kiln's stops and from the sales of whole regions, and
+  no plant has been held against the command.
+- `tests/kiln_year.rs` holds it to `crates/fconc-world/reference/kiln_year.py`, on the two examples and on a plant
+  that was never tried.
+
 ## What a whole kiln line burns (BD-134)
 
 `kiln line --input PATH` reads `fconc.kiln.line.v1` and emits `FMT-KILN-LINE-OUT-1`. The sums are

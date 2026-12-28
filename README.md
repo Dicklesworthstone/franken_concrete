@@ -1957,6 +1957,49 @@ saving at 75% is 7.1%.
 the machine, and `--fetch` gets them. `crates/fconc-world/reference/mill_hours.py` works both commands out a second
 time.
 
+## Choose when the kiln has its overhaul
+
+Once a year a cement kiln stands for some weeks to be repaired. Until it runs again, the plant sells from stock.
+
+```sh
+fconc kiln year --input fixtures/kiln_year/cold_region.json
+fconc kiln year --input fixtures/kiln_year/warm_region.json
+fconc robot-docs kiln year
+```
+
+A file describes the plant: what the kiln makes on a day without a stop, how long the overhaul takes, what the clinker
+store and the cement silos hold, what the mills grind, and the sales of each month. The first plant sells with the
+season of Michigan. Its overhaul takes 28 days, and the file asks about 5 April. The program plays the plant day by
+day through 200 made-up years, with each week as the start.
+
+| The overhaul begins on | Cement that the stock could not give, tons a year | In one year of ten more than |
+|---|---|---|
+| 8 January, the best | 29,174 | 82,236 |
+| 5 April | 75,019 | 152,120 |
+| 18 June | 98,011 | 172,370 |
+
+- **Any week from Christmas to the end of February is about as good.** `nearly_as_good` lists them.
+- **In winter the overhaul costs almost nothing.** Without any overhaul the plant would still be 28,743 tons short.
+  The kiln makes enough in a year, 985,169 tons of clinker where 920,000 are needed, but in winter the stores are full
+  and in autumn they are empty.
+- **A larger store helps more than a better date.** With twice the clinker store the best date leaves 15,152 tons
+  short, and with three times the store 5 April costs hardly more than January: 15,286 tons against 13,130.
+- **Where the season is weak, the date hardly matters.** The second plant sells about the same all year. All 52 weeks
+  stand in its `nearly_as_good`, so the repair crew or the price of power may decide.
+- **Two things in the played years are real.** The kiln stops as one at Catskill, New York, did from 2003 to 2008, by
+  the hours in its filings to EPA; `runs_percent` makes these stops longer or shorter. Sales miss the plan as 18
+  regions missed the same month of the year before, from the counts of the U.S. Geological Survey.
+- **It does not tell when real kilns stand.** In Michigan they make the least clinker in April, and not in January.
+  Larger stores could be the reason, but no source here tells what they hold. A simple rule, that kilns stand when
+  this needs the smallest store, was tried on the regions and missed by 13 and 26 days in the median. To say "in the
+  middle of February" everywhere missed by 6 and 10. So the command is for your own plant, and no plant has been held
+  against it.
+- **What is left out:** bought clinker, ships, prices, frost, a second kiln, and mills that fail. Cement that the
+  stock could not give is not always a lost sale.
+
+`python3 -I tools/twin/kiln_year_table.py --check` rebuilds the real part from the tables of kiln stops and of stock.
+`crates/fconc-world/reference/kiln_year.py` works the command out a second time.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.
@@ -3531,18 +3574,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 518 beads: 517 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 519 beads: 518 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 146 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 147 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 815 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 818 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

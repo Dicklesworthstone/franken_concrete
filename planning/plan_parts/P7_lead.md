@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-141 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-142 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -399,20 +399,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-139 | What an early break of a concrete says about its 28-day test | BD-138 | each pair is two tests of one sample; each year is told from what was known before it began, and contracts by numbers fitted without them; the rule stands beside the two printed curves at each age; told chances are held against what came, by year and age and at the strength really required; early breaks without a later test are counted; the drift over the years, the season and the weight of own pairs are told; concretes of other places are told without a new fit; the command gives the program's answers, refuses what the samples did not have, and accepts no concrete (§44.52) |
 | BD-140 | A dispatch day of one's own plants, trucks and orders, played many times over | BD-099 | the file gives every drive and every discharge limit, and a missing limit is refused; no planned load leaves a plant that is too far for its order; every figure of an order is told for half of the days and for nine in ten, with the days on which a limit was broken; the same days are played with other fleets; days that the gym draws are played as before; random supplied days keep the rules of the engine; the command and a second program give the same figures; its scope is `Sim`, it says where the spread comes from and that no real day was held against it, and it sends nothing (§44.53) |
 | BD-141 | When to run a cement plant's mills by the hour's price of electricity | BD-102 | every hour of the prices is there and rebuilds from the operator's files, whose terms allow the use; a plan costs the least of all patterns of hours, tried one by one on small cases; the plan's numbers are chosen on earlier days than those it is told on; a mill run without a look at the prices, a timetable and a plan that knows every price stand beside it, with the same breakdowns; what is left in the silo is counted; the commands and a second program give the same answers; it says that these are no bills and which numbers are assumed, and it sends nothing (§44.54) |
+| BD-142 | When a cement plant's kiln should have its yearly overhaul | BD-120, BD-121 | the stops are those of a real kiln by the hour and the misses of sales those of real regions, and both rebuild from the tables of the two units; every week of the year is tried with the same played years; the caller's own date, other stores and a year without an overhaul stand beside the best one; a year worked out by hand comes out of both programs; a simple rule for the date is held against when real kilns stood, and the result is told even though it is bad; the command says what is real in its years, what is left out, and that no plant was held against it (§44.55) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-141 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-141 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-142 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-142 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-141 in §43. Apart from BD-108…BD-141 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-142 in §43. Apart from BD-108…BD-142 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -2688,6 +2689,40 @@ and nobody could ask in which hours of tomorrow a mill should run.
 - **How it is held.** `crates/fconc-world/reference/mill_hours.py` works both commands out with other code, and
   `crates/fconc-cli/tests/mill_hours.rs` requires equal answers for the examples, 40 random files and three mills over
   two years.
+
+### 44.55 When the kiln has its overhaul (BD-142)
+
+The twin had the stops of kilns, the stock of cement and the hours of mills, each by itself. Nobody could ask what a
+cement plant's year looks like when they work together. The choice that ties them is the yearly overhaul: the kiln
+stands for weeks, and the plant lives on its stores (§14.1 plans it as a campaign of weeks, and not by the hour).
+
+- **The command.** `fconc kiln year` takes a plant from a file: its kiln, clinker store, mills, silos and monthly
+  sales. It plays 200 years day by day with each week as the start of the overhaul. It tells the cement that the stock
+  could not give, the stock at the end of each month, and the same with half, twice and three times the clinker store.
+- **What is real.** The kiln stops as one at Catskill, New York, did from April 2003 to 2008: 182 runs and stops from
+  its hourly filings to EPA (§44.33), without its five overhauls, which took 14 to 29 days and began between 7 March
+  and 17 April. Sales miss the plan as those of 18 regions missed the same month a year before, 320 years of a region
+  from USGS's monthly counts (§44.34).
+- **What comes out.** A plant with Michigan's season, whose kiln makes 7% more than it needs, is 29,000 tons short a
+  year with an overhaul in January and 75,000 with one from 5 April. Without any overhaul it would be 28,700, so in
+  winter the overhaul is almost free, and the small store does the harm. Twice the store halves it. A plant with even
+  sales may choose any week.
+- **When real kilns stand cannot be told this way.** A rule was tried on the regions: a kiln stands when that needs
+  the smallest store. Over the regions with a clear low it missed the middle of that low by 13 days in the median for
+  one half of the years and by 26 for the other. To say the middle of February everywhere missed by 6 and 10. Kilns in
+  Michigan and Illinois make the least in April, and with a store three times as large April would cost the example
+  hardly more than January; but no source tells what their stores hold.
+- **The stock of a region is told better where the season is strong.** One kiln that runs evenly and stands once gives
+  the season of the stock better than "no season" in the nine regions whose sales change the most over the year: 6
+  days of sales off instead of 18 in Michigan, 5 instead of 20 in Iowa and its neighbors. In the other nine it is
+  worse, because many kilns take turns there.
+- **What it does not claim.** No plant's stock or output is told, and none was held against the command. The kiln is
+  one old kiln, and a region's sales miss by less than one plant's. Bought clinker, ships, a second kiln, prices,
+  frost and the free weeks of a repair crew are left out. A year repeats itself; the way from today's stock is not
+  played.
+- **How it is held.** `crates/fconc-world/reference/kiln_year.py` works it out with other code, and a year done by
+  hand comes out of both. `crates/fconc-cli/tests/kiln_year.rs` requires equal answers for the two examples and for a
+  plant that was never tried.
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

@@ -206,6 +206,22 @@ plays a long span of prices with breakdowns, one `Way` of running the mill at a 
 - It does not know a charge for the highest load, a second mill, a rate or power that changes, the kiln's gas that a raw
   mill needs, or what a stop does to the product.
 
+## The year of a cement plant (plan §44.55, BD-142)
+
+`kiln_year::Plant::year` plays one year of a kiln, a clinker store, mills, cement silos and sales, day by day, with
+one overhaul or none. `kiln_year::plays` draws the years.
+
+- Inputs: clinker in grams, cement in kilograms, a kiln's runs and stops in minutes, the plan of sales by month, and
+  what real months came to in thousandths of the plan.
+- Invariants: no store holds more than it can or less than nothing; the mills grind no more than there is clinker for;
+  what is made with full stores is counted as `over`, and what is wanted with empty ones as `short`. Equal inputs give
+  equal years.
+- The seed fixes where in the record of stops a year begins and which misses of sales it has, by the streams `Stops`
+  and `Size`, so all starts of the overhaul meet the same luck.
+- The first pass of a year only fills the stores; the second is counted. The year is the same both times.
+- It refuses nothing. With a wrong number of days it panics, and the command checks its input first.
+- It does not know a second kiln or cement, a mill that fails, clinker that is bought or sold, frost, prices or crews.
+
 ## Refusals
 
 `play::Game::act` checks a whole list of actions before it carries out any. A list with one bad action is refused, with

@@ -536,6 +536,13 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "checks",
             "limitation",
         ],
+        "FMT-KILN-YEAR-IN-1" => &[
+            "schema", "kiln", "overhaul", "clinker_store", "mills", "cement_silos", "sales",
+        ],
+        "FMT-KILN-YEAR-OUT-1" => &[
+            "scope", "input_digest", "credit", "runs_percent", "kiln_makes_tons", "sales_need_tons", "best", "yours",
+            "nearly_as_good", "without_overhaul_short_tons", "stores", "starts", "played_with", "region", "limitation",
+        ],
         "FMT-KILN-LINE-IN-1" => &["schema", "heat_basis", "like", "line", "changes"],
         "FMT-KILN-LINE-OUT-1" => &[
             "scope",

@@ -1,0 +1,9 @@
+{
+  "schema": "fconc.kiln.year.v1",
+  "kiln": {"tons_per_day": "3300"},
+  "overhaul": {"days": "28", "starts": "04-05"},
+  "clinker_store": {"holds_tons": "60000"},
+  "mills": {"tons_per_day": "5500", "clinker_per_ton": "0.92"},
+  "cement_silos": {"holds_tons": "50000"},
+  "sales": {"like": "Michigan", "year_tons": "1000000"}
+}

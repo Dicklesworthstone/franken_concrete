@@ -24,7 +24,8 @@
 //! known, and proves it; `fconc twin haul` asks it about US cement.
 //!
 //! Neither is [`kiln_line`]: it works out the heat that a kiln line takes, and `fconc kiln line` asks it. Nor is
-//! [`mill_hours`]: it finds the hours in which a mill costs least, for `fconc mill hours` and `fconc mill year`.
+//! [`mill_hours`]: it finds the hours in which a mill costs least, for `fconc mill hours` and `fconc mill year`. Nor is
+//! [`kiln_year`]: it plays a cement plant's year with one overhaul of its kiln, for `fconc kiln year`.
 #![forbid(unsafe_code)]
 
 pub mod alarm;
@@ -36,6 +37,7 @@ pub mod fleet;
 pub mod ground;
 pub mod haul;
 pub mod kiln_line;
+pub mod kiln_year;
 pub mod load;
 pub mod mill_hours;
 pub mod own;

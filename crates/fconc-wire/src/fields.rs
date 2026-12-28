@@ -4582,4 +4582,67 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
         ],
     ),
+    (
+        &["FMT-KILN-YEAR-IN-1"],
+        &[
+            (
+                "numbers",
+                "All in quotes. The two `tons_per_day` and `runs_percent` have at most one decimal, `clinker_per_ton` at most three, all others none. A number without quotes is refused (175), and an unknown field is an error (exit 2). Tons may be short or metric, as long as all of them are the same.",
+            ),
+            (
+                "schema, kiln",
+                "`schema` is `fconc.kiln.year.v1`. `tons_per_day` is the clinker that the kiln makes on a day without a stop. `runs_percent` is the part of the time that it runs outside of its overhaul, from 50 to 99. Without it the kiln runs as the one in the record did, 88.4%; with it all of that kiln's stops are made longer or shorter alike.",
+            ),
+            (
+                "overhaul",
+                "`days` is how long the yearly overhaul takes, with heating up. `starts` is the date that you have in mind, a month and a day such as `02-16`; it may be left out.",
+            ),
+            (
+                "clinker_store, cement_silos",
+                "`holds_tons` is what you can take out when the store or all silos together are full, not what lies there for good.",
+            ),
+            (
+                "mills",
+                "`tons_per_day` is the cement that all mills together grind in a day. `clinker_per_ton` is the clinker in a ton of cement, such as `0.92`.",
+            ),
+            (
+                "sales",
+                "Either `months`, the twelve months of your plan, January first; or `like` with `year_tons`, a year's sales spread over the months as in a region of the USGS. A wrong name is answered with the names of the 18 regions.",
+            ),
+        ],
+    ),
+    (
+        &["FMT-KILN-YEAR-OUT-1"],
+        &[
+            (
+                "runs_percent, kiln_makes_tons, sales_need_tons",
+                "Clinker that the kiln makes in a year with its overhaul if no full store stops it, in the mean, and clinker that your plan of sales needs. If the first is not clearly more than the second, no date and no store helps much.",
+            ),
+            (
+                "best, yours",
+                "The start with the least `short_tons`, and the start in your file or null. `short_tons` is the cement of a year that your stock could not give, in the mean of all played years; in one year of ten it is more than `one_in_ten_tons`. `not_made_tons` is clinker that a full store kept the kiln from making. `years_short` counts the played years, of 200, in which anything was short. `stock_days` is all cement and clinker in stock at the end of each month, in days of your mean sales: a tenth of the years have less than `one_in_ten`, a tenth more than `nine_in_ten`.",
+            ),
+            (
+                "nearly_as_good",
+                "The starts that leave at most half a percent of a year's sales more short than the best one. If nearly all weeks stand here, the date does not matter for your sales, and other reasons may decide.",
+            ),
+            (
+                "without_overhaul_short_tons",
+                "What would be short if the kiln had no overhaul at all: the part that comes from its other stops and from sales above the plan.",
+            ),
+            (
+                "stores",
+                "The same with other clinker stores: `short_tons` and `not_made_tons` at the best start, `yours_short_tons` at yours, or null. A large store lets a plant choose its date freely.",
+            ),
+            ("starts", "Every week of the year as the start."),
+            (
+                "played_with",
+                "What the years are made of. The kiln's stops are those of a real kiln, between `from` and `to`; its own `overhauls`, a date and days each, are not among them. Each played year begins at another place in that record. The plan of sales misses, month by month, as one of `years_of_sales` did: what a region sold in a year, against the year before.",
+            ),
+            (
+                "region",
+                "Only with `like`: the years that gave the season, and the month in which the region's kilns made the least clinker a day, over 2005 to 2023, against their mean day. It tells when kilns there usually stand.",
+            ),
+        ],
+    ),
 ];

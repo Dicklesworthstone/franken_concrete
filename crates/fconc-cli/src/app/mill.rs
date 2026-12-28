@@ -29,7 +29,7 @@ const HOURS_LIMITATION: &str = "The cheapest hours for the numbers in your file,
 const YEAR_LIMITATION: &str = "A mill that nobody has, on prices that were really made. The prices are California's wholesale prices of energy, the day before. A plant pays more than that: charges for the wires, taxes, and often one for the highest load of the month, and most plants do not buy at these prices at all. So the dollars per MWh are not a bill, and the saving is a smaller part of a whole bill than it is of these prices. Other years and other states have other prices; these two areas have much solar power at noon. Breakdowns come at random with the numbers you give; the usual ones are assumed. What is drawn from the silo is the same in every hour. No plant has been held against it.";
 
 /// A number of the file as whole units of its last place: at most `places` decimals.
-fn amount(value: &Json, key: &str, places: u32, low: i64, high: i64) -> Result<i64, CliError> {
+pub(super) fn amount(value: &Json, key: &str, places: u32, low: i64, high: i64) -> Result<i64, CliError> {
     let unit = 10_i64.pow(places);
     let found = s::rational(s::required(value, key)?, key)?;
     let scaled = found.num().checked_mul(i128::from(unit)).filter(|scaled| scaled % found.den() == 0);
@@ -49,7 +49,7 @@ fn yes_or_no(value: &Json, key: &str) -> Result<bool, CliError> {
 }
 
 /// A field that may be left out or null.
-fn given<'a>(value: &'a Json, key: &str) -> Option<&'a Json> {
+pub(super) fn given<'a>(value: &'a Json, key: &str) -> Option<&'a Json> {
     value.get(key).filter(|value| **value != Json::Null)
 }
 

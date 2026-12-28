@@ -612,7 +612,7 @@ in §33 and §34:
 | `OPEN-DATA-TB23` | Verify `CC BY 4.0` licence at Mendeley source for Tzanetos–Blondin 263 Quebec instances (`E338`, `X4 L22`) | Data lead | M0 (Mo 3) | Hold in `T2ReviewPending` (ingest-only, no fixture redistribution) until primary licence text is hashed into CAS. |
 | `OPEN-DATA-KINABLE` | Licence terms of Kinable et al. (2014) ready-mix dispatch instances (`E338`) | Data lead | M0 (Mo 3) | Rights `Unknown` for every operation beyond access (not relabelled `T4`, GPR A16): no redistribution or commercial analysis (`FCONC-REF-275`); run synthetic + ratified `T2` replay only. |
 | `OPEN-DATA-CA-RHO` | Cross-border US–Canada loss-differential correlation `ρ_US-CA` and StatCan/NRCan tonnage reinstatement (`R6:635`, `R6:849`) | Stats/Data lead | M1 (Mo 6) | Never pool `RL-CON-07` with US lanes; rely on rail carloadings (`CA-10`) and MSM dollars (`CA-01`). |
-| `OPEN-DATA-UNVER` | Live verification of the 10 `verified=N` catalog rows (`CEN-11/13/14/15/16`, `BLS-15`, `EIA-10`, `TRD-05`, `TRN-02/05`) | Data lead | M1 (Mo 6) | Mark unverified rows `UnverifiedGap` in `registries/sources.toml`; bar from production pipelines until fetched and hashed. |
+| `OPEN-DATA-UNVER` | Live verification of the 10 `verified=N` catalog rows (`CEN-11/13/14/15/16`, `BLS-15`, `EIA-10`, `TRD-05`, `TRN-02/05`) | Data lead | M1 (Mo 6) | `registries/sources.toml` lists only sources that were fetched and hashed, so these rows are barred by their absence. `CEN-15` has been fetched since; nine are left. |
 
 ### 33.11 What this subsystem does not claim
 
@@ -1611,7 +1611,7 @@ concrete recycling (`5629` or `2123`).
 | `CEN-11` | Census International Trade API — exports (Schedule B 2523) | `memory-unverified` | Keyed endpoint (`FCONC_CENSUS_KEY`); barred from twin balance until verified. |
 | `CEN-13` | Commodity Flow Survey 2022 (SCTG 31) | `search-snippet` | Superseded by FAF6 benchmark (`TRN-10`); loose cross-check only. |
 | `CEN-14` | Annual Survey of Manufactures (historical) | `memory-unverified` | Superseded by AIES (`CEN-01`); `HindcastOnly` once fetched. |
-| `CEN-15` | TIGER/Line shapefiles (counties, roads, places) | `memory-unverified` | Primary `T1` road graph for M2 (`ADR-TWIN-04`); fetch and hash in M1. |
+| `CEN-15` | TIGER/Line shapefiles (counties, roads, places) | `memory-unverified` | Primary `T1` road graph for M2 (`ADR-TWIN-04`). Fetched and registered since; the gym drives on its streets of one county. |
 | `CEN-16` | County population and housing unit estimates | `memory-unverified` | Auxiliary demand denominator; barred until fetched and hashed. |
 | `BLS-15` | Regional ready-mix PPI series (e.g. `WPU13330101B`) | `search-snippet` | Series IDs unconfirmed against BLS API; excluded from `RL-CON-03`. |
 | `EIA-10` | Weekly on-highway diesel retail price | `memory-unverified` | Truck freight-rate covariate for M2; fetch via EIA API v2 (`EIA-09`). |
@@ -1831,7 +1831,7 @@ OPEN-DATA-TX | TxDOT MPL Dashboard exportability (Data, M1, TX terminals Incompl
 OPEN-DATA-TB23 | Primary Mendeley CC BY 4.0 check for Tzanetos-Blondin 263 instances (Data, M0, T2-REVIEW) | §33.10
 OPEN-DATA-KINABLE | Licence terms of Kinable 2014 dispatch benchmark (Data, M0, rights Unknown, not T4) | §33.10
 OPEN-DATA-CA-RHO | Cross-border US-Canada rho and StatCan tonnage status (Stats/Data, M1, never pool) | §33.10
-OPEN-DATA-UNVER | Live verification of 10 verified=N catalog rows (Data, M1, UnverifiedGap barred) | §33.10
+OPEN-DATA-UNVER | Live verification of 10 verified=N catalog rows (Data, M1, barred by absence from the registry) | §33.10
 OPEN-TWIN-FRS | Full-file EPA FRS join & 93/91/84/97 clinker reconciliation (Data, M1, KILL-WEDGE-SPLIT) | §34.10
 OPEN-TWIN-PEAKCO2 | Multi-year RY2019-23 GHGRP harvest & retired-kiln guard (Data, M1, KILL-TWIN-CAP) | §34.10
 OPEN-TWIN-BASIS | Primary SEC CAS filings for >=3 basis-typed capacities (Research, M1, Unidentified) | §34.10
