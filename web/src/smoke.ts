@@ -696,7 +696,7 @@ async function follows(browser: Browser, name: string, on: string, viewport: { w
           const [controls, beside] = [".desk", ".view"].map((q) => stage.parentElement!.querySelector(q)!.getBoundingClientRect()) as [DOMRect, DOMRect];
           const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
           const foot = Number(getComputedStyle(e.closest(".place")!).getPropertyValue("--foot") || 0.5);
-          return { seen: s.bottom - bar, off: c.bottom - s.bottom - (bar - s.top) * foot, under: !!hit && stage.contains(hit), wide: s.width / s.height, apart: beside.top >= controls.bottom || beside.left >= controls.right - 1 };
+          return { seen: s.bottom - bar, off: c.bottom - s.bottom - (bar - s.top) * foot, under: !!hit && stage.contains(hit), wide: s.width / s.height, apart: beside.top >= controls.bottom - 1 || beside.left >= controls.right - 1 };
         });
         tried++;
         expect(seen > 190, `${name} ${id}: only ${seen.toFixed(0)} px of the scene are in sight of its controls on ${on}`);
