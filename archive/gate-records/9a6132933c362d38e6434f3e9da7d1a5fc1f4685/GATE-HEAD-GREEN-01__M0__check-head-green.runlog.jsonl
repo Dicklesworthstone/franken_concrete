@@ -1,0 +1,138 @@
+{"seq":0,"ev":"start","gate":"GATE-HEAD-GREEN-01","leg":"M0","command":["cargo","run","-p","xtask","--","check-head-green"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"4dd6bf9a68088bcf947790589716e92acac24659d959891e2f44b911b436255d","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"bffd1696ace94e03d944b893ae57648871a00b1fc37716379cdfb338ac95eb74","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"run.json","blake3":"e23d8a34c1a07fb63f0f6604a44c3148ebf055413c25cedd046e523240d3830a","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":18,"ev":"step","name":"build","detail":"Ran exit 0 log f81f738476cd46298521cbee3dad8f6caa0e152f36d4c63a08fe2a6cf34908d7"}
+{"seq":19,"ev":"step","name":"test-fconc-core","detail":"Ran exit 0 log 772071c33e5f8baf0ca716b8ecb19ae9699c7546f0ccd6a9907248bccf705cf1"}
+{"seq":20,"ev":"step","name":"test-fconc-ledger","detail":"Ran exit 0 log 1d8bf75eca739b73385e18d5fb4f62831639da7493a20b7451d35721a02f411a"}
+{"seq":21,"ev":"step","name":"test-fconc-wire","detail":"Ran exit 0 log 741160c5965595866163ede41688a88e58cb4d0cb401b7313855ff164ae7a7a5"}
+{"seq":22,"ev":"step","name":"test-fconc-verify","detail":"Ran exit 0 log c9e31d2c83c544335163e5317ebdc476aed9079c2a604d108c1cfdfa122d84a9"}
+{"seq":23,"ev":"step","name":"test-fconc-sealer","detail":"Ran exit 0 log aa538e3260cc8b509ecd93a24b6ea1d1e557cd8a0cd64604e4d0a31d346a783e"}
+{"seq":24,"ev":"step","name":"test-fconc-solve","detail":"Ran exit 0 log 479aadb14678c6062cf3af34040f46593943ce034592926ad8aefbef40ba5f19"}
+{"seq":25,"ev":"step","name":"test-fconc-world","detail":"Ran exit 0 log e58c5a7b5f58799a5fe1370b8a102c59fdc356810226c09ce428892ff2d05b65"}
+{"seq":26,"ev":"step","name":"test-fconc-mirror","detail":"Ran exit 0 log 200ffc304bc17e457db1a5d34cc24db4ae9be2c6555e9b0f2f0f86bc3d942955"}
+{"seq":27,"ev":"step","name":"test-fconc-ingest","detail":"Ran exit 0 log 7efe4e2b1be0b047ea5a68a30db59499f45004a7be57887a087f2a0b34d5e255"}
+{"seq":28,"ev":"step","name":"test-fconc-runtime","detail":"Ran exit 0 log be1cfbedcf4e2246ba0b834ad754d341e7ea6c533b41147a6e351dcf7e81f42e"}
+{"seq":29,"ev":"step","name":"test-fconc-cli","detail":"Ran exit 0 log f32c345531da4ce39df6779273e712476dbf655c623d5cb68ec5bb8de7c2b1f4"}
+{"seq":30,"ev":"step","name":"test-xtask","detail":"Ran exit 0 log cfc277e50a36751d41b8863377cf0d22e17a0f7abdc32ccb1de900148d0dced2"}
+{"seq":31,"ev":"step","name":"clippy","detail":"Ran exit 0 log 3d945422436d6d38872a26aa1fc2bfb4456a344070963a454837174a413c8593"}
+{"seq":32,"ev":"step","name":"check-all","detail":"Ran exit 0 log 156711a9e140431dd948d9d7907c8b83f32eadd188f3221402968a6afdf763db"}
+{"seq":33,"ev":"step","name":"check-gym-loop","detail":"Ran exit 0 log 5226f234dfc81d1c7ba4db1a3244af2483c2d669fa695830b37fddd286d3dfc3"}
+{"seq":34,"ev":"step","name":"check-day-rules","detail":"Ran exit 0 log a1109f9ff8ea34298184499639c8ef9c8ada47fc8fb5d52b69cb6fb1cd761145"}
+{"seq":35,"ev":"step","name":"check-twin-load","detail":"Ran exit 0 log 774cc13dd519ff55f91e7f3ae745732adf5db0563193d5fd212d677736a28b42"}
+{"seq":36,"ev":"step","name":"check-day-ceiling","detail":"Ran exit 0 log bb0b1ca54fc6f0e2d32b3eb25421feaa562a7aff70123ec972afc85e5f83c22a"}
+{"seq":37,"ev":"step","name":"check-ot-egress","detail":"Ran exit 0 log 0e4cc49860f8b745b8f7a2a5cbea4a1795169fa942c4e9ea09e7354075ea33d6"}
+{"seq":38,"ev":"step","name":"check-certificates","detail":"Ran exit 0 log 3b6952547560ccdb68ee15d578e359efe1f74ddbfb1c23ec2deb788868c6719e"}
+{"seq":39,"ev":"step","name":"readme-examples","detail":"Ran exit 0 log ac1413ace38f91ee30195a9cf547d67c75c4e39ad6ae7039c20e1ac4493e6798"}
+{"seq":40,"ev":"step","name":"generated-files","detail":"Ran exit 0 log e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"seq":41,"ev":"step","name":"forecast-lanes","detail":"Ran exit 0 log e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"seq":42,"ev":"step","name":"py-crates.fconc-ledger.reference.test_calibration","detail":"Ran exit 0 log b4c9b44ae976fc8f6bab60822e64a84d2d212a06e85e2d2fe21b6e416ae2e90d"}
+{"seq":43,"ev":"step","name":"py-crates.fconc-ledger.reference.test_certificate","detail":"Ran exit 0 log e8fe1ac69025363697329ebcd4831ac351bdc8efe20ef20c947ec18d3630e0d2"}
+{"seq":44,"ev":"step","name":"py-crates.fconc-world.reference.test_alarm","detail":"Ran exit 0 log 9f1851777e5cc40ea25e67ed3ac36a2be7d0d5e0d258d7b7aea824a2928b5626"}
+{"seq":45,"ev":"step","name":"py-crates.fconc-world.reference.test_ceiling","detail":"Ran exit 0 log a63f91b029dcf3b38c2127dd9ed89c6f22457d31159b5a97763a814e52c1e5da"}
+{"seq":46,"ev":"step","name":"py-crates.fconc-world.reference.test_load","detail":"Ran exit 0 log 833932677ec40310932e2946c824fbc55573c066756f5d7b212e4f6c08f0f735"}
+{"seq":47,"ev":"step","name":"py-crates.fconc-world.reference.test_slump","detail":"Ran exit 0 log 2d9c5afb9eef4d4e4890186bc076351bd3407805b478aa2e380286b91ce9cbc2"}
+{"seq":48,"ev":"step","name":"py-tools.batch.test_causes","detail":"Ran exit 0 log ff4789b56e39904af7f2780b387e6ee68c7699bc9e97903c4c9455f0b99a865f"}
+{"seq":49,"ev":"step","name":"py-tools.data_rho.test_mis_archive","detail":"Ran exit 0 log 9e22dd8ea1a56f744900fa136c87f0da515d6078c9048bdd4944edea22daedd0"}
+{"seq":50,"ev":"step","name":"py-tools.data_rho.test_wx_replay","detail":"Ran exit 0 log 56a10916f05a9454f7b5a57ecd97b35438c548944c918a19d2353535eb497cd3"}
+{"seq":51,"ev":"step","name":"py-tools.recomp.test_solver_oracle","detail":"Ran exit 0 log 2dd5ad6b3c78274fa7b3601d6d7258a2eaabfa1bce3f39ec152ba3f00f9b5c71"}
+{"seq":52,"ev":"step","name":"py-tools.recomp.test_wide_lp","detail":"Ran exit 0 log b822cce97c9882f1afbc77396feb111952ed2046676aba20727da5a398c08625"}
+{"seq":53,"ev":"step","name":"py-tools.recon.test_leaks","detail":"Ran exit 0 log cd65922bdef433c4531d440521d1a9c136279e5ff33adf91683486711b5cf344"}
+{"seq":54,"ev":"step","name":"py-tools.test_head_green","detail":"Ran exit 0 log 967c92d36cebcf36f2f214cac7698609db89c071c595426864067899c8d2dcc7"}
+{"seq":55,"ev":"step","name":"py-tools.test_no_network","detail":"Ran exit 0 log 0f7ea24548365914b2f51625f50526e2cdae140b4c0e9d780ffba3f55736ceac"}
+{"seq":56,"ev":"step","name":"py-tools.test_one_point","detail":"Ran exit 0 log 57f6514ce62c3f96a87723ab65531bd419b3ea184326d92da673d8179c4aa9e8"}
+{"seq":57,"ev":"step","name":"py-tools.test_quick_types","detail":"Ran exit 0 log 1518dec7e4d822f8a7c4082f2e48f04e4a76e5c063e05ecaccc69ed162aba3b8"}
+{"seq":58,"ev":"step","name":"py-tools.test_readme_examples","detail":"Ran exit 0 log 1fa3ed861023a10c8f1162219bed42907e107c1ab662a45f1865cb5e62ad4af5"}
+{"seq":59,"ev":"step","name":"py-tools.test_release","detail":"Ran exit 0 log 34cf0c1213989e25ce919d2cc9b36f5712fa97b1ef0f8095f7d019c130caefa5"}
+{"seq":60,"ev":"step","name":"py-tools.twin.test_air_table","detail":"Ran exit 0 log 26ae5a0fbc4a31e1b288b504167ef5b5a9010c789213b96e955dfdf334486300"}
+{"seq":61,"ev":"step","name":"py-tools.twin.test_ash_table","detail":"Ran exit 0 log c0fb7168aad0ab2f20ed1acae50105f5a30cdec3fe50ba71615a008080dd41ad"}
+{"seq":62,"ev":"step","name":"py-tools.twin.test_bids_table","detail":"Ran exit 0 log e7dcc38f1976c0dbcbd866ad2f5bea68d8aa615da3ff83eadd4e1f7437bc7980"}
+{"seq":63,"ev":"step","name":"py-tools.twin.test_clinker_mix","detail":"Ran exit 0 log e08697e9325a5cae96e534b353abbdf82bc20731cba13a147656afaadc0bdf41"}
+{"seq":64,"ev":"step","name":"py-tools.twin.test_clinker_table","detail":"Ran exit 0 log cc3710ab4c2d045c2593eb9122a5d950ceefff3d27a4a984fb7b06b43a04a87c"}
+{"seq":65,"ev":"step","name":"py-tools.twin.test_closings_table","detail":"Ran exit 0 log aa0bc2decb674df4b6f7b973c33d27cad27ab1dc2b6d5a128280d4c923c7383e"}
+{"seq":66,"ev":"step","name":"py-tools.twin.test_docks_table","detail":"Ran exit 0 log c4f36e7b5d93037327ba04deff8f75c83df4c5c8fdf604ddecb2e501abb90060"}
+{"seq":67,"ev":"step","name":"py-tools.twin.test_early_table","detail":"Ran exit 0 log f98b22817cd8483a6e1d266e1bbfda7594bead0e0a3fc6a105acd13268d28c52"}
+{"seq":68,"ev":"step","name":"py-tools.twin.test_energy_table","detail":"Ran exit 0 log ed56eb4a1d9c6f555c16228f93f4240c3e49039c8658c8a6a5292e46155d95db"}
+{"seq":69,"ev":"step","name":"py-tools.twin.test_fleet_table","detail":"Ran exit 0 log a170c9d70f2a121d552e0265b45dd89375e8e8b59e831e2b334896338975c410"}
+{"seq":70,"ev":"step","name":"py-tools.twin.test_ground_table","detail":"Ran exit 0 log e28e278eae787d0efbfc88470cc729eec07aeb57dda311f157fd34e595b06f82"}
+{"seq":71,"ev":"step","name":"py-tools.twin.test_haul_table","detail":"Ran exit 0 log aa2a58b3de410fa375cc2aaa312ac04508444f38570f2fb4435285528d49fcba"}
+{"seq":72,"ev":"step","name":"py-tools.twin.test_kiln_claims","detail":"Ran exit 0 log c0167c8777e2539ba24589be8772de98074fabc17e667f37ddfdf38984fbd305"}
+{"seq":73,"ev":"step","name":"py-tools.twin.test_kiln_line","detail":"Ran exit 0 log 0895f468246d90aa30cc638c95955d28be3b3fcde3ecf1b0bbb6390ae07b8e7e"}
+{"seq":74,"ev":"step","name":"py-tools.twin.test_kiln_stock","detail":"Ran exit 0 log eade4fdae2bb8c9568a24f45e3584c8c978085d989a155c01caa1111ae94d8a4"}
+{"seq":75,"ev":"step","name":"py-tools.twin.test_kiln_year_table","detail":"Ran exit 0 log 341b685f1fd48ade54f5c2f1d35ef28f71eb996e03873b0246a62890bd3588fa"}
+{"seq":76,"ev":"step","name":"py-tools.twin.test_market_table","detail":"Ran exit 0 log 8919a3e7da753d7068b26e579782dcef9d3c8fcad89d30867623904afecc0055"}
+{"seq":77,"ev":"step","name":"py-tools.twin.test_mill_bill","detail":"Ran exit 0 log bd69f0bb76771c385acbb5aa44fe99a54e9948d4a4d2739799a81837fe7203d1"}
+{"seq":78,"ev":"step","name":"py-tools.twin.test_mix_table","detail":"Ran exit 0 log 407f49d91a7b774156b92ed8ad14f55f87719965602e9d65e1ff38d4f0fc65da"}
+{"seq":79,"ev":"step","name":"py-tools.twin.test_owners_table","detail":"Ran exit 0 log c9ee0d12d3e76c800428e3dba494853e67f7ffb19717a28be4dc5c6ee7bc9b69"}
+{"seq":80,"ev":"step","name":"py-tools.twin.test_plant_table","detail":"Ran exit 0 log 384eee114a9fc0d0a8eb470400c159d2ddc2fad27bf2447dcd4e746e054c9aca"}
+{"seq":81,"ev":"step","name":"py-tools.twin.test_pour_table","detail":"Ran exit 0 log 979984ba9cd974b8ab83a3f54016623023f115d128224a6022106d7385805b3a"}
+{"seq":82,"ev":"step","name":"py-tools.twin.test_power_table","detail":"Ran exit 0 log faffe2b0abc3e79a24766b14ab41440055927ca36f407adfc2806855bdca2a4c"}
+{"seq":83,"ev":"step","name":"py-tools.twin.test_price_table","detail":"Ran exit 0 log 36c1f6d4234429eaa4226375672dc421df01e39b835549a7c225bb5a067044a8"}
+{"seq":84,"ev":"step","name":"py-tools.twin.test_rail_table","detail":"Ran exit 0 log a969349703f13a0a6da5042cd3e68ff1205220db38a4709ef47911ce4fc1f796"}
+{"seq":85,"ev":"step","name":"py-tools.twin.test_readymix_table","detail":"Ran exit 0 log 62a3d398621cf8f6474e443a4631cddfdf2098a355aedc04481911f1259af8a4"}
+{"seq":86,"ev":"step","name":"py-tools.twin.test_ripe_table","detail":"Ran exit 0 log 7f2e45757cc3a1956e8d4670eda642acafd9b5124fdcd09943a1c4bb7ac2251d"}
+{"seq":87,"ev":"step","name":"py-tools.twin.test_route_table","detail":"Ran exit 0 log 2712c6cad3c258e9682ede0b17597d670c817f8eb7f7d28e3807849b5ef08cd6"}
+{"seq":88,"ev":"step","name":"py-tools.twin.test_rules_table","detail":"Ran exit 0 log f65415fc80ed71dbf887f45b5fbe38c8d78185f440a92deb693588e640a9ccba"}
+{"seq":89,"ev":"step","name":"py-tools.twin.test_run_table","detail":"Ran exit 0 log b09bc86c4c12ece3a926c6a75b9421a527f009fea39e9b2244562a2b9a355304"}
+{"seq":90,"ev":"step","name":"py-tools.twin.test_salt_table","detail":"Ran exit 0 log 8784dffbd639b722b0b4710e97d616d885fc7bbb626cf8007e56b9008551482c"}
+{"seq":91,"ev":"step","name":"py-tools.twin.test_setting_table","detail":"Ran exit 0 log 5fe6ec9033ae1068efbd552a9dfc4dec6b8b320306edac2672b4d21bd4ba5901"}
+{"seq":92,"ev":"step","name":"py-tools.twin.test_ship_stays","detail":"Ran exit 0 log bbcd0d518ccd83386e1f5e9c2625596756a049d4d07929e5fd77520863c9f378"}
+{"seq":93,"ev":"step","name":"py-tools.twin.test_shock_table","detail":"Ran exit 0 log 9c0bafd3cd28657b3dada82a2b6ef4b611d6f2c08cff2dd8b182d10653eac545"}
+{"seq":94,"ev":"step","name":"py-tools.twin.test_state_weather","detail":"Ran exit 0 log c19867ee2e640c5315d029158c30ba4afe626f078d990c1019319b1770749502"}
+{"seq":95,"ev":"step","name":"py-tools.twin.test_stock_table","detail":"Ran exit 0 log 8941bdfb9be242729d7ddb90b022324dcb857ab52b3ece77c921bc58bc74b6d2"}
+{"seq":96,"ev":"step","name":"py-tools.twin.test_stops_table","detail":"Ran exit 0 log 6a07b26c2a870835b057a569170fcf8a6d4bf110841aa7b661b2d03664a96330"}
+{"seq":97,"ev":"step","name":"py-tools.twin.test_strength_extract","detail":"Ran exit 0 log 99b6ae20271d8d00593c3830a0c0b4d33ab3ce8b1362dc36c91e8aed13cf9c42"}
+{"seq":98,"ev":"step","name":"py-tools.twin.test_strength_table","detail":"Ran exit 0 log c1955b96d3bb04fd1459b4e76b4eab73f0497e7e57836fd2d07cdf096eae5768"}
+{"seq":99,"ev":"step","name":"py-tools.twin.test_swing_table","detail":"Ran exit 0 log b08f75f6d2ca21b862ed09f9c2ebf64c87788e8aaf550df1e0d9f62cfd424eb1"}
+{"seq":100,"ev":"step","name":"py-tools.twin.test_terminal_table","detail":"Ran exit 0 log f040911454b740fbcea9f2123a02b92756bc5a6427de2f2a1a1ac41c90739b7e"}
+{"seq":101,"ev":"step","name":"py-tools.twin.test_trends_table","detail":"Ran exit 0 log 85f7ec35b9159f9654f6116b3ff3870d9e83c2d38ded0fdd6e2a6b45d3d5a0d8"}
+{"seq":102,"ev":"step","name":"py-tools.twin.test_weather_table","detail":"Ran exit 0 log 206797f12bf1816083ffcab045adbdb215f816f6e54dffaa4f69c3cec81eab36"}
+{"seq":103,"ev":"step","name":"py-tools.week1.test_anchor_example","detail":"Ran exit 0 log 41cee9cc70f8e2902ff4277cf9577cbdf05c130cf7652490990fd48efa2e4859"}
+{"seq":104,"ev":"step","name":"py-tools.week1.test_anchor_gate","detail":"Ran exit 0 log 9826369fe15fe950778793125e13e1819b98bc9eafdce707d614cde40672ea34"}
+{"seq":105,"ev":"step","name":"py-tools.week1.test_bids_preledger","detail":"Ran exit 0 log d04c1defcdc906d763c521288091da8b21e64d9cd23ef2224b5fc0602e39443d"}
+{"seq":106,"ev":"step","name":"py-tools.week1.test_bids_testspec","detail":"Ran exit 0 log 0fb2c1cc2e5625ba87e0d39da0aac5272442f006ed186dc9e5465ddc04b419cb"}
+{"seq":107,"ev":"step","name":"py-tools.week1.test_c30_preledger","detail":"Ran exit 0 log 6a0da5b18ee53bf3b36cca909b8f1337a6376e4bff38118baf035e4c87912599"}
+{"seq":108,"ev":"step","name":"py-tools.week1.test_calibration_in","detail":"Ran exit 0 log 652f1d38b0798185a3eec96b777a7c1eecedd12dd952d43ed9357eb2ae5a36a2"}
+{"seq":109,"ev":"step","name":"py-tools.week1.test_capture","detail":"Ran exit 0 log 634a84426b755467293eb36b5b6adbcabeda50eddec64de7d7493fc7bda1ca5e"}
+{"seq":110,"ev":"step","name":"py-tools.week1.test_day1_testspec","detail":"Ran exit 0 log b5f413cdcfb4a9179042e9a9392b0fed637e84a33f7ca146e161f693b2e5d9f3"}
+{"seq":111,"ev":"step","name":"py-tools.week1.test_export_verified_preledger","detail":"Ran exit 0 log 4b2daae73f171172970744bdfdfc039347e7f294f76c3ea2c797bff14c4bf8f4"}
+{"seq":112,"ev":"step","name":"py-tools.week1.test_fcst_gate","detail":"Ran exit 0 log 317207da7eecc83491d5e3c4ce4e51e24e67e58d11a96521696fa456131558f1"}
+{"seq":113,"ev":"step","name":"py-tools.week1.test_forecast_lanes","detail":"Ran exit 0 log ef51c799be321eb4535647689efdf35a41aad7fc5178eb035324fc85b102cd7d"}
+{"seq":114,"ev":"step","name":"py-tools.week1.test_forecast_size","detail":"Ran exit 0 log df0df0e3a0be5d746738450d3eb1a73e9a335e045f91076e8016b2734e10ff45"}
+{"seq":115,"ev":"step","name":"py-tools.week1.test_mis_poll","detail":"Ran exit 0 log 1b118ab18c6f713435a5c9e8b68cb3c7f128b406250aca6be53502795aa0366d"}
+{"seq":116,"ev":"step","name":"py-tools.week1.test_mis_preledger","detail":"Ran exit 0 log 311af6461c8eff41e3469d1cdfd8fd4aee3434276b5b052e21e5e70003afdb4c"}
+{"seq":117,"ev":"step","name":"py-tools.week1.test_msha_preledger","detail":"Ran exit 0 log 5f03c9523060aa7e1089e65abf16b137e1244115e64e2bcd1991023ef338c2cc"}
+{"seq":118,"ev":"step","name":"py-tools.week1.test_objects","detail":"Ran exit 0 log 1adf8f8b7dba1db680974abd6b2522ad1a7d33463bdc8ee28f03ff52dd04f06b"}
+{"seq":119,"ev":"step","name":"py-tools.week1.test_periods","detail":"Ran exit 0 log 66de0d5d8eee6a8b26b7aea67b4292e169efbcd8e72c27b98fcc8a9b57f3a588"}
+{"seq":120,"ev":"step","name":"py-tools.week1.test_ppi_edition","detail":"Ran exit 0 log 5671336f2d8d68ea8659adbf064fb67e442e6a8e0fff6689fa5d1c68e1919899"}
+{"seq":121,"ev":"step","name":"py-tools.week1.test_ppi_observations","detail":"Ran exit 0 log ba2685be261a92a76e3866482f68f50d3d1c8a5e8bdbea3833bdb3d49695c844"}
+{"seq":122,"ev":"step","name":"py-tools.week1.test_ppi_panel","detail":"Ran exit 0 log d433b8a8ba5d21fdd5ce4eab62c113007be06002431e8d50baa3610427ae0a8c"}
+{"seq":123,"ev":"step","name":"py-tools.week1.test_preledger","detail":"Ran exit 0 log 11a93c2fd57c1d127f06b56be70710bb1c6bf1887974244f23c71d5ff8b5dd51"}
+{"seq":124,"ev":"step","name":"py-tools.week1.test_record_ppi_request","detail":"Ran exit 0 log b4e8826cbd112ca0a93489c59b81ec1b280741ea96db64fbde289d8dc940cec5"}
+{"seq":125,"ev":"step","name":"py-tools.week1.test_reg_notice","detail":"Ran exit 0 log 3eb98cb065fd31348243b1da43c6c592b415fc7f92aec4747205323566838528"}
+{"seq":126,"ev":"step","name":"py-tools.week1.test_register_example","detail":"Ran exit 0 log 98800759b13a22531fa06ec8930cf93cc9988685fc18b9f51f986a3477f8d7e8"}
+{"seq":127,"ev":"step","name":"py-tools.week1.test_replay_coverage","detail":"Ran exit 0 log 26fddff65a817ccc5c904717b5aae0e63bd9295eb2d1bcf4b4eca998aa3099ac"}
+{"seq":128,"ev":"step","name":"py-tools.week1.test_settle","detail":"Ran exit 0 log 3f44b1cc85d72913b438e46485d9daa857045b96fefaf83b9b360bc7f9d6170e"}
+{"seq":129,"ev":"step","name":"py-tools.week1.test_statcan_preledger","detail":"Ran exit 0 log 2efea11edab81762ab3513692b43868f2df12f258198b58e6c588cacd1cc2830"}
+{"seq":130,"ev":"step","name":"py-tools.week1.test_tape_due","detail":"Ran exit 0 log 520b14569dc8ff3de4ab5b7ff398a76d80c37afe800ea7c988a4603f45f166a5"}
+{"seq":131,"ev":"step","name":"py-tools.week1.test_verify_capture","detail":"Ran exit 0 log 507f371f8e037ea497fc2c22cdb5e657197d994648cfcdfa64c7990d1c62d241"}
+{"seq":132,"ev":"step","name":"py-tools.week1.test_witness","detail":"Ran exit 0 log 2a701306f116923aa9028c4674f6dc66406ca1fef7e240fc506f4591a2133e90"}
+{"seq":133,"ev":"step","name":"py-tools.week1.test_wx_model","detail":"Ran exit 0 log 31cd4cc147399ae0f812338abc3ed60afbe203211989a3fbeec94523ae6ceff2"}
+{"seq":134,"ev":"step","name":"py-tools.week1.test_wx_preledger","detail":"Ran exit 0 log 8079e45fc23d9bec8b30e5d45d3a52c64a99f8ebb7a5dfe1c452b05b1faffa28"}
+{"seq":135,"ev":"arith","name":"steps","text":"117 of 117 steps green at 9a6132933c362d38e6434f3e9da7d1a5fc1f4685; 117 required; pass rule: all"}
+{"seq":136,"ev":"arith","name":"tests","text":"3280 tests passed; 12 of 12 packages and 93 Python files have tests; pass rule: each runs at least 1"}
+{"seq":137,"ev":"verdict","verdict":{"kind":"Pass"}}
