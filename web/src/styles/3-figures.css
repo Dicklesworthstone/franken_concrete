@@ -395,11 +395,11 @@ input[type="range"]::-moz-range-thumb {
   transform: translateX(0.7rem);
 }
 /* A switch that isn't a problem wears the chapter's color. */
-[data-fig]:not([data-fig="day"]) .toggle[aria-pressed="true"] {
+:is([data-fig]:not([data-fig="day"]), [data-machine]) .toggle[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--c) 60%, transparent);
   background: color-mix(in srgb, var(--c) 13%, transparent);
 }
-[data-fig]:not([data-fig="day"]) .toggle[aria-pressed="true"] i {
+:is([data-fig]:not([data-fig="day"]), [data-machine]) .toggle[aria-pressed="true"] i {
   background: color-mix(in srgb, var(--c) 75%, #000);
 }
 .select {
