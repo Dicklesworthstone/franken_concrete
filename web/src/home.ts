@@ -573,8 +573,8 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
           {
             id: "lasting",
             verb: "kiln stock",
-            title: "One ship of clinker *prevents 740 of 946 shortages*.",
-            text: "This plant is in the third week of an overhaul of five, and its stores are running down. The engine plays the next 365 days from today’s stock 1,000 times, with a real kiln’s breakdowns and real misses of sales. Without a ship, cement runs short in 946 of the plays. With 30,000 tons of clinker on June 28 it’s 206. Move the ship, or let the overhaul run late.",
+            title: "One ship of clinker *prevents 583 of 909 shortages*.",
+            text: "This plant is in the third week of an overhaul of five, and its stores are running down. The engine plays the next 365 days from today’s stock 1,000 times, with a real kiln’s breakdowns and real misses of sales. Without a ship, cement runs short in 909 of the plays. With 30,000 tons of clinker on June 28 it’s 326. Move the ship, or let the overhaul run late.",
             to: tryIt("kiln stock"),
             body: lastingPanel(),
           },

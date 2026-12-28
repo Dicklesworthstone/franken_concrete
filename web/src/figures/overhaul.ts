@@ -47,8 +47,8 @@ export default figure<State, Data>({
     return `<div class="overhaul" aria-hidden="true"><div><p class="micro">Tons short a year, by the week it begins</p><svg viewBox="0 0 320 320"><g class="rings">${rings}</g><g class="weeks">${bars}</g><path class="stands best" d="${arc(RIM, bestAt * 7, bestAt * 7 + s.days)}"/><path class="stands mine" d="${arc(RIM - 5, s.week * 7, s.week * 7 + s.days)}"/><g class="months">${months}</g><text class="sum" x="160" y="158">${fmt(d.yours.short / 1000)},000</text><text class="of" x="160" y="177">tons from ${mine}</text></svg><p class="scale">Each ring is ${fmt(step)} tons</p></div>
 <div><p class="micro">In stock at the end of each month, in days of sales</p>${chart({ x, y, xs: INITIALS.map((m, i) => [i, m]), ys: Array.from({ length: Math.floor(days / 20) + 1 }, (_, i) => [i * 20, String(i * 20)]), marks: `<path class="band" d="${band}"/>${same ? "" : `<path class="with best" d="${line(d.best)}"/>`}<path class="with mine" d="${line(d.yours)}"/>` })}<ul class="legend"><li class="mine">From ${mine}, with the range of eight years in ten</li>${same ? "" : `<li class="best">From ${spoken(d.best.starts)}, the best week</li>`}</ul></div></div>
 ${reads([
-  [`From ${mine}`, `${fmt(d.yours.short)} tons`, same ? "short a year, the least of all weeks" : "short a year", d.near.includes(d.yours.starts) ? "go" : "hold"],
-  ...(same ? [] : ([[`From ${spoken(d.best.starts)}`, `${fmt(d.best.short)} tons`, "short a year, the least of all weeks", "go"]] as Parameters<typeof reads>[0])),
+  [`From ${mine}`, `${fmt(d.yours.short)} tons`, `short a year${same ? ", the least of all weeks" : ""}. ${fmt(d.alone.yours)} if sales miss as one plant’s do`, d.near.includes(d.yours.starts) ? "go" : "hold"],
+  ...(same ? [] : ([[`From ${spoken(d.best.starts)}`, `${fmt(d.best.short)} tons`, `the least of all weeks. ${fmt(d.alone.best)} if sales miss as one plant’s do`, "go"]] as Parameters<typeof reads>[0])),
   ["With no overhaul", `${fmt(d.without)} tons`, "short a year even then"],
   ["With twice the store", `${fmt(d.twice)} tons`, `short a year from ${mine}`],
 ])}`;

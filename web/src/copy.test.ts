@@ -929,9 +929,9 @@ test.skipIf(!knows.has("mill bill"))("a mill's year on a tariff: the parts of th
 test.skipIf(!knows.has("kiln stock"))("a plant's stock: the first setting is the engine's example, and the field of plays adds up", async () => {
   const example = JSON.parse(readFileSync(new URL("../../fixtures/kiln_stock/in_the_overhaul.json", import.meta.url), "utf8"));
   expect(ahead.input(lasting.state)).toEqual(example);
-  says("With 30,000 tons of clinker on June 28 it’s 206");
-  const start = await lasting.run(ask, lasting.state);
-  expect([start.bare.plays, start.plan.plays]).toEqual([946, 206]);
+  says("With 30,000 tons of clinker on June 28 it’s 326");
+  const [plant, region] = [await lasting.run(ask, lasting.state), await lasting.run(ask, { ...lasting.state, who: "region" })];
+  expect([plant.bare.plays, plant.plan.plays, region.bare.plays, region.plan.plays]).toEqual([909, 326, 946, 206]);
   for (const late of ["0", "1", "2", "3"] as const)
     for (const [ship, week] of [
       [0, 2],
@@ -941,7 +941,7 @@ test.skipIf(!knows.has("kiln stock"))("a plant's stock: the first setting is the
       [60, 0],
       [60, 12],
     ] as const) {
-      const s = { ship, week, late };
+      const s = { ship, week, late, who: week % 4 ? ("plant" as const) : ("region" as const) };
       const name = JSON.stringify(s);
       const d = await lasting.run(ask, s);
       // More clinker never makes it worse, and every play is in one group.
@@ -988,6 +988,9 @@ test.skipIf(!knows.has("kiln year"))("a kiln's overhaul: the best week is the le
     expect(d.without, name).toBeLessThanOrEqual(d.best.short);
     // A larger store never makes it worse here.
     expect(d.twice, name).toBeLessThanOrEqual(d.yours.short);
+    // One plant's sales miss by more than a region's, so more is short, and the better week still helps.
+    expect(d.alone.yours, name).toBeGreaterThan(d.yours.short);
+    expect(d.alone.best, name).toBeLessThanOrEqual(d.alone.yours);
     const [words, view] = [overhaul.say(s, d), overhaul.view(s, d)];
     expect(words + view, name).not.toMatch(/NaN|undefined|null|Infinity/);
     expect(view.split("data-set=").length - 1, name).toBe(52);

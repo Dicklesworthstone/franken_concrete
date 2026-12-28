@@ -22,6 +22,8 @@ export interface State {
   week: number;
   /** Weeks that the overhaul takes longer than planned. */
   late: "0" | "1" | "2" | "3";
+  /** Whether sales miss the plan as those of one plant do, or as a whole region's. A plant lies between the two. */
+  who: "plant" | "region";
 }
 const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
 export const arrives = (week: number) => iso(TODAY + 7 * week * DAY);
@@ -78,7 +80,10 @@ export const read = ({ plan }: any): Plan => ({
   half: plan.half_short_by,
   ends: plan.stock.map((e: any) => ({ on: e.at_end_of, gone: Number(e.plays_short), low: Number(e.one_in_ten_tons), mid: Number(e.median_tons), high: Number(e.nine_in_ten_tons) })),
 });
-const asked = async (ask: Ask, s: State) => read((await ask(args, { "plant.json": JSON.stringify(input(s), null, 2) })).data);
+const asked = async (ask: Ask, s: State) => {
+  const { data } = await ask(args, { "plant.json": JSON.stringify(input(s), null, 2) });
+  return read(s.who === "plant" ? data.one_plant : data);
+};
 export async function days(ask: Ask, s: State): Promise<Data> {
   const bare = await asked(ask, { ...s, ship: 0 });
   return { bare, plan: s.ship ? await asked(ask, s) : bare };

@@ -75,6 +75,8 @@ export interface Data {
   /** Tons short a year without an overhaul, and with twice the clinker store and the same start. */
   without: number;
   twice: number;
+  /** Tons short a year from the best week and from yours, if sales miss the plan as those of one plant do. */
+  alone: { best: number; yours: number };
 }
 const start = (v: any): Start => ({ starts: v.starts, short: Number(v.short_tons) });
 const whole = (v: any) => ({ ...start(v), stock: v.stock_days.map((m: any) => ({ low: Number(m.one_in_ten), mid: Number(m.median), high: Number(m.nine_in_ten) })) });
@@ -85,5 +87,7 @@ export const read = (data: any): Data => ({
   near: data.nearly_as_good,
   without: Number(data.without_overhaul_short_tons),
   twice: Number(data.stores[2].yours_short_tons),
+  // The second store is the plant's own.
+  alone: { best: Number(data.one_plant.stores[1].short_tons), yours: Number(data.one_plant.stores[1].yours_short_tons) },
 });
 export const year = async (ask: Ask, s: State) => read((await ask(args, { "plant.json": JSON.stringify(input(s), null, 2) })).data);

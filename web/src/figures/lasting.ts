@@ -48,7 +48,7 @@ function field(title: string, p: Plan) {
 const late = (date: string | null) => (date ? spoken(date) + (date < "2028" ? "" : ", 2028") : "not in this year");
 
 export default figure<State, Data>({
-  state: { ship: 30, week: 2, late: "0" },
+  state: { ship: 30, week: 2, late: "0", who: "plant" },
   needs: "kiln stock",
   run: days,
   show: { ship: (v) => (v ? `${v},000 tons` : "no ship"), week: (v) => spoken(arrives(v)) },
