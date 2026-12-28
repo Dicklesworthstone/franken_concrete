@@ -132,14 +132,30 @@ def supplied(file, table):
 
     begins = (date.fromisoformat(overhaul['starts']) - today).days if overhaul else None
 
+    def offers(plays, planned):
+        """The plan with the offered clinker as one more delivery, on each seventh day from today on."""
+        rows = []
+        for on in range(0, DAYS, 7):
+            more = bought | {on: bought.get(on, 0) + int(file['clinker_offered']['tons']) * 10**6}
+            found = [course(plant, clinker, cement, more, *play, begins) for play in plays]
+            told = shortage(found)
+            rows.append({'on': str(dates[on])} | told | {
+                'saves_tons': str(int(planned['short_tons']) - int(told['short_tons'])),
+                'no_room_tons': str(half_up(sum(one[2] for one in found), 10**6 * PLAYS)),
+                'left_tons': stock(found, DAYS - 1)[1]})
+        most = max(int(row['saves_tons']) for row in rows)
+        good = [row['on'] for row in rows if most > 0 and 10 * int(row['saves_tons']) >= 9 * most]
+        return {'nearly_as_good': good, 'arrivals': rows}
+
     def told(plays):
         starts = []
         if begins is not None and begins >= 0:
             for start in range(0, DAYS - plant['overhaul'] + 1, 7):
                 found = courses(plays, start)
                 starts.append({'starts': str(dates[start])} | shortage(found) | {'left_tons': stock(found, DAYS - 1)[1]})
-        return {'plan': plan(courses(plays, begins)),
-                'without_overhaul': shortage(courses(plays, None)) if overhaul else None, 'starts': starts}
+        planned = plan(courses(plays, begins))
+        return {'plan': planned, 'without_overhaul': shortage(courses(plays, None)) if overhaul else None, 'starts': starts,
+                'offered': offers(plays, planned) if file.get('clinker_offered') else None}
 
     share = half_up(1000 * ran, ran + stood)
     return {

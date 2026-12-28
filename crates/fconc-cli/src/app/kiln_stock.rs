@@ -51,6 +51,8 @@ struct Own {
     runs: i64,
     /// The first day of the overhaul, today being 0.
     overhaul: Option<i64>,
+    /// Grams of clinker that could be bought as well, for one day that is still to be chosen.
+    offered: Option<i64>,
     region: Json,
 }
 
@@ -134,6 +136,7 @@ impl Own {
             "overhaul",
             "clinker_store",
             "clinker_bought",
+            "clinker_offered",
             "mills",
             "cement_silos",
             "sales",
@@ -180,6 +183,11 @@ impl Own {
             overhaul = Some(start);
         }
         let bought = bought(file, first)?;
+        let offered = |value: &Json| {
+            s::object(value, "clinker_offered", &["tons"])?;
+            amount(value, "tons", 0, 1, 5_000_000)
+        };
+        let offered = given(file, "clinker_offered").map(offered).transpose()?.map(|tons| tons * 1_000_000);
         let (months, region) = sales(s::required(file, "sales")?, table)?;
         let stops = scaled(&record(table), asked);
         let (ran, stood) = (Now::Runs.minutes(&stops), Now::Stands.minutes(&stops));
@@ -193,6 +201,7 @@ impl Own {
             alone: plays((first, rate, now), &stops, &months, table, &own),
             runs: tons(1000 * ran, ran + stood),
             overhaul,
+            offered,
             region,
         })
     }
@@ -206,14 +215,23 @@ impl Own {
         Json::Str(written(self.first + count(day)))
     }
 
+    /// Tons of cement that were short, in the mean of all plays.
+    fn mean(courses: &[Course]) -> i64 {
+        tons(tons(courses.iter().map(|course| course.short).sum(), count(courses.len())), 1000)
+    }
+
+    /// Tons of clinker that found no room, in the mean of all plays.
+    fn no_room(courses: &[Course]) -> i64 {
+        tons(courses.iter().map(|course| course.over).sum(), 1_000_000 * count(courses.len()))
+    }
+
     /// In how many plays cement was short, by how much on average, and by how much more than one play in ten.
     fn short(courses: &[Course]) -> Vec<(&'static str, Json)> {
         let mut short: Vec<i64> = courses.iter().map(|course| course.short).collect();
         short.sort_unstable();
-        let mean = tons(short.iter().sum(), count(short.len()));
         vec![
             ("plays_short", num(short.iter().filter(|&&kilograms| kilograms > 0).count())),
-            ("short_tons", num(tons(mean, 1000))),
+            ("short_tons", num(Self::mean(courses))),
             ("one_in_ten_tons", num(tons(short[place(9, short.len())], 1000))),
         ]
     }
@@ -240,11 +258,10 @@ impl Own {
                 ("nine_in_ten_tons", high),
             ])
         });
-        let over: i64 = courses.iter().map(|course| course.over).sum();
         let mut row = Self::short(courses);
         row.push(("one_in_ten_short_by", by(courses.len() / 10)));
         row.push(("half_short_by", by(courses.len() / 2)));
-        row.push(("no_room_tons", num(tons(over, 1_000_000 * count(courses.len())))));
+        row.push(("no_room_tons", num(Self::no_room(courses))));
         row.push(("stock", Json::Arr(ends.collect())));
         Json::obj(row)
     }
@@ -265,13 +282,40 @@ impl Own {
         (0..=DAYS - self.today.plant.overhaul).step_by(WEEK).map(row).collect()
     }
 
-    /// The file as it is, without its overhaul, and with the overhaul from each week on.
+    /// The plan with the offered clinker as one more delivery, a week later each time.
+    fn offers(&self, plays: &[Play], grams: i64, planned: i64) -> Json {
+        let row = |day: usize| {
+            let mut today = self.today.clone();
+            today.bought.push((day, grams));
+            let courses: Vec<Course> = plays.iter().map(|play| today.course(play, self.overhaul)).collect();
+            let [_, left, _] = Self::stock(&courses, self.today.ends.len() - 1);
+            let saves = planned - Self::mean(&courses);
+            let mut row = vec![("on", self.on(day))];
+            row.extend(Self::short(&courses));
+            row.push(("saves_tons", num(saves)));
+            row.push(("no_room_tons", num(Self::no_room(&courses))));
+            row.push(("left_tons", left));
+            (day, saves, Json::obj(row))
+        };
+        let rows: Vec<(usize, i64, Json)> = (0..DAYS).step_by(WEEK).map(row).collect();
+        let most = rows.iter().map(|row| row.1).max().expect("53 weeks");
+        let good = rows.iter().filter(|row| most > 0 && 10 * row.1 >= 9 * most).map(|row| self.on(row.0)).collect();
+        Json::obj(vec![
+            ("nearly_as_good", Json::Arr(good)),
+            ("arrivals", Json::Arr(rows.into_iter().map(|row| row.2).collect())),
+        ])
+    }
+
+    /// The file as it is, without its overhaul, with the overhaul from each week on, and with the offered clinker.
     fn told(&self, plays: &[Play]) -> Vec<(&'static str, Json)> {
+        let planned = self.courses(plays, self.overhaul);
+        let offered = self.offered.map(|grams| self.offers(plays, grams, Self::mean(&planned)));
         let without = self.overhaul.map(|_| Json::obj(Self::short(&self.courses(plays, None))));
         vec![
-            ("plan", self.plan(&self.courses(plays, self.overhaul))),
+            ("plan", self.plan(&planned)),
             ("without_overhaul", without.unwrap_or(Json::Null)),
             ("starts", Json::Arr(self.starts(plays))),
+            ("offered", offered.unwrap_or(Json::Null)),
         ]
     }
 }

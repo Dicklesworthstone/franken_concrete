@@ -2045,13 +2045,17 @@ mill on the compiled prices of `archive/twin/power.json` and emits `FMT-MILL-YEA
 
 - The file has `today` (2000-01-01 to 2099-12-31), the kiln, the mills and the sales as for `kiln year`, whether the
   kiln `now` `runs` or `stands`, an `overhaul` by its first day and its `days`, both stores with `holds_tons` and
-  `has_tons`, and at most 60 rows of `clinker_bought`. All numbers are strings.
+  `has_tons`, and at most 60 rows of `clinker_bought`. `clinker_offered` has the `tons` of one more shipload without a
+  day, 1 to 5,000,000, and may be left out. All numbers are strings.
 - 365 days are played 1,000 times. A play's kiln goes on from a minute of its record in which it did the same as now,
   each such minute being equally likely. Its sales miss the plan as a region's did in two years that follow each other:
   the first for the rest of this calendar year, the second for the next.
 - `plan` is the file as it is, `without_overhaul` the same without one. `starts` has an overhaul from each week on that
   ends within the days, and nothing if it is under way. All meet the same plays.
-- `one_plant` has all three once more: each play's sales also miss by two years in a row of one plant against its region
+- `offered` is `plan` with the offered clinker as one more delivery, today and on every seventh day after: 53 rows.
+  `saves_tons` is `plan.short_tons` less the row's. `nearly_as_good` names the days that save at least nine tenths of the
+  most, and none if no day saves anything. It is null without `clinker_offered`.
+- `one_plant` has all four once more: each play's sales also miss by two years in a row of one plant against its region
   (`plants` in the table). It is meant as the upper end, as the first answer is the lower one.
 - `plan.stock` tells the stock at the end of each month: a tenth of the plays have less than `one_in_ten_tons`.
 - Refusals: 175 for a number that is not a string or not canonical, 172 for one that does not fit (exit 3). Everything

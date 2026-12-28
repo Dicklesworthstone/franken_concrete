@@ -2075,8 +2075,11 @@ overhaul is planned for 5 April.
   worse than planned, and it is time to play again from there.
 - **Bought clinker helps only when there is room for it.** The second plant is in the third week of an overhaul of five
   and has a ship with 30,000 tons on 28 June. With the ship 206 of the plays run short, without it 946, most of them
-  within two weeks. But for the first plant the same ship on 1 March would change nothing, because its store is full
-  then.
+  within two weeks.
+- **On what day must a ship come?** The first file has `clinker_offered`: a ship with 30,000 tons that could still be
+  bought. `offered` tries it on today and every seventh day after. On any day from 19 April to 13 September it does
+  about the same, and at best 54,069 tons are short instead of 79,863. So in these five months price and freight may
+  decide. Up to 15 March the ship changes nothing, because the store is full, and in December the season is over.
 - **A late overhaul only looks good.** From 10 January on it costs nothing in these 365 days. But 61,645 tons are left
   at their end and not 115,217, so the gap comes in the next season: `left_tons` tells it.
 - **The count of plays is not a chance.** The kiln's stops and the misses of sales are real, as in the last section,

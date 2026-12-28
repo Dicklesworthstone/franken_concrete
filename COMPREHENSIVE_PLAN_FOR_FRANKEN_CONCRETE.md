@@ -18305,7 +18305,13 @@ when.
   the overhaul from 15 February, 79,863 as planned from 5 April. Half of the plays run short only by 2 August, four
   months after the cause. A plant in its overhaul runs short in 946 plays without a ship of 30,000 tons and in 206
   with
-  it. In winter the same ship helps nobody, because the store is full.
+  it.
+- **When a ship would have to come.** `clinker_offered` is a shipload that could still be bought. The command tries it
+  on
+  every seventh day and names the days that save at least nine tenths of the most. For the first plant and 30,000 tons
+  these are all days from 19 April to 13 September, the same for a region's misses and for one plant's: at best 54,069
+  tons are short instead of 79,863. Before the overhaul the store is full, and in December the season is over. The
+  command names no price and does not say whether to buy.
 - **The misses were tried on other years.** The range that the regions' years up to 2014 give for eight cases in ten
   held 90 to 94% of what was sold in 3, 6 and 12 months from 2015 on. The years from 2015 on give a range that held
   only

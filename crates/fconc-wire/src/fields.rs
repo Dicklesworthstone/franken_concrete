@@ -4735,6 +4735,10 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
                 "clinker_bought[]",
                 "Clinker from elsewhere: `tons` that come in the morning of the day `on`, at most 60 rows. It may be left out.",
             ),
+            (
+                "clinker_offered",
+                "One shipload that you could still buy, in `tons`, without a day: the program tries every week. It may be left out.",
+            ),
             ("mills", "`tons_per_day` of cement at most, and the clinker in a ton of cement, 0.3 to 1."),
             (
                 "sales",
@@ -4763,8 +4767,12 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
                 "The overhaul from today on or from a week later, two weeks later and so on, as long as it ends within the days. Empty if it goes on already. `left_tons` is the stock at the end of the last day, in the median: a late overhaul can look good here only because its gap comes after these days.",
             ),
             (
+                "offered",
+                "Null without `clinker_offered`. `arrivals[]` is the plan with that clinker as one more delivery, today or on every seventh day after. `saves_tons` is by how much less cement is short than in `plan`, in the mean; `no_room_tons` then has what found no place, and `left_tons` is the stock at the end of the last day, in the median. `nearly_as_good` names the days that save at least nine tenths of the most: among them price and freight may decide. It is empty if no day saves anything.",
+            ),
+            (
                 "one_plant",
-                "`plan`, `without_overhaul` and `starts` once more, with sales that miss by more. The first answers let your sales miss as all plants of a region together did. One plant misses by more, so each play here also has two years in a row of a single plant: what its kilns made against its region, from its reports to EPA. That has the kilns' own trouble in it and so is more than sales miss by. Your plant should lie between the two answers.",
+                "`plan`, `without_overhaul`, `starts` and `offered` once more, with sales that miss by more. The first answers let your sales miss as all plants of a region together did. One plant misses by more, so each play here also has two years in a row of a single plant: what its kilns made against its region, from its reports to EPA. That has the kilns' own trouble in it and so is more than sales miss by. Your plant should lie between the two answers.",
             ),
             (
                 "played_with",
