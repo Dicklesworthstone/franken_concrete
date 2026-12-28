@@ -7,9 +7,12 @@
   overflow-clip-margin: 9px;
   background: var(--ink);
 }
+.place {
+  --tall: min(64svh, 34rem);
+}
 .stage3 {
   position: relative;
-  height: min(64svh, 34rem);
+  height: var(--tall);
   overflow: hidden;
   border-radius: var(--radius) var(--radius) 0 0;
   background: var(--ink);
@@ -165,9 +168,8 @@
    under the bar until the last of them has passed, so that a reader sees what a slider does. What is cut off goes half
    from the top and half from the foot: the scene moves down in its frame by half as much as the frame moves up. Where the
    thing to see stands low in the picture, less goes from the foot. */
-@media (max-width: 999px) and (min-height: 33rem) {
+@media (max-width: 1199px) and (min-height: 33rem) {
   .place {
-    --tall: min(64svh, 34rem);
     --left: clamp(12.5rem, 38svh, 21rem);
     view-timeline: --place block;
     view-timeline-inset: var(--bar) 0px;
@@ -201,6 +203,35 @@
     scroll-margin-top: calc(var(--left) + 2.4rem);
   }
 }
+/* A tablet has room for the answer beside the controls, so that a slider, the scene and the number are in sight at once.
+   The scene is never more than twice as wide as it is high, because its still picture isn't either. */
+@media (min-width: 760px) and (max-width: 1199px) {
+  .place {
+    --tall: min(max(64svh, 47vw), 38rem, 84svh);
+    display: grid;
+    grid-template: var(--tall) auto / minmax(0, 1fr) minmax(0, 1fr);
+    background: linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat;
+  }
+  .place .stage3 {
+    grid-area: 1 / 1 / 3 / 3;
+    align-self: start;
+  }
+  .place .desk {
+    grid-area: 2 / 1;
+  }
+  .place .view {
+    grid-area: 2 / 2;
+    border-top: 0;
+  }
+  /* An answer that is shorter than the controls stays beside them. */
+  @media (min-height: 33rem) {
+    .place .view {
+      position: sticky;
+      top: calc(var(--bar) + var(--left));
+      align-self: start;
+    }
+  }
+}
 @keyframes hush {
   to {
     opacity: 0;
@@ -211,7 +242,7 @@
     translate: 0 calc((var(--tall) - var(--left)) * var(--foot, 0.5));
   }
 }
-@media (min-width: 1000px) {
+@media (min-width: 1200px) {
   .place {
     display: contents;
   }
@@ -252,7 +283,7 @@
     grid-area: 2 / 1;
   }
 }
-@media (min-width: 1000px) and (max-height: 820px) {
+@media (min-width: 1200px) and (max-height: 820px) {
   .desk,
   .lab .view {
     margin: 0.8rem;
@@ -828,16 +859,13 @@
     width: 100%;
   }
 }
-@media (max-width: 999px) {
+@media (max-width: 759px) {
   :is(#fig-country, #fig-haul) .place {
     --tall: min(64svh, 34rem, 78vw);
     --left: min(clamp(12.5rem, 38svh, 21rem), var(--tall));
   }
-  :is(#fig-country, #fig-haul) .stage3 {
-    height: min(64svh, 34rem, 78vw);
-  }
 }
-@media (min-width: 1000px) {
+@media (min-width: 1200px) {
   :is(#fig-country, #fig-haul) {
     --side: calc(clamp(18.5rem, 23vw, 22rem) + 1.2rem);
     grid-template: auto auto auto / minmax(0, 1fr);
@@ -885,7 +913,7 @@
     grid-row: 1 / 3;
   }
 }
-@media (min-width: 1000px) and (max-height: 820px) {
+@media (min-width: 1200px) and (max-height: 820px) {
   :is(#fig-country, #fig-haul) {
     --side: calc(clamp(18.5rem, 23vw, 22rem) + 0.8rem);
   }

@@ -621,7 +621,7 @@ async function shape(browser: Browser, name: string, path: string, width: number
   const found = await page.evaluate(() => {
     const root = document.documentElement;
     const wide = [...document.querySelectorAll<HTMLElement>("main *")]
-      .filter((el) => el.getBoundingClientRect().right > root.clientWidth + 1 && !el.closest("pre,.stage,.stage3,.peeks,.paths,.refusals ul,.cast,thead,.sheet"))
+      .filter((el) => el.getBoundingClientRect().right > root.clientWidth + 1 && !el.closest("pre,.stage,.stage3,.peeks,.jumps,.paths,.refusals ul,.cast,thead,.sheet"))
       .slice(0, 3)
       .map((el) => `${el.tagName}.${el.className}`);
     const small = [...document.querySelectorAll<HTMLElement>("button,summary,select,input:not([hidden]),.btn,.chapters a,.menu a")]
@@ -632,7 +632,7 @@ async function shape(browser: Browser, name: string, path: string, width: number
   expect(found.over <= 0, `${name} ${path} at ${width}: scrolls ${found.over}px sideways`);
   expect(!found.wide.length, `${name} ${path} at ${width}: off the edge: ${found.wide.join(", ")}`);
   if (touch) expect(!found.small.length, `${name} ${path} at ${width}: small targets: ${found.small.slice(0, 5).join(", ")}`);
-  if (name === "Chrome" && [390, 1440].includes(width)) {
+  if (name === "Chrome" && [390, 1024, 1440].includes(width)) {
     await page.evaluate(axe);
     const bad = await page.evaluate(async () => {
       const r = await (window as any).axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"] });
@@ -662,7 +662,10 @@ async function low(browser: Browser, name: string) {
         const { bare, cut } = await fig.evaluate((f) => {
           const at = (q: string) => f.querySelector<HTMLElement>(q)!;
           const hidden = (e: HTMLElement) => e.scrollHeight - e.clientHeight;
-          return { bare: at(":scope > footer").getBoundingClientRect().top - at(".stage3").getBoundingClientRect().bottom, cut: Math.max(hidden(at(".desk")), hidden(at(".view"))) };
+          const [stage, view, footer] = [".stage3", ".view", ":scope > footer"].map((q) => at(q).getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+          // The answer lies over the drawing, or it is the band between the drawing and the footer.
+          const bare = view.top < stage.bottom - 2 ? footer.top - stage.bottom : Math.max(view.top - stage.bottom, footer.top - view.bottom);
+          return { bare, cut: Math.max(hidden(at(".desk")), hidden(at(".view"))) };
         });
         tried++;
         expect(Math.abs(bare) <= 2, name + " " + id + " view " + (i + 1) + ": " + bare.toFixed(0) + " px of the frame are bare under the drawing");
@@ -673,9 +676,8 @@ async function low(browser: Browser, name: string) {
   expect(tried > 3, name + ": only " + tried + " views were tried in a low window");
   await v.done();
 }
-/** On a phone the scene stays in sight, with its middle in view, while its controls pass below it, and none of them hides under it. */
-async function stays(browser: Browser, name: string) {
-  const v = await visit(browser, `${name} stays`, CHAPTERS[0]!, { ...PHONE, viewport: { width: 390, height: 664 }, reducedMotion: "reduce" });
+async function follows(browser: Browser, name: string, on: string, viewport: { width: number; height: number }) {
+  const v = await visit(browser, `${name} stays on ${on}`, CHAPTERS[0]!, { ...PHONE, viewport, reducedMotion: "reduce" });
   const { page } = v;
   let tried = 0;
   for (const path of CHAPTERS) {
@@ -687,24 +689,32 @@ async function stays(browser: Browser, name: string) {
       for (const control of [controls.first(), controls.last()]) {
         await control.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
         await page.waitForTimeout(400);
-        const { seen, off, under } = await control.evaluate((e) => {
+        const { seen, off, under, wide, apart } = await control.evaluate((e) => {
           const stage = e.closest(".place")!.querySelector(".stage3")!;
           const bar = document.querySelector(".barrow")!.getBoundingClientRect().bottom;
           const [s, c, b] = [stage, stage.querySelector("canvas")!, e].map((x) => x.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+          const [controls, beside] = [".desk", ".view"].map((q) => stage.parentElement!.querySelector(q)!.getBoundingClientRect()) as [DOMRect, DOMRect];
           const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
           const foot = Number(getComputedStyle(e.closest(".place")!).getPropertyValue("--foot") || 0.5);
-          return { seen: s.bottom - bar, off: c.bottom - s.bottom - (bar - s.top) * foot, under: !!hit && stage.contains(hit) };
+          return { seen: s.bottom - bar, off: c.bottom - s.bottom - (bar - s.top) * foot, under: !!hit && stage.contains(hit), wide: s.width / s.height, apart: beside.top >= controls.bottom || beside.left >= controls.right - 1 };
         });
         tried++;
-        expect(seen > 190, `${name} ${id}: only ${seen.toFixed(0)} px of the scene are in sight of its controls on a phone`);
+        expect(seen > 190, `${name} ${id}: only ${seen.toFixed(0)} px of the scene are in sight of its controls on ${on}`);
         // WebKit says a few pixels too little of how far a scene has moved that stays where it is.
         expect(Math.abs(off) < 12, `${name} ${id}: the scene stands ${off.toFixed(0)} px off what should be in sight of it`);
         expect(!under, `${name} ${id}: a control is hidden under the scene`);
+        expect(apart, `${name} ${id}: the answer lies on the controls on ${on}`);
+        expect(wide < 2.02, `${name} ${id}: at ${wide.toFixed(2)} times its height the scene is wider than its still picture on ${on}`);
       }
     }
   }
-  expect(tried > 6, `${name}: only ${tried} controls were tried under a scene`);
+  expect(tried > 6, `${name}: only ${tried} controls were tried under a scene on ${on}`);
   await v.done();
+}
+/** On phones and tablets the scene stays in sight, with its middle in view, while its controls pass below it, and none of them hides under it. */
+async function stays(browser: Browser, name: string) {
+  await follows(browser, name, "a phone", { width: 390, height: 664 });
+  await follows(browser, name, "a tablet", { width: 1024, height: 768 });
   // Beside its controls a scene fills a desktop's window. Whoever looks at one still has it before them when the window gets narrower.
   const wide = await visit(browser, `${name} narrower`, "/", { ...DESK, reducedMotion: "reduce" });
   for (const path of ["/", ...CHAPTERS]) {

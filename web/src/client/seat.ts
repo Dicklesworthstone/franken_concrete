@@ -12,6 +12,13 @@ interface Seat {
   part: number;
 }
 
+/** Where a piece of the page stands. A scene that stays on the screen says only where it stays: its own place begins higher up. */
+function boxOf(el: Element) {
+  const { top, height } = el.getBoundingClientRect();
+  const sticks = el.matches("[data-stage3]") && getComputedStyle(el).position === "sticky";
+  return { top: sticks ? el.parentElement!.getBoundingClientRect().top : top, height };
+}
+
 export function keepSeat() {
   const main = document.querySelector("main")!;
   const line = () => innerHeight / 3;
@@ -31,14 +38,16 @@ export function keepSeat() {
     [down, long] = [scrollY, tall()];
     // Between two pieces there is only the section, which is too tall to go by. The next piece is a little further down.
     for (let y = line(); y < innerHeight * 0.75; y += 30) {
-      const el = document.elementFromPoint(innerWidth / 2, y);
+      const hit = document.elementFromPoint(innerWidth / 2, y);
+      // The labels move about in a scene, and its picture does while it stays, so the scene itself counts.
+      const stage = hit?.closest("[data-stage3]");
+      const el = stage ?? hit;
       if (!el || !main.contains(el) || el.getBoundingClientRect().height > innerHeight) continue;
       // A scene that stays on the screen says nothing about the place. What passes below it does.
-      const stage = el.closest("[data-stage3]");
       if (stage && getComputedStyle(stage).position === "sticky" && stage.getBoundingClientRect().top - stage.parentElement!.getBoundingClientRect().top > 1) continue;
       seats = [el, el.closest(LATE)].flatMap((el) => {
         if (!el) return [];
-        const box = el.getBoundingClientRect();
+        const box = boxOf(el);
         return [{ el, part: (line() - box.top) / (box.height || 1) }];
       });
       return;
@@ -47,7 +56,7 @@ export function keepSeat() {
   const back = () => {
     const seat = seats.find((s) => s.el.getClientRects().length);
     if (!seat) return;
-    const box = seat.el.getBoundingClientRect();
+    const box = boxOf(seat.el);
     const off = box.top + box.height * seat.part - line();
     if (Math.abs(off) <= (lost ? 2 : innerHeight * most)) return;
     lost = true;
@@ -61,7 +70,7 @@ export function keepSeat() {
   const moved = () => {
     const seat = seats.find((s) => s.el.getClientRects().length);
     if (!seat) return false;
-    const box = seat.el.getBoundingClientRect();
+    const box = boxOf(seat.el);
     if (Math.abs(box.top + box.height * seat.part - line()) < innerHeight * 1.5) return false;
     return [down, Math.min(down, tall() - innerHeight), (down * tall()) / long].every((y) => Math.abs(scrollY - y) > innerHeight);
   };

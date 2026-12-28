@@ -20,7 +20,7 @@
   gap: 0.18rem 0.7rem;
 }
 #fig-country .ranges button {
-  min-height: 0;
+  min-height: 1.5rem;
   padding: 0;
   border: 0;
   background: none;

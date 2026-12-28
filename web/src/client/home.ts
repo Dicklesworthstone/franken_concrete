@@ -198,7 +198,7 @@ keepSeat();
 /* On one column a scene stays under the bar, cut off half at its top and half at its foot (`settle` in 4-labs.css). Where the
    styles can't follow the scrolling themselves, they are told here how much of it is gone. */
 if (!CSS.supports("animation-timeline: view()")) {
-  const narrow = matchMedia("(max-width: 999px)");
+  const narrow = matchMedia("(max-width: 1199px)");
   const bar = document.querySelector<HTMLElement>(".barrow")!;
   const stages = [...document.querySelectorAll<HTMLElement>(".place .stage3")].map((el) => ({ el, gone: 0 }));
   const cut = () => {

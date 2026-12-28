@@ -815,6 +815,8 @@ main > .chapter:first-child .opener::before {
 .opener .wrap {
   position: relative;
   z-index: 2;
+  /* The links that go on to the side don't widen it. */
+  min-width: 0;
 }
 .kick {
   display: flex;
