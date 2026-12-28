@@ -33,6 +33,8 @@ for (const path of new Set(cards.map((c) => c.path))) {
   page.on("pageerror", (e) => console.error(`${path}: ${e.message}`));
   await page.goto(new URL(path, server.url).href, { waitUntil: "load" });
   await page.addStyleTag({ content: ".top,.nudge{visibility:hidden!important}.reveal{opacity:1!important;transform:none!important}" });
+  // What would stand cut in half at the foot of a card.
+  await page.addStyleTag({ content: ".casefile~*,.slagfeed>div+div,.price-of .xs{visibility:hidden!important}" });
   for (const { id } of cards.filter((c) => c.path === path)) {
     const scene = await page.evaluate((id) => document.querySelector<HTMLElement>(`#${id} .fig.lab`)?.id.slice(4), id);
     const still = join(media, "lab", `${scene}.webp`);
