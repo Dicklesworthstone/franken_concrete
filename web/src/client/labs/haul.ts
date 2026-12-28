@@ -14,7 +14,7 @@ import type { FreightScene } from "../../freight";
 import { calm, originName, port as portName, stateName } from "../../names";
 import { slowly } from "../../models/slowly";
 import { records } from "../../records";
-import { makeGround } from "./country-land";
+import { framed, makeGround, whole } from "./country-land";
 import { columns, crowd, glows, harbour, kilnLine, onPhone, spread } from "./country-marks";
 import { type CostView, dyeing, layCosts } from "./haul-cost";
 import { deal, lotsOf, nearest, sitesOf, supply } from "./haul-plan";
@@ -69,7 +69,7 @@ vec3 along(vec3 a, vec3 b, float s) { vec3 p = mix(a, b, s); p.y += 4.0 * s * (1
 
 export default async function (stage: Stage, choose: (values: Record<string, unknown>) => void): Promise<Lab> {
   const [c, haul] = await Promise.all([records.load("country"), records.load("haul")]);
-  const r = room(stage, { fov: 28, sway: 2.4, rise: [18, 84], offset: (narrow) => (narrow ? [0, 0.02] : [0.004, 0.03]), exposure: 1.2, zoom: [0.25, 1.25] });
+  const r = room(stage, { fov: 28, sway: 2.4, rise: [18, 84], offset: (_, l) => framed(l), exposure: 1.2, zoom: [0.25, 1.25] });
   const paint = dyeing();
   const light = r.detail === "light";
   const ground = await slowly(makeGround(c, ...(await landscape(light)), light, paint.dye));
@@ -347,14 +347,14 @@ void main() {
       const box = new THREE.Box3().setFromPoints(ends);
       const at = box.getCenter(V(0, 0, 0));
       const size = Math.max(box.max.x - box.min.x, 1.6 * (box.max.z - box.min.z));
-      return { at, distance: clamp(size * (r.narrow() ? 4.4 : 2.7) + 70, r.narrow() ? 200 : 150, r.narrow() ? 740 : 565), turn: clamp(-at.x / 14, -14, 14), rise: r.narrow() ? 60 : 46 };
+      return { at, distance: clamp(size * 1.9 + 70, 130, whole(r.narrow()).distance), turn: clamp(-at.x / 14, -14, 14), rise: r.narrow() ? 60 : 46 };
     }
     const m = middle(at.get(s.without) ?? at.get("Missouri")!);
     if (s.look !== "close") {
-      const whole = r.narrow() ? { at: V(12, 0, 2), distance: 740, turn: 0, rise: 66 } : { at: V(0, 0, 4), distance: 565, turn: 0, rise: 50 };
-      return s.without === "all" || s.look === "rail" || s.look === "cost" ? whole : { ...whole, at: whole.at.lerp(V(m.x, 0, m.z), 0.62), distance: whole.distance * 0.86 };
+      const all = whole(r.narrow());
+      return s.without === "all" || s.look === "rail" || s.look === "cost" ? all : { ...all, at: all.at.lerp(V(m.x, 0, m.z), 0.5), distance: all.distance * 0.82 };
     }
-    return { at: V(m.x, m.y + 4, m.z), distance: r.narrow() ? 210 : 165, turn: clamp(-m.x / 14, -14, 14), rise: 34 };
+    return { at: V(m.x, m.y + 4, m.z), distance: 125, turn: clamp(-m.x / 14, -14, 14), rise: 34 };
   };
   /** A plant's or port's id in `twin route`. The few ports that hardly any cement lands at are none of its places. */
   const idOf = (k: number) => (origins[sites[k]!.of]!.port ? `port:${sites[k]!.name}` : sites[k]!.id);

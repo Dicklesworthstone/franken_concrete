@@ -164,6 +164,12 @@
   gap: 0.6rem;
   font-size: 0.86rem;
 }
+/* Beside the others there is room for six. */
+@media (max-width: 999px) {
+  #fig-haul .record div:nth-child(n + 4) {
+    display: none;
+  }
+}
 #fig-haul .record dt {
   color: var(--soft);
 }

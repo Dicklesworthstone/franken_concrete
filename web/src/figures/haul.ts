@@ -121,7 +121,7 @@ const counted = (s: State, rail: Rail) => {
   const all = rail.all[rail.years.indexOf(s.year)]!;
   const most = moves[0]!.tonnes;
   const kt = (tonnes: number) => fmt(tonnes / 1000);
-  const top = ends(moves, "to").slice(0, 3);
+  const top = ends(moves, "to").slice(0, 6);
   return `<div class="tally"><b class="go">${mt(all)}<small>Mt</small></b><span>of cement by rail in ${s.year}, from a sample of one waybill in five</span></div>
 <div class="reach rode"><p>Followed from region to region<b>${mt(named)} Mt</b></p><div aria-hidden="true"><div><i style="--w:${((named / all) * 100).toFixed(2)}%"></i></div></div></div>
 <div class="ranking"><p>The heaviest<span>thousand tonnes ± error</span></p><ul class="spans ranges">${moves
@@ -188,7 +188,7 @@ export default figure<State, Data>({
     const rows = mine && !top.includes(mine) ? [mine, ...top.slice(0, 4)] : top;
     const most = ranked.length ? ranked[0]![1] - all.mean : 1;
     const signed = (v: number) => `${v < -0.05 ? "−" : "+"}${far(Math.abs(v))}`;
-    const felt = shut ? hits(d).slice(0, 3) : now.states.toSorted((a, b) => b.mean - a.mean).slice(0, 3).map((x) => ({ ...x, was: x.mean }));
+    const felt = shut ? hits(d).filter((x, i) => i < 3 || x.mean - x.was >= 1).slice(0, 6) : now.states.toSorted((a, b) => b.mean - a.mean).slice(0, 6).map((x) => ({ ...x, was: x.mean }));
     return `<div class="tally"><b class="${more > 0.05 ? "no" : "go"}">${fmt(now.mean, 1)}<small>km</small></b><span>${shut ? `the shortest an average tonne can travel, ${signed(more)}` : "the shortest an average tonne can travel"}${shut ? ' <button type="button" class="reopen" data-set="{&quot;without&quot;:&quot;all&quot;}">Open it again</button>' : ""}</span></div>
 <div class="reach"><p>Travels 100 km or less<b>${near(now)}%${shut ? `, was ${near(all)}%` : ""}</b></p><div aria-hidden="true">${bar(now)}${shut ? bar(all) : ""}</div><p class="ticks" aria-hidden="true">${["50", "100", "200", "400", "800", "more"].map((t, i) => `<span class="far${i}">${t}</span>`).join("")}<span>km</span></p></div>
 ${

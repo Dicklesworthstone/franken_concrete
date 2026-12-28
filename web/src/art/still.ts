@@ -101,8 +101,8 @@ for (const file of new Bun.Glob("**/index.html").scanSync(folder)) {
   const html = await Bun.file(join(folder, file)).text();
   for (const [, name] of html.matchAll(/<figure class="fig lab[^"]*" id="fig-([a-z]+)"[^>]*>\s*(?:<div class="place">)?<div class="stage3"/g)) if (!scenes.has(name!)) scenes.set(name!, `/${file.replace(/index\.html$/, "")}`);
 }
-/** Scenes whose still shows more than the stage does, for every width of the window (5-country.css). */
-const FRAMES: Record<string, string | undefined> = { country: "0 0 1 1.6" };
+/** Scenes whose still shows more than the stage does, for every width of the window (4-labs.css). */
+const FRAMES: Record<string, string | undefined> = { country: "0 0 1 1.6", haul: "0 0 1 1.6" };
 const framed = (at: string, frame: string) => async (page: Page) => void (await page.evaluate(([at, frame]) => (document.querySelector<HTMLElement>(`${at} .stage3`)!.dataset.frame = frame), [at, frame] as const));
 const unknown = names.filter((n) => n !== "opening" && !scenes.has(n));
 if (unknown.length || !scenes.size) throw Error(`No scene on the built pages is called ${unknown.join(" or ") || "anything"}.`);

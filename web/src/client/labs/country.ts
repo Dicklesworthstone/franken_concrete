@@ -11,8 +11,7 @@ import { called } from "../../figures/country";
 import { calm, site } from "../../names";
 import { slowly } from "../../models/slowly";
 import { points, records } from "../../records";
-import type { Layout } from "../link";
-import { makeGround } from "./country-land";
+import { framed, makeGround, whole } from "./country-land";
 import { columns, crowd, depot, glows, heap, kilnLine, mixYards, onPhone, spread } from "./country-marks";
 import { landscape } from "./photo";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
@@ -33,15 +32,6 @@ interface Mark {
   cls: string;
   shown: () => boolean;
 }
-/**
- * How much of the map is seen: its middle stands in the middle of what the controls leave free, and as wide a piece of it
- * fills that at every size of the window. `5-country.css` puts the still picture where this puts the scene.
- */
-export const framed = ({ width, height, covers }: Layout): [x: number, y: number, more: number] => {
-  const left = Math.max(0, ...covers.map((c) => c.right));
-  return [left / 2 / width, 0, (SEEN * height) / (width - left)];
-};
-const SEEN = 1.6;
 /** Units of height to a thousand tonnes, over the whole country and beside one plant. */
 const TALL = { country: 0.0165, plant: 0.0042 };
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
@@ -154,9 +144,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   };
 
   /* ---------- Where to look from ---------- */
-  const whole = (): Look => (r.narrow() ? { at: V(0, 0, 8), distance: 740, turn: 0, rise: 64 } : { at: V(0, 0, 4), distance: 620, turn: 0, rise: 50 });
   const view = (s: Scene): Look => {
-    if (s.look === "country") return whole();
+    if (s.look === "country") return whole(r.narrow());
     const f = feet[s.plant]!;
     return { at: V(f.x, f.y + 5, f.z), distance: r.narrow() ? 64 : 60, turn: clamp(-f.x / 12, -16, 16), rise: 24 };
   };
@@ -173,7 +162,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       pins();
     },
   );
-  r.go(whole(), true);
+  r.go(whole(r.narrow()), true);
   lines.grow(1);
   fires.grow(1);
   await r.start();

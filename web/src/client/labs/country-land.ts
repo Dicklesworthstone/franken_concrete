@@ -5,7 +5,8 @@
  */
 import * as THREE from "three";
 import { cells, points, type Country } from "../../records";
-import { clamp, INK, smooth } from "./stage";
+import type { Layout } from "../link";
+import { clamp, INK, type Look, smooth, V } from "./stage";
 import { paper } from "../../models/paper";
 
 const S = 0.1;
@@ -20,6 +21,18 @@ const RIM = [0.045, 0.06] as const;
 const DUSK = `
 const vec3 HAZE = vec3(0.029, 0.043, 0.072);
 vec3 dusk(vec3 color, float far) { return mix(color, HAZE, 1.0 - exp(-pow(far / 1050.0, 4.0))); }`;
+
+/**
+ * How much of the map is seen: its middle stands in the middle of what the controls leave free, and as wide a piece of it
+ * fills that at every size of the window. `4-labs.css` puts the still picture where this puts the scene.
+ */
+export const framed = ({ width, height, covers }: Layout): [x: number, y: number, more: number] => {
+  const left = Math.max(0, ...covers.map((c) => c.right));
+  return [left / 2 / width, 0, (SEEN * height) / (width - left)];
+};
+const SEEN = 1.6;
+/** From where all of it is seen. */
+export const whole = (narrow: boolean): Look => (narrow ? { at: V(0, 0, 8), distance: 740, turn: 0, rise: 64 } : { at: V(0, 0, 4), distance: 620, turn: 0, rise: 50 });
 
 export interface Ground {
   group: THREE.Group;
