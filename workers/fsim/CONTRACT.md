@@ -4,9 +4,9 @@
 its first days, from its mix, its shape and the weather around it. Plan §44.23, bead BD-109. The crate also holds a
 model of one named kiln, described in [`KILN.md`](KILN.md) (BD-111).
 
-> **Status, 2026-12-23: written, not yet compiled.** No remote build has got past reading its manifests, and the export
-> they failed on is repaired. Every number below comes from
-> the numpy model in `reference/section2d.py`. The checks listed are the ones the tests make, and none has passed yet.
+> **Status, 2026-12-28: compiled and run on FrankenSim for the first time.** 29 of 30 tests passed, and so did clippy
+> and rustfmt. The last test holds the two tables below to the program, and they could only be written after this run:
+> they are what `compare` printed. The same author wrote the program, the numpy model and the tests.
 
 ## Commands
 
@@ -55,12 +55,53 @@ report says that fly ash contaminated the cement samples behind `LOD2` to `LOD4`
 
 Input set LOD1, over the hours each thermometer worked. The name gives the sensor and the corner it was near.
 
-The table for each sensor waits for the first run of `compare`.
+Column 8:
+
+| sensor | rms error, F | mean error, F | computed peak, F | measured peak, F |
+|---|---|---|---|---|
+| C centre | 18.0 | -16.9 | 123.7 at 49 h | 143.6 at 39 h |
+| D9 south | 9.0 | -5.9 | 92.5 at 40 h | 111.3 at 16 h |
+| D7 south | 6.5 | -3.4 | 89.8 at 39 h | 107.4 at 15 h |
+| D5 south | 6.1 | -3.3 | 87.4 at 38 h | 102.8 at 15 h |
+| D3 south | 4.4 | -1.8 | 85.9 at 85 h | 97.7 at 14 h |
+| D1 south | 4.1 | -0.6 | 87.1 at 85 h | 87.6 at 13 h |
+| D17 north | 11.2 | -8.6 | 104.5 at 42 h | 125.6 at 25 h |
+| D7 north | 5.3 | -2.1 | 89.8 at 39 h | 104.9 at 16 h |
+| D5 north | 5.7 | -1.5 | 87.4 at 38 h | 100.4 at 16 h |
+| D3 north | 3.1 | -0.4 | 85.9 at 85 h | 94.0 at 15 h |
+| D1 north | 2.3 | +0.7 | 87.1 at 85 h | 85.9 at 84 h |
+
+Column 9:
+
+| sensor | rms error, F | mean error, F | computed peak, F | measured peak, F |
+|---|---|---|---|---|
+| C centre | 18.8 | -18.3 | 134.9 at 45 h | 151.7 at 42 h |
+| F20 south | 19.7 | -19.1 | 124.3 at 37 h | 140.9 at 32 h |
+| F12 south | 22.5 | -21.7 | 115.8 at 33 h | 134.6 at 29 h |
+| F8 south | 24.6 | -23.6 | 110.3 at 31 h | 131.0 at 31 h |
+| F6 south | 25.8 | -24.7 | 107.3 at 30 h | 128.3 at 29 h |
+| F4 south | 27.7 | -26.4 | 104.1 at 29 h | 126.5 at 29 h |
+| F20 north | 19.0 | -18.4 | 124.3 at 37 h | 140.9 at 33 h |
+| F12 north | 21.7 | -20.9 | 115.8 at 33 h | 134.6 at 30 h |
+| F8 north | 23.7 | -22.7 | 110.3 at 31 h | 130.1 at 29 h |
+| F6 north | 24.7 | -23.6 | 107.3 at 30 h | 128.3 at 29 h |
+| F4 north | 27.1 | -25.9 | 104.1 at 29 h | 126.5 at 28 h |
+| D17 south | 9.5 | -8.3 | 117.1 at 33 h | 130.1 at 19 h |
+| D9 south | 4.7 | -2.7 | 103.5 at 30 h | 111.2 at 14 h |
+| D5 south | 2.7 | -1.2 | 96.1 at 28 h | 101.3 at 28 h |
+| D3 south | 1.9 | +0.6 | 93.0 at 27 h | 96.3 at 28 h |
+| D1 south | 2.0 | +1.4 | 90.9 at 27 h | 92.3 at 27 h |
+| D17 north | 9.0 | -7.9 | 117.1 at 33 h | 130.1 at 23 h |
+| D9 north | 4.7 | -2.7 | 103.5 at 30 h | 112.1 at 15 h |
+| D5 north | 3.0 | -0.6 | 96.1 at 28 h | 98.6 at 13 h |
+| D3 north | 2.7 | -0.3 | 93.0 at 27 h | 92.3 at 13 h |
+| D1 north | 2.9 | +1.6 | 90.9 at 27 h | 85.1 at 27 h |
 
 - **The centre runs 17 to 19 °F too cold (mean).** ConcreteWorks, with the same inputs, is too cold by about as much.
   The library values for this cement and fly ash release too little heat, or release it too slowly. Do not use the
   centre temperature of `LOD1` to decide whether a pour passes a temperature limit: it errs on the unsafe side.
-- **Near the corners, where forms are stripped and frost bites, the error is 2 to 9 °F.**
+- **Near the corners, where forms are stripped and frost bites, the error is 2 to 9 °F (rms, D1 to D9).** Farther in, at
+  D17, it is 9 to 11 °F.
 - **Column 9's F sensors are 18 to 26 °F too cold.** They sit behind an inset 3 ft wide that was formed with insulation,
   and the model has plain faces.
 

@@ -67,6 +67,14 @@ together. `planning/research/R10_kiln_equations.md` has each equation's source.
 | Reactions | calcite between the temperatures where its equilibrium pressure is 0.2 and 1 of the kiln's; belite, aluminates and alite over published temperature windows, 60 s behind |
 | Heat contents | NIST for gases and oxides; Hanein et al. for clinker minerals |
 
+**On FrankenSim.** The Rust program solves the same kiln, with its lining and shell as 12,960 tetrahedra that
+`fs-conduction` solves in three dimensions. `--wall radial` leaves out the heat that flows along the wall. Then each
+temperature of both kilns is within 0.05 °C of the numpy program's. With it, Mugher's shell stays 82 °C too cold.
+
+```sh
+cargo run --release -- kiln cases/kiln-mugher.json --fit cases/kiln-elizabeth.json --wall solid
+```
+
 ## Checked against
 
 - the exact formula for two streams in counterflow: the error halves with each doubling of the cells, and what is left
@@ -91,5 +99,5 @@ bed's conductivity (about 25 °C).
 ## What it does not claim
 
 No evaporation and return of alkalis, sulphate and chloride, no dust carried up the tower, no false air, no
-temperature differences inside the bed below its surface, no conduction along the shell, no start-up or upset. The
-flame's shape is assumed, not solved. Fuel and emissions advice must not be drawn from it.
+temperature differences inside the bed below its surface, no start-up or upset. Only `--wall solid` lets heat flow along
+the shell. The flame's shape is assumed, not solved. Fuel and emissions advice must not be drawn from it.

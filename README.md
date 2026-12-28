@@ -37,9 +37,9 @@ The website, <https://franken-concrete.com>, runs the real `fconc` command line 
 > A journal keeps records through crashes, and a saved answer can be certified and run again.
 >
 > What is missing: gym days scored by a sealer under another user account, a check of M0 by someone independent, and a
-> second disk for the archive. The physics of kilns and columns runs as two numpy programs; its FrankenSim version is
-> written and not compiled yet. Nothing here connects to a real plant. By the plan's own seven conditions (§0.5) no part
-> counts as "Implemented".
+> second disk for the archive. The physics of kilns and columns runs on FrankenSim in a program of its own, and no
+> `fconc` command reaches it yet. Nothing here connects to a real plant. By the plan's own seven conditions (§0.5) no
+> part counts as "Implemented".
 > `fconc doctor` says what your copy can do; it exits 4 while anything is missing.
 
 ## Run the quality calculators
@@ -1807,8 +1807,8 @@ at the cover after 9.4.
 
 ## Compare a real kiln and real columns with physics
 
-[`workers/fsim/`](workers/fsim/) holds the twin's heat physics. Its results travel as files: nothing in the main
-workspace links it. Two numpy programs in it run today:
+[`workers/fsim/`](workers/fsim/) holds the twin's heat physics, solved in three dimensions by FrankenSim. Its results
+travel as files: nothing in the main workspace links it. Two numpy programs check it, and they run without a build:
 
 ```sh
 cd workers/fsim   # both need numpy
@@ -1825,8 +1825,11 @@ python3 reference/section2d.py cases/austin-column-8.json --sun 0.45
   in column 8, and 17 °F below 151.7 °F in column 9. That errs on the unsafe side, so do not use it to pass a
   temperature limit.
 
-No input is adjusted to the measurements that a result is compared with. The Rust version, on FrankenSim's conduction
-solver, is written and has not been compiled yet.
+No input is adjusted to the measurements that a result is compared with. The FrankenSim program compiled for the first
+time on 28 December 2026. It agrees with the numpy programs within half a degree Fahrenheit at every thermometer, and
+within a tenth of a degree Celsius along both kilns, so it is as far from the measurements as they are. Its commands
+stand in the two files named above, and it needs [FrankenSim](https://github.com/Dicklesworthstone/frankensim) in the
+folder beside this one.
 
 ## Tell what a fuel's ash does to the clinker
 
