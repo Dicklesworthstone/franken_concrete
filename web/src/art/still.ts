@@ -3,12 +3,15 @@
  *
  *   bun src/art/still.ts                    all of them
  *   bun src/art/still.ts opening bridges    only these
+ *   bun src/art/still.ts kiln-upright       only that picture of the kiln
  *   bun src/art/still.ts cubic --soft       drawn on the processor, for when something else holds the graphics card
  *
  * The page it photographs goes to `OUT_DIR`, or to a temporary folder that it removes afterwards.
  *
  * A scene fades in over its picture, so both have to show the same thing in the same place at every window size. Every
- * camera has a fixed height of view, so a picture as high as its stage, and at least as wide, fits by itself.
+ * camera has a fixed height of view, so a picture as high as its stage, and at least as wide, fits by itself. A phone's
+ * is square, one for tablets that stand upright (`-upright`) is wider, and the one for larger windows is twice as wide
+ * as it is high.
  *
  * Behind the headline it takes more. The camera there moves its subject aside for the words and up for the console, by
  * amounts that `2-hero.css` repeats, so that picture also shows more than a window needs on every side, and most to
@@ -27,7 +30,10 @@ const [HIGH, LEFT, RIGHT] = [900, 1300, 560];
 const ACROSS = LEFT / (LEFT + RIGHT);
 
 const soft = process.argv.includes("--soft");
-const names = process.argv.slice(2).filter((n) => n !== "--soft");
+const asked = process.argv.slice(2).filter((n) => n !== "--soft");
+const sceneOf = (picture: string) => picture.replace(/-(narrow|upright)$/, "");
+const names = [...new Set(asked.map(sceneOf))];
+const wanted = (picture: string) => !asked.length || asked.includes(picture) || asked.includes(sceneOf(picture));
 const root = resolve(import.meta.dir, "../..");
 const given = process.env.OUT_DIR;
 const spare = given ? "" : mkdtempSync(join(tmpdir(), "fconc-still-"));
@@ -117,10 +123,10 @@ for (const [name, on] of scenes) {
     css: `${at}{position:fixed!important;inset:0;z-index:99;margin:0!important;border:0!important;border-radius:0!important;opacity:1!important;transform:none!important;width:auto!important;max-width:none!important}${at} :is(.desk,.view,footer){display:none!important}${at} .stage3{position:absolute;inset:0;width:100%;height:100%!important;border-radius:0}${at} .stage3 :is(img,canvas,.pins){animation:none!important;translate:none!important}`,
   };
   const wide = FRAMES[name];
-  jobs.push(
-    () => still(`lab/${name}.webp`, { ...figure, width: wide ? 2000 : 1800, height: wide ? 1000 : 900, dots: 1.2, detail: "full", ready: wide ? framed(at, wide) : undefined }),
-    () => still(`lab/${name}-narrow.webp`, { ...figure, width: 640, height: 640, dots: 2, detail: "light" }),
-  );
+  if (wanted(name)) jobs.push(() => still(`lab/${name}.webp`, { ...figure, width: wide ? 2000 : 1800, height: wide ? 1000 : 900, dots: 1.2, detail: "full", ready: wide ? framed(at, wide) : undefined }));
+  if (wanted(`${name}-narrow`)) jobs.push(() => still(`lab/${name}-narrow.webp`, { ...figure, width: 640, height: 640, dots: 2, detail: "light" }));
+  // Under 820 pixels the cameras stand as on a phone. The maps take their framing from the width, so the square one fits there too.
+  if (!wide && wanted(`${name}-upright`)) jobs.push(() => still(`lab/${name}-upright.webp`, { ...figure, width: 810, height: 576, dots: 1.6, detail: "light" }));
 }
 
 const count = jobs.length;
