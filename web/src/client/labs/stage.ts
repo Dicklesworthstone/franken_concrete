@@ -685,6 +685,11 @@ export function room(stage: Stage, o: RoomOptions): Room {
   let [usual, busy, waits] = [1 / 60, 0, 0];
   /** Pictures since the last change, how many of them it takes to try a sharper one, and whether that was the last change. */
   let [counted, patience, tried] = [0, 180, false];
+  /**
+   * What drawing took before a step down that nothing but the drawing spoke for, and for how many pictures it has no say
+   * after such a step was in vain. A picture also takes long to draw when other programs leave this one little time.
+   */
+  let [hoped, vain] = [0, 0];
   /** Whether the next picture has had to wait. */
   let stuck = false;
   let [shown, since] = [0, 0];
@@ -726,11 +731,18 @@ export function room(stage: Stage, o: RoomOptions): Room {
       counted++;
       // Fewer dots help a card that is behind, or a browser that waits for it in the middle of drawing. They do nothing for
       // a computer that is busy with other things, or a phone that saves its battery with half the pictures.
-      const heavy = waits > 0.25 || busy > usual * 0.6;
-      if (counted > 45 && usual > 1 / 36 && heavy && sharp > 0.5 && !pinned) {
+      const late = waits > 0.25;
+      const heavy = late || (!vain && busy > usual * 0.6);
+      if (vain) vain--;
+      if (hoped && counted === 45) {
+        // With a third of the dots gone and drawn no quicker, it wasn't the dots.
+        if (!late && busy > hoped * 0.85) [sharp, counted, vain] = [Math.min(1, sharp / 0.8), 0, 1800];
+        hoped = 0;
+      } else if (counted > 45 && usual > 1 / 36 && heavy && sharp > 0.5 && !pinned) {
         // The sharper picture was too much after all, so the next try comes much later.
         if (tried) patience *= 4;
         [sharp, counted, tried] = [Math.max(0.5, sharp * 0.8), 0, false];
+        hoped = late ? 0 : busy;
       } else if (counted > patience && (usual < 1 / 50 || !heavy) && sharp < 1) [sharp, counted, tried] = [Math.min(1, sharp / 0.78), 0, true];
     }
     stuck = false;

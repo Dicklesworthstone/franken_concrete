@@ -793,8 +793,18 @@ async function lost(browser: Browser, name: string, path: string) {
   for (const id of scenes) before.set(id, await look(await go(id)));
   for (const [id, seen] of before) expect(seen.some((v) => v > 40), `${name} ${id}: the stage is dark once the scene shows`);
   // With no motion asked for, a machine runs unseen for six seconds and then shows one moment of it, which is the one to keep.
+  // A busy computer may not have drawn it yet when the scene is back in view, and its first picture would pass for it.
   if (moving.length) await page.waitForTimeout(7000);
-  for (const id of scenes) if (moving.includes(id.replace("fig-", ""))) before.set(id, await look(await go(id)));
+  for (const id of scenes) {
+    if (!moving.includes(id.replace("fig-", ""))) continue;
+    const canvas = await go(id);
+    let now = await look(canvas);
+    for (let i = 0; i < 30 && apart(before.get(id)!, now) < 0.2; i++) {
+      await page.waitForTimeout(300);
+      now = await look(canvas);
+    }
+    before.set(id, now);
+  }
   const last = await go(scenes.at(-1)!);
   const whole = await sight(last);
   expect(await all("loseContext"), `${name}: there was no graphics card to take away`);
@@ -848,26 +858,26 @@ async function lost(browser: Browser, name: string, path: string) {
 }
 
 /**
- * Makes the processor slow and then the graphics card, and gives the card its speed back. Only the card is helped by fewer
- * dots, and only as long as it is slow. The canvas keeps its size all the while.
+ * Makes the processor slow in two ways and then the graphics card, and gives the card its speed back. Only the card is helped
+ * by fewer dots, and only as long as it is slow. The canvas keeps its size all the while.
  */
 async function tired(browser: Browser, name: string) {
   if (given && name === "Firefox") return void notes.push(`${name}: a slow graphics card can only be tried on a built folder`);
   const context = await browser.newContext(DESK);
   const page = await context.newPage();
   page.on("pageerror", (e) => faults.push(`${name} tired: ${e.message}`));
-  // The worker is in several files, and the line in one is enough. A slow processor starts every picture 60 ms late, and a
-  // slow card says 120 ms late that it has drawn one. Otherwise it says so at once, however much the real one has to do for
+  // The worker is in several files, and the line in one is enough. A processor that is late starts every picture 60 ms
+  // late, a busy one takes 40 ms longer to draw it, and a slow card says 120 ms late that it has drawn one. Otherwise it says so at once, however much the real one has to do for
   // other programs. The line also writes down how wide the scenes are drawn.
   const line = `if (!self.slow) {
     self.slow = "nothing"; self.drew = 0;
     const ask = self.requestAnimationFrame.bind(self), G = WebGL2RenderingContext.prototype, born = new WeakMap();
-    self.requestAnimationFrame = (draw) => (slow === "processor" ? setTimeout(() => ask(draw), 60) : ask(draw));
+    self.requestAnimationFrame = (draw) => (slow === "late" ? setTimeout(() => ask(draw), 60) : ask(draw));
     const { viewport, drawElements, drawElementsInstanced, fenceSync, clientWaitSync } = G;
     let wide = 0;
     G.viewport = function (x, y, w, h) { wide = this.getParameter(this.DRAW_FRAMEBUFFER_BINDING) ? 0 : w; return viewport.call(this, x, y, w, h); };
     const seen = (f) => function (...a) { if (wide > 300) self.drew = wide; return f.apply(this, a); };
-    G.fenceSync = function (...a) { const mark = fenceSync.apply(this, a); if (mark) born.set(mark, performance.now()); return mark; };
+    G.fenceSync = function (...a) { for (const from = performance.now(); slow === "busy" && performance.now() - from < 40; ); const mark = fenceSync.apply(this, a); if (mark) born.set(mark, performance.now()); return mark; };
     G.clientWaitSync = function (mark, ...a) { return slow === "card" && performance.now() - born.get(mark) < 120 ? this.TIMEOUT_EXPIRED : this.ALREADY_SIGNALED; };
     Object.assign(G, { drawElements: seen(drawElements), drawElementsInstanced: seen(drawElementsInstanced) });
   }\n`;
@@ -881,8 +891,14 @@ async function tired(browser: Browser, name: string) {
       await page.waitForTimeout(ms);
       return Math.max(...(await all()));
     };
-    const first = await after("nothing", 1000);
-    const busy = await after("processor", 6000);
+    const full = await page.locator(".stage canvas").evaluate((c) => (c as HTMLCanvasElement).width);
+    /** It may try whether a coarser picture is quicker. When it isn't, the scene has to take that back. */
+    const kept = async (kind: string) => {
+      let wide = await after(kind, 6000);
+      for (let i = 0; i < 25 && wide < full; i++) wide = await after(kind, 1000);
+      return wide;
+    };
+    const [late, busy] = [await kept("late"), await kept("busy")];
     // It takes 45 slow pictures, which are more than seven seconds on a computer that is very busy.
     let weak = await after("card", 7000);
     for (let i = 0; i < 20 && weak >= busy * 0.9; i++) weak = await after("card", 1000);
@@ -893,10 +909,10 @@ async function tired(browser: Browser, name: string) {
     for (let i = 0; i < 90 && fast <= least; i++) fast = await after("nothing", 1000);
     const [dots, wanted] = await page.locator(".stage canvas").evaluate((c) => [(c as HTMLCanvasElement).width, c.clientWidth * Math.min(devicePixelRatio, 1.75)]);
     expect(Math.abs(dots! - wanted!) < 2, `${name}: a slow scene's canvas went from ${wanted} dots to ${dots}`);
-    expect(first > 0 && busy >= first, `${name}: a scene on a busy processor went from ${first} dots to ${busy}, which doesn't help it`);
+    expect(late >= full && busy >= full, `${name}: a scene of ${full} dots draws ${late} for a processor that is late and ${busy} for a busy one, which doesn't help it`);
     expect(weak < busy * 0.9, `${name}: a scene still draws ${weak} dots of ${busy} for a card that can't keep up`);
     expect(fast > least, `${name}: a scene stayed at ${least} dots after the card had time again`);
-    if (process.env.TELL) console.log(`  · ${name} tired: ${first} dots, busy ${busy}, weak ${weak}, fast ${fast}, of ${wanted}`);
+    if (process.env.TELL) console.log(`  · ${name} tired: ${full} dots, late ${late}, busy ${busy}, weak ${weak}, fast ${fast}, of ${wanted}`);
   } else notes.push(`${name} tired: the scene did not start within 30 s`);
   await context.close();
 }
