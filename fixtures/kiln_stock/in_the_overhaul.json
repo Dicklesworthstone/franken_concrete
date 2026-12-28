@@ -1,0 +1,13 @@
+{
+  "schema": "fconc.kiln.stock.v1",
+  "today": "2027-06-14",
+  "kiln": {"tons_per_day": "2600", "runs_percent": "93.5"},
+  "overhaul": {"days": "35", "starts": "2027-05-31"},
+  "clinker_store": {"holds_tons": "80000", "has_tons": "21000"},
+  "clinker_bought": [{"on": "2027-06-28", "tons": "30000"}],
+  "mills": {"tons_per_day": "3800", "clinker_per_ton": "0.89"},
+  "cement_silos": {"holds_tons": "35000", "has_tons": "18000"},
+  "sales": {
+    "months": ["70000", "68000", "78000", "75000", "77000", "76000", "74000", "77000", "73000", "78000", "72000", "70000"]
+  }
+}

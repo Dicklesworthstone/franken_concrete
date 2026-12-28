@@ -4704,4 +4704,65 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
         ],
     ),
+    (
+        &["FMT-KILN-STOCK-IN-1"],
+        &[
+            (
+                "numbers",
+                "All in quotes. The daily outputs and `runs_percent` have at most one decimal, `clinker_per_ton` at most three, all others none. A number without quotes is refused (175), and an unknown field is an error (exit 2). Tons are metric; use your own if all are the same.",
+            ),
+            (
+                "schema, today",
+                "`schema` is `fconc.kiln.stock.v1`. `today` is the day before whose shift you took stock, such as `2027-02-08`. It is the first of the 365 days.",
+            ),
+            (
+                "kiln",
+                "`tons_per_day` is the clinker of a day without a stop, not the mean of a year. `runs_percent`, 50 to 99, is the share of the time that it runs outside its overhaul; without it the kiln stops as often as the one in the record. `now` is `runs` or `stands`; leave it out if you do not know or if the overhaul goes on.",
+            ),
+            (
+                "overhaul",
+                "`days`, 1 to 120, and the day on which it `starts`: one of the 365, or an earlier one if it still goes on. Leave `overhaul` out if none is planned.",
+            ),
+            (
+                "clinker_store, cement_silos",
+                "`holds_tons` is what can be taken out of the full store and `has_tons` what can be taken out today.",
+            ),
+            (
+                "clinker_bought[]",
+                "Clinker from elsewhere: `tons` that come in the morning of the day `on`, at most 60 rows. It may be left out.",
+            ),
+            ("mills", "`tons_per_day` of cement at most, and the clinker in a ton of cement, 0.3 to 1."),
+            (
+                "sales",
+                "What you plan to sell: `months` with twelve numbers, January first, or `like`, one of the regions that a wrong name lists, with your `year_tons`. A month's number holds for that month whether it comes this year or next.",
+            ),
+        ],
+    ),
+    (
+        &["FMT-KILN-STOCK-OUT-1"],
+        &[
+            ("today, until, plays", "The first and the last of the 365 days, and how often they were played."),
+            (
+                "plan",
+                "Your file as it is. In `plays_short` of the 1,000 plays some cement was lacking on some day. `short_tons` is what was lacking in the mean of all plays, and `one_in_ten_tons` is exceeded in one play of ten. By the day `one_in_ten_short_by` a tenth of the plays had run short, by `half_short_by` half of them; null if that did not happen. `no_room_tons` is clinker, made or bought, for which the store had no room, in the mean.",
+            ),
+            (
+                "plan.stock[]",
+                "All cement in stock, with the clinker as cement, at the end of each month and of the last day. A tenth of the plays have less than `one_in_ten_tons`, a tenth more than `nine_in_ten_tons`. Compare it with your own count at that date: if you have less than `one_in_ten_tons`, something goes worse than these plays, so play again from there. `plays_short` counts the plays that had run short by then.",
+            ),
+            (
+                "without_overhaul",
+                "The same plays if the kiln had no overhaul: what comes from its other stops and from sales above the plan. Null without `overhaul`.",
+            ),
+            (
+                "starts[]",
+                "The overhaul from today on or from a week later, two weeks later and so on, as long as it ends within the days. Empty if it goes on already. `left_tons` is the stock at the end of the last day, in the median: a late overhaul can look good here only because its gap comes after these days.",
+            ),
+            (
+                "played_with",
+                "The kiln whose stops these are, and from when to when. Each play begins at another minute of that record, one in which the kiln did what yours does `now`.",
+            ),
+            ("region", "Only with `like`: the years that gave the season, and when kilns there make the least."),
+        ],
+    ),
 ];

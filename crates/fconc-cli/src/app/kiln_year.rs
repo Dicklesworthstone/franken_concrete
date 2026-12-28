@@ -12,7 +12,7 @@ use super::pour::decimal;
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
 use fconc_world::kiln_year::{Plant, Play, YEAR, Year, month_of, plays, scaled};
 
-const TABLE: &str = include_str!("../../../../archive/twin/kiln_year.json");
+pub(super) const TABLE: &str = include_str!("../../../../archive/twin/kiln_year.json");
 const SCHEMA: &str = "fconc.kiln.year.v1";
 /// How many years are played.
 const PLAYS: i64 = 200;
@@ -51,12 +51,12 @@ fn day(date_given: &str) -> Result<usize, CliError> {
 }
 
 /// Whole tons of kilograms or grams.
-fn tons(sum: i64, unit: i64) -> i64 {
+pub(super) fn tons(sum: i64, unit: i64) -> i64 {
     (2 * sum + unit) / (2 * unit)
 }
 
 /// The place in a sorted list below which `tenths` tenths of the plays lie.
-fn place(tenths: usize, length: usize) -> usize {
+pub(super) fn place(tenths: usize, length: usize) -> usize {
     match tenths {
         1 => length / 10,
         5 => (length - 1) / 2,
@@ -75,12 +75,12 @@ struct Own {
     region: Json,
 }
 
-fn whole(value: &Json) -> i64 {
+pub(super) fn whole(value: &Json) -> i64 {
     text(value).parse().expect("the compiled table has whole numbers here")
 }
 
 /// Kilograms by month, and the row of the region whose season was asked for.
-fn sales(value: &Json, table: &Json) -> Result<([i64; 12], Json), CliError> {
+pub(super) fn sales(value: &Json, table: &Json) -> Result<([i64; 12], Json), CliError> {
     s::object(value, "sales", &["months", "like", "year_tons"])?;
     let mut out = [0; 12];
     if let Some(months) = given(value, "months") {
@@ -123,6 +123,18 @@ fn sales(value: &Json, table: &Json) -> Result<([i64; 12], Json), CliError> {
     Ok((out, Json::obj(shown.to_vec())))
 }
 
+/// Hours that the kiln of the record ran and then stood, in their order.
+pub(super) fn record(table: &Json) -> Vec<(i64, i64)> {
+    let stops = items(field(field(table, "kiln"), "stops"));
+    stops.iter().map(|pair| (whole(&items(pair)[0]), whole(&items(pair)[1]))).collect()
+}
+
+/// What the months of a region's year came to, in thousandths of the same month a year before.
+pub(super) fn misses(row: &Json) -> [i64; 12] {
+    let mut parts = text(&items(row)[2]).split(' ');
+    std::array::from_fn(|_| parts.next().and_then(|part| part.parse().ok()).expect("twelve numbers"))
+}
+
 impl Own {
     fn read(file: &Json, table: &Json) -> Result<Self, CliError> {
         s::object(file, "file", &["schema", "kiln", "overhaul", "clinker_store", "mills", "cement_silos", "sales"])?;
@@ -154,18 +166,8 @@ impl Own {
         }
         let mine = given(overhaul, "starts").map(|value| s::text(value, "starts").and_then(day)).transpose()?;
         let (months, region) = sales(s::required(file, "sales")?, table)?;
-        let hours: Vec<(i64, i64)> = items(field(field(table, "kiln"), "stops"))
-            .iter()
-            .map(|pair| (whole(&items(pair)[0]), whole(&items(pair)[1])))
-            .collect();
-        let stops = scaled(&hours, asked);
-        let misses: Vec<[i64; 12]> = items(field(table, "sales"))
-            .iter()
-            .map(|row| {
-                let mut parts = text(&items(row)[2]).split(' ');
-                std::array::from_fn(|_| parts.next().and_then(|part| part.parse().ok()).expect("twelve numbers"))
-            })
-            .collect();
+        let stops = scaled(&record(table), asked);
+        let misses: Vec<[i64; 12]> = items(field(table, "sales")).iter().map(misses).collect();
         let ran: i64 = stops.iter().map(|pair| pair.0).sum();
         let stood: i64 = stops.iter().map(|pair| pair.1).sum();
         Ok(Own {

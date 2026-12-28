@@ -221,6 +221,18 @@ running or standing, and every set of charges paid in the month it keeps what th
 - It refuses nothing. Without hours or periods it panics, and the command checks its input first.
 - It does not know a second mill, the rest of the plant's load, what the sales of the day are, or part of an hour.
 
+## A cement plant from today on (plan §44.57, BD-144)
+
+`kiln_stock::Today::course` plays the days ahead once, from what the stores hold today. `kiln_stock::Now` finds the
+minute of a record of stops from which the kiln goes on.
+
+- Inputs: the plant and the units of `kiln_year`, today's clinker and cement, bought clinker by its day, the first day of
+  an overhaul (before day 0 if it is under way), and the days at whose end the stock is asked for.
+- Invariants: those of a year of `kiln_year`. Bought clinker comes before the mills grind; what finds no room is counted
+  as `over`. `first` is the first day on which cement was lacking, and there is one if `short` is not nothing.
+- It refuses nothing. It panics for a minute that the record does not have.
+- It does not know what a crew would do when stock runs low: the plan stays as it is.
+
 ## The year of a cement plant (plan §44.55, BD-142)
 
 `kiln_year::Plant::year` plays one year of a kiln, a clinker store, mills, cement silos and sales, day by day, with

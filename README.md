@@ -2040,6 +2040,51 @@ day through 200 made-up years, with each week as the start.
 `python3 -I tools/twin/kiln_year_table.py --check` rebuilds the real part from the tables of kiln stops and of stock.
 `crates/fconc-world/reference/kiln_year.py` works the command out a second time.
 
+## See whether the stock lasts from today on
+
+`kiln year` finds a week that is good every year. But a plant lives in one year, with the stock that it has today. Can
+the overhaul still wait until April? Will the cement last until the kiln is back? Is the ship with clinker worth it?
+
+```sh
+fconc kiln stock --input fixtures/kiln_stock/before_the_season.json
+fconc kiln stock --input fixtures/kiln_stock/in_the_overhaul.json
+fconc robot-docs kiln stock
+```
+
+The file has the plant, what is in its stores today, whether the kiln runs, and what is planned: the overhaul, the
+sales and the clinker that has been bought. The program plays the next 365 days 1,000 times. The first file is the plant
+of the last section on 8 February, with 45,000 tons of clinker and 30,000 of cement. It has missed January, and its
+overhaul is planned for 5 April.
+
+| The overhaul begins on | Plays of 1,000 in which cement ran short | Tons short in the mean | In one play of ten more than |
+|---|---|---|---|
+| 15 February | 615 | 38,023 | 99,968 |
+| 5 April, as planned | 833 | 79,863 | 156,296 |
+| not at all | 580 | 32,879 | 89,033 |
+
+- **Begin at once.** Up to 22 February the day hardly matters. Every week after that costs more.
+- **The gap comes long after its cause.** With the overhaul in April a tenth of the plays have run short by 11 June and
+  half of them by 2 August.
+- **`plan.stock` is there to be compared with your own count.** At the end of May one play in ten has less than 12,260
+  tons of cement and clinker, and half have less than 43,686. If you count less than the first number, something goes
+  worse than planned, and it is time to play again from there.
+- **Bought clinker helps only when there is room for it.** The second plant is in the third week of an overhaul of five
+  and has a ship with 30,000 tons on 28 June. With the ship 206 of the plays run short, without it 946, most of them
+  within two weeks. But for the first plant the same ship on 1 March would change nothing, because its store is full
+  then.
+- **A late overhaul only looks good.** From 10 January on it costs nothing in these 365 days. But 61,645 tons are left
+  at their end and not 115,217, so the gap comes in the next season: `left_tons` tells it.
+- **The count of plays is not a chance.** The kiln's stops and the misses of sales are real, as in the last section,
+  but one plant's sales miss the plan by more than those of a whole region.
+- **How far do the misses of some years hold for others?** What 18 regions sold from 2015 to 2023 lay for 90 to 94%
+  within the range that the years up to 2014 give for eight cases in ten. The other way round it was only 54 to 59%,
+  because sales have not fallen since 2015 as they did from 2007 to 2010. The command plays with both.
+- **What is left out:** what a crew would do when stock runs low, clinker that grinds otherwise than the plant's own,
+  ships that come late, a second kiln, mills that fail, and prices. No plant has been held against it.
+
+`crates/fconc-world/reference/kiln_stock.py` works the command out a second time, and `tools/twin/test_kiln_stock.py`
+tries the misses on years that they do not come from.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.
@@ -3614,18 +3659,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 520 beads: 519 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 521 beads: 520 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 148 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 149 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 820 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 822 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

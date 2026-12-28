@@ -20,6 +20,7 @@ mod quality_season;
 mod kiln;
 mod kiln_ash;
 mod kiln_line;
+mod kiln_stock;
 mod kiln_year;
 mod ledger;
 mod load;
@@ -530,6 +531,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::KilnCalcine => kiln::calcine(args)?,
         Verb::KilnAsh => kiln_ash::ash(args)?,
         Verb::KilnLine => kiln_line::line(args)?,
+        Verb::KilnStock => kiln_stock::stock(args)?,
         Verb::KilnYear => kiln_year::year(args)?,
         Verb::MillBill => mill_bill::bill(args)?,
         Verb::MillHours => mill::hours(args)?,

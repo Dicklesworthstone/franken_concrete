@@ -324,6 +324,12 @@ fn day_of(numbers: &[i64], text: &str) -> Result<i64> {
     }
 }
 
+/// The day that a text such as 2027-02-08 names, counted from 1970-01-01.
+#[must_use]
+pub fn named(text: &str) -> Option<i64> {
+    digits(text, "YYYY-MM-DD", "the day").and_then(|numbers| day_of(&numbers, text)).ok()
+}
+
 fn date(f: &Fields<'_>, key: &str) -> Result<i64> {
     let text = f.text(key)?;
     day_of(&digits(&text, "YYYY-MM-DD", key)?, &text)
@@ -558,6 +564,8 @@ mod tests {
             assert_eq!(days(year, month, of_month), day);
         }
         assert_eq!(written(days(2024, 2, 29)), "2024-02-29");
+        assert_eq!(named("2024-02-29"), Some(days(2024, 2, 29)));
+        assert_eq!(["2027-02-29", "2027-2-28", "2027-13-01", "today"].map(named), [None; 4]);
     }
 
     #[test]

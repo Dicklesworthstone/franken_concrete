@@ -1,0 +1,276 @@
+//! Whether a cement plant's stock lasts, from today on (plan §44.57, BD-144).
+//!
+//! `fconc kiln stock` plays the next 365 days of a plant that a file describes: what is in its stores today, whether the
+//! kiln runs, when its overhaul is planned, and the clinker that has been bought. `fconc_world::kiln_stock` does the days.
+//! What is real in them is the table of `fconc kiln year`. `tests/kiln_stock.rs` holds the command to
+//! `crates/fconc-world/reference/kiln_stock.py`.
+
+use super::gym::num;
+use super::kiln_year::{TABLE, misses, place, record, sales, tons, whole};
+use super::mill::{amount, given};
+use super::plants::{field, items};
+use super::pour::decimal;
+use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
+use fconc_wire::billing::{civil, named, written};
+use fconc_world::draws::{Stream, between, draw};
+use fconc_world::kiln_stock::{Course, Now, Play, Today};
+use fconc_world::kiln_year::{Plant, minutes, scaled};
+
+const SCHEMA: &str = "fconc.kiln.stock.v1";
+/// How often the days ahead are played.
+const PLAYS: u64 = 1000;
+/// How many days are played, today being the first.
+const DAYS: usize = 365;
+/// Days from one start of the overhaul to the next.
+const WEEK: usize = 7;
+/// The most deliveries of bought clinker in a file.
+const DELIVERIES: usize = 60;
+const LIMITATION: &str = "The 365 days from today on for the plant in your file, played 1,000 times from the stock that you gave. Two things in them are real. The kiln stops as one old kiln in New York did from 2003 to 2008, and your plan of sales misses as all plants of a region together missed the same months of the year before; one plant misses by more. So plays_short is how often the stock ran out in these plays, and not the chance that yours will. There is one kiln and one cement, sales are the same on all days of a month, the mills never fail, bought clinker comes on its day and grinds like your own, and the plan stays as it is whatever happens. short_tons is cement that your own stock could not give; whether that sale is lost, late or met with bought cement is not told. A late overhaul hands on less stock to the time after these days, see left_tons; for a week that is good every year ask kiln year. It is no forecast, and no plant has been held against it.";
+
+/// A number of days, as the calendar's functions take it.
+fn count(days: usize) -> i64 {
+    i64::try_from(days).expect("a few hundred days")
+}
+
+/// A day of the calendar, counted from 1970.
+fn day(value: &Json, key: &str) -> Result<i64, CliError> {
+    let iso = s::text(value, key)?;
+    named(iso).filter(|&day| (2000..2100).contains(&civil(day).0)).ok_or_else(|| {
+        CliError::usage(format!("{key} takes a day from 2000-01-01 to 2099-12-31, such as 2027-02-08, not {iso:?}"))
+    })
+}
+
+/// The plant of the file, its luck, and what it plans.
+struct Own {
+    today: Today,
+    /// Today, counted from 1970.
+    first: i64,
+    plays: Vec<Play>,
+    runs: i64,
+    /// The first day of the overhaul, today being 0.
+    overhaul: Option<i64>,
+    region: Json,
+}
+
+/// For each day played: whether it lies in the next year of the calendar, its month from 0, and the month's days.
+fn calendar(first: i64) -> Vec<(usize, usize, i64)> {
+    let of = |day: i64| {
+        let (year, month, of_month) = civil(day);
+        let begins = day - of_month + 1;
+        let next = begins + 31;
+        let days = next - civil(next).2 + 1 - begins;
+        (usize::from(year > civil(first).0), usize::try_from(month - 1).expect("a month"), days)
+    };
+    (first..first + count(DAYS)).map(of).collect()
+}
+
+/// The plays: the kiln from what it does now on, and the misses of a region's year with those of its next one.
+fn plays(first: i64, rate: i64, now: Now, stops: &[(i64, i64)], months: &[i64; 12], table: &Json) -> Vec<Play> {
+    let follows = |two: &&[Json]| {
+        let (before, after) = (items(&two[0]), items(&two[1]));
+        before[0] == after[0] && whole(&before[1]) + 1 == whole(&after[1])
+    };
+    let rows = items(field(table, "sales"));
+    let years: Vec<[[i64; 12]; 2]> =
+        rows.windows(2).filter(follows).map(|two| [misses(&two[0]), misses(&two[1])]).collect();
+    let days = calendar(first);
+    let play = |seed: u64| {
+        let minute = between(draw(seed, Stream::Stops, 0, 0), 0, now.minutes(stops) - 1);
+        let year = between(draw(seed, Stream::Size, 0, 0), 0, count(years.len()) - 1);
+        let miss = &years[usize::try_from(year).expect("a place in the list")];
+        let ran = minutes(&now.rest_of(stops, minute), 0, DAYS);
+        let wants = days.iter().map(|&(next, month, days)| months[month] * miss[next][month] / (1000 * days));
+        Play { made: ran.into_iter().map(|ran| rate * ran / 1440).collect(), wants: wants.collect() }
+    };
+    (0..PLAYS).map(play).collect()
+}
+
+/// The tons that a store holds and has.
+fn store(file: &Json, key: &str) -> Result<(i64, i64), CliError> {
+    let value = s::required(file, key)?;
+    s::object(value, key, &["holds_tons", "has_tons"])?;
+    let (holds, has) = (amount(value, "holds_tons", 0, 1, 5_000_000)?, amount(value, "has_tons", 0, 0, 5_000_000)?);
+    if has > holds {
+        return Err(CliError::usage(format!("{key}: has_tons is {has}, and holds_tons only {holds}")));
+    }
+    Ok((holds, has))
+}
+
+/// The bought clinker by the day on which it comes, in grams.
+fn bought(file: &Json, first: i64) -> Result<Vec<(usize, i64)>, CliError> {
+    let Some(rows) = given(file, "clinker_bought") else { return Ok(Vec::new()) };
+    let rows = s::array(rows, "clinker_bought")?;
+    if rows.len() > DELIVERIES {
+        return Err(CliError::usage(format!("clinker_bought takes at most {DELIVERIES} rows, not {}", rows.len())));
+    }
+    let row = |row: &Json| {
+        s::object(row, "clinker_bought[]", &["on", "tons"])?;
+        let on = usize::try_from(day(s::required(row, "on")?, "on")? - first).ok().filter(|on| *on < DAYS);
+        let on = on.ok_or_else(|| CliError::usage("on takes one of the 365 days from today on"))?;
+        Ok((on, amount(row, "tons", 0, 1, 5_000_000)? * 1_000_000))
+    };
+    rows.iter().map(row).collect()
+}
+
+impl Own {
+    fn read(file: &Json, table: &Json) -> Result<Self, CliError> {
+        let all = [
+            "schema",
+            "today",
+            "kiln",
+            "overhaul",
+            "clinker_store",
+            "clinker_bought",
+            "mills",
+            "cement_silos",
+            "sales",
+        ];
+        s::object(file, "file", &all)?;
+        if s::text(s::required(file, "schema")?, "schema")? != SCHEMA {
+            return Err(CliError::usage(format!("schema must be {SCHEMA}")));
+        }
+        let first = day(s::required(file, "today")?, "today")?;
+        let (kiln, mills) = (s::required(file, "kiln")?, s::required(file, "mills")?);
+        s::object(kiln, "kiln", &["tons_per_day", "runs_percent", "now"])?;
+        s::object(mills, "mills", &["tons_per_day", "clinker_per_ton"])?;
+        let rate = amount(kiln, "tons_per_day", 1, 1, 20_000)? * 100_000;
+        let asked = given(kiln, "runs_percent").map(|_| amount(kiln, "runs_percent", 1, 50, 99)).transpose()?;
+        let now = match given(kiln, "now").map(|value| s::text(value, "now")).transpose()? {
+            Some("runs") => Now::Runs,
+            Some("stands") => Now::Stands,
+            None => Now::Unknown,
+            Some(_) => return Err(CliError::usage("now takes runs or stands; leave it out if you do not know")),
+        };
+        let ((clinker_holds, clinker), (cement_holds, cement)) =
+            (store(file, "clinker_store")?, store(file, "cement_silos")?);
+        let mut plant = Plant {
+            store: clinker_holds * 1_000_000,
+            silos: cement_holds * 1000,
+            mills: amount(mills, "tons_per_day", 1, 1, 50_000)? * 100,
+            factor: amount(mills, "clinker_per_ton", 3, 0, 1)?,
+            overhaul: 0,
+        };
+        if plant.factor < 300 {
+            return Err(CliError::usage("clinker_per_ton takes a part from 0.3 to 1"));
+        }
+        let mut overhaul = None;
+        if let Some(value) = given(file, "overhaul") {
+            s::object(value, "overhaul", &["days", "starts"])?;
+            let days = amount(value, "days", 0, 1, 120)?;
+            let start = day(s::required(value, "starts")?, "starts")? - first;
+            if start <= -days || start >= count(DAYS) {
+                return Err(CliError::usage(
+                    "starts takes one of the 365 days from today on, or an earlier day if the overhaul still goes on",
+                ));
+            }
+            plant.overhaul = usize::try_from(days).expect("at most 120");
+            overhaul = Some(start);
+        }
+        let bought = bought(file, first)?;
+        let (months, region) = sales(s::required(file, "sales")?, table)?;
+        let stops = scaled(&record(table), asked);
+        let (ran, stood) = (Now::Runs.minutes(&stops), Now::Stands.minutes(&stops));
+        let ends = (0..DAYS).filter(|&day| day + 1 == DAYS || civil(first + count(day) + 1).2 == 1).collect();
+        Ok(Own {
+            today: Today { plant, clinker: clinker * 1_000_000, cement: cement * 1000, bought, ends },
+            first,
+            plays: plays(first, rate, now, &stops, &months, table),
+            runs: tons(1000 * ran, ran + stood),
+            overhaul,
+            region,
+        })
+    }
+
+    fn courses(&self, start: Option<i64>) -> Vec<Course> {
+        self.plays.iter().map(|play| self.today.course(play, start)).collect()
+    }
+
+    /// One of the days, as it is written.
+    fn on(&self, day: usize) -> Json {
+        Json::Str(written(self.first + count(day)))
+    }
+
+    /// In how many plays cement was short, by how much on average, and by how much more than one play in ten.
+    fn short(courses: &[Course]) -> Vec<(&'static str, Json)> {
+        let mut short: Vec<i64> = courses.iter().map(|course| course.short).collect();
+        short.sort_unstable();
+        let mean = tons(short.iter().sum(), count(short.len()));
+        vec![
+            ("plays_short", num(short.iter().filter(|&&kilograms| kilograms > 0).count())),
+            ("short_tons", num(tons(mean, 1000))),
+            ("one_in_ten_tons", num(tons(short[place(9, short.len())], 1000))),
+        ]
+    }
+
+    /// The stock at one of the ends: less in one play of ten, in half of them, and in nine of ten.
+    fn stock(courses: &[Course], end: usize) -> [Json; 3] {
+        let mut stock: Vec<i64> = courses.iter().map(|course| course.stock[end]).collect();
+        stock.sort_unstable();
+        [1, 5, 9].map(|tenths| num(tons(stock[place(tenths, stock.len())], 1000)))
+    }
+
+    /// The plan of the file, with the stock through its days.
+    fn plan(&self, courses: &[Course]) -> Json {
+        let mut firsts: Vec<usize> = courses.iter().filter_map(|course| course.first).collect();
+        firsts.sort_unstable();
+        let by = |plays: usize| firsts.get(plays - 1).map_or(Json::Null, |&day| self.on(day));
+        let ends = self.today.ends.iter().enumerate().map(|(end, &day)| {
+            let [low, median, high] = Self::stock(courses, end);
+            Json::obj(vec![
+                ("at_end_of", self.on(day)),
+                ("plays_short", num(firsts.partition_point(|&first| first <= day))),
+                ("one_in_ten_tons", low),
+                ("median_tons", median),
+                ("nine_in_ten_tons", high),
+            ])
+        });
+        let over: i64 = courses.iter().map(|course| course.over).sum();
+        let mut row = Self::short(courses);
+        row.push(("one_in_ten_short_by", by(courses.len() / 10)));
+        row.push(("half_short_by", by(courses.len() / 2)));
+        row.push(("no_room_tons", num(tons(over, 1_000_000 * count(courses.len())))));
+        row.push(("stock", Json::Arr(ends.collect())));
+        Json::obj(row)
+    }
+
+    /// The overhaul from each week on in which all of it still lies within the days, unless it goes on already.
+    fn starts(&self) -> Vec<Json> {
+        let row = |start: usize| {
+            let courses = self.courses(Some(count(start)));
+            let [_, left, _] = Self::stock(&courses, self.today.ends.len() - 1);
+            let mut row = vec![("starts", self.on(start))];
+            row.extend(Self::short(&courses));
+            row.push(("left_tons", left));
+            Json::obj(row)
+        };
+        if self.overhaul.is_none_or(|start| start < 0) {
+            return Vec::new();
+        }
+        (0..=DAYS - self.today.plant.overhaul).step_by(WEEK).map(row).collect()
+    }
+}
+
+/// `fconc kiln stock`: whether a plant's stock lasts, from today on.
+pub(super) fn stock(args: &[String]) -> Result<VerbOutput, CliError> {
+    let source = s::load(args)?;
+    let table = Json::parse(TABLE).expect("the compiled table is JSON");
+    let own = Own::read(&source.value, &table)?;
+    let without = own.overhaul.map_or(Json::Null, |_| Json::obj(Own::short(&own.courses(None))));
+    let kiln = field(&table, "kiln");
+    let real = |key: &'static str| (key, field(kiln, key).clone());
+    Ok(VerbOutput::KilnStock(JsonDocument(Json::obj(vec![
+        ("scope", Json::str("Sim")),
+        ("input_digest", Json::Str(source.digest.to_hex())),
+        ("credit", field(&table, "credit").clone()),
+        ("today", own.on(0)),
+        ("until", own.on(DAYS - 1)),
+        ("runs_percent", decimal(own.runs, 1)),
+        ("plays", num(PLAYS)),
+        ("plan", own.plan(&own.courses(own.overhaul))),
+        ("without_overhaul", without),
+        ("starts", Json::Arr(own.starts())),
+        ("played_with", Json::obj(vec![("stops_of", field(kiln, "name").clone()), real("from"), real("to")])),
+        ("region", own.region.clone()),
+        ("limitation", Json::str(LIMITATION)),
+    ]))))
+}

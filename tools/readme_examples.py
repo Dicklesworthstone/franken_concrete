@@ -51,6 +51,9 @@ ELSEWHERE = {
     "Choose how strong a mix should be on average": {
         "500": "crates/fconc-core/src/acceptance/fcr.rs: how far one test may fall below, up to 5,000 psi",
     },
+    "See whether the stock lasts from today on": {
+        "946": "tools/twin/test_kiln_stock.py: the second file without its row of bought clinker",
+    },
     "Look up the weather a plant really had": {
         "170": "NOAA's file of one station: a reading that test_weather_table.py plants too",
         "1.1": "tools/twin/weather_daily.py: 2 degrees Fahrenheit",

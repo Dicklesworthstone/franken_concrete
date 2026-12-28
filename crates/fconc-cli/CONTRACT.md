@@ -2038,6 +2038,27 @@ mill on the compiled prices of `archive/twin/power.json` and emits `FMT-MILL-YEA
 - `tests/mill_bill.rs` holds it to `crates/fconc-world/reference/mill_bill.py` on four tariffs.
   `tools/twin/test_mill_bill.py` holds that program to a sum over every breakdown of short spans, and to drawn luck.
 
+## Whether the stock lasts from today on (BD-144)
+
+`kiln stock --input PATH` reads `fconc.kiln.stock.v1` and emits `FMT-KILN-STOCK-OUT-1`, scope `Sim`. The days are
+`fconc_world::kiln_stock`; the table compiled in is that of `kiln year`. It writes and sends nothing.
+
+- The file has `today` (2000-01-01 to 2099-12-31), the kiln, the mills and the sales as for `kiln year`, whether the
+  kiln `now` `runs` or `stands`, an `overhaul` by its first day and its `days`, both stores with `holds_tons` and
+  `has_tons`, and at most 60 rows of `clinker_bought`. All numbers are strings.
+- 365 days are played 1,000 times. A play's kiln goes on from a minute of its record in which it did the same as now,
+  each such minute being equally likely. Its sales miss the plan as a region's did in two years that follow each other:
+  the first for the rest of this calendar year, the second for the next.
+- `plan` is the file as it is, `without_overhaul` the same without one. `starts` has an overhaul from each week on that
+  ends within the days, and nothing if it is under way. All meet the same plays.
+- `plan.stock` tells the stock at the end of each month: a tenth of the plays have less than `one_in_ten_tons`.
+- Refusals: 175 for a number that is not a string or not canonical, 172 for one that does not fit (exit 3). Everything
+  else is a usage error (exit 2) that names the field; an unreadable file exits 5.
+- `limitation` is always there. The count of plays that ran short is not called a chance, and no plant has been held
+  against the command.
+- `tests/kiln_stock.rs` holds it to `crates/fconc-world/reference/kiln_stock.py` on the two examples and on a plant that
+  was never tried. `tools/twin/test_kiln_stock.py` tries the misses of sales on years that they do not come from.
+
 ## When a kiln should have its overhaul (BD-142)
 
 `kiln year --input PATH` reads `fconc.kiln.year.v1` and emits `FMT-KILN-YEAR-OUT-1`, scope `Sim`. The days are

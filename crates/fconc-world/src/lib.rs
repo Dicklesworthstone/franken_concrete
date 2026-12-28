@@ -25,8 +25,9 @@
 //!
 //! Neither is [`kiln_line`]: it works out the heat that a kiln line takes, and `fconc kiln line` asks it. Nor is
 //! [`mill_hours`]: it finds the hours in which a mill costs least, for `fconc mill hours` and `fconc mill year`. Nor is
-//! [`kiln_year`]: it plays a cement plant's year with one overhaul of its kiln, for `fconc kiln year`. [`mill_bill`] finds
-//! what a mill's year costs on a tariff with charges for the highest load, for `fconc mill bill`.
+//! [`kiln_year`]: it plays a cement plant's year with one overhaul of its kiln, for `fconc kiln year`, and [`kiln_stock`]
+//! plays the days from today's stock on, for `fconc kiln stock`. [`mill_bill`] finds what a mill's year costs on a tariff
+//! with charges for the highest load, for `fconc mill bill`.
 #![forbid(unsafe_code)]
 
 pub mod alarm;
@@ -38,6 +39,7 @@ pub mod fleet;
 pub mod ground;
 pub mod haul;
 pub mod kiln_line;
+pub mod kiln_stock;
 pub mod kiln_year;
 pub mod load;
 pub mod mill_bill;
