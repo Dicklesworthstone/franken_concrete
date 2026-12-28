@@ -131,9 +131,11 @@
     margin-top: 1.1rem;
     font-size: clamp(3.4rem, min(5.9vw, 9.4vh), 6rem);
   }
+  /* It ends over the gray tanks of the plant, so it is lighter than elsewhere. */
   .hero-copy .lede {
     max-width: 36rem;
     margin-top: 1.1rem;
+    color: var(--text);
   }
 }
 /* Here the headline is too wide to stand beside the subject. */

@@ -852,7 +852,7 @@ main > .chapter:first-child .opener::before {
   padding: 0.4rem 0.9rem;
   border: 1px solid var(--line-2);
   border-radius: 99rem;
-  background: rgb(10 12 15 / 0.66);
+  background: rgb(10 12 15 / 0.78);
   font-size: 0.86rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -864,6 +864,21 @@ main > .chapter:first-child .opener::before {
 .jumps a:hover {
   border-color: var(--c);
   color: #fff;
+}
+/* On a phone they stay in two rows that go on to the side, or they would push the headline up onto the picture. */
+@media (max-width: 760px) {
+  .jumps {
+    display: grid;
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 3px var(--gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-padding-inline: var(--gutter);
+  }
 }
 .jumps a .icon {
   margin-left: 0.5rem;
@@ -1070,7 +1085,8 @@ main > .chapter:first-child .opener::before {
     mask-image: linear-gradient(to bottom, #000 60%, transparent);
   }
   /* So does its label, in small letters, on brick or on flame. */
-  .opener .kick {
+  .opener .kick,
+  .ahead:not(.own) .kick {
     width: fit-content;
     padding: 0.4rem 0.8rem 0.4rem 0.65rem;
     border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
