@@ -4645,4 +4645,63 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
         ],
     ),
+    (
+        &["FMT-MILL-BILL-IN-1"],
+        &[
+            (
+                "numbers",
+                "All in quotes. `energy_usd_per_kwh` has at most five decimals, the charges at most two, all others none. A number without quotes is refused (175), and an unknown field is an error (exit 2).",
+            ),
+            (
+                "schema, tariff_from, year",
+                "`schema` is `fconc.mill.bill.v1`. `tariff_from` is your own note of where the tariff stands and may be left out. `year` decides which days are weekdays.",
+            ),
+            (
+                "mill",
+                "`power_kw` is what the mill takes with everything that runs only when it does: separator, fans, conveyors. `busy_percent` is the share of all hours that it has to run for your sales, 20 to 95 in steps of 5. `start_usd` is what a start costs in wear, heating and product that is not right yet. It breaks once in `stops_apart_hours` hours of running on average and then stands for `stop_hours` on average, anything from 1 hour to twice as long less one.",
+            ),
+            (
+                "silo",
+                "`holds_days` is how long the full silo lasts, 1 to 7 days. `lacking_usd_per_hour` is what an hour of the mill's output costs you that the silo cannot give. With a low number the best way is to let it run empty.",
+            ),
+            (
+                "periods[]",
+                "Up to four, as your tariff names them. `energy_usd_per_kwh` is what one more kWh costs in the period with all that goes by the kWh. `highest_load_usd_per_kw` is the month's charge for each kW of the highest load in the period; 0 if there is none.",
+            ),
+            (
+                "any_hour_usd_per_kw",
+                "The month's charge for the highest load at whatever hour. Every way pays it in every month, so it changes no plan; leave it out if you have none.",
+            ),
+            (
+                "hours[]",
+                "Which hours lie in which period: the first row that fits an hour decides. `from` and `to` are full hours of the day, 0 to 24, `to` not included. `months` is a list of numbers and `weekdays` true for Monday to Friday without `holidays`; without them the row fits every month and every day. Let the last row be from 0 to 24 for all that is left.",
+            ),
+            ("holidays", "Dates such as `2027-07-04` on which the rows for weekdays do not fit."),
+        ],
+    ),
+    (
+        &["FMT-MILL-BILL-OUT-1"],
+        &[
+            (
+                "periods[]",
+                "How many hours of the year lie in the period, and what the mill adds to a month's bill as soon as it has run one hour in it.",
+            ),
+            (
+                "ways[]",
+                "`until_full` looks at no tariff: the mill runs until the silo is full and again when a third of it is gone. `never_in_dearest` stands in all hours of the period with the highest charge, even if the silo runs empty. `best` costs the least of all rules that know the tariff, the silo and what is paid already, but not the next breakdown.",
+            ),
+            (
+                "ways[].total_usd",
+                "The mean of the year: `energy_usd`, `highest_load_usd`, the starts, and what is lacking. The silo begins half full, and what it holds more or less in the end is counted at the cheapest energy.",
+            ),
+            (
+                "ways[].periods[]",
+                "Hours of running, and in how many months of the year the charge is due, both in the mean. 0.10 is one month in ten years.",
+            ),
+            (
+                "run_if_silo_holds[]",
+                "What `best` does with a mill that stands, in the first hour of the period on the month's first, middle and last day that has one, if of the month's charges only the lower ones are paid. Each pair is a range of the silo's content in hours of your sales: with that much in it, run. An empty list means wait, whatever is in it. Often there is one range from 0 on. A second one comes from whole hours: a mill that starts later may not have the silo full when the cheap hours end.",
+            ),
+        ],
+    ),
 ];

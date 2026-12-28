@@ -1946,9 +1946,9 @@ saving at 75% is 7.1%.
 - **A fixed timetable is not worth it here.** Standing at the same dear hours every day saves 0.4% at 75%, and costs
   4.4% more at 90%, because each start costs something too.
 - **These are not a plant's bills.** They are wholesale prices of the energy alone. A plant also pays for the wires and
-  often for its highest load of the month, and most plants do not buy at these prices. The cost of a start ($200) and
-  the breakdowns (one in 100 hours of running, six hours long) are assumed. If the mill breaks every 40 hours, the plan
-  saves 7.5%.
+  often for its highest load of the month (the next section), and most plants do not buy at these prices. The cost of a
+  start ($200) and the breakdowns (one in 100 hours of running, six hours long) are assumed. If the mill breaks every 40
+  hours, the plan saves 7.5%.
 - **Real plants do shift their mills.** The one at Cupertino in California took 9 MW less in the dear hours of August
   2009 than at night, by its raw mills and its quarry (Berkeley Lab, 2010). A trial at a South African plant in 2010
   found that it depends on how reliable the mills are and on how much cement is wanted.
@@ -1956,6 +1956,46 @@ saving at 75% is 7.1%.
 `python3 -I tools/twin/power_table.py --check` rebuilds the prices from the files of the California ISO, if they are on
 the machine, and `--fetch` gets them. `crates/fconc-world/reference/mill_hours.py` works both commands out a second
 time.
+
+## Avoid the charge for the highest load
+
+Many tariffs also charge a plant for its highest load of the month, and more if it came in the dear hours of the day.
+Then one hour of a mill on one evening costs as much as many days of its electricity, and the rest of that month's
+evenings add nothing. So the question is no longer in which hours to run, but in which months to run in the dear hours
+at all, and how empty the silo has to be for that.
+
+```sh
+fconc mill bill --input fixtures/mill/bill.json
+fconc robot-docs mill bill
+```
+
+The tariff in the file is a real one: the City of Riverside, California, for large customers at high voltage in 2027.
+The mill is made up. It takes 6,000 kW, has to run 75% of the time and fills a silo that lasts for three days. Its first
+hour in a month's on-peak time adds $50,460 to that month's bill, the first mid-peak hour $25,200 and the first
+off-peak hour $12,660.
+
+| How the mill is run | A year costs | Saved | Hours on-peak |
+|---|---|---|---|
+| Until the silo is full, whatever the hour | $5,460,848 | | 896 |
+| Never on-peak, else with a full silo | $4,721,905 | 13.5% | 0 |
+| By the cheapest rule there is | $4,661,192 | 14.6% | 0.1 |
+
+- **Standing in the dear hours does nearly all of it.** Only 1,194 hours of the year are on-peak, and a silo of three
+  days easily lasts through four or six of them. The mill then starts 356 times a year, and not 125 times.
+- **The cheapest rule also runs less at the middle price**: 1,545 hours instead of 2,057. It still pays that charge in
+  every month, because at 75% the off-peak hours are not enough.
+- **`run_if_silo_holds` is the rule for the crew.** On the first on-peak afternoon of July it says to start only if the
+  silo has less than 2.3 hours of sales left. On the month's last one it says never: a month's charge for one afternoon
+  is too much. The first mid-peak morning of the month is another matter: there the limit is 47 hours.
+- **The mill breaks at random**, once in 100 hours of running, for six hours on average. The program does not play that
+  with dice. It works back from the year's last hour and weighs every content of the silo, so the answer is the exact
+  mean, and no other rule that cannot foresee a breakdown costs less.
+- **What is left out:** the plant's other load. If that is highest at other times than the mill, the mill adds less to
+  the bill than told here. Two mills share one charge, and the command works out one. Taxes, fixed fees and rules that
+  keep last summer's highest load for a year are not in it. No plant's bill has been held against it.
+
+`crates/fconc-world/reference/mill_bill.py` works it out a second time, and `tools/twin/test_mill_bill.py` holds that
+program to a sum over every breakdown of short spans and to plays with drawn luck.
 
 ## Choose when the kiln has its overhaul
 
@@ -3574,18 +3614,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 519 beads: 518 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 520 beads: 519 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 147 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 148 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 818 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 820 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

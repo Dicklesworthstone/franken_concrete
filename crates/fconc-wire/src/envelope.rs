@@ -514,8 +514,9 @@ mod tests {
 
     #[test]
     fn supplied_file_outputs_bind_changed_bytes_and_results_at_the_same_path() {
-        let variants: [fn(JsonDocument) -> VerbOutput; 24] = [
+        let variants: [fn(JsonDocument) -> VerbOutput; 25] = [
             VerbOutput::GymDay,
+            VerbOutput::MillBill,
             VerbOutput::MillHours,
             VerbOutput::EconReplay,
             VerbOutput::LedgerAudit,

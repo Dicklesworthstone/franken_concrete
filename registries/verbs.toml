@@ -1008,6 +1008,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "MillBill"
+name = "mill bill"
+cluster = "mill"
+summary = "Work out what a mill costs in a year on your electricity tariff with charges for the highest load of a month, and the rule for running it that costs the least, with breakdowns that nobody can foresee."
+input_schema = "FMT-MILL-BILL-IN-1"
+output_schema = "FMT-MILL-BILL-OUT-1"
+arguments = ["--input PATH (regular UTF-8 fconc.mill.bill.v1 JSON, at most 4 MiB)"]
+examples = ["fconc mill bill --input fixtures/mill/bill.json"]
+mistakes = ["Leaving the charge for the highest load of any hour out of any_hour_usd_per_kw and putting it into a period.", "Giving lacking_usd_per_hour as 0: the best way is then to let the silo run empty.", "Taking never_in_dearest for a safe rule when the silo is small or the mill is always busy; look at lacking_hours.", "Putting the row for all other hours first; the first row that fits an hour decides.", "Working out two mills one by one and adding the charges: if both can stand in the dear hours, the charge is saved for both together."]
+refusals = ["172", "175", "320"]
+exits = ["0", "2", "3", "5"]
+release_contract = "None: a calculation from your own numbers; nothing is sent to a mill"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-MILL-BILL-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "A year of the tariff in the file"
+id_discovery = "your own names for the periods; nothing is looked up"
+default_timeout_s = "300"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from supplied bytes"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "MillHours"
 name = "mill hours"
 cluster = "mill"

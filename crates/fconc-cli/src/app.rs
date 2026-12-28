@@ -43,6 +43,7 @@ mod bids;
 mod haul;
 mod market;
 mod mill;
+mod mill_bill;
 mod mirror;
 mod months;
 mod owners;
@@ -530,6 +531,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::KilnAsh => kiln_ash::ash(args)?,
         Verb::KilnLine => kiln_line::line(args)?,
         Verb::KilnYear => kiln_year::year(args)?,
+        Verb::MillBill => mill_bill::bill(args)?,
         Verb::MillHours => mill::hours(args)?,
         Verb::MillYear => mill::year(args)?,
         Verb::BatchWater => water::balance(args)?,

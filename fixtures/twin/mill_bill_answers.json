@@ -1,0 +1,2484 @@
+[
+ {
+  "case": "the example",
+  "input": null,
+  "data": {
+   "periods": [
+    {
+     "name": "on-peak",
+     "hours": "1194",
+     "one_month_usd": "50460"
+    },
+    {
+     "name": "mid-peak",
+     "hours": "2295",
+     "one_month_usd": "25200"
+    },
+    {
+     "name": "off-peak",
+     "hours": "5271",
+     "one_month_usd": "12660"
+    }
+   ],
+   "ways": [
+    {
+     "way": "until_full",
+     "total_usd": "5460848",
+     "saves_usd": "0",
+     "saves_percent": "0.0",
+     "energy_usd": "4012153",
+     "highest_load_usd": "1432798",
+     "starts": "125",
+     "lacking_hours": "0.00",
+     "periods": [
+      {
+       "name": "on-peak",
+       "run_hours": "896.0",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "mid-peak",
+       "run_hours": "1722.9",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "off-peak",
+       "run_hours": "3967.5",
+       "months_paid": "12.00"
+      }
+     ]
+    },
+    {
+     "way": "never_in_dearest",
+     "total_usd": "4721905",
+     "saves_usd": "738944",
+     "saves_percent": "13.5",
+     "energy_usd": "3833886",
+     "highest_load_usd": "827279",
+     "starts": "356",
+     "lacking_hours": "0.03",
+     "periods": [
+      {
+       "name": "on-peak",
+       "run_hours": "0.0",
+       "months_paid": "0.00"
+      },
+      {
+       "name": "mid-peak",
+       "run_hours": "2056.5",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "off-peak",
+       "run_hours": "4533.1",
+       "months_paid": "12.00"
+      }
+     ]
+    },
+    {
+     "way": "best",
+     "total_usd": "4661192",
+     "saves_usd": "799656",
+     "saves_percent": "14.6",
+     "energy_usd": "3760263",
+     "highest_load_usd": "827382",
+     "starts": "290",
+     "lacking_hours": "0.05",
+     "periods": [
+      {
+       "name": "on-peak",
+       "run_hours": "0.1",
+       "months_paid": "0.00"
+      },
+      {
+       "name": "mid-peak",
+       "run_hours": "1545.1",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "off-peak",
+       "run_hours": "4997.8",
+       "months_paid": "12.00"
+      }
+     ]
+    }
+   ],
+   "run_if_silo_holds": [
+    {
+     "month": "1",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "1",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "35.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "35.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "10.3"
+      ]
+     ]
+    },
+    {
+     "month": "2",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "2",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "35.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "27.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "10.3"
+      ]
+     ]
+    },
+    {
+     "month": "3",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "3",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "35.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "34.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "11.0"
+      ]
+     ]
+    },
+    {
+     "month": "4",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "4",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "31.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "30.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "10.3"
+      ]
+     ]
+    },
+    {
+     "month": "5",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "5",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "35.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "38.0"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "10.7"
+      ]
+     ]
+    },
+    {
+     "month": "6",
+     "period": "on-peak",
+     "first_day": [
+      [
+       "0.0",
+       "4.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "3.3"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "6",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "51.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "49.0"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.0"
+      ]
+     ]
+    },
+    {
+     "month": "7",
+     "period": "on-peak",
+     "first_day": [
+      [
+       "0.0",
+       "2.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "1.0"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "7",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "47.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "44.7"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "13.7"
+      ]
+     ]
+    },
+    {
+     "month": "8",
+     "period": "on-peak",
+     "first_day": [
+      [
+       "0.0",
+       "5.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "4.3"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "8",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "51.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "47.0"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.0"
+      ]
+     ]
+    },
+    {
+     "month": "9",
+     "period": "on-peak",
+     "first_day": [
+      [
+       "0.0",
+       "2.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "1.7"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "9",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "39.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "39.7"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "12.7"
+      ]
+     ]
+    },
+    {
+     "month": "10",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "10",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "30.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "30.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "10.3"
+      ]
+     ]
+    },
+    {
+     "month": "11",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "11",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "34.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "33.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "11.0"
+      ]
+     ]
+    },
+    {
+     "month": "12",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "12",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "33.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "31.0"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "9.3"
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "case": "the year before",
+  "input": {
+   "schema": "fconc.mill.bill.v1",
+   "tariff_from": "The same schedule in 2026, without the charge for the network",
+   "year": "2026",
+   "mill": {
+    "power_kw": "6000",
+    "busy_percent": "60",
+    "start_usd": "200",
+    "stops_apart_hours": "100",
+    "stop_hours": "6"
+   },
+   "silo": {
+    "holds_days": "3",
+    "lacking_usd_per_hour": "10000"
+   },
+   "periods": [
+    {
+     "name": "on-peak",
+     "energy_usd_per_kwh": "0.1295",
+     "highest_load_usd_per_kw": "8.29"
+    },
+    {
+     "name": "mid-peak",
+     "energy_usd_per_kwh": "0.1061",
+     "highest_load_usd_per_kw": "4.14"
+    },
+    {
+     "name": "off-peak",
+     "energy_usd_per_kwh": "0.0907",
+     "highest_load_usd_per_kw": "2.08"
+    }
+   ],
+   "hours": [
+    {
+     "period": "on-peak",
+     "months": [
+      "6",
+      "7",
+      "8",
+      "9"
+     ],
+     "weekdays": true,
+     "from": "12",
+     "to": "18"
+    },
+    {
+     "period": "mid-peak",
+     "months": [
+      "6",
+      "7",
+      "8",
+      "9"
+     ],
+     "weekdays": true,
+     "from": "8",
+     "to": "23"
+    },
+    {
+     "period": "on-peak",
+     "months": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "10",
+      "11",
+      "12"
+     ],
+     "weekdays": true,
+     "from": "17",
+     "to": "21"
+    },
+    {
+     "period": "mid-peak",
+     "months": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "10",
+      "11",
+      "12"
+     ],
+     "weekdays": true,
+     "from": "8",
+     "to": "17"
+    },
+    {
+     "period": "off-peak",
+     "from": "0",
+     "to": "24"
+    }
+   ],
+   "holidays": [
+    "2026-01-01",
+    "2026-02-16",
+    "2026-05-25",
+    "2026-07-04",
+    "2026-09-07",
+    "2026-11-11",
+    "2026-11-26",
+    "2026-12-25"
+   ]
+  },
+  "data": {
+   "periods": [
+    {
+     "name": "on-peak",
+     "hours": "1190",
+     "one_month_usd": "49740"
+    },
+    {
+     "name": "mid-peak",
+     "hours": "2286",
+     "one_month_usd": "24840"
+    },
+    {
+     "name": "off-peak",
+     "hours": "5284",
+     "one_month_usd": "12480"
+    }
+   ],
+   "ways": [
+    {
+     "way": "until_full",
+     "total_usd": "4232727",
+     "saves_usd": "0",
+     "saves_percent": "0.0",
+     "energy_usd": "3161291",
+     "highest_load_usd": "1044716",
+     "starts": "171",
+     "lacking_hours": "0.00",
+     "periods": [
+      {
+       "name": "on-peak",
+       "run_hours": "715.1",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "mid-peak",
+       "run_hours": "1374.9",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "off-peak",
+       "run_hours": "3179.7",
+       "months_paid": "12.00"
+      }
+     ]
+    },
+    {
+     "way": "never_in_dearest",
+     "total_usd": "3520307",
+     "saves_usd": "712420",
+     "saves_percent": "16.8",
+     "energy_usd": "2991868",
+     "highest_load_usd": "447839",
+     "starts": "447",
+     "lacking_hours": "0.00",
+     "periods": [
+      {
+       "name": "on-peak",
+       "run_hours": "0.0",
+       "months_paid": "0.00"
+      },
+      {
+       "name": "mid-peak",
+       "run_hours": "1328.2",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "off-peak",
+       "run_hours": "3944.0",
+       "months_paid": "12.00"
+      }
+     ]
+    },
+    {
+     "way": "best",
+     "total_usd": "3245538",
+     "saves_usd": "987189",
+     "saves_percent": "23.3",
+     "energy_usd": "2873437",
+     "highest_load_usd": "297316",
+     "starts": "292",
+     "lacking_hours": "0.49",
+     "periods": [
+      {
+       "name": "on-peak",
+       "run_hours": "0.0",
+       "months_paid": "0.00"
+      },
+      {
+       "name": "mid-peak",
+       "run_hours": "269.0",
+       "months_paid": "5.94"
+      },
+      {
+       "name": "off-peak",
+       "run_hours": "4965.4",
+       "months_paid": "12.00"
+      }
+     ]
+    }
+   ],
+   "run_if_silo_holds": [
+    {
+     "month": "1",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "1",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "15.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "13.0"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "10.0"
+      ]
+     ]
+    },
+    {
+     "month": "2",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "2",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "22.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "10.7"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "9.3"
+      ]
+     ]
+    },
+    {
+     "month": "3",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "3",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "22.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "22.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "9.0"
+      ]
+     ]
+    },
+    {
+     "month": "4",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "4",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "22.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "19.7"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "10.0"
+      ]
+     ]
+    },
+    {
+     "month": "5",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "5",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "12.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "11.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "8.7"
+      ]
+     ]
+    },
+    {
+     "month": "6",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "6",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "23.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "22.7"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "11.3"
+      ]
+     ]
+    },
+    {
+     "month": "7",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "7",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "21.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "20.7"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "10.7"
+      ]
+     ]
+    },
+    {
+     "month": "8",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "8",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "23.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "23.0"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "11.3"
+      ]
+     ]
+    },
+    {
+     "month": "9",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "9",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "22.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "21.7"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "11.0"
+      ]
+     ]
+    },
+    {
+     "month": "10",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "10",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "20.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "12.7"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "10.3"
+      ]
+     ]
+    },
+    {
+     "month": "11",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "11",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "22.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "22.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "9.0"
+      ]
+     ]
+    },
+    {
+     "month": "12",
+     "period": "on-peak",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "12",
+     "period": "mid-peak",
+     "first_day": [
+      [
+       "0.0",
+       "22.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "21.7"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "8.3"
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "case": "two periods in a leap year",
+  "input": {
+   "schema": "fconc.mill.bill.v1",
+   "year": "2028",
+   "mill": {
+    "power_kw": "4321",
+    "busy_percent": "50",
+    "start_usd": "0",
+    "stops_apart_hours": "10",
+    "stop_hours": "1"
+   },
+   "silo": {
+    "holds_days": "1",
+    "lacking_usd_per_hour": "777"
+   },
+   "periods": [
+    {
+     "name": "day",
+     "energy_usd_per_kwh": "0.2",
+     "highest_load_usd_per_kw": "3.5"
+    },
+    {
+     "name": "night",
+     "energy_usd_per_kwh": "0.03125",
+     "highest_load_usd_per_kw": "0"
+    }
+   ],
+   "hours": [
+    {
+     "period": "day",
+     "from": "7",
+     "to": "23"
+    },
+    {
+     "period": "night",
+     "from": "0",
+     "to": "24"
+    }
+   ]
+  },
+  "data": {
+   "periods": [
+    {
+     "name": "day",
+     "hours": "5856",
+     "one_month_usd": "15124"
+    },
+    {
+     "name": "night",
+     "hours": "2928",
+     "one_month_usd": "0"
+    }
+   ],
+   "ways": [
+    {
+     "way": "until_full",
+     "total_usd": "2909901",
+     "saves_usd": "0",
+     "saves_percent": "0.0",
+     "energy_usd": "2728913",
+     "highest_load_usd": "181482",
+     "starts": "765",
+     "lacking_hours": "0.00",
+     "periods": [
+      {
+       "name": "day",
+       "run_hours": "2928.5",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "night",
+       "run_hours": "1467.2",
+       "months_paid": "12.00"
+      }
+     ]
+    },
+    {
+     "way": "never_in_dearest",
+     "total_usd": "1717305",
+     "saves_usd": "1192596",
+     "saves_percent": "41.0",
+     "energy_usd": "355834",
+     "highest_load_usd": "0",
+     "starts": "561",
+     "lacking_hours": "1751.25",
+     "periods": [
+      {
+       "name": "day",
+       "run_hours": "0.0",
+       "months_paid": "0.00"
+      },
+      {
+       "name": "night",
+       "run_hours": "2635.2",
+       "months_paid": "12.00"
+      }
+     ]
+    },
+    {
+     "way": "best",
+     "total_usd": "1717305",
+     "saves_usd": "1192596",
+     "saves_percent": "41.0",
+     "energy_usd": "355834",
+     "highest_load_usd": "0",
+     "starts": "561",
+     "lacking_hours": "1751.25",
+     "periods": [
+      {
+       "name": "day",
+       "run_hours": "0.0",
+       "months_paid": "0.00"
+      },
+      {
+       "name": "night",
+       "run_hours": "2635.2",
+       "months_paid": "12.00"
+      }
+     ]
+    }
+   ],
+   "run_if_silo_holds": [
+    {
+     "month": "1",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "2",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "3",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "4",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "5",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "6",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "7",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "8",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "9",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "10",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "11",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    },
+    {
+     "month": "12",
+     "period": "day",
+     "first_day": [],
+     "middle_day": [],
+     "last_day": []
+    }
+   ]
+  }
+ },
+ {
+  "case": "four periods",
+  "input": {
+   "schema": "fconc.mill.bill.v1",
+   "year": "2025",
+   "mill": {
+    "power_kw": "9000",
+    "busy_percent": "90",
+    "start_usd": "1500",
+    "stops_apart_hours": "400",
+    "stop_hours": "9"
+   },
+   "silo": {
+    "holds_days": "1",
+    "lacking_usd_per_hour": "30000"
+   },
+   "periods": [
+    {
+     "name": "a",
+     "energy_usd_per_kwh": "0.05",
+     "highest_load_usd_per_kw": "6"
+    },
+    {
+     "name": "b",
+     "energy_usd_per_kwh": "0.09",
+     "highest_load_usd_per_kw": "12.75"
+    },
+    {
+     "name": "c",
+     "energy_usd_per_kwh": "0.04",
+     "highest_load_usd_per_kw": "6"
+    },
+    {
+     "name": "d",
+     "energy_usd_per_kwh": "0.07",
+     "highest_load_usd_per_kw": "0.5"
+    }
+   ],
+   "any_hour_usd_per_kw": "2",
+   "hours": [
+    {
+     "period": "b",
+     "months": [
+      "7",
+      "8"
+     ],
+     "from": "14",
+     "to": "20"
+    },
+    {
+     "period": "a",
+     "weekdays": true,
+     "from": "6",
+     "to": "22"
+    },
+    {
+     "period": "d",
+     "from": "0",
+     "to": "6"
+    },
+    {
+     "period": "c",
+     "from": "6",
+     "to": "24"
+    }
+   ],
+   "holidays": [
+    "2025-12-24",
+    "2025-07-04"
+   ]
+  },
+  "data": {
+   "periods": [
+    {
+     "name": "a",
+     "hours": "3886",
+     "one_month_usd": "54000"
+    },
+    {
+     "name": "b",
+     "hours": "372",
+     "one_month_usd": "114750"
+    },
+    {
+     "name": "c",
+     "hours": "2312",
+     "one_month_usd": "54000"
+    },
+    {
+     "name": "d",
+     "hours": "2190",
+     "one_month_usd": "4500"
+    }
+   ],
+   "ways": [
+    {
+     "way": "until_full",
+     "total_usd": "5927526",
+     "saves_usd": "0",
+     "saves_percent": "0.0",
+     "energy_usd": "3837127",
+     "highest_load_usd": "1795497",
+     "starts": "106",
+     "lacking_hours": "4.58",
+     "periods": [
+      {
+       "name": "a",
+       "run_hours": "3503.7",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "b",
+       "run_hours": "334.6",
+       "months_paid": "2.00"
+      },
+      {
+       "name": "c",
+       "run_hours": "2074.9",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "d",
+       "run_hours": "1972.2",
+       "months_paid": "12.00"
+      }
+     ]
+    },
+    {
+     "way": "never_in_dearest",
+     "total_usd": "12433618",
+     "saves_usd": "-6506092",
+     "saves_percent": "-109.8",
+     "energy_usd": "3619972",
+     "highest_load_usd": "1565998",
+     "starts": "266",
+     "lacking_hours": "228.40",
+     "periods": [
+      {
+       "name": "a",
+       "run_hours": "3542.4",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "b",
+       "run_hours": "0.0",
+       "months_paid": "0.00"
+      },
+      {
+       "name": "c",
+       "run_hours": "2113.2",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "d",
+       "run_hours": "2008.2",
+       "months_paid": "12.00"
+      }
+     ]
+    },
+    {
+     "way": "best",
+     "total_usd": "5838464",
+     "saves_usd": "89062",
+     "saves_percent": "1.5",
+     "energy_usd": "3713941",
+     "highest_load_usd": "1795497",
+     "starts": "132",
+     "lacking_hours": "4.26",
+     "periods": [
+      {
+       "name": "a",
+       "run_hours": "3774.2",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "b",
+       "run_hours": "242.9",
+       "months_paid": "2.00"
+      },
+      {
+       "name": "c",
+       "run_hours": "2252.6",
+       "months_paid": "12.00"
+      },
+      {
+       "name": "d",
+       "run_hours": "1599.8",
+       "months_paid": "12.00"
+      }
+     ]
+    }
+   ],
+   "run_if_silo_holds": [
+    {
+     "month": "1",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "16.1"
+      ],
+      [
+       "16.6",
+       "18.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.0"
+      ],
+      [
+       "16.8",
+       "18.4"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "1",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.1"
+      ],
+      [
+       "18.6",
+       "19.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.2"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.1"
+      ]
+     ]
+    },
+    {
+     "month": "2",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "19.6"
+      ],
+      [
+       "20.6",
+       "20.7"
+      ],
+      [
+       "21.7",
+       "22.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "19.6"
+      ],
+      [
+       "20.6",
+       "20.7"
+      ],
+      [
+       "21.7",
+       "22.0"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "2",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "14.4"
+      ],
+      [
+       "14.8",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "14.4"
+      ],
+      [
+       "14.8",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.1"
+      ]
+     ]
+    },
+    {
+     "month": "3",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "19.6"
+      ],
+      [
+       "20.6",
+       "20.7"
+      ],
+      [
+       "21.7",
+       "22.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "19.6"
+      ],
+      [
+       "20.7",
+       "20.7"
+      ],
+      [
+       "21.4",
+       "22.0"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "3",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "14.4"
+      ],
+      [
+       "14.8",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "14.4"
+      ],
+      [
+       "14.8",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.1"
+      ]
+     ]
+    },
+    {
+     "month": "4",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "16.1"
+      ],
+      [
+       "16.6",
+       "18.6"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.1"
+      ],
+      [
+       "16.6",
+       "18.7"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "4",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.1"
+      ],
+      [
+       "18.6",
+       "19.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.1"
+      ]
+     ]
+    },
+    {
+     "month": "5",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "16.0"
+      ],
+      [
+       "16.8",
+       "18.4"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.1"
+      ],
+      [
+       "16.8",
+       "18.6"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "16.9"
+      ]
+     ]
+    },
+    {
+     "month": "5",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.2"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "15.2"
+      ]
+     ]
+    },
+    {
+     "month": "6",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "19.6"
+      ],
+      [
+       "20.7",
+       "20.7"
+      ],
+      [
+       "21.4",
+       "22.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.1"
+      ],
+      [
+       "16.9",
+       "18.4"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "6",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "14.4"
+      ],
+      [
+       "14.8",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "14.4"
+      ],
+      [
+       "14.8",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.2"
+      ]
+     ]
+    },
+    {
+     "month": "7",
+     "period": "b",
+     "first_day": [
+      [
+       "0.0",
+       "14.2"
+      ],
+      [
+       "14.6",
+       "15.3"
+      ],
+      [
+       "15.7",
+       "15.7"
+      ],
+      [
+       "15.9",
+       "16.0"
+      ],
+      [
+       "17.2",
+       "17.3"
+      ],
+      [
+       "18.6",
+       "18.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "14.2"
+      ],
+      [
+       "14.6",
+       "15.3"
+      ],
+      [
+       "15.7",
+       "15.7"
+      ],
+      [
+       "15.9",
+       "16.0"
+      ],
+      [
+       "17.2",
+       "17.3"
+      ],
+      [
+       "18.6",
+       "18.7"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "1.9"
+      ]
+     ]
+    },
+    {
+     "month": "7",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "17.6"
+      ],
+      [
+       "18.1",
+       "20.0"
+      ],
+      [
+       "20.8",
+       "22.2"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "20.0"
+      ],
+      [
+       "20.8",
+       "22.2"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "7",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "18.2"
+      ],
+      [
+       "19.0",
+       "19.8"
+      ],
+      [
+       "20.1",
+       "20.7"
+      ],
+      [
+       "21.7",
+       "22.2"
+      ],
+      [
+       "22.8",
+       "23.1"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "18.2"
+      ],
+      [
+       "19.0",
+       "20.7"
+      ],
+      [
+       "21.7",
+       "22.2"
+      ],
+      [
+       "22.8",
+       "23.1"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.0"
+      ]
+     ]
+    },
+    {
+     "month": "8",
+     "period": "b",
+     "first_day": [
+      [
+       "0.0",
+       "13.8"
+      ],
+      [
+       "14.6",
+       "16.0"
+      ],
+      [
+       "17.2",
+       "17.3"
+      ],
+      [
+       "18.6",
+       "18.6"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.0"
+      ],
+      [
+       "17.2",
+       "17.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "1.9"
+      ]
+     ]
+    },
+    {
+     "month": "8",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "17.3"
+      ],
+      [
+       "17.9",
+       "20.0"
+      ],
+      [
+       "20.8",
+       "21.6"
+      ],
+      [
+       "21.9",
+       "22.2"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "18.2"
+      ],
+      [
+       "18.8",
+       "20.7"
+      ],
+      [
+       "21.7",
+       "22.3"
+      ],
+      [
+       "22.8",
+       "23.1"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.1"
+      ]
+     ]
+    },
+    {
+     "month": "8",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "18.2"
+      ],
+      [
+       "19.0",
+       "19.8"
+      ],
+      [
+       "20.1",
+       "20.7"
+      ],
+      [
+       "21.7",
+       "22.2"
+      ],
+      [
+       "22.8",
+       "23.1"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "18.2"
+      ],
+      [
+       "19.0",
+       "19.8"
+      ],
+      [
+       "20.1",
+       "20.7"
+      ],
+      [
+       "21.7",
+       "22.2"
+      ],
+      [
+       "22.8",
+       "23.1"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "8.4"
+      ],
+      [
+       "11.7",
+       "23.2"
+      ]
+     ]
+    },
+    {
+     "month": "9",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "16.1"
+      ],
+      [
+       "17.0",
+       "18.4"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.1"
+      ],
+      [
+       "16.6",
+       "18.6"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "9",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "14.4"
+      ],
+      [
+       "14.8",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.1"
+      ]
+     ]
+    },
+    {
+     "month": "10",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "16.1"
+      ],
+      [
+       "16.6",
+       "18.7"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.0"
+      ],
+      [
+       "16.8",
+       "18.4"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "10",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.1"
+      ],
+      [
+       "18.6",
+       "19.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.2"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "17.1"
+      ]
+     ]
+    },
+    {
+     "month": "11",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "19.6"
+      ],
+      [
+       "20.6",
+       "20.7"
+      ],
+      [
+       "21.7",
+       "22.0"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "19.6"
+      ],
+      [
+       "20.7",
+       "20.7"
+      ],
+      [
+       "21.4",
+       "22.0"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "16.9"
+      ]
+     ]
+    },
+    {
+     "month": "11",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "14.4"
+      ],
+      [
+       "14.8",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "14.4"
+      ],
+      [
+       "14.8",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "15.2"
+      ]
+     ]
+    },
+    {
+     "month": "12",
+     "period": "c",
+     "first_day": [
+      [
+       "0.0",
+       "16.1"
+      ],
+      [
+       "17.0",
+       "18.4"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.1"
+      ],
+      [
+       "16.6",
+       "18.6"
+      ]
+     ],
+     "last_day": []
+    },
+    {
+     "month": "12",
+     "period": "a",
+     "first_day": [
+      [
+       "0.0",
+       "14.4"
+      ],
+      [
+       "14.8",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "middle_day": [
+      [
+       "0.0",
+       "16.9"
+      ],
+      [
+       "17.9",
+       "18.0"
+      ],
+      [
+       "19.0",
+       "19.3"
+      ]
+     ],
+     "last_day": [
+      [
+       "0.0",
+       "15.9"
+      ]
+     ]
+    }
+   ]
+  }
+ }
+]

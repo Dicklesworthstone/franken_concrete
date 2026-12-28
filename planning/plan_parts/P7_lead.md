@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-142 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-143 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -400,20 +400,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-140 | A dispatch day of one's own plants, trucks and orders, played many times over | BD-099 | the file gives every drive and every discharge limit, and a missing limit is refused; no planned load leaves a plant that is too far for its order; every figure of an order is told for half of the days and for nine in ten, with the days on which a limit was broken; the same days are played with other fleets; days that the gym draws are played as before; random supplied days keep the rules of the engine; the command and a second program give the same figures; its scope is `Sim`, it says where the spread comes from and that no real day was held against it, and it sends nothing (§44.53) |
 | BD-141 | When to run a cement plant's mills by the hour's price of electricity | BD-102 | every hour of the prices is there and rebuilds from the operator's files, whose terms allow the use; a plan costs the least of all patterns of hours, tried one by one on small cases; the plan's numbers are chosen on earlier days than those it is told on; a mill run without a look at the prices, a timetable and a plan that knows every price stand beside it, with the same breakdowns; what is left in the silo is counted; the commands and a second program give the same answers; it says that these are no bills and which numbers are assumed, and it sends nothing (§44.54) |
 | BD-142 | When a cement plant's kiln should have its yearly overhaul | BD-120, BD-121 | the stops are those of a real kiln by the hour and the misses of sales those of real regions, and both rebuild from the tables of the two units; every week of the year is tried with the same played years; the caller's own date, other stores and a year without an overhaul stand beside the best one; a year worked out by hand comes out of both programs; a simple rule for the date is held against when real kilns stood, and the result is told even though it is bad; the command says what is real in its years, what is left out, and that no plant was held against it (§44.55) |
+| BD-143 | What a mill costs on a tariff that charges for the highest load | BD-141 | the tariff in the example is a real one, with its source and digest in the plan; the cheapest rule is exact for random breakdowns and not the best of some tries; the second program is held to a sum over every breakdown of short spans and to drawn luck, and the command to that program on four tariffs; running until the silo is full and never running in the dearest hours stand beside the cheapest rule; the crew is told with what in the silo to start; a month's charge is counted once and begins anew with the next month, also after a repair; the command says what a bill has that is not in it, and that no bill was held against it (§44.56) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-142 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-142 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-143 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-143 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-142 in §43. Apart from BD-108…BD-142 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-143 in §43. Apart from BD-108…BD-143 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -2723,6 +2724,40 @@ stands for weeks, and the plant lives on its stores (§14.1 plans it as a campai
 - **How it is held.** `crates/fconc-world/reference/kiln_year.py` works it out with other code, and a year done by
   hand comes out of both. `crates/fconc-cli/tests/kiln_year.rs` requires equal answers for the two examples and for a
   plant that was never tried.
+
+### 44.56 What a mill costs on a tariff (BD-143)
+
+`mill hours` names its own gap: a charge for the highest load of the month is not in it (§44.54). For a plant on such a
+tariff that charge decides, because one hour on one evening brings the whole month's.
+
+- **The command.** `fconc mill bill` takes a mill, its silo and a tariff from a file: up to four periods, each with a
+  price of its energy and a charge for the month's highest load, a charge for the highest load of any hour, and which
+  hours lie in which period. It tells what the year costs on average if the mill runs until the silo is full, if it
+  never runs in the dearest period, and by the rule that costs the least. It also tells that rule for the crew: with
+  what in the silo a standing mill should start on the first, the middle and the last day of each month.
+- **The tariff is real.** The example has Schedule TOU of the City of Riverside, California, for large customers at high
+  voltage, with its rates of 2027 (adopted by the City Council on 2023-09-19; SHA-256 of the PDF
+  `7d01bc08536e1c7dce3789767fd97dbcb1b417737471a9dacca2618e30827468`). Only its numbers are used. The California Public
+  Utilities Commission's Decision 26-04-033 of 30 April 2026 describes the same three charges for large customers of
+  Southern California Edison: one for summer's on-peak hours, one for winter's mid-peak hours, one for any hour.
+- **The rule is exact.** The mill breaks at random and nobody knows when. For every hour of the year, content of the
+  silo, running or standing, and set of charges paid in the month, the program works out the mean cost of the rest of
+  the year, from the last hour back. Planners that were tried first (a price that grows until the charge is paid, a part
+  of the silo kept back) were worse than the simple rule never to run on-peak, so they were dropped.
+- **What comes out.** For a mill of 6,000 kW that has to run 75% of the time with a silo of three days: $5.46 million
+  until the silo is full, 13.5% less without on-peak hours, 14.6% less at best. At 60%, on the rates of 2026 without the
+  charge for any hour, it is 16.8% and 23.3%, because then the mill can do without the middle price, too, in half of the
+  months. A mill that is needed 90% of the time with a silo of one day saves next to nothing, and to forbid it the dear
+  hours doubles its costs, by what is lacking.
+- **The rule is not always one limit.** A mill runs for whole hours, so with a slightly fuller silo it may have to start
+  now where with less in it it can wait an hour. The command therefore tells ranges.
+- **What it does not claim.** No plant's bill. The plant's other load is taken as even over the day; if it is highest
+  when the mill stands, the mill brings less of a charge than told. The breakdowns, the cost of a start and of what is
+  lacking are the caller's. One mill at a time: two that can both stand save one charge together, not two. Nothing is
+  said of the product after a stop, and a raw mill that dries with the kiln's gas is not free to choose.
+- **How it is held.** `crates/fconc-world/reference/mill_bill.py` does the same with other code. For short spans it is
+  held to a sum over every breakdown and every length of a repair, in fractions, and for three weeks to 4,000 plays with
+  drawn luck. `crates/fconc-cli/tests/mill_bill.rs` requires its answers for four tariffs from the command.
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

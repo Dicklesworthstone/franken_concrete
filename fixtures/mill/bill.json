@@ -1,0 +1,21 @@
+{
+  "schema": "fconc.mill.bill.v1",
+  "tariff_from": "City of Riverside, California: Schedule TOU, Large General and Industrial Service, at high voltage, rates from 2027-01-01, adopted 2023-09-19",
+  "year": "2027",
+  "mill": {"power_kw": "6000", "busy_percent": "75", "start_usd": "200", "stops_apart_hours": "100", "stop_hours": "6"},
+  "silo": {"holds_days": "3", "lacking_usd_per_hour": "10000"},
+  "periods": [
+    {"name": "on-peak", "energy_usd_per_kwh": "0.1314", "highest_load_usd_per_kw": "8.41"},
+    {"name": "mid-peak", "energy_usd_per_kwh": "0.1077", "highest_load_usd_per_kw": "4.20"},
+    {"name": "off-peak", "energy_usd_per_kwh": "0.0921", "highest_load_usd_per_kw": "2.11"}
+  ],
+  "any_hour_usd_per_kw": "5.18",
+  "hours": [
+    {"period": "on-peak", "months": ["6", "7", "8", "9"], "weekdays": true, "from": "12", "to": "18"},
+    {"period": "mid-peak", "months": ["6", "7", "8", "9"], "weekdays": true, "from": "8", "to": "23"},
+    {"period": "on-peak", "months": ["1", "2", "3", "4", "5", "10", "11", "12"], "weekdays": true, "from": "17", "to": "21"},
+    {"period": "mid-peak", "months": ["1", "2", "3", "4", "5", "10", "11", "12"], "weekdays": true, "from": "8", "to": "17"},
+    {"period": "off-peak", "from": "0", "to": "24"}
+  ],
+  "holidays": ["2027-01-01", "2027-02-15", "2027-05-31", "2027-07-04", "2027-09-06", "2027-11-11", "2027-11-25", "2027-12-25"]
+}

@@ -789,6 +789,12 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "share_of_the_way", "second_worse_on", "lines", "each_day", "rules", "limitation",
         ],
         "FMT-GYM-ENV-OUT-1" => &["scope", "ground", "days", "alarm", "rules", "limitation"],
+        "FMT-MILL-BILL-IN-1" => &[
+            "schema", "tariff_from", "year", "mill", "silo", "periods", "any_hour_usd_per_kw", "hours", "holidays",
+        ],
+        "FMT-MILL-BILL-OUT-1" => &[
+            "scope", "input_digest", "tariff_from", "year", "periods", "ways", "run_if_silo_holds", "limitation",
+        ],
         "FMT-MILL-HOURS-IN-1" => &["schema", "mill", "silo", "hours"],
         "FMT-MILL-HOURS-OUT-1" => &[
             "scope", "input_digest", "busy_percent", "left_counts_at_usd_per_mwh", "plan", "until_full", "saves_usd",

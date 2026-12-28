@@ -206,6 +206,21 @@ plays a long span of prices with breakdowns, one `Way` of running the mill at a 
 - It does not know a charge for the highest load, a second mill, a rate or power that changes, the kiln's gas that a raw
   mill needs, or what a stop does to the product.
 
+## A mill on a tariff (plan §44.56, BD-143)
+
+`mill_bill::work_out` goes through the hours of a year from the last to the first. For every content of the silo,
+running or standing, and every set of charges paid in the month it keeps what the rest of the year costs on average.
+
+- Inputs: the mill and its silo, the period and month of each hour, each period's price for an hour of the mill and its
+  charge for a month, a rule, and the states whose decision is asked for. Money is in thousandths of a cent, the silo in
+  hundredths of the mill's output in an hour, counts and hours in millionths. There is no floating point.
+- Invariants: `Rule::Best` costs no more than any other rule from any state; a month's charge is counted once, with the
+  first hour of running in its period; a repair that ends in the next month finds nothing paid; the silo never holds
+  more than it can, and what it lacks costs `lost`.
+- A repair takes 1 to 2 x `repair` - 1 hours, all equally likely. Its mean is a running sum over the hours that follow.
+- It refuses nothing. Without hours or periods it panics, and the command checks its input first.
+- It does not know a second mill, the rest of the plant's load, what the sales of the day are, or part of an hour.
+
 ## The year of a cement plant (plan §44.55, BD-142)
 
 `kiln_year::Plant::year` plays one year of a kiln, a clinker store, mills, cement silos and sales, day by day, with

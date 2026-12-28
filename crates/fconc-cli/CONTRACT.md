@@ -2014,6 +2014,30 @@ mill on the compiled prices of `archive/twin/power.json` and emits `FMT-MILL-YEA
   and three mills over two years. `tools/twin/test_power_table.py` holds that program's plans to a trial of every
   pattern of hours.
 
+## What a mill costs on a tariff (BD-143)
+
+`mill bill --input PATH` reads `fconc.mill.bill.v1` and emits `FMT-MILL-BILL-OUT-1`, scope `Sim`. The sums are
+`fconc_world::mill_bill`. It writes and sends nothing.
+
+- The file has the mill (`power_kw`, 1 to 50,000; `busy_percent`, 20 to 95 in steps of 5; `start_usd`, 0 to 20,000;
+  `stops_apart_hours`, 10 to 1,000; `stop_hours`, 1 to 24), the silo (`holds_days`, 1 to 7; `lacking_usd_per_hour`, 0 to
+  100,000), one to four `periods` with their price and charge, a charge for any hour, the `hours` of each period, the
+  `year` (2000 to 2100) and its `holidays`. All numbers are strings.
+- Of the rows in `hours` the first that fits an hour decides. An hour without a row, a period without an hour and a
+  holiday in another year are usage errors.
+- `ways` has the mean of the year for three rules: `until_full`, `never_in_dearest` and `best`. No rule costs less than
+  `best` that knows the tariff, the silo, whether the mill runs and which charges of the month are paid.
+- `run_if_silo_holds` tells the contents of the silo with which `best` starts a standing mill at three days of each
+  month, as ranges in hours of sales. It is not always one range from 0 on.
+- Nothing is drawn at random, so an answer has no error of chance. Averages are rounded down to a thousandth of a cent
+  in each hour.
+- Refusals: 175 for a number that is not a string or not canonical, 172 for one that does not fit (exit 3). Everything
+  else is a usage error (exit 2) that names the field; an unreadable file exits 5.
+- `limitation` is always there: the plant's other load is taken as even, the breakdowns are the file's, and no bill has
+  been held against the command.
+- `tests/mill_bill.rs` holds it to `crates/fconc-world/reference/mill_bill.py` on four tariffs.
+  `tools/twin/test_mill_bill.py` holds that program to a sum over every breakdown of short spans, and to drawn luck.
+
 ## When a kiln should have its overhaul (BD-142)
 
 `kiln year --input PATH` reads `fconc.kiln.year.v1` and emits `FMT-KILN-YEAR-OUT-1`, scope `Sim`. The days are
