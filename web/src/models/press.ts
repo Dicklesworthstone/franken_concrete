@@ -25,6 +25,7 @@ import { Noise3, bakeFree, baking, bakingFree, bar, clamp01, cyl, mats, node, pa
 import { sides, turn } from "./running";
 import { atOnce } from "./slowly";
 import { still } from "./still";
+import { type Block, block, blocksOf, open } from "./hidden";
 
 const TAU = Math.PI * 2;
 const deg = Math.PI / 180;
@@ -83,7 +84,7 @@ const neoprene = new THREE.MeshStandardMaterial({ name: "neoprene", color: "#1b1
 const red = new THREE.MeshStandardMaterial({ name: "red", color: "#b3161b", roughness: 0.35 });
 const green = new THREE.MeshStandardMaterial({ name: "green", color: "#1d7a3b", roughness: 0.35 });
 const face = new THREE.MeshStandardMaterial({ name: "face", color: "#ecebe4", roughness: 0.55 });
-const mould = new THREE.MeshStandardMaterial({ name: "mould", color: "#dfe1de", roughness: 0.46, side: THREE.DoubleSide });
+const mould = new THREE.MeshStandardMaterial({ name: "mould", color: "#dfe1de", roughness: 0.46, side: THREE.DoubleSide, vertexColors: true });
 const lens = new THREE.MeshPhysicalMaterial({ name: "lens", color: "#ffffff", roughness: 0.03, transparent: true, opacity: 0.1, envMapIntensity: 2.4, depthWrite: false });
 const clear = new THREE.MeshPhysicalMaterial({ name: "clear", color: "#dfe9ec", roughness: 0.05, transparent: true, opacity: 0.085, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide });
 
@@ -967,6 +968,8 @@ export interface Press {
   specimen: Specimen;
   /** Ram travel at which the cylinder meets the upper platen, mm. */
   contact: number;
+  /** What of it stands still, for the light it takes from its surroundings. */
+  blocks: Block[];
   set(pose: Partial<PressPose>): void;
 }
 
@@ -1269,6 +1272,7 @@ export function* pressInSteps(o: PressOptions = {}): Generator<void, Press> {
   keepFigures.rotation.x = -14 * deg;
   keepFigures.add(figuresMesh);
 
+  const blocks = blocksOf(fixed);
   group.add(yield* bakingFree(fixed, { mudTop: 0.1, mudBottom: 0, mud: 0, dust: 0.6 }), keepFigures);
   const panes = yield* bakingFree(glass);
   panes.traverse((q) => {
@@ -1420,6 +1424,7 @@ export function* pressInSteps(o: PressOptions = {}): Generator<void, Press> {
   const api: Press = {
     group, specimen,
     contact: contact * 1000,
+    blocks,
     set(next) {
       Object.assign(pose, next);
       const shrink = o.empty ? 0 : specimen.set(pose.type, clamp01(pose.crack));
@@ -1477,11 +1482,13 @@ function limeWater(w: number, d: number): THREE.Mesh {
   m.renderOrder = 2;
   return m;
 }
-export const CURING = { tank: [1.22, 0.56, 0.62], water: 0.4, shelf: [1.22, 1.62, 0.46] } as const;
+export const CURING = { tank: [1.22, 0.56, 0.62], water: 0.49, shelf: [1.22, 1.62, 0.46] } as const;
 
 /** Curing tank of limed water, and moist-room shelves with moulds, stripped cylinders and spare rings. */
 export interface Curing {
   group: THREE.Group;
+  /** The tank, the shelf and what is on it, for the light they take from their surroundings. */
+  blocks: Block[];
   /** Water level, metres above the tank's floor. */
   set(p: { level?: number }): void;
 }
@@ -1494,11 +1501,18 @@ export function* curingInSteps(o: { detail?: "full" | "light" } = {}): Generator
   const parts = new THREE.Group();
   const [w, h, d] = CURING.tank;
   const steel = mats.galv();
+  /** A thin sheet, fine enough to be darker in some places than in others. */
+  const sheet = (parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const [i, j, k] = [w, h, d].map((q) => Math.max(1, Math.round(q / 0.07))) as [number, number, number];
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, i, j, k), steel);
+    m.position.set(x, y, z);
+    parent.add(m);
+  };
   const tank = node(parts, 0, 0.09, 0);
   // Sheet walls with a rolled rim and swaged ribs, on timbers.
   for (const s of sides) {
-    box(tank, steel, 0.004, h, d, (s * w) / 2, h / 2, 0, { r: 0 });
-    box(tank, steel, w, h, 0.004, 0, h / 2, (s * d) / 2, { r: 0 });
+    sheet(tank, 0.004, h, d, (s * w) / 2, h / 2, 0);
+    sheet(tank, w, h, 0.004, 0, h / 2, (s * d) / 2);
     bar(tank, steel, v3((s * w) / 2, h, -d / 2), v3((s * w) / 2, h, d / 2), 0.011, 10);
     bar(tank, steel, v3(-w / 2, h, (s * d) / 2), v3(w / 2, h, (s * d) / 2), 0.011, 10);
     for (const y of [0.17, 0.37]) {
@@ -1525,11 +1539,15 @@ export function* curingInSteps(o: { detail?: "full" | "light" } = {}): Generator
       if (fine) for (let i = 0; i < 40; i++) cyl(rack, plastic, 0.0042, 0.0008, s * (sw / 2 - 0.018), 0.05 + i * 0.039, z * (sd / 2 + 0.0016), { axis: "z", seg: 8 });
     }
   for (const y of [...levels, sh - 0.03]) {
-    box(rack, steel, sw - 0.008, 0.003, sd - 0.008, 0, y, 0, { r: 0 });
+    sheet(rack, sw - 0.008, 0.003, sd - 0.008, 0, y, 0);
     for (const z of sides) box(rack, steel, sw - 0.008, 0.034, 0.003, 0, y - 0.016, z * (sd / 2 - 0.005), { r: 0 });
     for (const x of sides) box(rack, steel, 0.003, 0.034, sd - 0.008, x * (sw / 2 - 0.005), y - 0.016, 0, { r: 0 });
   }
   yield;
+  const near = blocksOf(parts);
+  // The rows of moulds and cylinders count as one box each.
+  for (const y of [levels[0]!, levels[1]!]) for (const z of [0.12, -0.1]) near.push(block(1.5, y + H / 2, z, 9 * 0.126, H, 2 * R * 0.8));
+  for (const x of [-0.5, -0.36]) near.push(block(1.5 + x, levels[2]! + H / 2, 0.1, 1.77 * R, H, 1.77 * R));
   // Single-use plastic moulds: a thin cup with a beaded rim, and a domed lid with a grip ring.
   const cup = (x: number, y: number, z: number, lid: boolean, from = rack) => {
     const t = 0.0011;
@@ -1548,7 +1566,7 @@ export function* curingInSteps(o: { detail?: "full" | "light" } = {}): Generator
     for (let k = 0; k < 5; k++) cyl(rack, neoprene, CAP.inner - 0.001, CAP.pad - 0.0006, 0.5, levels[2]! + 0.0085 + k * CAP.pad, 0.1, { seg: 40 });
     flatText(rack, "MOIST ROOM - 95 RH - 23 C", 0.016, 0, sh - 0.054, sd / 2 - 0.0028, "#2a2c2d");
   }
-  group.add(yield* bakingFree(parts, { mudTop: 0.3, mudBottom: 0, mud: 0.15, dust: 0.35 }));
+  group.add(yield* bakingFree(parts, { mudTop: 0.3, mudBottom: 0, mud: 0.15, dust: 0.35, near }));
 
   yield;
   // Stripped cylinders: some under water, some on the middle shelf, all marked.
@@ -1566,7 +1584,16 @@ export function* curingInSteps(o: { detail?: "full" | "light" } = {}): Generator
     const a = (r() - 0.5) * 0.7;
     all.setMatrixAt(i, m.compose(v3(...p), q.setFromAxisAngle(v3(0, 1, 0), a), v3(1, 1, 1)));
     // Cylinders under water are darker, and so are damp ones.
-    all.setColorAt(i, new THREE.Color().setScalar(i < dry ? 0.5 : 0.72 + 0.2 * r()));
+    const [x, y, z] = [p[0], p[1] + H / 2, p[2]];
+    let light = 1;
+    if (i >= dry) {
+      light = 0;
+      for (let k = 0; k < 8; k++) {
+        const [c, s] = [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)];
+        light += open(near, x + R * c, y, z + R * s, c, 0, s, 0) / 8;
+      }
+    }
+    all.setColorAt(i, new THREE.Color().setScalar((i < dry ? 0.5 : 0.72 + 0.2 * r()) * light));
     const g = node(marks, ...p, { ry: a });
     const set = 4100 + Math.floor(i / 3);
     g.add(new THREE.Mesh(mark(`${set}-${"ABC"[i % 3]}`, 0.0145, 0, 0.14, i), ink("#23211f")), new THREE.Mesh(mark("28D", 0.0145, 0, 0.116, i + 40), ink("#23211f")));
@@ -1580,7 +1607,7 @@ export function* curingInSteps(o: { detail?: "full" | "light" } = {}): Generator
     water.position.y = 0.09 + Math.max(0.01, Math.min(h - 0.02, level));
   };
   set({});
-  return { group, set };
+  return { group, blocks: near, set };
 }
 
 /* ---------- For the studio ---------- */

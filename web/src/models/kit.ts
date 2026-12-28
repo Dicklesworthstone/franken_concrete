@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { clamp01, fade, lerp, Noise3, rng, smoothstep } from "./maths";
 import { bound } from "./bound";
+import { type Block, open } from "./hidden";
 import { atOnce } from "./slowly";
 import { still } from "./still";
 
@@ -410,6 +411,8 @@ export interface Wear {
   dust?: number;
   /** Extra darkening on surfaces that face the ground. */
   under?: number;
+  /** What stands around these parts and takes light from them, themselves included, in `root`'s frame. Takes the place of `under`. */
+  near?: readonly Block[];
 }
 
 /** Per-mesh override read by {@link bake} from `mesh.userData.wear`. */
@@ -457,6 +460,7 @@ export function* baking(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Mat
   });
   const out = new THREE.Group();
   let done = 0;
+  const [ball, wide] = [new THREE.Sphere(), new THREE.Vector3()];
   for (const [mat, list] of groups) {
     let nv = 0;
     let ni = 0;
@@ -481,7 +485,13 @@ export function* baking(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Mat
       const U = geo.getAttribute("uv");
       const C = col && geo.getAttribute("color");
       if (C) for (let i = 0; i < P.count; i++) col.set([C.getX(i), C.getY(i), C.getZ(i)], (vo + i) * 3);
-      if ((done += P.count) > 2500) {
+      let near: Block[] | undefined;
+      if (wear.near) {
+        if (!geo.boundingSphere) geo.computeBoundingSphere();
+        ball.copy(geo.boundingSphere!).applyMatrix4(m);
+        near = wear.near.filter((b) => ball.center.distanceTo(wide.set(...b.at)) < b.reach + ball.radius);
+      }
+      if ((done += P.count * (1 + (near?.length ?? 0) / 4)) > 2500) {
         done = 0;
         yield;
       }
@@ -508,10 +518,16 @@ export function* baking(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Mat
         _q.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
         const mud = smoothstep(mudTop, mudBottom, _p.y) * mudK + (_q.y < -0.4 ? 0.25 * mudK : 0);
         const dust = smoothstep(0.35, 0.92, _q.y) * dustK * 0.85 + 0.04 * dustK;
-        const ao = (_q.y < -0.3 ? under : 0) + smoothstep(1.2, 0, _p.y) * 0.12;
+        const ao = near ? 0 : (_q.y < -0.3 ? under : 0) + smoothstep(1.2, 0, _p.y) * 0.12;
         wr[(vo + i) * 3] = clamp01(mud * (w.mud ?? 1));
         wr[(vo + i) * 3 + 1] = clamp01(dust * (w.dust ?? 1));
         wr[(vo + i) * 3 + 2] = Math.min(0.6, ao + (w.ao ?? 0));
+        if (near) {
+          const k = (vo + i) * 3;
+          const light = open(near, pos[k]!, pos[k + 1]!, pos[k + 2]!, nrm[k]!, nrm[k + 1]!, nrm[k + 2]!, 0);
+          wr[k + 2] = 1 - (1 - wr[k + 2]!) * light;
+          if (col) for (let j = 0; j < 3; j++) col[k + j]! *= light;
+        }
       }
       if (geo.index) {
         const I = geo.index;

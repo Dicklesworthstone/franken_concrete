@@ -4,6 +4,7 @@
  * east wall at x = 4.5. Walls are seen from inside only, so a camera can stand back beyond them.
  */
 import * as THREE from "three";
+import { type Block, blocksOf, openInSteps } from "../../models/hidden";
 import { bakingFree, bar, bottle, box, cyl, mats, noiseTexture, paint, rng, tube, v3 } from "../../models/kit";
 import { paper } from "../../models/paper";
 import { turn } from "../../models/running";
@@ -157,12 +158,18 @@ export interface Bay {
   glow: THREE.Scene;
   /** A picture 1024 by 576 on the back wall. Draw on it, and it shows. */
   screen(draw: (g: Brush) => void): void;
+  /** Darkens the floor and the walls where `things` take the light from them. */
+  shade(things: readonly Block[]): Generator<void, void>;
 }
 
 export function* bayInSteps(light: boolean): Generator<void, Bay> {
   const { w, back, front, high, door } = BAY;
   const group = new THREE.Group();
-  const wallOf = (color: string) => blockWall(color, { half: w, high, dusty: PLACES.press, light });
+  const whole = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat);
+  whole.needsUpdate = true;
+  /** How open the floor is to the light, and the two walls. */
+  const [ground, sides] = [{ value: whole }, { value: whole }];
+  const wallOf = (color: string) => blockWall(color, { half: w, high, dusty: PLACES.press, light, open: sides, back });
   const [white, grey] = [wallOf("#e6e4da"), wallOf("#62788a")];
   /** A flat piece of wall between two corners, seen from the side its normal points to. The blocks run on from piece to piece. */
   const wall = (from: [x: number, z: number], to: [x: number, z: number], y0: number, y1: number, mat: THREE.Material) => {
@@ -194,11 +201,12 @@ export function* bayInSteps(light: boolean): Generator<void, Bay> {
   const screed = new THREE.MeshStandardMaterial({ name: "floor", map: floorPicture(), bumpMap: near, bumpScale: 0.5, roughness: 0.62 });
   screed.onBeforeCompile = (s) => {
     s.uniforms.uNoise = { value: noiseTexture() };
+    s.uniforms.uOpen = ground;
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vFloor;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFloor = (modelMatrix * vec4(position, 1.0)).xz;");
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vFloor;\nuniform sampler2D uNoise;")
+      .replace("#include <common>", "#include <common>\nvarying vec2 vFloor;\nuniform sampler2D uNoise, uOpen;")
       .replace("#include <map_fragment>", `#include <map_fragment>
 float grain = texture2D(bumpMap, vBumpMapUv).g;
 diffuseColor.rgb *= 0.5 + 0.72 * grain;
@@ -212,7 +220,7 @@ diffuseColor.rgb *= mix(1.08, 0.76, burnt) * (0.88 + 0.24 * far.g) * (1.0 - 0.1 
 // Carts go from the door to the press and the bench, on two wheels.
 float bend = vFloor.y + 0.95 + 0.16 * sin(1.1 * vFloor.x) + 0.22 * vFloor.x / (1.0 + abs(vFloor.x)) + 0.05 * (far.r - 0.5);
 float wheels = smoothstep(0.03, 0.012, abs(abs(bend) - 0.3)) * smoothstep(0.35, 0.7, close.b + 0.3 * turned.b) * smoothstep(-0.6, 0.4, vFloor.x);
-diffuseColor.rgb *= 1.0 - 0.3 * wheels;`)
+diffuseColor.rgb *= (1.0 - 0.3 * wheels) * texture2D(uOpen, vMapUv).r;`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
 roughnessFactor *= (1.35 - 0.6 * grain) * mix(1.1, 0.62, burnt) * (1.0 - 0.15 * pool);`);
   };
@@ -282,7 +290,7 @@ roughnessFactor *= (1.35 - 0.6 * grain) * mix(1.1, 0.62, burnt) * (1.0 - 0.15 * 
   box(parts, steel, 0.26, 0.008, 0.24, 2.72, by + 0.09, bz - 0.02, { r: 0.002 });
   box(parts, dark, 0.13, 0.028, 0.004, 2.72, by + 0.045, bz + 0.193, { r: 0 });
   const cup: [number, number][] = [[0, 0], [0.049, 0], [0.0525, 0.003], [0.0532, 0.195], [0.0566, 0.196], [0.0566, 0.204], [0.0522, 0.204], [0.0515, 0.01], [0, 0.006]];
-  const plastic = new THREE.MeshStandardMaterial({ name: "white plastic", color: "#dfe1de", roughness: 0.46, side: THREE.DoubleSide });
+  const plastic = new THREE.MeshStandardMaterial({ name: "white plastic", color: "#dfe1de", roughness: 0.46, side: THREE.DoubleSide, vertexColors: true });
   for (const [x, z, k] of [[3.12, 0.1, 0], [3.12, 0.1, 1], [3.12, 0.1, 2], [3.27, 0.04, 0], [3.25, -0.13, 0]] as const) turn(parts, plastic, cup, x, by + k * 0.014, bz + z, { seg });
   box(parts, plastic, 0.23, 0.012, 0.31, 3.62, by + 0.006, bz + 0.06, { r: 0.002, ry: 0.25 });
   box(parts, steel, 0.08, 0.012, 0.03, 3.65, by + 0.016, bz - 0.07, { r: 0.002, ry: 0.25 });
@@ -299,7 +307,9 @@ roughnessFactor *= (1.35 - 0.6 * grain) * mix(1.1, 0.62, burnt) * (1.0 - 0.15 * 
   box(parts, dark, 0.65, 0.84, 0.018, ox, oy, back + 0.012, { r: 0.003 });
   turn(parts, dark, [[0.15, 0], [0.15, 0.03], [0.138, 0.034], [0.136, 0.02]], 0.12, 2.42, back + 0.004, { axis: "z", seg });
   bottle(parts, mats.red(), steel, 4.32, 0.5, door.z0 - 0.42, 0.5, 0.07);
-  group.add(yield* bakingFree(parts, { mud: 0, dust: 0.25 }));
+  // The roof is lit as well as the walls are, so its joists take no light away, and the skirting is too thin to.
+  const own = blocksOf(parts).filter((b) => b.at[1] < 3.3 && b.at[1] > 0.051);
+  group.add(yield* bakingFree(parts, { mud: 0, dust: 0.25, near: own }));
   const flat = (tw: number, th: number, x: number, y: number, z: number, mat: THREE.Material) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), mat);
     m.position.set(x, y, z);
@@ -360,6 +370,19 @@ roughnessFactor *= (1.35 - 0.6 * grain) * mix(1.1, 0.62, burnt) * (1.0 - 0.15 * 
     screen(draw) {
       draw((board.image as unknown as HTMLCanvasElement).getContext("2d")!);
       board.needsUpdate = true;
+    },
+    *shade(things) {
+      const all = [...own, ...things];
+      // Five centimeters to a dot, and ten where the picture is small.
+      const wide = light ? 90 : 180;
+      ground.value = yield* openInSteps([{ from: [-w, 0, front], along: [2 * w, 0, 0], up: [0, 0, back - front], faces: [0, 1, 0] }], all, wide, light ? 70 : 140);
+      sides.value = yield* openInSteps(
+        [
+          { from: [-w, 0, back], along: [2 * w, 0, 0], up: [0, high, 0], faces: [0, 0, 1] },
+          { from: [-w, 0, back], along: [0, 0, 2 * w], up: [0, high, 0], faces: [1, 0, 0] },
+        ],
+        all, wide, light ? 37 : 74,
+      );
     },
   };
 }

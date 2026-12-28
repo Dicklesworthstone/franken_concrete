@@ -9,6 +9,7 @@ import { num } from "../../figures/lib";
 import { FASTER, floor, RATE, WITHIN, type Now, type State, type Test, type View } from "../../machines/breaks";
 import { concrete, plain, SLUMP, slumpInSteps } from "../../models/cubic";
 import { fair } from "../../models/fair-sky";
+import { block, moved } from "../../models/hidden";
 import { bakingFree, box, clamp01, gravelNormal, mats, Noise3, rng, v3 } from "../../models/kit";
 import { CLEAR, type Weather } from "../../models/light";
 import { mixerParts } from "../../models/mixer";
@@ -95,7 +96,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   };
   shine();
   r.regained(shine);
-  r.scene.environmentIntensity = 0.8;
+  r.scene.environmentIntensity = 0.92;
   await breathe();
 
   const [px, pz] = PLACES.press;
@@ -113,6 +114,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   r.scene.add(cone.group);
   const rule = await slowly(ruleInSteps(light));
   cone.group.add(rule);
+  const things = [...moved(press.blocks, px, 0, pz), ...moved(curing.blocks, PLACES.curing[0], 0, PLACES.curing[1])];
   const barrow = makeBarrow({ detail: r.detail }).group;
   barrow.position.set(sx + 1.62, 0, sz - 1.2);
   barrow.rotation.y = 2.75;
@@ -124,8 +126,21 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     p.position.set(x, 0, z);
     p.rotation.y = yaw;
     r.scene.add(p);
+    // Shoes, legs and trunk.
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    for (const foot of [-0.13, 0.13]) things.push(block(x + foot * c + 0.05 * s, 0.05, z - foot * s + 0.05 * c, 0.1, 0.1, 0.29, yaw), block(x + foot * c, 0.5, z - foot * s, 0.14, 0.8, 0.16, yaw));
+    things.push(block(x, 1.2, z, 0.44, 0.6, 0.26, yaw));
     await breathe();
   }
+  // The barrow: its tray, its wheel and its feet.
+  {
+    const [c, s] = [Math.cos(barrow.rotation.y), Math.sin(barrow.rotation.y)];
+    const part = (along: number, y: number, w: number, h: number, d: number) => things.push(block(barrow.position.x + along * c, y, barrow.position.z - along * s, w, h, d, barrow.rotation.y));
+    part(0.12, 0.5, 0.8, 0.22, 0.58);
+    part(0.57, 0.2, 0.36, 0.36, 0.09);
+    part(-0.2, 0.15, 0.2, 0.3, 0.4);
+  }
+  await slowly(bay.shade(things));
   // The yard outside the door, and the truck the sample came from. Its stones are worked out first, by themselves.
   gravelNormal();
   await breathe();
@@ -372,7 +387,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   const look = (view: View): Look => {
     const n = r.narrow();
     if (view === "slump") return { at: V(sx + 0.13, n ? 0.12 : 0.16, sz), distance: n ? 2.1 : 1.75, turn: -24, rise: n ? 24 : 15 };
-    if (view === "curing") return { at: V(-2.5, n ? 0.85 : 0.72, -2.4), distance: n ? 8 : 4.6, turn: 14, rise: 13 };
+    if (view === "curing") return { at: V(-2.5, n ? 0.85 : 0.72, -2.4), distance: n ? 8 : 4.6, turn: 14, rise: 17 };
     if (view === "room") return { at: V(n ? 1.15 : 0.95, n ? 1.3 : 1.2, -1.2), distance: n ? 11 : 8.8, turn: n ? -26 : -21, rise: 9 };
     return { at: V(px + (n ? 0.1 : 0.18), n ? 1.1 : 1.07, pz), distance: n ? 3.25 : 2.5, turn: 15, rise: 6 };
   };

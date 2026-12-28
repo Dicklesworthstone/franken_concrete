@@ -15,6 +15,9 @@ export interface Masonry {
   dusty: readonly [x: number, z: number];
   /** Without the pores, which a small screen can't show. */
   light: boolean;
+  /** How open the wall behind and, over it, the one on the left are to the light, and where the first of them stands. */
+  open: { value: THREE.Texture };
+  back: number;
 }
 
 const WALL = /* glsl */ `
@@ -61,24 +64,30 @@ const WALL = /* glsl */ `
   coat *= 1.0 - 0.26 * rub;
   // Corners see less of the room's light: by the floor, by the roof, and where two walls meet.
   float shut = 0.34 * exp(-vWall.y / 0.16) + 0.26 * exp(-(HIGH - vWall.y) / 0.34) + 0.22 * exp(-(HALF - abs(vPlace.x)) / 0.4) * step(abs(vPlace.x), HALF - 0.001);
-  diffuseColor.rgb = coat * (1.0 - min(shut, 0.6));
+  // And so does what stands behind something.
+  bool behind = abs(vPlace.z - BACK) < 0.01;
+  if (behind || vPlace.x < 0.01 - HALF)
+    shut = 1.0 - (1.0 - min(shut, 0.6)) * texture2D(uOpen, vec2((behind ? vPlace.x + HALF : vPlace.z - BACK) / (2.0 * HALF), 0.5 * clamp(vPlace.y / HIGH, 0.01, 0.99) + (behind ? 0.0 : 0.5))).r;
+  else shut = min(shut, 0.6);
+  diffuseColor.rgb = coat * (1.0 - shut);
   wRough = clamp(0.4 + 0.24 * (broad.b - 0.4) + 0.22 * low + 0.3 * specks + 0.16 * pore + 0.1 * (own.x - 0.5), 0.3, 0.95);
 }`;
 
 /** The paint of a wall. Two walls of different colors share one program. */
 export function blockWall(color: string, o: Masonry): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ name: "block wall", color, roughness: 0.5, metalness: 0 });
-  const given = `#define HALF ${o.half.toFixed(3)}\n#define HIGH ${o.high.toFixed(3)}\n${o.light ? "" : "#define PORES\n"}`;
+  const given = `#define HALF ${o.half.toFixed(3)}\n#define HIGH ${o.high.toFixed(3)}\n#define BACK ${o.back.toFixed(3)}\n${o.light ? "" : "#define PORES\n"}`;
   m.customProgramCacheKey = () => `block-wall ${given}`;
   m.onBeforeCompile = (s) => {
     s.uniforms.uNoise = { value: noiseTexture() };
+    s.uniforms.uOpen = o.open;
     s.uniforms.uDusty = { value: new THREE.Vector2(...o.dusty) };
     const between = "varying vec2 vWall;\nvarying vec3 vPlace, vAlong, vRise;";
     s.vertexShader = s.vertexShader
       .replace("#include <common>", `#include <common>\n${between}`)
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWall = uv;\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz;\nvAlong = normalMatrix * vec3(1.0, 0.0, 0.0);\nvRise = normalMatrix * vec3(0.0, 1.0, 0.0);");
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", `#include <common>\n${given}${between}\nuniform sampler2D uNoise;\nuniform vec2 uDusty;\nvec2 wSlope;\nfloat wRough;`)
+      .replace("#include <common>", `#include <common>\n${given}${between}\nuniform sampler2D uNoise, uOpen;\nuniform vec2 uDusty;\nvec2 wSlope;\nfloat wRough;`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${WALL}`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = wRough;")
       .replace("#include <normal_fragment_maps>", "normal = normalize(normal - wSlope.x * normalize(vAlong) - wSlope.y * normalize(vRise));");
