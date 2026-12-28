@@ -10,7 +10,7 @@ import { coarse, fromAfar, settling } from "../../models/kiln-parts";
 import { litRooms } from "../../models/lit-rooms";
 import { lowSunInSteps } from "../../models/low-sun";
 import { Noise3 } from "../../models/maths";
-import { TOWER } from "../../models/preheater-dims";
+import { TOWER } from "../../models/tower-dims";
 import { landInSteps, road, roadInSteps, sunless, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { DEPARTMENTS, LOADING, MASTS, pole, WEAR } from "../../models/works";

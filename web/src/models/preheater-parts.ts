@@ -1,7 +1,8 @@
 /** Parts of the preheater: cyclones with their scrolls, linings and dip tubes, meal pipes with balanced flaps, splash boxes. */
 import * as THREE from "three";
 import { mats, node, paint, v3, type V3 } from "./kit";
-import { TOWER, type Stage } from "./preheater-dims";
+import type { Stage } from "./preheater-dims";
+import { TOWER } from "./tower-dims";
 import { TAU, add, bar, bolt, box, casing, cyl, duct, forged, frame, hoop, loft, machine, plain, revolve, settle, slabAcross, turn } from "./kiln-parts";
 import { isCoarse } from "./kiln-fuse";
 

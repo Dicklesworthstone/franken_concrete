@@ -6,7 +6,7 @@
 import { chart, fmt, trace } from "../figures/lib";
 import { COOLER, COOLER_AREA, LAYER_SPEED } from "../models/cooler-dims";
 import { CREEP, FEET, KILN, RATIO, TILT, bedHalfAngle, insideRadius } from "../models/kiln-dims";
-import { TOWER } from "../models/preheater-dims";
+import { TOWER } from "../models/tower-dims";
 import { records } from "../records";
 import { facts, gauges, headline, machine } from "./lib";
 

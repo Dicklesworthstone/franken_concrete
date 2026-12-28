@@ -11,9 +11,10 @@ import { mats, node, v3, type V3 } from "./kit";
 import { axisY } from "./kiln-dims";
 import { TAU, add, bar, bolt, box, casing, coarse, concrete, cyl, duct, forged, girder, hbeam, hoop, loft, machine, motor, pedestal, revolve, settle, turn, volute } from "./kiln-parts";
 import { isCoarse } from "./kiln-fuse";
-import { FLAPS, FLAP_MASS, FLAP_OPEN, STAGES, TOWER, radiusAtAll, type Stage } from "./preheater-dims";
+import { FLAPS, FLAP_MASS, FLAP_OPEN, STAGES, radiusAtAll, type Stage } from "./preheater-dims";
 import { apexOf, cannon, cyclone, flapParts, leverParts, hopperPiece, inletOf, mealPipe, splashBox } from "./preheater-parts";
 import { ELEVATOR, along, makeTower, type Passer } from "./preheater-tower";
+import { TOWER } from "./tower-dims";
 
 export { FLAPS, FLAP_MASS, FLAP_OPEN, STAGES, TOWER };
 

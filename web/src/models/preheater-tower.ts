@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { mats, paint, v3, type V3 } from "./kit";
 import { isCoarse, isFar } from "./kiln-fuse";
-import { TOWER } from "./preheater-dims";
+import { TOWER } from "./tower-dims";
 import { bar, box, casing, concrete, cyl, flight, floor, forged, girder, handrail, hbeam, hoop, machine, motor, plain, slabAcross } from "./kiln-parts";
 
 /** Something round that goes through floors: its middle and radius at a height, or nothing there. */
