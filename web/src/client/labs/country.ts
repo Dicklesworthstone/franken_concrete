@@ -11,9 +11,10 @@ import { called } from "../../figures/country";
 import { calm, site } from "../../names";
 import { slowly } from "../../models/slowly";
 import { points, records } from "../../records";
+import type { Layout } from "../link";
 import { makeGround } from "./country-land";
 import { columns, crowd, depot, glows, heap, kilnLine, mixYards, onPhone, spread } from "./country-marks";
-import { photo } from "./photo";
+import { landscape } from "./photo";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
 
 interface Scene {
@@ -32,15 +33,24 @@ interface Mark {
   cls: string;
   shown: () => boolean;
 }
+/**
+ * How much of the map is seen: its middle stands in the middle of what the controls leave free, and as wide a piece of it
+ * fills that at every size of the window. `5-country.css` puts the still picture where this puts the scene.
+ */
+export const framed = ({ width, height, covers }: Layout): [x: number, y: number, more: number] => {
+  const left = Math.max(0, ...covers.map((c) => c.right));
+  return [left / 2 / width, 0, (SEEN * height) / (width - left)];
+};
+const SEEN = 1.6;
 /** Units of height to a thousand tonnes, over the whole country and beside one plant. */
 const TALL = { country: 0.0165, plant: 0.0042 };
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
 export default async function (stage: Stage, choose: (values: Record<string, unknown>) => void): Promise<Lab> {
   const c = await records.load("country");
-  const r = room(stage, { fov: 28, sway: 2.4, rise: [18, 84], offset: (narrow) => (narrow ? [0, 0.02] : [0.004, 0.03]), exposure: 1.2, zoom: [0.3, 1.25] });
+  const r = room(stage, { fov: 28, sway: 2.4, rise: [18, 84], offset: (_, l) => framed(l), exposure: 1.2, zoom: [0.3, 1.25] });
   const light = r.detail === "light";
-  const ground = await slowly(makeGround(c, await photo(light ? "country-small" : "country"), light));
+  const ground = await slowly(makeGround(c, ...(await landscape(light)), light));
   const lots = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(ground.borders(), 3)), new THREE.LineBasicMaterial({ color: "#b9c6d6", transparent: true, opacity: 0.3 }));
   /** Round the district looked at. */
   const edge = new LineSegments2(new LineSegmentsGeometry(), new LineMaterial({ color: "#38e0c4", linewidth: 2.2, transparent: true, opacity: 0.95 }));
@@ -144,11 +154,11 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   };
 
   /* ---------- Where to look from ---------- */
-  const whole = (): Look => (r.narrow() ? { at: V(12, 0, 2), distance: 740, turn: 0, rise: 66 } : { at: V(0, 0, 4), distance: 565, turn: 0, rise: 50 });
+  const whole = (): Look => (r.narrow() ? { at: V(0, 0, 8), distance: 740, turn: 0, rise: 64 } : { at: V(0, 0, 4), distance: 620, turn: 0, rise: 50 });
   const view = (s: Scene): Look => {
     if (s.look === "country") return whole();
     const f = feet[s.plant]!;
-    return { at: V(f.x, f.y + 5, f.z), distance: r.narrow() ? 82 : 66, turn: clamp(-f.x / 12, -16, 16), rise: 24 };
+    return { at: V(f.x, f.y + 5, f.z), distance: r.narrow() ? 64 : 60, turn: clamp(-f.x / 12, -16, 16), rise: 24 };
   };
   r.pick(
     () => [...feet.map((f, k) => V(f.x, f.y + size[k]!, f.z)), ...marks.map((m) => (m.shown() ? m.at : V(0, 0, 1e6)))],

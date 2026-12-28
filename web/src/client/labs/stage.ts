@@ -38,8 +38,8 @@ export interface Look {
 export interface RoomOptions {
   /** Upright field of view, degrees. */
   fov: number;
-  /** Where the subject sits from the middle, as shares of the stage: right and down. */
-  offset?: (narrow: boolean, layout: Layout) => [x: number, y: number];
+  /** Where the subject sits from the middle, as shares of the stage: right and down. And how many times as much to show from the same place. */
+  offset?: (narrow: boolean, layout: Layout) => [x: number, y: number, more?: number];
   /** Degrees the camera drifts to either side by itself. */
   sway?: number;
   /** Lowest and highest view, degrees above the ground. */
@@ -633,10 +633,10 @@ export function room(stage: Stage, o: RoomOptions): Room {
     const d = look.distance * (set?.[2] ?? 1) * zoomed;
     camera.position.set(look.at.x + Math.sin(a) * Math.cos(e) * d, look.at.y + Math.sin(e) * d, look.at.z + Math.cos(a) * Math.cos(e) * d);
     camera.lookAt(look.at);
-    if (set?.[3]) camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(o.fov) / 2) * set[3]));
     camera.near = d / 40;
     camera.far = Math.max(o.depth ?? 0, d * 8);
-    const [x, y] = set ?? o.offset?.(narrow(), layout) ?? [0, 0];
+    const [x, y, more] = set ? [set[0], set[1], set[3]] : (o.offset?.(narrow(), layout) ?? [0, 0]);
+    if (more) camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(o.fov) / 2) * more));
     camera.setViewOffset(width, height, -width * x!, -height * y!, width, height);
     camera.updateProjectionMatrix();
   };

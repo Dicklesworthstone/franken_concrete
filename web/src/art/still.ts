@@ -50,7 +50,7 @@ interface Shot {
   /** The stage, what says that it is running, and how to bring it to its first moment. */
   stage: string;
   running: string;
-  ready?: (page: Page) => Promise<void>;
+  ready?: ((page: Page) => Promise<void>) | undefined;
 }
 const faults: string[] = [];
 async function still(name: string, o: Shot) {
@@ -101,6 +101,9 @@ for (const file of new Bun.Glob("**/index.html").scanSync(folder)) {
   const html = await Bun.file(join(folder, file)).text();
   for (const [, name] of html.matchAll(/<figure class="fig lab[^"]*" id="fig-([a-z]+)"[^>]*>\s*(?:<div class="place">)?<div class="stage3"/g)) if (!scenes.has(name!)) scenes.set(name!, `/${file.replace(/index\.html$/, "")}`);
 }
+/** Scenes whose still shows more than the stage does, for every width of the window (5-country.css). */
+const FRAMES: Record<string, string | undefined> = { country: "0 0 1 1.6" };
+const framed = (at: string, frame: string) => async (page: Page) => void (await page.evaluate(([at, frame]) => (document.querySelector<HTMLElement>(`${at} .stage3`)!.dataset.frame = frame), [at, frame] as const));
 const unknown = names.filter((n) => n !== "opening" && !scenes.has(n));
 if (unknown.length || !scenes.size) throw Error(`No scene on the built pages is called ${unknown.join(" or ") || "anything"}.`);
 for (const [name, on] of scenes) {
@@ -113,8 +116,9 @@ for (const [name, on] of scenes) {
     running: `${at} .stage3.live`,
     css: `${at}{position:fixed!important;inset:0;z-index:99;margin:0!important;border:0!important;border-radius:0!important;opacity:1!important;transform:none!important;width:auto!important;max-width:none!important}${at} :is(.desk,.view,footer){display:none!important}${at} .stage3{position:absolute;inset:0;width:100%;height:100%!important;border-radius:0}${at} .stage3 :is(img,canvas,.pins){animation:none!important;translate:none!important}`,
   };
+  const wide = FRAMES[name];
   jobs.push(
-    () => still(`lab/${name}.webp`, { ...figure, width: 1800, height: 900, dots: 1.2, detail: "full" }),
+    () => still(`lab/${name}.webp`, { ...figure, width: wide ? 2000 : 1800, height: wide ? 1000 : 900, dots: 1.2, detail: "full", ready: wide ? framed(at, wide) : undefined }),
     () => still(`lab/${name}-narrow.webp`, { ...figure, width: 640, height: 640, dots: 2, detail: "light" }),
   );
 }

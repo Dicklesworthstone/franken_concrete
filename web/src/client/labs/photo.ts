@@ -16,3 +16,5 @@ export async function photo(name: string): Promise<THREE.Texture> {
   t.needsUpdate = true;
   return t;
 }
+/** The country from space, and all that lies round it. */
+export const landscape = (light: boolean) => Promise.all([photo(light ? "country-small" : "country"), photo(light ? "country-around-small" : "country-around")]);

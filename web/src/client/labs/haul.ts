@@ -19,7 +19,7 @@ import { columns, crowd, glows, harbour, kilnLine, onPhone, spread } from "./cou
 import { type CostView, dyeing, layCosts } from "./haul-cost";
 import { deal, lotsOf, nearest, sitesOf, supply } from "./haul-plan";
 import { layRails, type Moves, type Rails } from "./haul-rails";
-import { photo } from "./photo";
+import { landscape } from "./photo";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
 
 interface Scene {
@@ -72,7 +72,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const r = room(stage, { fov: 28, sway: 2.4, rise: [18, 84], offset: (narrow) => (narrow ? [0, 0.02] : [0.004, 0.03]), exposure: 1.2, zoom: [0.25, 1.25] });
   const paint = dyeing();
   const light = r.detail === "light";
-  const ground = await slowly(makeGround(c, await photo(light ? "country-small" : "country"), light, paint.dye));
+  const ground = await slowly(makeGround(c, ...(await landscape(light)), light, paint.dye));
   onPhone(r.detail === "light");
   const states = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(ground.borders(), 3)), new THREE.LineBasicMaterial({ color: "#b9c6d6", transparent: true, opacity: 0.3 }));
   r.scene.add(ground.group, states, new THREE.HemisphereLight("#8fa9da", "#3a2416", 1.7));

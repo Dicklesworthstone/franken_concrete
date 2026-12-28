@@ -8,7 +8,7 @@ and round-0.json to round-6.json next to this file, and the photographs and squa
 lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
 Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
 
-Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, regions, tape, san-antonio, rounds, drives, rises, colors.
+Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, regions, tape, san-antonio, rounds, drives, rises, colors, around.
 """
 
 import base64, collections, concurrent.futures, csv, functools, importlib.util, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
@@ -681,6 +681,65 @@ def colors():
     flat_ = PIL.Image.fromarray(full.round().astype("uint8"))
     for name, wide in (("country", 2048), ("country-small", 1280)):
         flat_.resize((wide, round(wide * rows / cols)), PIL.Image.LANCZOS).save(HERE.parent / f"media/air/{name}.webp", quality=78, method=6)
+
+
+# The land and the sea round that map, km, so that it has no edge in sight. The pole lies just north of it.
+AROUND = (-6400, -1900, 5200, 5400)
+
+
+def around():
+    """The country's surroundings, 7 km to a point, already lit as `country-land.ts` lights what is abroad. Far off and dark
+    as they are, they need no relief of their own on the page."""
+    west, south, east, north = AROUND
+    cols, rows = 1600, round(1600 * (north - south) / (east - west))
+    fine = 2
+    x, y = np.meshgrid(west + (np.arange(cols * fine) + 0.5) / (cols * fine) * (east - west), north - (np.arange(rows * fine) + 0.5) / (rows * fine) * (north - south))
+    lon, lat = globe(x, y)
+
+    def read(a):
+        """A picture of the whole earth where each cell falls, round the date line too."""
+        tall, wide = a.shape[:2]
+        u, v = (lon + 180) / 360 * wide - 0.5, np.clip((90 - lat) / 180 * tall - 0.5, 0, tall - 1.001)
+        i, j = v.astype(int), np.floor(u).astype(int)
+        f, g = v - i, u - j
+        if a.ndim == 3:
+            f, g = f[..., None], g[..., None]
+        k = lambda n: a[n, j % wide] * (1 - g) + a[n, (j + 1) % wide] * g
+        return k(i) * (1 - f) + k(i + 1) * f
+
+    PIL.Image.MAX_IMAGE_PIXELS = 21600 * 10800
+    high = read(tifffile.imread(fetch(
+        "relief/earth.tif", "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage",
+        bbox="-180,-90,180,90", bboxSR=4326, imageSR=4326, size="3600,1800", format="tiff", pixelType="F32", adjustAspectRatio="false", interpolation="RSP_BilinearInterpolation", f="image")).astype(float))
+    seen = read(np.asarray(PIL.Image.open(CACHE / "relief/blue-marble-2004-07.jpg").reduce(3).convert("RGB"), float))
+    # As in `colors`: water has a color of its own, and land goes on under it.
+    water = (seen[..., 2] >= seen[..., 1]) & (seen[..., 0] < 30)
+    wet = nd.binary_dilation((high <= 0) | water, iterations=2)
+    seen = seen[tuple(nd.distance_transform_edt(wet, return_distances=False, return_indices=True))]
+    linear = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    shown = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 0) ** (1 / 2.4) - 0.055)
+    blend = lambda a, b, k: a + (b - a) * k[..., None]
+    # From here on it is the shader of `country-land.ts`, in the same units: 10 km to a unit, land 25 times as high as it is.
+    up = np.where(high > 0, 0.0025, 0.0025 * 0.35)
+    cell = (east - west) / (cols * fine) * 0.1
+    smooth = nd.gaussian_filter(high, 1.6)
+    n = np.dstack((-np.gradient(smooth, axis=1) / cell * up * 1.2, np.ones_like(high), -np.gradient(smooth, axis=0) / cell * up * 1.2))
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    light = np.array((-0.84, 0.42, -0.34)) / np.linalg.norm((-0.84, 0.42, -0.34))
+    sun = np.maximum(n @ light, 0) / light[1]
+    day = sun ** 1.2
+    day = 0.1 + 1.26 * day / (1 + 0.4 * day)
+    tint = linear(seen / 255) ** 0.78
+    tint /= 1 + 1.1 * (tint @ (0.3, 0.6, 0.1))[..., None]
+    lit = tint * (np.array((1.95, 1.10, 0.58)) * day[..., None] * 0.72 + np.array((0.30, 0.42, 0.74)) * (0.55 + 0.45 * n[..., 1:2])) * (0.36, 0.42, 0.52)
+    lit = blend(lit, np.array((0.12, 0.23, 0.34)) * 0.75, nd.gaussian_filter((water & (high > 0)).astype(float), 1) * 0.85 * 0.35)
+    deep = np.clip(-high / 4200, 0, 1)
+    sea = blend(np.array((0.016, 0.062, 0.086)), np.array((0.004, 0.011, 0.024)), deep ** 0.42) * (0.55 + 0.62 * sun[..., None])
+    land = nd.gaussian_filter((high > 0).astype(float), 0.8)
+    sea = sea + np.array((0.03, 0.11, 0.14)) * nd.gaussian_filter(land, 2.4)[..., None]
+    picture = PIL.Image.fromarray((shown(np.clip(blend(sea, lit, land), 0, 1)) * 255).round().astype("uint8"))
+    for name, wide in (("country-around", cols), ("country-around-small", 900)):
+        picture.resize((wide, round(wide * rows / cols)), PIL.Image.LANCZOS).save(HERE.parent / f"media/air/{name}.webp", quality=76, method=6)
 
 
 def drawn(name, folder, tol, least=0, rank=None):
@@ -2152,6 +2211,6 @@ def regions():
 
 
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
-STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises, "colors": colors}
+STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises, "colors": colors, "around": around}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()

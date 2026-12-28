@@ -1,15 +1,25 @@
 /**
  * The ground of the cement map: the country's real relief and color under a low sun, its coasts, lakes, rivers and
- * state lines, and the sea floor around it. Ten kilometres to a unit, north to −z.
+ * state lines, and the sea floor around it. Ten kilometres to a unit, north to −z. Round that lie the rest of the
+ * continent and two oceans, coarser and flat, whose light is already in their picture.
  */
 import * as THREE from "three";
 import { cells, points, type Country } from "../../records";
-import { clamp, INK } from "./stage";
+import { clamp, INK, smooth } from "./stage";
 import { paper } from "../../models/paper";
 
 const S = 0.1;
 /** Land is drawn 25 times as high as it is, and the sea floor 6 times as deep. */
 const [UP, DOWN] = [0.0025, 0.0006];
+
+/** The edges of `media/air/country-around.webp`, km, as `data/make.py` cut it. */
+const AROUND = { west: -6400, south: -1900, east: 5200, north: 5400 };
+/** Shares of the map, from its rim, over which it goes over into that. */
+const RIM = [0.045, 0.06] as const;
+/** What lies far off fades into the dusk, which the sky over the horizon begins with. */
+const DUSK = `
+const vec3 HAZE = vec3(0.029, 0.043, 0.072);
+vec3 dusk(vec3 color, float far) { return mix(color, HAZE, 1.0 - exp(-pow(far / 1050.0, 4.0))); }`;
 
 export interface Ground {
   group: THREE.Group;
@@ -37,8 +47,8 @@ export interface Dye {
   body: string;
 }
 
-/** `seen` is the land's color from space, over the whole map. */
-export function* makeGround(c: Country, seen: THREE.Texture, light: boolean, dye?: Dye): Generator<void, Ground> {
+/** `seen` is the land's color from space, over the whole map, and `beyond` is all that lies round it. */
+export function* makeGround(c: Country, seen: THREE.Texture, beyond: THREE.Texture, light: boolean, dye?: Dye): Generator<void, Ground> {
   const { cols, rows } = c.high;
   const [cx, cy] = [-49, 1720];
   const [wide, tall] = [c.east - c.west, c.north - c.south];
@@ -71,7 +81,10 @@ export function* makeGround(c: Country, seen: THREE.Texture, light: boolean, dye
     const k = j * cols + i;
     return (high[k]! * (1 - f) + high[k + 1]! * f) * (1 - g) + (high[k + cols]! * (1 - f) + high[k + cols + 1]! * f) * g;
   };
-  const at = (px: number, pz: number) => Math.max(0, lift(read((px / S + cx - c.west) / wide, (c.north - cy + pz / S) / tall)));
+  /** The map is flat at its rim, as what lies round it is. */
+  const inner = (u: number, v: number) => smooth(clamp(Math.min(u, 1 - u) / RIM[0])) * smooth(clamp(Math.min(v, 1 - v) / RIM[1]));
+  const height = (u: number, v: number) => lift(read(u, v)) * inner(u, v);
+  const at = (px: number, pz: number) => Math.max(0, height((px / S + cx - c.west) / wide, (c.north - cy + pz / S) / tall));
 
   /* ---------- Slopes, for the light ---------- */
   const half = THREE.DataUtils.toHalfFloat;
@@ -151,13 +164,13 @@ export function* makeGround(c: Country, seen: THREE.Texture, light: boolean, dye
   const uniforms = {
     uRelief: { value: relief },
     uSeen: { value: seen },
+    uBeyond: { value: beyond },
+    uSpan: { value: new THREE.Vector4(X(AROUND.west), Z(AROUND.north), (AROUND.east - AROUND.west) * S, (AROUND.north - AROUND.south) * S) },
     uChart: { value: chart.texture },
     uMarks: { value: marks.texture },
     uBefore: { value: before.texture },
     uFade: { value: 1 },
     uSun: { value: new THREE.Vector3(-0.84, 0.42, -0.34).normalize() },
-    uInk: { value: new THREE.Color(INK) },
-    uShown: { value: new THREE.Color().setHex(INK, THREE.LinearSRGBColorSpace) },
     uCell: { value: new THREE.Vector2(1 / chart.canvas.width, 1 / chart.canvas.height) },
     ...dye?.uniforms,
   };
@@ -166,8 +179,9 @@ export function* makeGround(c: Country, seen: THREE.Texture, light: boolean, dye
     uniforms,
     vertexShader: "varying vec2 vUv; varying vec3 vAt; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: `
-uniform sampler2D uRelief, uSeen, uChart, uMarks, uBefore; uniform float uFade; uniform vec3 uSun, uInk, uShown; uniform vec2 uCell;
+uniform sampler2D uRelief, uSeen, uBeyond, uChart, uMarks, uBefore; uniform float uFade; uniform vec3 uSun; uniform vec2 uCell; uniform vec4 uSpan;
 varying vec2 vUv; varying vec3 vAt;
+${DUSK}
 ${dye?.head ?? ""}
 void main() {
   vec4 g = texture2D(uRelief, vUv);
@@ -203,15 +217,65 @@ ${dye?.body ?? ""}
   for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; shore += smoothstep(0.1, 0.3, texture2D(uChart, vUv + vec2(cos(a), sin(a)) * uCell * 7.0).r); }
   sea += vec3(0.03, 0.11, 0.14) * shore / 8.0;
   vec3 color = mix(sea, lit, land);
-  // The map ends in the dark of the page.
-  vec2 edge = smoothstep(vec2(0.0), vec2(0.16, 0.2), vUv) * smoothstep(vec2(0.0), vec2(0.14, 0.2), 1.0 - vUv);
-  gl_FragColor = vec4(mix(uInk, color, edge.x * edge.y), 1.0);
+  vec2 rim = smoothstep(vec2(0.0), vec2(${RIM.join()}), min(vUv, 1.0 - vUv));
+  color = mix(texture2D(uBeyond, (vAt.xz - uSpan.xy) / uSpan.zw).rgb, color, rim.x * rim.y);
+  gl_FragColor = vec4(dusk(color, distance(cameraPosition, vAt)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  // The page's dark isn't toned like the map is, so the last of the fade goes to that colour as it is shown.
-  gl_FragColor.rgb = mix(uShown, gl_FragColor.rgb, smoothstep(0.0, 0.08, edge.x * edge.y));
 }`,
   });
+  const outside = new THREE.ShaderMaterial({
+    name: "country-around",
+    uniforms: { uBeyond: uniforms.uBeyond },
+    vertexShader: "varying vec2 vUv; varying vec3 vAt; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: `
+uniform sampler2D uBeyond;
+varying vec2 vUv; varying vec3 vAt;
+${DUSK}
+void main() {
+  // The picture ends in the haze, near the pole and far out at sea.
+  vec2 rim = smoothstep(vec2(0.0), vec2(0.1, 0.16), min(vUv, 1.0 - vUv));
+  gl_FragColor = vec4(mix(HAZE, dusk(texture2D(uBeyond, vUv).rgb, distance(cameraPosition, vAt)), rim.x * rim.y), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 24, 16),
+    new THREE.ShaderMaterial({
+      name: "country-sky",
+      side: THREE.BackSide,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: { uSun: uniforms.uSun, uInk: { value: new THREE.Color(INK) } },
+      // It goes with the camera, behind everything.
+      vertexShader: "varying vec3 vWay; void main() { vWay = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 100.0, 1.0); }",
+      fragmentShader: `
+uniform vec3 uSun, uInk; varying vec3 vWay;
+${DUSK}
+void main() {
+  vec3 way = normalize(vWay);
+  float west = 0.5 + 0.5 * dot(normalize(way.xz + 1e-5), normalize(uSun.xz));
+  vec3 low = HAZE * mix(vec3(1.0), vec3(2.4, 1.6, 1.0), west * west * exp(-abs(way.y) * 14.0));
+  gl_FragColor = vec4(mix(low, uInk, smoothstep(0.0, 0.42, way.y)), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    }),
+  );
+  sky.renderOrder = -1;
+  sky.frustumCulled = false;
+  /** It has a hole where the map is, whose rim lies on it. */
+  const ring = () => {
+    const { x, y, z, w } = uniforms.uSpan.value;
+    const lap = 0.6;
+    const [us, vs] = [[x, X(c.west) + lap, X(c.east) - lap, x + z], [y, Z(c.north) + lap, Z(c.south) - lap, y + w]];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(vs.flatMap((b) => us.flatMap((a) => [a, -0.02, b])), 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(vs.flatMap((b) => us.flatMap((a) => [(a - x) / z, (b - y) / w])), 2));
+    g.setIndex([0, 1, 2, 4, 6, 8, 9, 10].flatMap((i) => [i, i + 4, i + 1, i + 1, i + 4, i + 5]));
+    return g;
+  };
   const every = light ? 2 : 1;
   const [nx, nz] = [Math.floor(cols / every), Math.floor(rows / every)];
   const pos = new Float32Array(nx * nz * 3);
@@ -220,7 +284,7 @@ ${dye?.body ?? ""}
     for (let q = 0; q < nx; q++) {
       const i = r * nx + q;
       const [u, v] = [q / (nx - 1), r / (nz - 1)];
-      pos.set([X(c.west + u * wide), lift(read(u, v)), Z(c.north - v * tall)], i * 3);
+      pos.set([X(c.west + u * wide), height(u, v), Z(c.north - v * tall)], i * 3);
       uv.set([u, v], i * 2);
     }
     if (r % 40 === 0) yield;
@@ -234,7 +298,7 @@ ${dye?.body ?? ""}
   body.setIndex(new THREE.BufferAttribute(idx, 1));
   const mesh = new THREE.Mesh(body, material);
   mesh.frustumCulled = false;
-  const group = new THREE.Group().add(mesh);
+  const group = new THREE.Group().add(sky, mesh, new THREE.Mesh(ring(), outside));
 
   return {
     group,

@@ -48,7 +48,7 @@ Build again whenever `crates/` or `registries/` changes. The site offers only th
 | `src/models/` | What stands in the scenes: trucks, plant, pump, crane, bridges, kiln, press, people and trees. The `*-size.ts` and `*-dims.ts` files hold the dimensions and where each came from |
 | `src/client/highlights.ts` | Turns any answer into words and tables for the terminal's Readable view |
 | `data/`, `src/records.ts` | The public records behind the figures, `make.py`, which builds them from the originals, and their addresses |
-| `media/air/`, `media/streets/`, `media/rises.bin` | San Antonio from the air, what stands along its streets (a file to each square kilometre that a truck can pass), and how high its roads and bridges lie. `make.py` makes all three |
+| `media/air/`, `media/streets/`, `media/rises.bin` | San Antonio from the air, the country and all that lies round it from space, what stands along the city's streets (a file to each square kilometre that a truck can pass), and how high its roads and bridges lie. `make.py` makes them all |
 | `src/results.ts` | The forecasts whose answer has come out, from `archive/forecasts/settlements/`. The build has the engine score each one again and stops if it doesn't get the archive's number |
 | `src/own.ts`, `src/own/fconc.mjs` | What people and agents take home: a script that fetches the page's engine, checks its digest and runs it in Node 20 or newer, and `llms.txt`, which lists every command with its inputs. `src/own.test.ts` holds the answers at home to the ones on the page |
 | `src/tables.ts` | Answers worked out ahead of time, such as the 49 mornings of the heat map, cached in `engine/dist/tables.json` |
