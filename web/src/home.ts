@@ -848,7 +848,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
   const map = `<section class="band" id="map" data-chapter="dispatch"><div class="wrap"><h2>${title("From the quarry to *the test lab*.")}</h2><p class="lede">All ${verbs.length} commands, at the place in the business where you’d reach for them. Press one and it runs in your browser.${own}</p>
 ${panel({ todo: "Pick a command", chip: `${verbs.length} commands`, cls: "gap", body: chain() })}</div></section>`;
   return {
-    own: Object.fromEntries(list.map((c, i) => [c.id, `${whole(c)}\n${c.id === proof.id ? map : ""}${i + 1 < chapters.length ? onward(chapters[i + 1]!) : onward(dispatch, "Back to the first chapter")}`])),
+    own: Object.fromEntries(list.map((c, i) => [c.id, `${whole(c)}\n${c.id === proof.id ? map : ""}${i + 1 < chapters.length ? onward(chapters[i + 1]!) : onward(dispatch, "First chapter")}`])),
     front: `${hero(calm)}${facts()}
 <section class="band" id="why" data-chapter="dispatch"><div class="wrap"><h2>${title("An engine that can *prove it*.")}</h2><p class="lede">Ready-mix runs on phone calls, spreadsheets and a good dispatcher’s memory. FrankenConcrete puts the rules, the money and the chemistry into one program that shows its work.</p>${why()}</div></section>
 
