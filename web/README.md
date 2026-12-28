@@ -55,7 +55,7 @@ Build again whenever `crates/` or `registries/` changes. The site offers only th
 | `src/client/engine.ts`, `engine.worker.ts`, `wasi.ts` | The line from the page to the engine |
 | `src/data.ts` | What the page reads from `registries/`, `fixtures/` and `crates/` |
 | `src/cards.ts`, `src/art/` | The share cards' words, and the scripts that photograph the scenes and paint the leaves |
-| `src/styles/` | The stylesheet, joined in the order of the file names |
+| `src/styles/` | The styles, in the order of the file names: one sheet for every page, and a second with those of the page's own figures |
 | `src/build.ts`, `check.ts`, `smoke.ts` | The build, the static check and the browser test |
 | `src/sums.ts` | What the build wrote, kept beside the folder as `out.sums`. `check.ts` and `publish.ts` compare every file with it, since a disk once kept the wrong half of one |
 | `src/publish.ts` | Puts `out/` online with `wrangler deploy` and keeps the scripts of the last seven days there. A page fetches its scripts while its reader scrolls, so one that was open during a release still needs the old ones |
@@ -82,6 +82,7 @@ The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling
 - What a scene draws aside, such as the pictures of the trees for their cards, has its shaders and leaves ready first (`draft` in `stage.ts`). Drawn without that, the first visit to a plant stopped for 70 ms.
 - Scenes ask for their pictures with `nextFrame`, so that a job in `slowly.ts` stops while a picture is due. Short steps alone are not enough: their messages kept the worker busy, and pictures of the scene on screen came up to half a second late while the next one was built.
 - A large picture, such as the photograph of San Antonio, goes to the graphics card in strips (`strips` in `stage.ts`), and a shape of more than half a megabyte in bites (`rooms` and `fill`). Sent whole they hold up everything else for a tenth of a second. A picture that brings its own smaller copies needs all of them sent, or it is empty from afar: that once took the leaves off every distant tree.
+- The page's own thread never loads Three.js, since the worker that draws has it already. A figure or a machine's panel that needs a model's numbers takes them from a file without vectors, such as `models/tower-dims.ts`. `src/lean.test.ts` follows the imports.
 - What a job does between two `yield`s should stay under 20 ms. To find a step that doesn't, record a trace of the drawing worker while a scene opens and look for its longest tasks. Whatever asks the graphics card for an answer, such as its limits, belongs in `press`, where the card has nothing to do yet.
 - Trees out of view are left out one by one (`models/culled.ts`), and still parts that share a material are drawn together (`models/gather.ts`).
 - A graphics card that can't keep up gets fewer pixels and keeps every part. When it has time again, the scene goes back to more. A computer whose processor is busy, or a phone that saves its battery with half the pictures, keeps all of them, because fewer would not help it. A drawing time that goes up can mean either, so a step down for that reason alone has to prove itself: if the next 45 pictures aren't drawn quicker, the scene takes it back. The picture is drawn smaller and stretched onto its canvas, which keeps its size: Firefox smeared the edges of a canvas that had just been resized. The `tired` part of `src/smoke.ts` slows the processor and then the card, gives the card its speed back, and looks at all of it.
@@ -102,7 +103,7 @@ A control that is used before its figure is listening counts as soon as it is (`
 
 Add `src/figures/<name>.ts` exporting `figure({ state, run, say, view, shot })`, then place it in a chapter's `sections` in `src/home.ts` with `figure({ name, todo, controls })`. The build draws it with the engine's answer to its starting state, so it is on the page before any script loads. Add its name to `FIGURES` in `src/smoke.ts` so the browser test works its controls. Take the picture for its card with `bun src/art/peeks.ts <section>`, off a build made with `ART=1`.
 
-A figure's own styles go into `src/styles/5-<name>.css`. Only the tiles under a drawing are containers, so an `@container` rule on anything else never applies: use the width of the screen. Look at 320 pixels as well as at 390.
+A figure's own styles go into `src/styles/5-<name>.css`, and only the pages that have the figure load them. What two figures share belongs in `3-figures.css`. Only the tiles under a drawing are containers, so an `@container` rule on anything else never applies: use the width of the screen. Look at 320 pixels as well as at 390.
 
 Copy can link to any section as `#margin`, on whichever page it stands. The build turns that into the address of the page that has the section, and stops if none has.
 

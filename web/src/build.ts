@@ -219,13 +219,25 @@ const define = Object.fromEntries(
 
 /* ---------- Styles ---------- */
 const styles = join(root, "src/styles");
-const css = readdirSync(styles)
+/** A sheet without its comments and the space around its signs. What stands in quotes stays as it is. */
+const pressed = (css: string) => css.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\/\*[\s\S]*?\*\/|\s*([{};,])\s*|\s+/g, (all, quoted, sign) => quoted ?? sign ?? (all.startsWith("/*") ? "" : " "));
+const sheets = readdirSync(styles)
   .filter((f) => f.endsWith(".css"))
   .sort()
-  .map((f) => readFileSync(join(styles, f), "utf8"))
-  .join("\n");
-const sheet = `/a/site.${hash(css)}.css`;
-emit(sheet, css);
+  .map((f) => ({ figure: /^5-(.+)\.css$/.exec(f)?.[1] ?? "", css: pressed(readFileSync(join(styles, f), "utf8")) }));
+/** Whether a sheet is that of one figure. Nothing is drawn before the sheets are there, so a page loads only its own. */
+const single = new Set(readdirSync(join(root, "src/figures")).concat(readdirSync(join(root, "src/machines"))).map((f) => f.replace(".ts", "")));
+const link = (name: string, css: string) => {
+  const path = `/a/${name}.${hash(css)}.css`;
+  emit(path, css);
+  return `<link rel="stylesheet" href="${path}">`;
+};
+const dress = link("site", sheets.filter((s) => !single.has(s.figure)).map((s) => s.css).join(""));
+/** The styles of the figures that stand on a page. */
+const own = (body: string) => {
+  const css = sheets.filter((s) => single.has(s.figure) && body.includes(`id="fig-${s.figure}"`)).map((s) => s.css).join("");
+  return css && link("own", css);
+};
 
 /* ---------- Scripts ---------- */
 async function bundle(entries: string[], extra: Record<string, string>, splitting: boolean) {
@@ -293,7 +305,7 @@ const share = (name: keyof typeof CARDS): Picture => {
   };
   return { src: url(`${name}.jpg`), wide: url(`${name}-wide.jpg`), alt: CARDS[name].alt };
 };
-const head = (js: string) => `${physics.length ? `<meta name="fconc-physics" content="${physics.join(" ")}">` : ""}<link rel="alternate" type="text/plain" title="For agents" href="/llms.txt"><link rel="stylesheet" href="${sheet}"><link rel="modulepreload" href="${js}"><script type="module" src="${js}"></script>`;
+const head = (js: string) => `${physics.length ? `<meta name="fconc-physics" content="${physics.join(" ")}">` : ""}<link rel="alternate" type="text/plain" title="For agents" href="/llms.txt">${dress}<link rel="modulepreload" href="${js}"><script type="module" src="${js}"></script>`;
 /** What search engines read about the site: its name, the program, and where a page belongs. */
 const facts = (...things: object[]) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": things }).replaceAll("<", "\\u003c")}</script>`;
 const about = facts(
@@ -320,7 +332,7 @@ const trail = (path: string, name: string) =>
       { "@type": "ListItem", position: 2, name, item: origin + path },
     ],
   });
-const page = (o: Omit<Shell, "nav">) => emit(o.path === "/404/" ? "404.html" : `${o.path}index.html`, shell({ ...o, nav }));
+const page = (o: Omit<Shell, "nav">) => emit(o.path === "/404/" ? "404.html" : `${o.path}index.html`, shell({ ...o, head: o.head.replace(dress, dress + own(o.body)), nav }));
 
 page({ path: "/", title: "FrankenConcrete · Run the pour before the truck leaves", body: joined(site.front), head: (only ? "" : forward) + head(script("home")) + about, share: share("home") });
 if (!only) {
