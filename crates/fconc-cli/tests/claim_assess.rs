@@ -161,8 +161,10 @@ fn one_wrong_use_has_one_refusal_and_the_rest_beside_it() {
     // The order in which the options are given changes nothing.
     let turned = ["--as-of", "2026-11-01", "--taken-for", "reported-co2e", "--for", "decide", "--plant", "0405976"];
     assert_eq!(refused(&turned), (codes, what));
-    // A refusal that comes before any claim is looked at stands alone.
-    assert_eq!(refused(&["--plant", "2300284", "--world", "Real"]).0, [320]);
+    // A refusal that comes before any claim is looked at stands alone, and it has the exit of a wrong call.
+    let real = assess(&["--plant", "2300284", "--world", "Real"], 2);
+    assert_eq!(text(at(&real, &["refusal", "code"])), "FCONC-REF-320");
+    assert!(items(at(&real, &["refusal", "also_failed"])).is_empty());
 }
 
 #[test]

@@ -67,16 +67,17 @@ fn rows<'a>(value: &'a Json, name: &str) -> &'a [Json] {
 fn the_registrys_examples_score_the_first_settled_month() {
     let scratch = Scratch::new("own");
     let store = scratch.path("cell");
-    import(TAPE, &store);
-    import("archive/forecasts/rl-con-03.jsonl", &store);
+    let tapes = [TAPE, "archive/forecasts/rl-con-03.jsonl", "archive/forecasts/rl-con-04.jsonl"];
+    for tape in tapes {
+        import(tape, &store);
+    }
     let before = fconc(&["ledger", "verify", "--store", &store], 0);
     let run = |example: &str| {
         let words =
             example.split(' ').skip(1).map(|word| if word == "./forecast-cell" { store.as_str() } else { word });
         fconc(&words.collect::<Vec<_>>(), 0)
     };
-    let examples = Verb::ForecastResults.spec().examples;
-    let october = run(examples[1]);
+    let october = fconc(&["forecast", "results", "--store", &store, "--lane", "RL-CON-07", "--period", "2026-10"], 0);
 
     let known = fs::read_to_string(root().join("archive/forecasts/settlements/rl-con-07-rmx.jsonl")).unwrap();
     let known: Vec<_> = known.lines().map(|line| Json::parse(line).unwrap()).collect();
@@ -103,6 +104,7 @@ fn the_registrys_examples_score_the_first_settled_month() {
     assert_eq!((word(forecast, &["figure_inside_range"]), word(forecast, &["better_than_project"])), ("2", "0"));
 
     // The whole ledger: November's producer prices have no first print, and December's figures are not out.
+    let examples = Verb::ForecastResults.spec().examples;
     let all = run(examples[0]);
     let missed: Vec<_> = rows(&all, "not_scored").iter().filter(|row| word(row, &["period"]) == "2026-11").collect();
     let missed: Vec<_> = missed.iter().filter(|row| word(row, &["lane"]) == "RL-CON-03").collect();
@@ -115,11 +117,15 @@ fn the_registrys_examples_score_the_first_settled_month() {
     let left: usize =
         rows(&all, "not_scored").iter().map(|row| word(row, &["forecasts"]).parse::<usize>().unwrap()).sum();
     let scored: usize = word(&all, &["data", "scored"]).parse().unwrap();
-    let held: usize = [TAPE, "archive/forecasts/rl-con-03.jsonl"]
-        .map(|tape| fs::read_to_string(root().join(tape)).unwrap().lines().count())
-        .iter()
-        .sum();
-    assert_eq!(scored + left, held);
+    let held = tapes.map(|tape| fs::read_to_string(root().join(tape)).unwrap().lines().count());
+    assert_eq!(scored + left, held.iter().sum::<usize>());
+    // The second example asks for one lane and one month: all of that tape, with a score or without.
+    let one = run(examples[1]);
+    let waiting = rows(&one, "not_scored").iter().map(|row| {
+        assert_eq!((word(row, &["lane"]), word(row, &["period"])), ("RL-CON-04", "2026-11"));
+        word(row, &["forecasts"]).parse::<usize>().unwrap()
+    });
+    assert_eq!(word(&one, &["data", "scored"]).parse::<usize>().unwrap() + waiting.sum::<usize>(), held[2]);
     let whys = rows(&all, "not_scored").iter().map(|row| word(row, &["why"]));
     assert!(whys.clone().all(|why| ["NotSettledYet", "NoFigure"].contains(&why)), "{:?}", whys.collect::<Vec<_>>());
     // Nothing was written.
