@@ -23,7 +23,10 @@ from math import gcd
 from pathlib import Path
 import sys
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # `read` and what it needs work without it
+    np = None
 
 ROOT = Path(__file__).resolve().parents[3]
 ANSWERS = ROOT / 'fixtures/twin/mill_bill_answers.json'

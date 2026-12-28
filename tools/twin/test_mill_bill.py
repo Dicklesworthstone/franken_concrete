@@ -9,15 +9,12 @@ from pathlib import Path
 import random
 import unittest
 
-try:
-    import numpy as np
-except ImportError:
-    raise unittest.SkipTest("the reference needs numpy") from None
-
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("mill_bill", ROOT / "crates/fconc-world/reference/mill_bill.py")
 x = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(x)
+np = x.np
+needs_numpy = unittest.skipIf(np is None, "the reference works with numpy")
 
 EXAMPLE = json.loads((ROOT / "fixtures/mill/bill.json").read_text(encoding="utf-8"))
 ANSWERS = json.loads(x.ANSWERS.read_text(encoding="utf-8"))
@@ -91,6 +88,7 @@ def small(rng):
 
 
 class Bill(unittest.TestCase):
+    @needs_numpy
     def test_short_spans_cost_what_every_breakdown_by_itself_gives(self):
         rng, crossed, better = random.Random(20261227), 0, 0
         for _ in range(40):
@@ -108,6 +106,7 @@ class Bill(unittest.TestCase):
         self.assertGreater(crossed, 10)
         self.assertGreater(better, 20)
 
+    @needs_numpy
     def test_drawn_luck_comes_to_the_same(self):
         # Three weeks around the end of July on the example's tariff, played 4,000 times.
         _, hours, prices, fees, _ = x.read(EXAMPLE)
@@ -120,6 +119,7 @@ class Bill(unittest.TestCase):
         self.assertLess(error, .005 * found)
         self.assertLess(abs(mean - found), 4 * error, (found, mean, error))
 
+    @needs_numpy
     def test_a_fuller_silo_may_be_a_reason_to_run(self):
         # So no single limit is told, but every range. A mill runs for whole hours, and one that starts an hour later
         # may not have the silo full when the cheap hours end.
@@ -145,12 +145,15 @@ class Bill(unittest.TestCase):
         self.assertEqual({period for period, _ in at[0]} | {period for period, _ in at[9]}, {2})
         self.assertEqual([period for period, _ in at[188]], [2] * 8 + [1] * 4 + [0] * 6 + [1] * 5 + [2])
 
-    def test_the_kept_answers_are_of_this_program(self):
+    @needs_numpy
+    def test_a_kept_answer_is_of_this_program(self):
         # The others take a minute each: `python3 crates/fconc-world/reference/mill_bill.py --check` does them all.
+        self.assertEqual(x.kept(ANSWERS[2]), ANSWERS[2]["data"])
+
+    def test_no_way_costs_less_than_the_best(self):
         self.assertEqual([row["case"] for row in ANSWERS],
                          ["the example", "the year before", "two periods in a leap year", "four periods"])
         self.assertIsNone(ANSWERS[0]["input"])
-        self.assertEqual(x.kept(ANSWERS[2]), ANSWERS[2]["data"])
         for row in ANSWERS:
             full, never, best = (int(way["total_usd"]) for way in row["data"]["ways"])
             self.assertLessEqual(best, min(full, never))
