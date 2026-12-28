@@ -81,7 +81,7 @@ export function forecasts(names = NAMES) {
   return `<div class="tape">${live
     .map(
       (l) =>
-        `<section><header><b>${escape(names[l.id] ?? l.subject)}</b><span>${l.registrations}</span></header><div class="dots" aria-hidden="true">${'<i class="m"></i>'.repeat(l.method)}${"<i></i>".repeat(l.baseline)}</div><p>Next answer: ${escape(month(l.period))}</p></section>`,
+        `<section><header><b>${escape(names[l.id] ?? l.subject)}</b><span>${l.registrations}</span></header><div class="dots" aria-hidden="true">${'<i class="m"></i>'.repeat(l.method)}${"<i></i>".repeat(l.baseline)}</div><p>Next to be scored: ${escape(month(l.period))}</p></section>`,
     )
     .join("")}</div><ul class="key" aria-hidden="true"><li><i class="m"></i>Our method</li><li><i class="base"></i>The simple baseline it has to beat</li></ul>`;
 }
