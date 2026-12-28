@@ -1051,6 +1051,16 @@ test.skipIf(!knows.has("kiln year"))("a kiln's overhaul: the best week is the le
   }
 }, 120_000);
 
+test("the column's hourly curves and the solution on its cut are at the same hour", async () => {
+  const rec = await records.load("column");
+  const { hourly } = await import("./scenarios/column");
+  const middle = rec.probes.find((p) => p.name === "C")!;
+  rec.hours.forEach((hour, k) => expect(Math.abs(hourly(middle.told, hour) - rec.f[k]!.at(-1)!), `${hour} h`).toBeLessThanOrEqual(1));
+  // Between two hours it lies between them, and before the first it is the concrete as it was poured.
+  expect(hourly(middle.told, 6.5)).toBeCloseTo((middle.told[5]! + middle.told[6]!) / 2, 9);
+  expect(hourly(middle.told, 0)).toBe(710);
+});
+
 test("what the page says of the bridge column is in its records", async () => {
   const [rec, spread] = await Promise.all([records.load("column"), records.load("interchange")]);
   const { default: column } = await import("./machines/column");

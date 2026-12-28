@@ -24,7 +24,7 @@ export interface Probe {
   corner: "centre" | "south" | "north";
   /** Inches from the narrow face and from the wide one. */
   at: [x: number, z: number];
-  /** Tenths of °F every hour: what it read, and what FrankenSim has there. */
+  /** Tenths of °F every hour, from one hour after the pour: what it read, and what FrankenSim has there. */
   seen: number[];
   told: number[];
 }
@@ -44,7 +44,9 @@ export interface ColumnRecord {
   /** Tenths of °F and tenths of an hour of equivalent age at every crossing of those lines, x after x. */
   f: number[][];
   age: number[][];
+  /** Tenths of °F every hour, from one hour after the pour like all that follows by the hour. */
   air: number[];
+  /** Mean sunlight in each hour, W/m². */
   sun: number[];
   /** The middle by ConcreteWorks, the program of the University of Texas, for the first 72 hours. */
   works: number[];
@@ -95,8 +97,11 @@ export function resample(at: ArrayLike<number>, v: ArrayLike<number>, to: ArrayL
   }
   return out;
 }
+/** The hour that the first value of an hourly list belongs to. */
+export const FIRST = 1;
 /** Between two of an hourly list's values. */
 export const hourly = (list: readonly number[], hour: number) => {
-  const k = Math.min(list.length - 2, Math.max(0, Math.floor(hour)));
-  return list[k]! + (list[k + 1]! - list[k]!) * Math.min(1, Math.max(0, hour - k));
+  const at = Math.max(0, hour - FIRST);
+  const k = Math.min(list.length - 2, Math.floor(at));
+  return list[k]! + (list[k + 1]! - list[k]!) * Math.min(1, at - k);
 };

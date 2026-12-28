@@ -4,7 +4,7 @@
  */
 import { chart, clamp, fmt, pct, trace, type Span } from "../figures/lib";
 import { records } from "../records";
-import { type ColumnRecord, hourly, INCH, PLACED, RAMP, resample, strength, STRONG } from "../scenarios/column";
+import { type ColumnRecord, FIRST, hourly, INCH, PLACED, RAMP, resample, strength, STRONG } from "../scenarios/column";
 import { facts, headline, machine } from "./lib";
 
 export type View = "cut" | "whole" | "today";
@@ -42,7 +42,9 @@ export const strong = (hour: number): [middle: number, skin: number] => {
   return [strength(rec.cylinders, ages.at(-1)!), strength(rec.cylinders, skin!)];
 };
 const HOTTEST = Math.max(...CENTER.seen);
-const PEAK = CENTER.seen.indexOf(HOTTEST);
+/** Its place in the hourly lists, and the hour after the pour. */
+const TOP = CENTER.seen.indexOf(HOTTEST);
+const PEAK = TOP + FIRST;
 /** The most that the middle was ever warmer than the corner, as read and as worked out, °F. */
 const gap = (which: "seen" | "told") => Math.round(f(Math.max(...CENTER[which].map((v, i) => v - CORNER[which][i]!))));
 /** How far FrankenSim and the state's program are from each other in the middle, °F, root mean square. */
@@ -62,9 +64,9 @@ const strip = (ramp: [at: number, color: string][], y: Span) =>
 function days(hour: number) {
   const x: Span = [0, 126];
   const y: Span = [25, 165];
-  const line = (list: number[]) => trace(list.map((v, i) => [i, f(v)] as [number, number]).filter(([h]) => h <= x[1]), x, y);
+  const line = (list: number[]) => trace(list.map((v, i) => [i + FIRST, f(v)] as [number, number]).filter(([h]) => h <= x[1]), x, y);
   const dots = (list: number[], cls: string) =>
-    list.map((v, i) => (i % 6 || i > x[1] ? "" : `<i class="probe ${cls}" style="left:${pct(i, ...x)};top:${pct(f(v), y[1], y[0])}"></i>`)).join("");
+    list.map((v, i) => ((i + FIRST) % 6 || i + FIRST > x[1] ? "" : `<i class="probe ${cls}" style="left:${pct(i + FIRST, ...x)};top:${pct(f(v), y[1], y[0])}"></i>`)).join("");
   return `${chart({
     cls: "cured",
     x,
@@ -100,7 +102,7 @@ export default machine<State, unknown>({
     if (s.view === "today") return `<b>The column has carried its ramp since 2012.</b> This is the interchange as a survey plane measured it in 2017, with the four ramps that were built among the old ones.`;
     if (s.view === "whole") return `<b>A hundred feet of concrete, cast in lifts.</b> It rises between the two halves of Interstate 35. The thermometers sit 75 feet up, in the second lift, clear of the shade of the northbound lanes.`;
     if (s.tint === "strength") return `<b>The warm middle gets strong first.</b> Heat speeds the cement up, so the inside of the column runs ahead of its skin. The colors are the lab’s cylinders at the age that each spot’s own heat has given it.`;
-    return `<b>The middle reached ${deg(f(HOTTEST))} while a corner stood at ${fmt(Math.round(f(CORNER.seen[PEAK]!)))}.</b> FrankenSim solves the whole cross-section. In the middle it stays within ${fmt(BESIDE, 1)} °F (rms) of ConcreteWorks, the program written for Texas’s own mass concrete.`;
+    return `<b>The middle reached ${deg(f(HOTTEST))} while a corner stood at ${fmt(Math.round(f(CORNER.seen[TOP]!)))}.</b> FrankenSim solves the whole cross-section. In the middle it stays within ${fmt(BESIDE, 1)} °F (rms) of ConcreteWorks, the program written for Texas’s own mass concrete.`;
   },
   view(s) {
     const [seen, told] = [f(hourly(CENTER.seen, s.hour)), f(hourly(CENTER.told, s.hour))];
