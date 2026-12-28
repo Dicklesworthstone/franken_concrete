@@ -23,7 +23,7 @@ import drying, { PLACES } from "./figures/drying";
 import { districts } from "./districts";
 import closings, { CITIES } from "./figures/closings";
 import fuel, { FUELS } from "./figures/fuel";
-import owners, { FIRST, LAST, short, TILES } from "./figures/owners";
+import owners, { BANDS, FIRST, LAST, short, TILES } from "./figures/owners";
 import price from "./figures/price";
 import stock from "./figures/stock";
 import rerun from "./figures/rerun";
@@ -760,6 +760,21 @@ test("companies go by the names that people use, and no two by the same", () => 
   for (const p of table.plants) expect(TILES.some(([state]) => state === p.state), p.state).toBe(true);
   expect(new Set(TILES.map(([, x, y]) => `${x} ${y}`)).size).toBe(TILES.length);
 });
+
+test.skipIf(!knows.has("twin owners"))("the owners' bands make up every plant of the country, and the moves are in the file", async () => {
+  const d = await owners.run(ask, { year: LAST, who: "" });
+  for (const y of d.years) expect([...y.part.values()].reduce((a, b) => a + b, 0), `${y.year}`).toBeCloseTo(y.plants, 9);
+  for (const { names } of BANDS) for (const n of names) expect(d.years.some((y) => y.has.has(n)), n).toBe(true);
+  // One color for two names, because all plants of the one went on under the other.
+  const [holcim, amrize] = BANDS[0]!.names.map((n) => d.years.filter((y) => y.has.has(n)));
+  expect(amrize![0]!.year).toBe(holcim!.at(-1)!.year + 1);
+  expect(amrize![0]!.has.get("Amrize Ltd")).toBe(holcim!.at(-1)!.has.get("Holcim Ltd"));
+  const move = (from: string, to: string) => d.moves.find((m) => short(m.from) === from && short(m.to) === to);
+  expect(move("Ash Grove", "CRH")).toMatchObject({ plants: 8, first: 2018, last: 2018 });
+  expect(move("Southdown", "Cemex")).toMatchObject({ plants: 12, first: 2000, last: 2002 });
+  expect(d.moves.length).toBe(6);
+  for (const m of d.moves) expect(d.years[m.last - FIRST]!.has.get(m.to)!, m.to).toBeGreaterThanOrEqual(m.plants - 2);
+}, 60_000);
 
 test.skipIf(!knows.has("twin owners"))("every plant of a year is on the map once, and every company in the list finds its own", async () => {
   for (let year = FIRST; year <= LAST; year++) {
