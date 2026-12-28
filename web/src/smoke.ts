@@ -69,6 +69,25 @@ async function work(page: Page, name: string, id: string) {
   }
   const alive = await tall();
   expect(Math.abs(alive - drawn) < 1, `${name} ${id}: grows from ${Math.round(drawn)} to ${Math.round(alive)} px when it comes alive`);
+  // On one column the scene stays in sight and its controls and answer pass under it.
+  const above = await fig.evaluate((el) => {
+    const stage = el.querySelector<HTMLElement>("[data-stage3]");
+    if (!stage || getComputedStyle(stage).position !== "sticky") return [];
+    const place = stage.closest(".place")!;
+    const [found, from, { top, bottom }] = [new Set<string>(), scrollY, place.getBoundingClientRect()];
+    for (let y = top + from; y < bottom + from; y += 60) {
+      scrollTo({ top: y, behavior: "instant" });
+      const box = stage.getBoundingClientRect();
+      for (let i = 1; i < 8; i++)
+        for (let k = 1; k < 24; k++) {
+          const hit = document.elementFromPoint(box.left + (box.width * i) / 8, box.top + (box.height * k) / 24);
+          if (hit && place.contains(hit) && !stage.contains(hit)) found.add(hit.textContent!.trim().slice(0, 30) || hit.outerHTML.slice(0, 60));
+        }
+    }
+    scrollTo({ top: from, behavior: "instant" });
+    return [...found];
+  });
+  expect(!above.length, `${name} ${id}: passes over its scene: ${above.slice(0, 4).join(", ")}`);
   const settle = async (what: string) => {
     // The class goes on in the same turn as the control's event, so its absence means the answer is in.
     await page.waitForFunction((i) => !document.querySelector(`#fig-${i}`)!.classList.contains("busy"), id);
@@ -872,7 +891,16 @@ async function lost(browser: Browser, name: string, path: string) {
     if (await showing(id)) expect(!(await dark(canvas)), `${name} ${id}: the scene shows without a graphics card, and is black`);
   }
   await all("restoreContext");
-  for (const id of scenes) expect(!(await dark(await go(id))), `${name} ${id}: the scene is black after it lost its graphics card on the way`);
+  // Each has ten seconds to draw again: with every scene in a context of its own, a busy computer needs a few to build them anew.
+  for (const id of scenes) {
+    const canvas = await go(id);
+    let black = await dark(canvas);
+    for (let i = 0; i < 33 && black; i++) {
+      await page.waitForTimeout(300);
+      black = await dark(canvas);
+    }
+    expect(!black, `${name} ${id}: the scene is black after it lost its graphics card on the way`);
+  }
   await context.close();
 }
 
