@@ -31,6 +31,7 @@ import pricePanel from "./panels/price";
 import rerunPanel from "./panels/rerun";
 import shockPanel from "./panels/shock";
 import grindPanel from "./panels/grind";
+import tariffPanel from "./panels/tariff";
 import overhaulPanel from "./panels/overhaul";
 import stockPanel from "./panels/stock";
 import stopsPanel from "./panels/stops";
@@ -98,6 +99,8 @@ const sizes = knows.has("gym fleet");
 const traces = knows.has("kiln line");
 /** Whether it can plan the hours of a mill yet. */
 const grinds = knows.has("mill hours");
+/** Whether it can work out a mill’s year on a tariff yet. */
+const billed = knows.has("mill bill");
 /** Whether it can play a cement plant’s year yet. */
 const rests = knows.has("kiln year");
 /** Whether it can tell who had which plant yet. */
@@ -614,7 +617,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: market.label,
       title: market.headline,
       lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
-      jumps: [["country", "90 real plants"], owned && ["owners", "Who owned them"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], grinds && ["grind", "When to grind"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+      jumps: [["country", "90 real plants"], owned && ["owners", "Who owned them"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], grinds && ["grind", "When to grind"], billed && ["tariff", "The power bill"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
       sections: [
         {
           id: "country",
@@ -697,6 +700,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "California’s grid operator sells every hour of the next day at its own price. With enough sun the price falls below zero, as it did in about one hour in ten in the south in 2026. A mill fills a silo, so it can wait for such an hour. The engine finds the cheapest hours there are and keeps the silo from running low.",
             to: tryIt("mill hours"),
             body: grindPanel(),
+          },
+        billed &&
+          {
+            id: "tariff",
+            verb: "mill bill",
+            title: "One hour on one evening *costs $50,460*.",
+            text: "Large plants pay for the power they use, and once more for the highest load of the month. On this tariff a 6,000 kW mill that runs for a single hour on a winter evening adds $50,460 to that month’s bill. The engine works through every hour of the year with breakdowns that nobody can foresee, finds the cheapest way to run, and writes the crew a rule for each month.",
+            to: tryIt("mill bill"),
+            body: tariffPanel(),
           },
         {
           id: "reserve",

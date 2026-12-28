@@ -35,6 +35,8 @@ import { tables, type Ask } from "./figures/lib";
 import rawmix, { saturation } from "./figures/rawmix";
 import grind from "./figures/grind";
 import * as mill from "./scenarios/grind";
+import tariff, { parts, spoken as rule } from "./figures/tariff";
+import * as bill from "./scenarios/tariff";
 import overhaul from "./figures/overhaul";
 import { begins, REGIONS, spoken } from "./scenarios/overhaul";
 import repair from "./figures/repair";
@@ -887,6 +889,39 @@ test.skipIf(!knows.has("mill hours"))("the mill grinds in the cheapest hours, an
           expect(words + view, name).not.toMatch(/NaN|undefined|null|Infinity|−\$0\b/);
           expect(words, name).toMatch(d.empty ? /^<b>The silo runs empty/ : d.plan.power < 0 ? /costs less than nothing/ : d.saves < 1 ? /no hours to spare/ : /^<b>The plan saves \$/);
         }
+}, 120_000);
+
+test("the tariff's map has the hours of the engine's own example, and the crew's rule is told as it is", () => {
+  expect(bill.input({ busy: "75", holds: "3" })).toEqual(JSON.parse(readFileSync(new URL("../../fixtures/mill/bill.json", import.meta.url), "utf8")));
+  expect(bill.working(1).map((b) => `${b.period} ${b.from}-${b.to}`)).toEqual(["off-peak 0-8", "mid-peak 8-17", "on-peak 17-21", "off-peak 21-24"]);
+  expect(bill.working(7).map((b) => `${b.period} ${b.from}-${b.to}`)).toEqual(["off-peak 0-8", "mid-peak 8-12", "on-peak 12-18", "mid-peak 18-23", "off-peak 23-24"]);
+  expect([rule([], 3), rule([[0, 35.3]], 3), rule([[0, 71.7]], 3), rule([[0, 0.3]], 3), rule([[0, 16.9], [17.9, 19.6]], 1)]).toEqual(["never", "35 h", "always", "empty", "0–17, 18–20 h"]);
+});
+
+test.skipIf(!knows.has("mill bill"))("a mill's year on a tariff: the parts of the bill add up, and a charge is the tariff's own", async () => {
+  says("adds $50,460 to that month’s bill");
+  for (const busy of ["60", "75", "90"] as const)
+    for (const holds of ["1", "3"] as const) {
+      const d = await tariff.run(ask, { ...tariff.state, busy, holds });
+      const [full, never, best] = d.ways as [bill.Way, bill.Way, bill.Way];
+      const about = `${busy}, ${holds}`;
+      expect(d.periods["on-peak"]!.first, about).toBe(Math.round(8.41 * bill.POWER));
+      expect(never.hours["on-peak"], about).toBe(0);
+      expect(best.all, about).toBeLessThanOrEqual(Math.min(full.all, never.all));
+      for (const w of d.ways) {
+        const bar = parts(w, d);
+        expect(bar.reduce((sum, [, , dollars]) => sum + dollars, 0), about).toBeCloseTo(w.all, 6);
+        for (const [cls, , dollars] of bar) expect(dollars, `${about}, ${w.way}, ${cls}`).toBeGreaterThanOrEqual(0);
+        // The charge for any hour is in every way's bill, all twelve months of it.
+        expect(bar[3]![2], `${about}, ${w.way}`).toBeCloseTo((5.18 * 12 + 2.11 * w.paid["off-peak"]!) * bill.POWER, -3);
+        // The engine rounds each of the three to a dollar.
+        expect(Math.abs(w.saves - (full.all - w.all)), about).toBeLessThanOrEqual(1);
+        for (const day of ["first_day", "middle_day", "last_day"] as const) {
+          const s = { busy, holds, way: w.way, day };
+          expect(tariff.say(s, d) + tariff.view(s, d), JSON.stringify(s)).not.toMatch(/NaN|undefined|null|Infinity|−\$0\b|\$−/);
+        }
+      }
+    }
 }, 120_000);
 
 test.skipIf(!knows.has("kiln year"))("a kiln's overhaul: the best week is the least of the wheel, and the words tell what is drawn", async () => {

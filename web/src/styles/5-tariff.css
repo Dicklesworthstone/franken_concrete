@@ -1,0 +1,194 @@
+/* A mill's year on a tariff: three ways to run it as bars, and the hours of a working day by month with the crew's rule.
+   The dearer an hour, the brighter its color, in the bars as on the map. */
+.tariff {
+  --on: #f2a63b;
+  --mid: #8f641f;
+  --off: #333b45;
+  --power: #5d6874;
+  --empty: #d9583f;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 1.8rem 2.8rem;
+  margin-bottom: 1.6rem;
+}
+.tariff .on {
+  background: var(--on);
+}
+.tariff .mid {
+  background: var(--mid);
+}
+.tariff .off {
+  background: var(--off);
+}
+.tariff .power {
+  background: var(--power);
+}
+.tariff .empty {
+  background: var(--empty);
+}
+.tariff .costs ol {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.9rem 0 1.1rem;
+  padding: 0;
+  list-style: none;
+}
+.tariff button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 0.2rem 1rem;
+  width: 100%;
+  padding: 0.75rem 0.9rem 0.85rem;
+  border: 1px solid var(--line-2);
+  border-radius: 0.75rem;
+  background: none;
+  font-size: 0.92rem;
+  text-align: left;
+  color: var(--soft);
+  cursor: pointer;
+}
+.tariff button:hover {
+  background: rgb(255 255 255 / 0.04);
+}
+.tariff button[aria-pressed="true"] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 10%, transparent);
+  color: #fff;
+}
+.tariff button b {
+  font: 600 1rem / 1.3 var(--mono);
+  grid-column: 3;
+  text-align: right;
+  color: #fff;
+}
+.tariff button small {
+  font: 500 0.8rem / 1.3 var(--mono);
+  color: var(--go);
+}
+.tariff button small.dearer {
+  color: var(--hold);
+}
+.tariff button em {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  height: 0.8rem;
+  margin-top: 0.35rem;
+}
+.tariff button em i {
+  min-width: 1px;
+  border-radius: 2px;
+}
+.tariff .crew > p:not(.micro) {
+  margin: 0.5rem 0 0.9rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.tariff .crew ol {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tariff :is(.crew li, .hourline) {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  align-items: center;
+}
+.tariff .crew li > span {
+  font: 500 0.74rem / 1 var(--mono);
+  color: var(--muted);
+}
+.tariff .crew li > div {
+  position: relative;
+  height: 1.55rem;
+}
+.tariff .crew li i {
+  position: absolute;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  border: solid var(--panel);
+  border-width: 0 1px;
+  border-radius: 3px;
+  font: 600 0.74rem / 1 var(--mono);
+  white-space: nowrap;
+  color: #fff;
+}
+.tariff .crew li .on {
+  color: #14100a;
+}
+.tariff .costs .key + .micro {
+  margin-top: 1.7rem;
+}
+.tariff .first {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+  color: var(--soft);
+}
+.tariff .first li {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) 4.6rem;
+  align-items: center;
+}
+.tariff .first i {
+  display: block;
+  height: 0.8rem;
+  border-radius: 2px;
+}
+.tariff .first b {
+  font: 600 0.9rem / 1.3 var(--mono);
+  text-align: right;
+  color: #fff;
+}
+/* Hours in which a mill that stands stays off. */
+.tariff .crew li .shut {
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--on) 34%, var(--panel)) 0 5px, color-mix(in srgb, var(--on) 14%, var(--panel)) 5px 10px);
+  color: #ffd9a0;
+}
+.tariff .crew li .mid.shut {
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--mid) 45%, var(--panel)) 0 5px, color-mix(in srgb, var(--mid) 18%, var(--panel)) 5px 10px);
+}
+.tariff .hourline {
+  margin-bottom: 0.4rem;
+}
+.tariff .hourline div {
+  position: relative;
+  height: 0.9rem;
+}
+.tariff .hourline i {
+  position: absolute;
+  transform: translateX(-50%);
+  font: 500 0.7rem / 1.2 var(--mono);
+  white-space: nowrap;
+  color: var(--muted);
+}
+.tariff .hourline i:first-child {
+  transform: none;
+}
+@media (max-width: 900px) {
+  .tariff {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 30rem) {
+  .tariff button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tariff button b {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .tariff button small {
+    grid-row: 2;
+  }
+  .tariff .crew li i {
+    font-size: 0.68rem;
+  }
+}

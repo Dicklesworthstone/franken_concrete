@@ -40,10 +40,12 @@ export const ABOUT: Record<string, string> = {
   "rawmix clinker": "Name the clinker you want and get the cheapest raw mix for it, with the ash of your fuels counted in.",
   "kiln clinker": "Get the carbon dioxide a tonne of clinker gives off, straight from its oxides.",
   "kiln calcine": "Burn the limestone on paper: lime, magnesia, gas up the stack and gas captured.",
+  "kiln stock": "Play a cement plant’s next 365 days from what is in its stores today, and see how often and when cement runs short.",
   "kiln year": "Find the week in which a kiln’s yearly overhaul leaves the fewest tons short, over 200 made-up years of stops and sales.",
   "kiln line": "Follow the heat through a whole kiln line, and see what another stage, a better cooler or less false air would save.",
   "kiln ash": "See what the ash of your fuels does to the clinker, and how much lime the feed needs to make up for it.",
   "mill hours": "Pick the cheapest hours of the coming days to run a mill, with the silo never below the level you set.",
+  "mill bill": "Work out a mill’s power bill for a year on a tariff that charges for the highest load, with the rule that costs the least.",
   "mill year": "See what milling by the price of electricity would have saved on two years of real prices in California.",
   "twin stops": "See every hour two real kilns ran or stood, how rare a stop of any length was, and how long the gas took to come back.",
   // Market and forecasts
