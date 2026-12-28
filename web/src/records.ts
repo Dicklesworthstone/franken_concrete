@@ -3,6 +3,8 @@
  * build and the browser each say how to load them.
  */
 
+import type { ColumnRecord } from "./scenarios/column";
+
 export interface Bridge {
   id: string;
   name: string;
@@ -135,6 +137,41 @@ export interface Surroundings {
   trees: string;
   decks: string;
 }
+/**
+ * IH 35 over SH 71 in Austin, Texas, in the frame of the column in `scenarios/column.ts`, fetched on December 28, 2026:
+ *
+ * - Ground, bridges, buildings, trees and masts: USGS 3D Elevation Program, laser survey of central Texas of 2017, in the
+ *   public domain. https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_TX_Central_B1_2017_LAS_2019/ept.json
+ * - The ground from the air in 2010, `media/air/austin-2010*.webp`, without the bridges and their shadows: USDA National
+ *   Agriculture Imagery Program by way of the Texas Geographic Information Office, in the public domain.
+ * - Which way the ramps run: US Census Bureau, TIGER/Line 2025, in the public domain.
+ */
+export interface Interchange {
+  /** Half the side of the square, m. */
+  half: number;
+  /** Tenths of a metre over the column's footing. */
+  ground: Grid;
+  bands: {
+    name: string;
+    /** Whether it stood in 2010. */
+    stood: boolean;
+    /** The stretch of the interstate that is a bridge, by the numbers in `at`, m. */
+    bridge?: [number, number];
+    at?: number[];
+    /** A roadway that lies on the ground. */
+    road?: boolean;
+    /** For every station five numbers: x, z, height and half the width in centimetres, and the fall to the right in thousandths. */
+    line: number[];
+  }[];
+  /** Where columns stand under the ramps, x and z in decimetres. */
+  columns: Record<string, number[]>;
+  /** Height and then the outline, decimetres. */
+  buildings: number[][];
+  /** For every tree x, z, height and the reach of its crown, decimetres. */
+  trees: number[];
+  /** Lighting masts: x, z and the height of the top, decimetres. */
+  masts: [x: number, z: number, top: number][];
+}
 /** `id` is the plant's MSHA number, as in `plants.json`. */
 export type Plant = [city: string, state: string, x: number, y: number, co2: number, district: number, id: string];
 export type District = [name: string, states: string, plants: number, clinker: number];
@@ -236,6 +273,14 @@ interface Files extends Record<(typeof ROUNDS)[number], Surroundings> {
   ways: Ways;
   yards: Yards;
   mugher: any;
+  interchange: Interchange;
+  "round-austin": Surroundings;
+  /**
+   * The bridge column of figure 5.32 ff. in FHWA/TX-12/5-4563-01-1, "ConcreteWorks Implementation: Final Report", Center for
+   * Transportation Research, University of Texas at Austin (2012): its thermometers, weather, mix and cylinders. FrankenSim's
+   * solution is what `workers/fsim` makes of its case `cases/austin-column-9.json` with the inputs LOD1.
+   */
+  column: ColumnRecord;
 }
 export const records: { load: <K extends keyof Files>(name: K) => Promise<Files[K]> } = { load: () => Promise.reject(Error("no records")) };
 

@@ -4,11 +4,11 @@
 
 CACHE is any folder outside the repository. Each source is downloaded into its own folder there, once. Everything else
 comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, yards.json, rails.json, ways.json, regions.json, ash.json, tape.json, san-antonio.json
-and round-0.json to round-6.json next to this file, and the photographs and squares of San Antonio and the country's colors in ../media. `src/records.ts`
+round-0.json to round-6.json, interchange.json, round-austin.json and column.json next to this file, and the photographs and squares of San Antonio, those of Austin and the country's colors in ../media. `src/records.ts`
 lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
 Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
 
-Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, regions, tape, san-antonio, rounds, drives, rises, colors, around.
+Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, regions, tape, san-antonio, rounds, drives, rises, austin, column, colors, around.
 """
 
 import base64, collections, concurrent.futures, csv, functools, importlib.util, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
@@ -19,6 +19,7 @@ import numpy as np
 import openpyxl
 import PIL.Image
 import PIL.ImageDraw
+import scipy.interpolate
 import scipy.ndimage as nd
 import scipy.sparse
 import scipy.sparse.csgraph
@@ -1517,6 +1518,100 @@ def decks(deck, low, floor):
     return out
 
 
+def measured(name, box, place, points, only_seen=False, apart=lambda x, y: False):
+    """
+    The half mile round a place as it was measured from the air, into `round-NAME.json`: ground, buildings, raised roads and
+    trees. `apart` tells which places another record has.
+    """
+    n = 2 * ROUND_PLANT
+    # Quarters of a metre in the plan, tenths in height.
+    fine = lambda v: round(v * 4)
+    low, over = surveyed(place, points)
+    floor = float(low.min())
+
+    # Buildings: the outlines from FEMA and Oak Ridge, the heights and the form of the roofs from the survey.
+    found = json.loads(fetch(
+        f"structures/round-{name}.json", STRUCTURES, where="1=1", geometry=",".join(f"{v:.6f}" for v in box), geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
+        spatialRel="esriSpatialRelIntersects", outFields="HEIGHT,SQMETERS,OCC_CLS", returnGeometry="true", geometryPrecision=7, f="json", resultRecordCount=2000).read_text())
+    assert not found.get("exceededTransferLimit") and "error" not in found
+    built, bare, taken = [], [], np.zeros((n, n), bool)
+    for f in found["features"]:
+        outline = [place(*p) for p in max(f["geometry"]["rings"], key=len)][:-1]
+        area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, outline[1:] + outline[:1]))) / 2
+        if area < 12 or not all(0 < x < n and 0 < y < n for x, y in outline) or apart(*outline[0]):
+            continue
+        rows, cols = within_ring(outline, n)
+        taken[rows, cols] = True
+        h = over["roof"][rows, cols]
+        seen = h > 1.8
+        said = f["attributes"]["HEIGHT"] or 0
+        # Without points of a roof it was built after the survey. Then FEMA's own height counts, if it has one.
+        if seen.sum() < max(4, 0.3 * len(h)):
+            if not only_seen:
+                bare.append((outline, area, said))
+            continue
+        rect = slab(outline)
+        tall = float(np.median(h[seen]))
+        form = roof_form(cols[seen] + 0.5, rows[seen] + 0.5, h[seen], rect) if area > 0.74 * rect[1] * rect[2] and max(rect[1:3]) < 70 else (0, tall, tall)
+        built.append((outline, rect, area, form))
+    # The rest are as high as the measured ones of their size nearest to them.
+    guessed = 0
+    for outline, area, said in bare:
+        if not said:
+            alike = sorted((b for b in built if 0.5 < b[2] / area < 2), key=lambda b: math.dist(b[0][0], outline[0]))[:5]
+            said, guessed = float(np.median([b[3][1] for b in alike])) if alike else 4, guessed + 1
+        built.append((outline, slab(outline), area, (0, said, said)))
+    built.sort(key=lambda b: (b[1][0][1] // 100, b[1][0][0] * (-1) ** (b[1][0][1] // 100)))
+    blocks, last, kinds = [], (0, 0), collections.Counter()
+    for outline, ((cx, cy), w, d, turn), area, (kind, eave, ridge) in built:
+        kinds[kind] += 1
+        if kind:
+            x, y = fine(cx), fine(cy)
+            blocks += [kind, signed(x - last[0]), signed(y - last[1]), fine(w), fine(d), round(turn / math.pi * 256) % 256, round(eave * 10), round((ridge - eave) * 10)]
+            last = x, y
+            continue
+        corners = [(fine(x), fine(y)) for x, y in ring(outline + outline[:1], 0.5)[:-1]]
+        blocks += [0, len(corners), round(eave * 10)]
+        for x, y in corners:
+            blocks += [signed(x - last[0]), signed(y - last[1])]
+            last = x, y
+
+    # Leaves on the photograph: more light in the near infrared than in the red.
+    air = tifffile.imread(fetch(
+        f"air/bands-{name}.tif", "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage",
+        bbox=",".join(f"{v:.6f}" for v in box), bboxSR=4326, imageSR=4326, size="2048,2048", format="tiff", bandIds="0,1,2,3", adjustAspectRatio="false", f="image")).astype(float)
+    green = (air[..., 3] - air[..., 0]) / np.maximum(1, air[..., 3] + air[..., 0])
+    green = nd.zoom(green[::-1], n / 2048, order=1) > 0.06
+    trees = crowns(over["leaves"], green, nd.binary_dilation(taken) | (over["deck"] > 1))
+    trees = sorted((t for t in trees if not apart(*t[:2])), key=lambda t: (t[1] // 40, t[0] * (-1) ** (t[1] // 40)))
+    woods, last = [], (0, 0)
+    for x, y, h, w in trees:
+        x, y = round(x * 2), round(y * 2)
+        woods += [signed(x - last[0]), signed(y - last[1]), round(h * 4), round(w * 8)]
+        last = x, y
+
+    roads, last = [], (0, 0, 0)
+    deck = over["deck"].copy()
+    for y, x in zip(*np.nonzero(deck > 1)):
+        if apart(x + 0.5, y + 0.5):
+            deck[y, x] = 0
+    spans = decks(deck, low, floor)
+    for rings in spans:
+        roads.append(len(rings))
+        for r in rings:
+            roads.append(len(r))
+            for corner in r:
+                at = fine(corner[0]), fine(corner[1]), round(corner[2] * 10)
+                roads += [signed(a - b) for a, b in zip(at, last)]
+                last = at
+    text = lambda numbers: base64.b64encode(small(numbers)).decode()
+    # Ten metres to a cell of the ground, from the north-west corner.
+    ground_ = low.reshape(n // 10, 10, n // 10, 10).mean(axis=(1, 3))[::-1] - floor
+    print(name, len(built), "buildings", dict(kinds), "of them", len(bare), "not in the survey and", guessed, "without a height;", len(trees), "trees;", len(spans), "bridges; ground", round(float(ground_.max()), 1), "m")
+    write(f"round-{name}.json", dict(high=steps(ground_ * 10), buildings=text(blocks), trees=text(woods), decks=text(roads)))
+    return air, built, trees, spans
+
+
 def rounds():
     """The half mile round each plant of San Antonio as it was measured from the air: ground, buildings, raised roads and trees."""
     table = json.loads((REPO / "archive/twin/ground.json").read_text())
@@ -1527,8 +1622,6 @@ def rounds():
     metres = gt.flat()
     east, north = metres(gt.MIDDLE[0], gt.MIDDLE[1] + 1)[0], metres(gt.MIDDLE[0] + 1, gt.MIDDLE[1])[1]
     n = 2 * ROUND_PLANT
-    # Quarters of a metre in the plan, tenths in height.
-    fine = lambda v: round(v * 4)
     for i, (px, py) in enumerate(p["at"] for p in table["plants"]):
         # PLANTS=5,6 does no more than those.
         if str(i) not in os.environ.get("PLANTS", "0,1,2,3,4,5,6").split(","):
@@ -1536,84 +1629,7 @@ def rounds():
         box = [gt.MIDDLE[1] + (px - ROUND_PLANT) / east, gt.MIDDLE[0] + (py - ROUND_PLANT) / north, gt.MIDDLE[1] + (px + ROUND_PLANT) / east, gt.MIDDLE[0] + (py + ROUND_PLANT) / north]
         place = lambda lon, lat: ((lon - box[0]) * east, (lat - box[1]) * north)
         survey = "USGS_LPC_TX_Central_B2_2017_LAS_2019"
-        low, over = surveyed(place, harvey() if i == 5 else cloud(f"lidar-sa/{survey}", survey, box, (0, 9)))
-        floor = float(low.min())
-
-        # Buildings: the outlines from FEMA and Oak Ridge, the heights and the form of the roofs from the survey.
-        found = json.loads(fetch(
-            f"structures/round-{i}.json", STRUCTURES, where="1=1", geometry=",".join(f"{v:.6f}" for v in box), geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
-            spatialRel="esriSpatialRelIntersects", outFields="HEIGHT,SQMETERS,OCC_CLS", returnGeometry="true", geometryPrecision=7, f="json", resultRecordCount=2000).read_text())
-        assert not found.get("exceededTransferLimit") and "error" not in found
-        built, bare, taken = [], [], np.zeros((n, n), bool)
-        for f in found["features"]:
-            outline = [place(*p) for p in max(f["geometry"]["rings"], key=len)][:-1]
-            area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, outline[1:] + outline[:1]))) / 2
-            if area < 12 or not all(0 < x < n and 0 < y < n for x, y in outline):
-                continue
-            rows, cols = within_ring(outline, n)
-            taken[rows, cols] = True
-            h = over["roof"][rows, cols]
-            seen = h > 1.8
-            said = f["attributes"]["HEIGHT"] or 0
-            # Without points of a roof it was built after the survey. Then FEMA's own height counts, if it has one.
-            if seen.sum() < max(4, 0.3 * len(h)):
-                bare.append((outline, area, said))
-                continue
-            rect = slab(outline)
-            tall = float(np.median(h[seen]))
-            form = roof_form(cols[seen] + 0.5, rows[seen] + 0.5, h[seen], rect) if area > 0.74 * rect[1] * rect[2] and max(rect[1:3]) < 70 else (0, tall, tall)
-            built.append((outline, rect, area, form))
-        # The rest are as high as the measured ones of their size nearest to them.
-        guessed = 0
-        for outline, area, said in bare:
-            if not said:
-                alike = sorted((b for b in built if 0.5 < b[2] / area < 2), key=lambda b: math.dist(b[0][0], outline[0]))[:5]
-                said, guessed = float(np.median([b[3][1] for b in alike])) if alike else 4, guessed + 1
-            built.append((outline, slab(outline), area, (0, said, said)))
-        built.sort(key=lambda b: (b[1][0][1] // 100, b[1][0][0] * (-1) ** (b[1][0][1] // 100)))
-        blocks, last, kinds = [], (0, 0), collections.Counter()
-        for outline, ((cx, cy), w, d, turn), area, (kind, eave, ridge) in built:
-            kinds[kind] += 1
-            if kind:
-                x, y = fine(cx), fine(cy)
-                blocks += [kind, signed(x - last[0]), signed(y - last[1]), fine(w), fine(d), round(turn / math.pi * 256) % 256, round(eave * 10), round((ridge - eave) * 10)]
-                last = x, y
-                continue
-            corners = [(fine(x), fine(y)) for x, y in ring(outline + outline[:1], 0.5)[:-1]]
-            blocks += [0, len(corners), round(eave * 10)]
-            for x, y in corners:
-                blocks += [signed(x - last[0]), signed(y - last[1])]
-                last = x, y
-
-        # Leaves on the photograph: more light in the near infrared than in the red.
-        air = tifffile.imread(fetch(
-            f"air/bands-{i}.tif", "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage",
-            bbox=",".join(f"{v:.6f}" for v in box), bboxSR=4326, imageSR=4326, size="2048,2048", format="tiff", bandIds="0,1,2,3", adjustAspectRatio="false", f="image")).astype(float)
-        green = (air[..., 3] - air[..., 0]) / np.maximum(1, air[..., 3] + air[..., 0])
-        green = nd.zoom(green[::-1], n / 2048, order=1) > 0.06
-        trees = crowns(over["leaves"], green, nd.binary_dilation(taken) | (over["deck"] > 1))
-        trees.sort(key=lambda t: (t[1] // 40, t[0] * (-1) ** (t[1] // 40)))
-        woods, last = [], (0, 0)
-        for x, y, h, w in trees:
-            x, y = round(x * 2), round(y * 2)
-            woods += [signed(x - last[0]), signed(y - last[1]), round(h * 4), round(w * 8)]
-            last = x, y
-
-        roads, last = [], (0, 0, 0)
-        spans = decks(over["deck"], low, floor)
-        for rings in spans:
-            roads.append(len(rings))
-            for r in rings:
-                roads.append(len(r))
-                for corner in r:
-                    at = fine(corner[0]), fine(corner[1]), round(corner[2] * 10)
-                    roads += [signed(a - b) for a, b in zip(at, last)]
-                    last = at
-        text = lambda numbers: base64.b64encode(small(numbers)).decode()
-        # Ten metres to a cell of the ground, from the north-west corner.
-        ground_ = low.reshape(n // 10, 10, n // 10, 10).mean(axis=(1, 3))[::-1] - floor
-        print(i, len(built), "buildings", dict(kinds), "of them", len(bare), "not in the survey and", guessed, "without a height;", len(trees), "trees;", len(spans), "bridges; ground", round(float(ground_.max()), 1), "m")
-        write(f"round-{i}.json", dict(high=steps(ground_ * 10), buildings=text(blocks), trees=text(woods), decks=text(roads)))
+        air, built, trees, spans = measured(i, box, place, harvey() if i == 5 else cloud(f"lidar-sa/{survey}", survey, box, (0, 9)))
         # For looking at: python data/make.py CACHE rounds LOOK
         if LOOK:
             shown = PIL.Image.fromarray(air[..., :3].clip(0, 255).astype(np.uint8))
@@ -2210,7 +2226,414 @@ def regions():
         cities=[[code, city, *ground(*middles[code])] for city, code in sorted(CITIES.items())]))
 
 
+# ---------------------------------------------------------------- Round a bridge column in Austin
+
+# In the gap between the two roadways of IH 35 over SH 71.
+AUSTIN = (-97.75128, 30.21640)
+AUSTIN_SURVEY = "USGS_LPC_TX_Central_B1_2017_LAS_2019"
+# The way that the photographs of 2010 are kept by the state.
+NAIP_2010 = "https://imagery.geographic.texas.gov/server/rest/services/NAIP/NAIP10_NCCIR_1m/ImageServer/exportImage"
+# From there to the middle of column 9, metres east and north, and the way its south face looks, in degrees from north. The
+# survey hit the column's western face between the decks, and that face runs along the ramp.
+COLUMN_9, SOUTH_FACE = (-1.243, 1.673), 241.2
+# The top of its footing over sea level, m: 632.9 ft on the bridge's own elevation drawing, whose deck of IH 35, ground and
+# ramp all lie within 0.1 m of the survey's.
+FOOTING_TOP = 192.9
+# Half the side of the square that is drawn finely, m, the metres to a step of its ground, and the dots to a side of its photograph.
+AROUND_9, GROUND_9, DOTS_9 = 200, 2.5, 1024
+# The roadways of IH 35 run straight here, 27.5 degrees from north: the edges of each across that line, m west of AUSTIN, and
+# the stretch along it, southwards, where it is a bridge. The gap is 4.3 m wide in the survey, which the column alone fills.
+# Its forms went in between too, so each edge beside the gap is drawn 0.3 m back.
+IH35 = {"ih35-south": ((4.3, 31.5), (-105, 159)), "ih35-north": ((-25.5, -0.55), (-114, 149))}
+# SH 71 passes under all of them in a cut. Its median is where the survey has the step from the higher westbound roadway down to
+# the eastbound one, in the column's own frame, m. The column stands in it, 2.3 m to the north. Then the edges of the two
+# roadways, to the right of that line as one drives east. The outer ones are the feet of the planted ledges.
+SH71 = [(-206, 165.5), (-186.1, 155.8), (-165, 144.3), (-144.8, 131.3), (-125.1, 117.7), (-105.6, 103.7), (-86.7, 88.8), (-68.6, 73.2), (-50.9, 56.9), (-33.7, 40.2), (-16.7, 23.3), (-1.1, 5.1), (13.1, -14.2), (26.6, -34.1), (39.7, -54.2), (52.2, -74.7), (64.3, -95.4), (76.4, -116.1), (88.6, -136.8), (100.8, -157.4), (113, -178.1), (125.2, -198.8)]
+ROADS_71 = {"71-west": (-25.4, -0.3), "71-east": (1.3, 23.6)}
+# Roughly where each other bridge runs, metres east and north of AUSTIN, and whether it stood in December 2010. The survey says the rest.
+BRIDGES_9 = {
+    "street-west-1": (True, [(-75, 54), (-99, 2)]),
+    "street-west-2": (True, [(-57, 49), (-80, 4)]),
+    "street-east-1": (True, [(69, 19), (40, -37)]),
+    "street-east-2": (True, [(93, 20), (60, -40)]),
+    "71-east-to-35-north": (True, [(-300, 96), (-270, 60), (-235, 30), (-200, 12), (-150, 0), (-90, -1), (-30, 12), (20, 32), (65, 65), (100, 102), (125, 145), (150, 205), (170, 255), (190, 300)]),
+    "35-south-to-71-west": (True, [(-300, 197), (-250, 162), (-200, 125), (-150, 111), (-100, 110), (-50, 117), (0, 145), (45, 182), (70, 220), (90, 260), (110, 300)]),
+    "35-south-to-71-east": (True, [(67, 210), (61, 165), (67, 115), (85, 65), (110, 25), (140, -10), (175, -35), (220, -52), (300, -54)]),
+    "71-west-to-35-south": (False, [(300, 28), (225, 29), (150, 30), (100, 28), (60, 23), (20, 10), (-20, -9), (-60, -40), (-90, -75), (-120, -125), (-150, -180), (-180, -240), (-207, -300)]),
+    "71-west-to-35-south-2": (False, [(-200, 125), (-160, 95), (-120, 50), (-90, 5), (-70, -45), (-57, -95), (-56, -140), (-65, -190), (-85, -235), (-120, -300)]),
+    "35-north-to-71-east": (False, [(220, -54), (150, -57), (100, -67), (50, -87), (10, -115), (-25, -150), (-55, -192), (-85, -240)]),
+    "71-east-to-35-south": (False, [(-235, 30), (-200, -5), (-175, -50), (-160, -100), (-155, -150), (-156, -187)]),
+}
+# The columns under the ramps, in the column's own frame, m. The survey's laser reached the sides of about twenty of them under
+# the decks, among them column 9 itself, whose narrow face it has at x = -1.8. They stand 61 and 67 m apart where a ramp crosses
+# the interstate and about 30 m elsewhere. Those that it did not reach are put at the same distances, in SH 71's median or beside it.
+COLUMNS_9 = {
+    "71-east-to-35-north": [(-118.4, 176.2), (-85.3, 144.7), (-46.4, 92.8), (-21.3, 26.8), (-17.6, -26.2), (-23.5, -87.1), (-32.7, -116.9), (-46, -147.1), (-60.3, -171), (-77.3, -194.5)],
+    "35-south-to-71-east": [(-136.5, -148.3), (-75.9, -115.5), (-9.5, -101.7), (31.3, -104.4), (77.8, -118), (130.3, -149.7), (160.8, -177.4)],
+    "35-south-to-71-west": [(-183.2, 95.9), (-158.3, 63.4), (-135.1, 19.3), (-124.3, -24.2), (-123.5, -74.2), (-136.5, -125.5), (-159.5, -172.2)],
+    "71-west-to-35-south": [(79.1, -199.6), (61.8, -169), (44.1, -137.8), (29.2, -111.1), (9.2, -59.6), (0, 0), (6.8, 66.6), (19.5, 107.2), (31.4, 132.3), (47, 157.6), (63.8, 181.6)],
+    "71-west-to-35-south-2": [(-179.8, 102.8), (-133.7, 90.5), (-81.7, 80.8), (-32.6, 79.9), (14.8, 87.1), (71.5, 106.2), (126, 135.6), (160.7, 177.7)],
+    "35-north-to-71-east": [(145.5, -145.7), (133.7, -119.2), (120, -93.6), (107.7, -67.5), (99.2, -40.3), (94.4, -10.8), (93.9, 19.7), (97.6, 48.1), (104.9, 75), (116.1, 101.3), (129.2, 126.9), (142.7, 152.6), (159.7, 176)],
+    "71-east-to-35-south": [(-137.9, 190), (-98.7, 184.3), (-50, 179.3), (-5.5, 184.5), (30.7, 196.1)],
+}
+# How far a bridge's shadow lies from it on the photograph of 2010, in the column's frame, metres for each metre of height.
+SHADOW_9 = (0.5, -1.1)
+
+
+def woven(a, smooth, hidden, floor, side=24, over=8, seed=5):
+    """
+    `smooth` where `hidden`, with the grain of the ground that is seen: pieces of the photograph, each picked to go on from
+    those round it and to have the color that is wanted there. `floor` marks what lies in the cut, which only takes from the cut.
+    """
+    rng, step, block = np.random.default_rng(seed), side - over, 4
+    n = side // block
+    coarse = lambda v: v.reshape(*v.shape[:-3], n, block, n, block, 3).mean(axis=(-4, -2))
+    size = a.shape[0]
+    # Every place that a piece can come from: all of it seen, and nothing in it that stands out, as a car or a line does.
+    clear = nd.uniform_filter((~hidden).astype(float), side, origin=-(side // 2)) > 0.9999
+    grey = a.mean(-1)
+    spread = np.sqrt(np.maximum(0, nd.uniform_filter(grey**2, side, origin=-(side // 2)) - nd.uniform_filter(grey, side, origin=-(side // 2)) ** 2))
+    ys, xs = np.nonzero(clear[: size - side : 3, : size - side : 3])
+    ys, xs = ys * 3, xs * 3
+    calm = spread[ys, xs] < np.percentile(spread[ys, xs], 62)
+    few = rng.permutation(np.flatnonzero(calm))[:7000]
+    ys, xs = ys[few], xs[few]
+    looks = np.stack([coarse(a[y : y + side, x : x + side]).reshape(-1) for y, x in zip(ys, xs)]).astype("f4")
+    low = floor[ys + side // 2, xs + side // 2]
+    sorts = {bool(v): (looks[low == v], np.flatnonzero(low == v)) for v in (False, True)}
+
+    out, sure = np.where(hidden[..., None], smooth, a), (~hidden).astype(float)
+    ramp = np.minimum(1, (np.minimum(np.arange(side), np.arange(side)[::-1]) + 1) / (over + 1))
+    edge = np.minimum.outer(ramp, ramp)[..., None]
+    places = [*range(0, size - side, step), size - side]
+    for y in places:
+        for x in places:
+            here = np.s_[y : y + side, x : x + side]
+            if not hidden[here].any():
+                continue
+            want, know = out[here], sure[here]
+            seen, which = sorts[bool(floor[y + side // 2, x + side // 2])]
+            # What is there already counts in full, and the smooth filling only as the color to come out at.
+            w = np.repeat((0.12 + know.reshape(n, block, n, block).mean(axis=(1, 3))).reshape(-1), 3).astype("f4")
+            off = (seen - coarse(want).reshape(-1).astype("f4")) ** 2 @ w
+            best = np.argpartition(off, 6)[:6]
+            i = which[rng.choice(best)]
+            piece = a[ys[i] : ys[i] + side, xs[i] : xs[i] + side]
+            piece = piece + 0.75 * (smooth[here].mean((0, 1)) - piece.mean((0, 1)))
+            k = np.where((sure[here] > 0)[..., None], edge, 1.0) * hidden[here][..., None]
+            out[here] = want * (1 - k) + piece * k
+            sure[here] = np.maximum(sure[here], 0.6)
+    return out
+
+
+def austin():
+    """
+    Where a bridge column of 2010 stands, IH 35 over SH 71 in Austin: `interchange.json` has the nearest 200 m with every
+    bridge, `round-austin.json` the half mile round it. The survey was flown in 2017, the photographs in 2010.
+    """
+    turn = math.radians(SOUTH_FACE)
+    sin, cos = math.sin(turn), math.cos(turn)
+    east, north = 6378137 * math.cos(math.radians(AUSTIN[1])) * math.pi / 180, 6378137 * math.pi / 180
+
+    def place(e, n):
+        """The column's own frame: z the way its south face looks, x to the left as one looks out of it, y up from its footing."""
+        e, n = e - COLUMN_9[0], n - COLUMN_9[1]
+        return -e * cos + n * sin, e * sin + n * cos
+
+    middle_9 = AUSTIN[0] + COLUMN_9[0] / east, AUSTIN[1] + COLUMN_9[1] / north
+    box_of = lambda r: [middle_9[0] - r / east, middle_9[1] - r / north, middle_9[0] + r / east, middle_9[1] + r / north]
+    points = lambda r, levels: cloud(f"lidar-austin/{AUSTIN_SURVEY}", AUSTIN_SURVEY, box_of(r), levels)
+    p = np.concatenate([
+        np.stack([*place((lon - AUSTIN[0]) * east, (lat - AUSTIN[1]) * north), z - FOOTING_TOP, kind], 1) for lon, lat, z, kind in points(AROUND_9 * math.sqrt(2) + 6, (0, 20))])
+    tree = scipy.spatial.cKDTree(p[:, :2])
+
+    # ---- The bridges as bands: every few metres the middle of the deck, half its width, its height, and how it falls to its sides.
+    bands, STEP = [], 5.0
+    for name, (stood, way) in BRIDGES_9.items():
+        way = np.array([place(*q) for q in way])
+        long = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(way, axis=0).T))])
+        middle = scipy.interpolate.PchipInterpolator(long, way)(np.linspace(0, long[-1], max(3, round(long[-1] / STEP) + 1)))
+        index, wide = np.arange(len(middle)), 9
+        for _ in range(3):
+            along = np.gradient(middle, axis=0)
+            along /= np.hypot(*along.T)[:, None]
+            across = np.stack([-along[:, 1], along[:, 0]], 1)
+            found = np.full((len(middle), 4), np.nan)
+            for k, (m, a, c) in enumerate(zip(middle, along, across)):
+                q = p[tree.query_ball_point(m, math.hypot(wide, 3))]
+                u, v = (q[:, :2] - m) @ a, (q[:, :2] - m) @ c
+                ok = (abs(u) < 2.6) & (abs(v) < wide) & (q[:, 3] == DECK)
+                v, y = v[ok], q[ok, 2]
+                if (abs(v) < 2.5).sum() < 6:
+                    continue
+                level = np.median(y[abs(v) < 2.5])
+                v, y = v[abs(y - level) < 1.6], y[abs(y - level) < 1.6]
+                road = abs(y - level) < 0.7
+                slope, rise = np.polyfit(v[road], y[road], 1) if road.sum() > 8 else (0, level)
+                found[k] = np.percentile(v, 1), np.percentile(v, 99), rise, slope
+
+            def steady(a, over):
+                """Without what lies over or under it, and without a jump."""
+                good = ~np.isnan(a)
+                return nd.gaussian_filter1d(nd.median_filter(np.interp(index, index[good], a[good]), over, mode="nearest"), 1.5, mode="nearest")
+
+            left, right, slope = (steady(found[:, k], 9) for k in (0, 1, 3))
+            middle = middle + across * ((left + right) / 2)[:, None]
+            half = (right - left) / 2
+        high = steady(found[:, 2], 13)
+        if name.startswith("street"):
+            # Straight, and as wide as most of it is.
+            (x0, z0), (x1, z1) = middle[1], middle[-2]
+            middle = np.linspace((x0, z0), (x1, z1), len(middle)) + np.linspace(-1, 1, len(middle))[:, None] * np.array([x1 - x0, z1 - z0]) / (len(middle) - 3)
+            half[:] = np.median(half)
+        else:
+            half = nd.gaussian_filter1d(nd.median_filter(half, 9, mode="nearest"), 1.5, mode="nearest")
+        # The stretch that is drawn, with a station beyond the rim on either side.
+        keep = np.flatnonzero((abs(middle) < AROUND_9 + 12).all(1))
+        keep = slice(keep[0], keep[-1] + 1)
+        bands.append(dict(name=name, stood=stood, middle=middle[keep], half=half[keep], high=high[keep], slope=slope[keep]))
+    origin = np.array(place(0, 0))
+    along = np.array(place(-math.sin(math.radians(27.5)), -math.cos(math.radians(27.5)))) - origin
+    across = np.array([-along[1], along[0]])
+    s, t = (p[:, :2] - origin) @ along, (p[:, :2] - origin) @ across
+    for name, ((a, b), bridge) in IH35.items():
+        at = np.arange(-290, 291, STEP * 2)
+        rise, slope = np.full(len(at), np.nan), np.full(len(at), np.nan)
+        own = np.isin(p[:, 3], (GROUND, DECK)) & (t > a + 1) & (t < b - 1)
+        for k, v in enumerate(at):
+            m = own & (abs(s - v) < STEP)
+            if m.sum() < 30:
+                continue
+            level = np.percentile(p[m, 2], 40)
+            for _ in range(4):
+                level = np.median(p[m & (abs(p[:, 2] - level) < 0.9), 2])
+            m &= abs(p[:, 2] - level) < 0.9
+            slope[k], rise[k] = np.polyfit(t[m] - (a + b) / 2, p[m, 2], 1)
+        index, good = np.arange(len(at)), ~np.isnan(rise)
+        soft = lambda v: nd.gaussian_filter1d(nd.median_filter(np.interp(index, index[good], v[good]), 7, mode="nearest"), 1.2, mode="nearest")
+        middle = origin + at[:, None] * along + (a + b) / 2 * across
+        keep = (abs(middle) < AROUND_9 + 30).all(1)
+        bands.append(dict(name=name, stood=True, middle=middle[keep], half=np.full(keep.sum(), (b - a) / 2), high=soft(rise)[keep], slope=soft(slope)[keep], bridge=bridge, at=at[keep]))
+    # What lies on the ground under them all.
+    long = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(SH71, axis=0).T))])
+    median = nd.gaussian_filter1d(scipy.interpolate.PchipInterpolator(long, SH71, extrapolate=True)(np.arange(-8, long[-1] + 9)), 8, axis=0, mode="nearest")
+    along = np.gradient(median, axis=0)
+    along /= np.hypot(*along.T)[:, None]
+    across = np.stack([-along[:, 1], along[:, 0]], 1)
+    soil = p[p[:, 3] == GROUND]
+    apart_, at = scipy.spatial.cKDTree(median).query(soil[:, :2], distance_upper_bound=30)
+    soil, at = soil[np.isfinite(apart_)], at[np.isfinite(apart_)]
+    beside = ((soil[:, :2] - median[at]) * across[at]).sum(1)
+    for name, (a, b) in ROADS_71.items():
+        marks = np.arange(0, len(median), 10)
+        rise, slope = np.full(len(marks), np.nan), np.full(len(marks), np.nan)
+        for k, m in enumerate(marks):
+            own = (abs(at - m) < 8) & (beside > a + 1) & (beside < b - 1)
+            v, y = beside[own] - (a + b) / 2, soil[own, 2]
+            # Seen from edge to edge, or it says nothing about the slope.
+            if len(v) < 60 or np.ptp(v) < 15:
+                continue
+            for _ in range(3):
+                slope[k], rise[k] = np.polyfit(v, y, 1)
+                near = abs(y - rise[k] - slope[k] * v) < 0.3
+                v, y = v[near], y[near]
+        index, good = np.arange(len(marks)), ~np.isnan(rise)
+        soft = lambda v: nd.gaussian_filter1d(nd.median_filter(np.interp(index, index[good], v[good]), 3, mode="nearest"), 1.0, mode="nearest")
+        print(f"{name}: the survey saw {good.sum()} of {len(marks)} stations")
+        bands.append(dict(name=name, stood=True, middle=(median + across * (a + b) / 2)[marks], half=np.full(len(marks), (b - a) / 2), high=soft(rise), slope=soft(slope), road=True))
+    for b in bands:
+        print(f"{b['name']}: {len(b['middle'])} stations, {2 * b['half'].min():.1f} to {2 * b['half'].max():.1f} m wide, {b['high'].min():.1f} to {b['high'].max():.1f} m up, falls {100 * abs(b['slope']).max():.1f} %")
+
+    # ---- The ground, from the north-west corner of the square as it is drawn. What bridges hide goes on from what is seen beside them.
+    n = round(2 * AROUND_9 / GROUND_9)
+    i, j = ((p[:, k] + AROUND_9) / GROUND_9 for k in (0, 1))
+    ok = (p[:, 3] == GROUND) & (i >= 0) & (i < n) & (j >= 0) & (j < n)
+    cell, y = j[ok].astype(int) * n + i[ok].astype(int), p[ok, 2]
+    many = np.bincount(cell, minlength=n * n)
+    start = np.concatenate([[0], np.cumsum(many)[:-1]])
+    low, has = np.full(n * n, np.nan), many > 0
+    # Near the lowest of a cell's points, so that the foot of a wall is its foot.
+    low[has] = y[np.lexsort((y, cell))][(start + (many * 0.3).astype(int))[has]]
+    low = low.reshape(n, n)
+    known = ~np.isnan(low)
+    gx, gz = np.meshgrid(np.arange(n), np.arange(n))
+    low = scipy.interpolate.griddata(np.stack([gx[known], gz[known]], 1), low[known], (gx, gz), method="linear")
+    near = nd.distance_transform_edt(np.isnan(low), return_distances=False, return_indices=True)
+    low = nd.median_filter(low[tuple(near)], 3)
+    # The two roadways on the ground are drawn by themselves, a little higher.
+    spots = np.stack([(gx.ravel() + 0.5) * GROUND_9 - AROUND_9, (gz.ravel() + 0.5) * GROUND_9 - AROUND_9], 1)
+    for b in (b for b in bands if b.get("road")):
+        way = np.gradient(b["middle"], axis=0)
+        way /= np.hypot(*way.T)[:, None]
+        _, k = scipy.spatial.cKDTree(b["middle"]).query(spots)
+        u, v = ((spots - b["middle"][k]) * way[k]).sum(1), ((spots - b["middle"][k]) * np.stack([-way[:, 1], way[:, 0]], 1)[k]).sum(1)
+        under = (abs(v) < b["half"][k] + 0.6) & (abs(u) < 12)
+        step = np.where((u > 0) & (k + 1 < len(way)), k + 1, np.maximum(k - 1, 0))
+        level = b["high"][k] + (b["high"][step] - b["high"][k]) * np.minimum(1, abs(u) / 10) + b["slope"][k] * v
+        low = np.where(under, level - 0.25, low.ravel()).reshape(n, n)
+    print(f"ground {low.min():.1f} to {low.max():.1f} m over the footing, {100 * (1 - known.mean()):.0f} % of it hidden")
+
+    # ---- What stands on it, a metre to a cell.
+    fine = 2 * AROUND_9
+    floor = nd.zoom(low, fine / n, order=1, mode="nearest", grid_mode=True)
+    i, j = p[:, 0] + AROUND_9, p[:, 1] + AROUND_9
+    ok = (i >= 0) & (i < fine) & (j >= 0) & (j < fine)
+    cell, over = j[ok].astype(int) * fine + i[ok].astype(int), {}
+    for name, own in (("leaves", np.isin(p[ok, 3], LEAVES)), ("roof", p[ok, 3] == ROOF)):
+        top = np.full(fine * fine, -np.inf)
+        np.maximum.at(top, cell[own], p[ok, 2][own])
+        over[name] = np.where(np.isinf(top), 0, top - floor.ravel()).reshape(fine, fine)
+
+    def shape(b, size, more=0.0, shift=(0, 0)):
+        """The dots of a picture of the square that a band covers, or its shadow."""
+        way = np.gradient(b["middle"], axis=0)
+        way /= np.hypot(*way.T)[:, None]
+        out = np.stack([-way[:, 1], way[:, 0]], 1) * (b["half"] + more)[:, None]
+        i, j = (np.clip(((b["middle"][:, k] + AROUND_9) / GROUND_9).astype(int), 0, n - 1) for k in (0, 1))
+        middle = b["middle"] + (b["high"] - np.minimum(low[j, i], 9.5))[:, None] * shift
+        drawn = PIL.Image.new("1", (size, size))
+        PIL.ImageDraw.Draw(drawn).polygon([tuple((q + AROUND_9) * size / fine) for q in np.concatenate([middle + out, (middle - out)[::-1]])], fill=1)
+        return np.asarray(drawn)
+
+    covered = np.any([shape(b, fine, 0.8) for b in bands], 0)
+    # Buildings: whatever the survey calls a roof and is bigger than a car port.
+    roofs_ = nd.binary_opening(nd.binary_closing((over["roof"] > 2.2) & ~covered, iterations=2), iterations=2)
+    marks, count = nd.label(roofs_)
+    built = []
+    for own in (marks == k for k in range(1, count + 1)):
+        if own.sum() < 60:
+            continue
+        rings = contourpy.contour_generator(z=nd.gaussian_filter(np.pad(own, 1).astype(float), 0.8)).lines(0.5)
+        line = ring([(float(x) - 0.5 - AROUND_9, float(y) - 0.5 - AROUND_9) for x, y in max(rings, key=len)], 1.2)[:-1]
+        built.append((line, float(np.median(over["roof"][own & (over["roof"] > 2)]))))
+
+    # ---- The photograph of 2010, laid into the column's frame.
+    def photo(name, half, size, turned=True):
+        r = half * math.sqrt(2) + 4 if turned else half
+        a = tifffile.imread(fetch(name, NAIP_2010, bbox=",".join(f"{v:.6f}" for v in box_of(r)), bboxSR=4326, imageSR=4326, size="2048,2048", format="tiff", bandIds="0,1,2,3", adjustAspectRatio="false", f="image")).astype(float)
+        if not turned:
+            return a
+        u = (np.arange(size) + 0.5) / size * 2 * half - half
+        x, z = np.meshgrid(u, u)
+        e, n_ = -x * cos + z * sin, x * sin + z * cos
+        at = [(r - n_) / (2 * r) * a.shape[0] - 0.5, (e + r) / (2 * r) * a.shape[1] - 0.5]
+        return np.stack([nd.map_coordinates(a[..., k], at, order=1, mode="nearest") for k in range(4)], -1)
+
+    air = photo("air/austin-near-2010.tif", AROUND_9, DOTS_9)
+    green = (air[..., 3] - air[..., 0]) / np.maximum(1, air[..., 3] + air[..., 0])
+    leafy = nd.zoom(green, fine / DOTS_9, order=1, mode="nearest", grid_mode=True)
+    trees = [(x - AROUND_9, z - AROUND_9, h, w) for x, z, h, w in crowns(over["leaves"], leafy > np.percentile(leafy, 55), nd.binary_dilation(roofs_, iterations=2) | covered)]
+
+    # ---- Lighting masts: high up, on their own, over nothing.
+    q = p[(p[:, 3] == 1) & (p[:, 2] > 42) & (abs(p[:, :2]) < AROUND_9 - 1).all(1)]
+    cells_ = nd.label(np.histogram2d(q[:, 0], q[:, 1], [np.arange(-AROUND_9, AROUND_9 + 1, 2)] * 2)[0] > 0, np.ones((3, 3)))[0]
+    own = cells_[tuple(((q[:, k] + AROUND_9) / 2).astype(int) for k in (0, 1))]
+    masts = [(*c[:, :2].mean(0), float(c[:, 2].max())) for c in (q[own == k] for k in range(1, own.max() + 1)) if len(c) > 5 and np.ptp(c[:, :2], axis=0).max() < 6]
+    print(len(built), "buildings,", len(trees), "trees and", len(masts), "lighting masts within", AROUND_9, "m")
+
+    # ---- What bridges and their shadows hide on the photograph goes on from round about, coarse first and then finer.
+    def patched(a, w):
+        a, w, levels = np.where(w[..., None], a, 0), w.astype(float), []
+        while min(w.shape) > 4:
+            levels.append((a, w))
+            h_, w_ = (v // 2 * 2 for v in w.shape)
+            half_ = lambda v: v[:h_, :w_].reshape(h_ // 2, 2, w_ // 2, 2, *v.shape[2:]).sum(axis=(1, 3))
+            a, w = half_(a), half_(w)
+        out = a / np.maximum(w, 1e-9)[..., None]
+        for a, w in reversed(levels):
+            up = nd.zoom(out, (a.shape[0] / out.shape[0], a.shape[1] / out.shape[1], 1), order=1, mode="nearest", grid_mode=True)
+            k = np.minimum(1, w)[..., None]
+            out = a / np.maximum(w, 1e-9)[..., None] * k + up * (1 - k)
+        return out
+
+    stood = [b for b in bands if b["stood"] and not b.get("road")]
+    hidden = np.any([shape(b, DOTS_9, 1.6) for b in stood] + [shape(b, DOTS_9, 1.0, np.array(SHADOW_9) * k) for b in stood for k in (0.5, 0.85, 1)], 0)
+    # Cars that drove there that day: small spots much lighter or darker than the road round them.
+    light = air[..., :3].mean(-1)
+    odd = abs(light - nd.zoom(nd.median_filter(light[::4, ::4], 7), 4, order=1, mode="nearest", grid_mode=True)) > 34
+    hidden |= nd.binary_dilation(odd & (nd.gaussian_filter(green, 2) < np.percentile(green, 45)), iterations=2)
+    # SH 71 lies in a cut with paved sides. Its floor goes on as floor, and what lies above as what lies above.
+    up_there = nd.zoom(nd.maximum_filter(low, 25), DOTS_9 / n, order=1, mode="nearest", grid_mode=True) - nd.zoom(low, DOTS_9 / n, order=1, mode="nearest", grid_mode=True)
+    deep = up_there > 5.6
+    whole = np.where(deep[..., None], patched(air[..., :3], ~hidden & deep & (green < 0.05)), patched(air[..., :3], ~hidden & ~deep))
+    whole = woven(air[..., :3], whole, hidden, deep)
+    folder = HERE.parent / "media/air"
+    save = lambda a, name, quality: PIL.Image.fromarray(a.clip(0, 255).round().astype("u1")).save(folder / name, quality=quality, method=6)
+    save(whole, "austin-2010.webp", 64)
+    half_mile = photo("air/austin-2010-round.tif", ROUND_PLANT, 0, turned=False)[..., :3]
+    PIL.Image.fromarray(half_mile.clip(0, 255).round().astype("u1")).resize((1536, 1536), PIL.Image.LANCZOS).save(folder / "austin-2010-round.webp", quality=50, method=6)
+    far = photo("air/austin-wide-2010.tif", 4 * ROUND_PLANT, 0, turned=False)[..., :3]
+    PIL.Image.fromarray(far.clip(0, 255).round().astype("u1")).resize((1024, 1024), PIL.Image.LANCZOS).save(folder / "austin-2010-far.webp", quality=48, method=6)
+
+    all_ = lambda *v: [round(float(x)) for x in v]
+    write("interchange.json", dict(
+        half=AROUND_9, ground=steps(low * 10),
+        bands=[dict(name=b["name"], stood=b["stood"], **({"bridge": b["bridge"], "at": all_(*b["at"])} if "bridge" in b else {}), **({"road": True} if "road" in b else {}),
+                    line=[v for (x, z), h, y, f in zip(b["middle"], b["half"], b["high"], b["slope"]) for v in all_(x * 100, z * 100, y * 100, h * 100, f * 1000)]) for b in bands],
+        columns={name: [v for q in list_ for v in all_(*(c * 10 for c in q))] for name, list_ in COLUMNS_9.items()},
+        buildings=[all_(tall * 10, *(v * 10 for q in line for v in q)) for line, tall in built],
+        trees=[v for x, z, h, w in trees for v in all_(x * 10, z * 10, h * 10, w * 10)],
+        masts=[all_(x * 10, z * 10, y * 10) for x, z, y in masts]))
+
+    # ---- The half mile round it, the way San Antonio's plants have theirs. The cubes of this survey are three times as wide.
+    box = box_of(ROUND_PLANT)
+
+    def apart(x, y):
+        a, b = place(x - ROUND_PLANT + COLUMN_9[0], y - ROUND_PLANT + COLUMN_9[1])
+        return max(abs(a), abs(b)) < AROUND_9
+
+    measured("austin", box, lambda lon, lat: ((lon - box[0]) * east, (lat - box[1]) * north), points(ROUND_PLANT, (0, 11)), only_seen=True, apart=apart)
+
+
+def column():
+    """
+    The column's five days: FrankenSim's cross-section every six hours, and beside it what the University of Texas read in the
+    column and what the state's own program told, both kept in the solver's case. The solution is the solver's output, in the
+    cache as fsim/austin-column-9.json. In workers/fsim: cargo run --release -- solve cases/austin-column-9.json --inputs LOD1
+    """
+    solved = json.loads((CACHE / "fsim/austin-column-9.json").read_text())
+    case = json.loads((REPO / "workers/fsim/cases/austin-column-9.json").read_text())
+    nums = lambda text: [None if v == "-" else float(v) for v in text.split()]
+    f = lambda c: c * 9 / 5 + 32
+    tenths = lambda values: [None if v is None else round(v * 10) for v in values]
+    hours = [int(v) for v in solved["hours"].split()] if isinstance(solved["hours"], str) else [int(v) for v in solved["hours"]]
+    assert hours == list(range(1, len(hours) + 1)) and solved["inputs"] == "LOD1"
+    fields = solved["fields"]
+    assert [int(q["hour"]) for q in fields] == list(range(6, 6 * len(fields) + 1, 6))
+    seen = {(s["name"], s["corner"]): nums(s["f"]) for s in case["measured"]["sensors"]}
+    told = {(s["name"].split()[0], s["name"].split()[1]): nums(s["temperature_c"]) for s in solved["sensors"]}
+    assert seen.keys() == told.keys()
+    start = case["weather"]["start_local"]
+    placed = case["placed"]["local_time"]
+    assert start[:10] == placed[:10] and start.endswith("T00:00") and case["weather"]["step_min"] in (15, "15")
+    clock = int(placed[11:13]) + int(placed[14:16]) / 60
+    # The day's total so far, which starts over at midnight: what it gains in an hour is the hour's mean sunlight.
+    total = nums(case["weather"]["solar_wh_m2_today"])
+    gained = [max(0.0, b - a) if b >= a else b for a, b in zip([0.0] + total, total)]
+    sun = []
+    for h in range(len(hours)):
+        i = round((clock + h) * 4)
+        sun.append(round(sum(gained[i + 1:i + 5])))
+    grid = lambda text: [round(v, 4) for v in nums(text)]
+    write("column.json", dict(
+        frankensim=solved["frankensim"], tetrahedra=int(solved["mesh_tetrahedra"]), step_min=int(solved["settings"]["step_min"]),
+        placed=placed, stripped_h=int(case["placed"]["stripped_h"]),
+        # Metres from the two outer faces to the middle; the fields run along the second within each step of the first.
+        x=grid(solved["lines_m"][0]), z=grid(solved["lines_m"][1]),
+        hours=[int(q["hour"]) for q in fields],
+        f=[tenths(map(f, nums(q["temperature_c"]))) for q in fields],
+        age=[tenths(nums(q["equivalent_age_h"])) for q in fields],
+        air=tenths(map(f, nums(solved["air_c"]))), sun=sun,
+        works=tenths(next(nums(p["f"]) for p in case["concreteworks_centre"]["predicted"] if p["name"] == "LOD1")),
+        cylinders=[[int(a), int(p)] for a, p in zip(nums(case["cylinder_psi"]["age_h"]), nums(case["cylinder_psi"]["f_c"]))],
+        # In inches from the narrow face and from the wide face that its bar runs toward.
+        probes=[dict(name=s["name"], corner=s["corner"], at=[float(v) for v in s["at_in"]],
+                     seen=tenths(seen[s["name"], s["corner"]]), told=tenths(f(v) for v in told[s["name"], s["corner"]]))
+                for s in case["measured"]["sensors"]],
+    ))
+
+
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
-STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises, "colors": colors, "around": around}
+STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises, "austin": austin, "column": column, "colors": colors, "around": around}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()

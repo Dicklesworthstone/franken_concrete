@@ -1051,6 +1051,76 @@ test.skipIf(!knows.has("kiln year"))("a kiln's overhaul: the best week is the le
   }
 }, 120_000);
 
+test("what the page says of the bridge column is in its records", async () => {
+  const [rec, spread] = await Promise.all([records.load("column"), records.load("interchange")]);
+  const { default: column } = await import("./machines/column");
+  const { uprights } = await import("./models/bridge-column");
+  const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const at = (name: string, corner: string) => rec.probes.find((p) => p.name === name && p.corner === corner)!;
+  const [middle, corner] = [at("C", "centre"), at("D1", "south")];
+  const hottest = middle.seen.indexOf(Math.max(...middle.seen));
+  const told = (k: number) => Math.round(k / 10);
+
+  says("almost 12 feet wide with 21 thermometers inside");
+  expect(rec.probes.length).toBe(21);
+  // Its half width in the record, from the face to the middle.
+  expect(rec.x.at(-1)! * 2 * 3.28084).toBeWithin(11.8, 11.87);
+  expect(plain(column.say(column.state))).toStartWith(`The middle reached ${told(middle.seen[hottest]!)} °F while a corner stood at ${told(corner.seen[hottest]!)}.`);
+  const panel = readFileSync(new URL("./panels/column.ts", import.meta.url), "utf8");
+  expect(panel).toContain(`At the hottest they read ${told(middle.seen[hottest]!)} °F in the middle, where FrankenSim has ${told(Math.max(...middle.told))}.`);
+  expect(panel).toContain(`on ${rec.tetrahedra.toLocaleString("en-US")} tetrahedra, a step every ${rec.step_min} minutes`);
+  // The state's program is the yardstick: FrankenSim keeps closer to it than two degrees.
+  const off = Math.sqrt(rec.works.reduce((sum, v, i) => sum + ((v - middle.told[i]!) / 10) ** 2, 0) / rec.works.length);
+  expect(plain(column.say(column.state))).toContain(`within ${off.toFixed(1)} °F (rms) of ConcreteWorks`);
+  expect(off).toBeLessThan(2);
+
+  const today = plain(column.view({ ...column.state, view: "today" }));
+  const bridges = spread.bands.filter((b) => !b.road);
+  expect(today).toContain(`${bridges.length} bridges at one crossing`);
+  expect(bridges.filter((b) => !b.stood).length).toBe(4);
+  expect(today).toContain(`Its upright bars ${uprights().length}`);
+  // The new ramp and the highway in the cut, each where it passes the column.
+  const passes = (name: string) => {
+    const { line } = spread.bands.find((b) => b.name === name)!;
+    let k = 0;
+    for (let i = 5; i < line.length; i += 5) if (Math.hypot(line[i]!, line[i + 1]!) < Math.hypot(line[k]!, line[k + 1]!)) k = i;
+    const [x, z, y, , fall] = line.slice(k, k + 5) as [number, number, number, number, number];
+    const [dx, dz] = [line[k + 5]! - x, line[k + 6]! - z];
+    return (y + ((x * dz - z * dx) / Math.hypot(dx, dz)) * (fall / 1000)) / 100;
+  };
+  expect(today).toContain(`Road above Highway 71 ${Math.round((passes("71-west-to-35-south") - passes("71-west")) * 3.28084)} ft`);
+
+  // A ramp's columns stand clear of every deck that passes below it, and out of the highway's lanes.
+  for (const [name, spots] of Object.entries(spread.columns))
+    for (let c = 0; c < spots.length; c += 2) {
+      const [x, z] = [spots[c]! / 10, spots[c + 1]! / 10];
+      const over = (b: (typeof spread.bands)[number]) => {
+        let best = { far: Infinity, y: 0, half: 0 };
+        for (let i = 0; i + 9 < b.line.length; i += 5) {
+          const [ax, az, ay, half, , bx, bz] = b.line.slice(i, i + 7).map((v) => v / 100) as [number, number, number, number, number, number, number];
+          const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+          const far = Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z);
+          if (far < best.far) best = { far, y: ay, half };
+        }
+        return best;
+      };
+      const own = over(spread.bands.find((b) => b.name === name)!);
+      for (const b of spread.bands) {
+        const it = over(b);
+        // Those in the median take up to 2.6 m of the left shoulder.
+        if (b.name !== name && it.y < own.y - 1) expect(it.far, `${name}'s column at ${x}, ${z} stands in ${b.name}`).toBeGreaterThan(it.half + (b.road ? -2.6 : 0.95));
+      }
+    }
+
+  // The clock runs through both faces of every view without a hole in the record.
+  for (const tint of ["heat", "strength"] as const)
+    for (const view of ["cut", "whole", "today"] as const)
+      for (let hour = 0; hour <= rec.hours.at(-1)!; hour += 3) {
+        const s = { ...column.state, tint, view, hour };
+        expect(column.view(s) + column.say(s), `${view} by ${tint} at ${hour} h`).not.toMatch(/NaN|undefined|null|Infinity/);
+      }
+});
+
 test.skipIf(!knows.has("quality early"))("a stronger early break promises more, and the panel says what the table does", async () => {
   const table = JSON.parse(readFileSync(new URL("../../archive/twin/early.json", import.meta.url), "utf8"));
   const count = (v: string) => Number(v).toLocaleString("en-US");

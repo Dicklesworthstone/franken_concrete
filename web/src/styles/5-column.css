@@ -1,0 +1,108 @@
+/* A bridge column's days: the solution as lines, what the thermometers read as dots, and the way in from its face. */
+#fig-column {
+  --heart: #e8722f;
+  --skin: #3f8fe8;
+  --works: #c4cbd6;
+}
+#fig-column .cured {
+  --ys: 2.4rem;
+  width: 100%;
+  margin: 1rem 0 0.1rem;
+}
+#fig-column .cured .plot {
+  height: 8.6rem;
+}
+#fig-column .cured.inward .plot {
+  height: 5.2rem;
+}
+#fig-column .cured :is(.ys, .xs) i {
+  font-size: 0.68rem;
+}
+#fig-column .cured path.heart {
+  stroke: var(--heart);
+  stroke-width: 2.4;
+}
+#fig-column .cured path.skin {
+  stroke: var(--skin);
+  stroke-width: 2;
+}
+#fig-column .cured path.works {
+  stroke: var(--works);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+#fig-column .cured path.air {
+  stroke: #7d8794;
+  stroke-width: 1;
+}
+#fig-column .cured .probe {
+  position: absolute;
+  width: 0.36rem;
+  height: 0.36rem;
+  margin: -0.18rem 0 0 -0.18rem;
+  border-radius: 50%;
+  background: var(--heart);
+  box-shadow: 0 0 0 1.5px var(--panel);
+}
+#fig-column .cured .probe.skin {
+  background: var(--skin);
+}
+#fig-column .cured s {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--paint);
+}
+#fig-column .micro {
+  margin: 1.1rem 0 -0.4rem;
+}
+#fig-column .lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.76rem;
+  color: var(--soft);
+}
+#fig-column .lines li::before {
+  content: "";
+  display: inline-block;
+  width: 0.9rem;
+  height: 3px;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+  vertical-align: middle;
+  background: var(--heart);
+}
+#fig-column .lines li.skin::before {
+  background: var(--skin);
+}
+#fig-column .lines li.works::before {
+  background: repeating-linear-gradient(to right, var(--works) 0 4px, transparent 4px 7px);
+}
+#fig-column .lines li.air::before {
+  height: 1px;
+  background: #7d8794;
+}
+#fig-column .lines li.thermo::before {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--soft);
+}
+/* The colors of the cut, beside the degrees or psi that they stand for. */
+#fig-column .cured .ramp {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0.42rem;
+  border-radius: 2px;
+}
+#fig-column .cured path.held {
+  stroke: #55ad8e;
+  stroke-width: 2.4;
+}

@@ -75,6 +75,9 @@ const recordFiles: Record<string, string> = {
   ways: "data/ways.json",
   yards: "data/yards.json",
   mugher: "../workers/fsim/reference/kiln-mugher.json",
+  interchange: "data/interchange.json",
+  "round-austin": "data/round-austin.json",
+  column: "data/column.json",
 };
 /** The haul's scene rebuilds the engine's plan from this table, so the two go together. */
 const record = (name: string) => (name === "haul" ? asCompiled("archive/twin/haul.json", "twin haul") : JSON.parse(readFileSync(join(root, recordFiles[name]!), "utf8")));

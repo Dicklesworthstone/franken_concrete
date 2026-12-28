@@ -670,7 +670,7 @@ function wheel(kind: CarKind, sight: Sight): THREE.Group {
 
 const DUST = { mudTop: 0.75, mudBottom: -0.2, mud: 0.22, dust: 0.14, under: 0.3 };
 let lacquer: THREE.MeshPhysicalMaterial | undefined;
-const PAINTS = ["#e9e9e6", "#1b1d1f", "#8b8f92", "#c4c7c8", "#5a1a1a", "#1f2f45", "#3d4a3f", "#b9b3a4", "#7a2420", "#2a4c70"];
+export const PAINTS = ["#e9e9e6", "#1b1d1f", "#8b8f92", "#c4c7c8", "#5a1a1a", "#1f2f45", "#3d4a3f", "#b9b3a4", "#7a2420", "#2a4c70"];
 
 export interface Parked {
   kind: CarKind;
@@ -683,8 +683,13 @@ export interface Parked {
 
 export interface Cars {
   group: THREE.Group;
-  /** Puts car `i` somewhere. Its wheels roll the way it has come since, and steer by the bend it took. */
-  move(i: number, x: number, z: number, yaw: number): void;
+  /**
+   * Puts car `i` somewhere. Its wheels roll the way it has come since, and steer by the bend it took. On a bridge the road
+   * lies at `y`, and `climb` is the angle at which it rises ahead.
+   */
+  move(i: number, x: number, z: number, yaw: number, y?: number, climb?: number): void;
+  /** Gives car `i` another color. */
+  paint(i: number, color: string): void;
 }
 /** Many cars, in one draw call for each kind's paint, trim and wheels, and one for its glass where they stand near. */
 export const makeCars = (list: readonly Parked[], sight: Sight): Cars => atOnce(carsInSteps(list, sight));
@@ -693,7 +698,7 @@ export function* carsInSteps(list: readonly Parked[], sight: Sight): Generator<v
   const group = new THREE.Group();
   lacquer ??= new THREE.MeshPhysicalMaterial({ name: "lacquer", roughness: 0.32, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 });
   const random = rng(19);
-  const slots = list.map((car) => ({ car, color: car.color ?? PAINTS[Math.floor(random() * PAINTS.length)]!, x: NaN, z: 0, yaw: 0, turned: 0, steer: 0, put: (_: THREE.Matrix4) => {}, spin: (_k: number, _: THREE.Matrix4) => {} }));
+  const slots = list.map((car) => ({ car, color: car.color ?? PAINTS[Math.floor(random() * PAINTS.length)]!, x: NaN, z: 0, yaw: 0, turned: 0, steer: 0, put: (_: THREE.Matrix4) => {}, paint: (_: string) => {}, spin: (_k: number, _: THREE.Matrix4) => {} }));
   for (const kind of ["sedan", "wagon", "pickup", "van"] as const) {
     const mine = slots.filter((s) => s.car.kind === kind);
     if (!mine.length) continue;
@@ -713,7 +718,13 @@ export function* carsInSteps(list: readonly Parked[], sight: Sight): Generator<v
     const shade = shadesOf(shadeUnder(kind), mine.length);
     group.add(shade);
     mine.forEach((s, i) => {
-      for (const m of painted) m.setColorAt(i, new THREE.Color(s.color));
+      s.paint = (color) => {
+        for (const m of painted) {
+          m.setColorAt(i, new THREE.Color(color));
+          m.instanceColor!.needsUpdate = true;
+        }
+      };
+      s.paint(s.color);
       s.put = (m) => {
         paintOver(i, m);
         rest(i, m);
@@ -727,7 +738,8 @@ export function* carsInSteps(list: readonly Parked[], sight: Sight): Generator<v
 
   const [at, hub] = [new THREE.Matrix4(), new THREE.Matrix4()];
   const turning = new THREE.Euler(0, 0, 0, "YXZ");
-  const move = (i: number, x: number, z: number, yaw: number) => {
+  const lean = new THREE.Euler(0, 0, 0, "YXZ");
+  const move = (i: number, x: number, z: number, yaw: number, y = 0, climb = 0) => {
     const s = slots[i]!;
     const { axles, half, tyre } = SHAPES[s.car.kind];
     const gone = (x - s.x) * Math.sin(yaw) + (z - s.z) * Math.cos(yaw);
@@ -740,7 +752,7 @@ export function* carsInSteps(list: readonly Parked[], sight: Sight): Generator<v
       }
     }
     [s.x, s.z, s.yaw] = [x, z, yaw];
-    at.makeRotationY(yaw).setPosition(x, 0, z);
+    at.makeRotationFromEuler(lean.set(-climb, yaw, 0)).setPosition(x, y, z);
     s.put(at);
     for (let k = 0; k < 4; k++) {
       const [left, front] = [k % 2 === 0, k > 1];
@@ -750,7 +762,7 @@ export function* carsInSteps(list: readonly Parked[], sight: Sight): Generator<v
     }
   };
   slots.forEach((s, i) => move(i, s.car.x, s.car.z, s.car.yaw));
-  return { group, move };
+  return { group, move, paint: (i, color) => slots[i]!.paint(color) };
 }
 
 /** For src/studio.ts: one kind alone, or all four in a row. `street` and `far` show the plainer ones. */

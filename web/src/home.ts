@@ -14,6 +14,7 @@ import bidsPanel from "./panels/bids";
 import closingsPanel from "./panels/closings";
 import docksPanel from "./panels/docks";
 import breaksPanel from "./panels/breaks";
+import columnPanel from "./panels/column";
 import bridgePanel from "./panels/bridge";
 import bridgesPanel from "./panels/bridges";
 import countryPanel from "./panels/country";
@@ -385,7 +386,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: strength.label,
       title: strength.headline,
       lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
-      jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], salts && ["salt", "Salt from the sea"], ["breaks", "Break a cylinder"], ["cores", "After a low break"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], targets && ["aim", "How high to aim"], earlies && ["early", "Day 28 from day 7"], ["drift", "Drift"], ["season", "Late lab reports"]],
+      jumps: [["yard", "One yard, taken apart"], swaps && ["swap", "Ash for cement"], warms && ["heat", "Inside a footing"], ["column", "Inside a column"], salts && ["salt", "Salt from the sea"], ["breaks", "Break a cylinder"], ["cores", "After a low break"], waits && ["wait", "Cold concrete"], ["margin", "What scatter costs"], targets && ["aim", "How high to aim"], earlies && ["early", "Day 28 from day 7"], ["drift", "Drift"], ["season", "Late lab reports"]],
       sections: [
         {
           id: "yard",
@@ -415,6 +416,13 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             to: tryIt("twin pour"),
             body: heatPanel(),
           },
+        {
+          id: "column",
+          verb: "a bridge column",
+          title: "Look inside a column *while it hardens*.",
+          text: "In December 2010 a crew in Austin cast a bridge column almost 12 feet wide with 21 thermometers inside, and the University of Texas published what they read. FrankenSim works out the heat through that column hour by hour, from its mix, its forms and that week’s weather. Cut it open and run the five days.",
+          body: columnPanel(),
+        },
         salts &&
           {
             id: "salt",
