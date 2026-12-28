@@ -312,6 +312,12 @@ input[type="range"]::-moz-range-thumb {
     background-color 0.2s,
     color 0.2s;
 }
+/* So that "3 stages" and "100 kg slag" stay on one line. */
+@media (max-width: 380px) {
+  .choose button {
+    padding-inline: 0.25rem;
+  }
+}
 .choose button:hover {
   color: #fff;
 }
