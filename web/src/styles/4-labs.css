@@ -183,6 +183,10 @@
     z-index: 1;
     box-shadow: 0 1.1rem 1.6rem -1.1rem #000;
   }
+  /* Nothing in the controls or the answer may rise above the scene they pass under. */
+  .place :is(.desk, .view) {
+    isolation: isolate;
+  }
   .place .stage3 :is(img, canvas, .pins) {
     translate: 0 calc(var(--gone, 0px) * var(--foot, 0.5));
   }
