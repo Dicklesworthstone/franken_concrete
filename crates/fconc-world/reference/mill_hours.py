@@ -96,7 +96,7 @@ def year(prices, clock, begin, way, share, days, kw, start, seed, gap=100, repai
     """Plays the hours from `begin` on. `clock` is the hour of the day of each price, 0 to 23, or 24 on the longest day.
 
     Amounts are in hundredths of what the mill makes in an hour, so the silo loses `share` each hour. A running mill
-    breaks once in `gap` hours and stands for 1 to 2 x `repair` - 1 hours.
+    breaks once in `gap` hours and stands for 1 to 2 x `repair` - 1 hours, even if the silo runs empty meanwhile.
     """
     high = share * 24 * days
     low = high * BACK // 100
@@ -127,7 +127,8 @@ def year(prices, clock, begin, way, share, days, kw, start, seed, gap=100, repai
                         for j in range(known, last)
                     ]
                 ahead = plan(seen, [share] * len(seen), 100, kw, level, low, high, on, start, share)[0]
-        if down:
+        broken = down > 0
+        if broken:
             want, down, ahead = False, down - 1, []
         elif way == 'full':
             want = on or level <= high * 2 // 3
@@ -137,7 +138,7 @@ def year(prices, clock, begin, way, share, days, kw, start, seed, gap=100, repai
             want = bool(ahead.pop(0))
         if level + 100 - share > high:
             want = False
-        elif not down and level < share and not (way in ('ahead', 'told')):
+        elif not broken and level < share and way not in ('ahead', 'told'):
             want = True
         if want and between(draw(seed, 'stops', h), 1, gap) == 1:
             want, down, ahead = False, between(draw(seed, 'stop_length', h), 1, 2 * repair - 1) - 1, []

@@ -10,6 +10,7 @@ import random
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -129,6 +130,15 @@ class Plans(unittest.TestCase):
             self.assertEqual(played["hours"], 24 * 60)
             half = 75 * 24 * 3 // 2
             self.assertEqual(played["level"], half + 100 * played["ran"] - 75 * played["hours"] + played["short"])
+
+    def test_a_broken_mill_stands_even_if_the_silo_runs_empty(self):
+        # It breaks at the first try and stands for 19 hours. The silo holds 600 and loses 50 an hour, so it is empty
+        # after 12; the 350 of the other 7 hours are lacking. The mill runs the last 5 hours of the day.
+        luck = {("stops", 0): 1, ("stop_length", 0): 19}
+        with (mock.patch.object(MILL, "draw", lambda _, stream, hour: luck.get((stream, hour), 2)),
+              mock.patch.object(MILL, "between", lambda word, low, high: word)):
+            played = MILL.year([1000] * 24, list(range(24)), 0, "full", 50, 1, 6000, 0, 0, 100, 10)
+        self.assertEqual((played["ran"], played["starts"], played["short"]), (5, 1, 350))
 
     def test_knowing_the_prices_is_never_dearer_than_guessing_them_by_much(self):
         for row in json.loads(x.ANSWERS.read_text(encoding="utf-8")):
