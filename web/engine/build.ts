@@ -36,6 +36,8 @@ const CONFIG = `[target.${triple}]\nrustflags = ["-C", "link-arg=-zstack-size=83
 const SHRINK = ["-Os", "--enable-bulk-memory", "--enable-sign-ext", "--enable-nontrapping-float-to-int", "--enable-mutable-globals"];
 /** Any file that a source file includes as it compiles, tests and all. */
 const INCLUDE = /include(?:_str|_bytes)?!\(\s*"([^"\n]+)"\s*\)/g;
+/** The same through a macro of the file's own, which puts one beginning before every path of a list. */
+const LISTED = /macro_rules!\s*(\w+)\s*\{[^;]*?include(?:_str|_bytes)?!\(\s*concat!\(\s*"([^"\n]+)"\s*,\s*\$\w+\s*\)\s*\)/g;
 
 const git = (...args: string[]) => {
   const p = Bun.spawnSync(["git", "-C", repo, ...args], { stderr: "inherit" });
@@ -55,6 +57,15 @@ interface Sources {
   target: string;
   /** A digest of everything the module is compiled from. */
   inputs: string;
+}
+
+/** The paths that a source file includes through macros of its own. */
+function listed(from: string, source: string): string[] {
+  const paths = [...source.matchAll(LISTED)].flatMap(([, name, start]) =>
+    [...source.matchAll(new RegExp(`\\b${name}!\\s*[[({]([^\\])}]*)`, "g"))].flatMap(([, list]) => [...list!.matchAll(/"([^"\n]+)"/g)].map((m) => start! + m[1]!)),
+  );
+  if (!paths.length) throw Error(`${from} includes files through concat! in a way this script doesn't read`);
+  return paths;
 }
 
 /** What the engine is compiled from at a commit: each file's path and git's name for its content. */
@@ -82,8 +93,10 @@ function taken(commit: string): Map<string, string> {
     if (!where || !text) continue;
     const from = where.slice(commit.length + 1);
     if (/!\(\s*$/.test(text)) throw Error(`${from} has an include that goes on in the next line, which this script doesn't read`);
-    for (const [, path] of text.matchAll(INCLUDE)) {
-      const file = normalize(join(dirname(from), path!));
+    const paths = [...text.matchAll(INCLUDE)].map((m) => m[1]!);
+    if (/!\(\s*concat!/.test(text)) paths.push(...listed(from, git("show", `${commit}:${from}`).toString()));
+    for (const path of paths) {
+      const file = normalize(join(dirname(from), path));
       if (!all.has(file)) throw Error(`${from} includes ${file}, which commit ${commit.slice(0, 7)} does not have`);
       take.add(file);
     }
