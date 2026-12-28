@@ -33,6 +33,10 @@ import fleet from "./figures/fleet";
 import haul from "./figures/haul";
 import { tables, type Ask } from "./figures/lib";
 import rawmix, { saturation } from "./figures/rawmix";
+import grind from "./figures/grind";
+import * as mill from "./scenarios/grind";
+import overhaul from "./figures/overhaul";
+import { begins, REGIONS, spoken } from "./scenarios/overhaul";
 import repair from "./figures/repair";
 import replan, { END, longest } from "./figures/replan";
 import rescue from "./figures/rescue";
@@ -834,6 +838,76 @@ test.skipIf(!knows.has("quality target"))("a higher aim leaves fewer low tests, 
       }
     }
 }, 60_000);
+
+test("the mill's prices are California's, hour by hour", () => {
+  const table = JSON.parse(readFileSync(new URL("../../archive/twin/power.json", import.meta.url), "utf8"));
+  const south = new Map(table.days.filter((d: string[]) => d[0] === "south").map((d: string[]) => [d[1], d[2]]));
+  for (const [day, two] of Object.entries(mill.PRICES)) expect(two, day).toEqual([south.get(day), south.get(mill.next(day))] as string[]);
+  const year = table.by_year.find((y: any) => y.area === "south" && y.year === "2026");
+  expect(Math.round(100 / Number(year.below_zero_percent))).toBeWithin(9, 11);
+});
+
+test.skipIf(!knows.has("mill hours"))("the mill grinds in the cheapest hours, and its silo adds up", async () => {
+  says("as it did in about one hour in ten in the south in 2026");
+  for (const day of Object.keys(mill.PRICES) as mill.Day[])
+    for (const drawn of [30, 60, 100, 130])
+      for (const now of [2000, 3500, 5500])
+        for (const repair of [false, true]) {
+          const s = { day, drawn, now, repair };
+          const name = JSON.stringify(s);
+          const d = await grind.run(ask, s);
+          let left = now;
+          let power = 0;
+          d.hours.forEach((h, i) => {
+            left += (h.run ? mill.RATE : 0) - drawn;
+            power += h.run ? (mill.cents(s)[i]! * mill.POWER) / 100_000 : 0;
+            expect(h.left, `${name}, hour ${i}`).toBe(left);
+            expect(h.left, `${name}, hour ${i}`).toBeLessThanOrEqual(mill.HOLDS);
+            if (mill.stands(s, i)) expect(h.run, `${name}, hour ${i}`).toBe(false);
+          });
+          expect(d.plan.power, name).toBeCloseTo(power, 1);
+          expect(d.plan.all, name).toBeCloseTo(power + d.plan.starts * mill.START, 1);
+          expect(d.hours.filter((h) => h.run).length, name).toBe(d.plan.hours);
+          const [words, view] = [grind.say(s, d), grind.view(s, d)];
+          expect(words + view, name).not.toMatch(/NaN|undefined|null|Infinity|−\$0\b/);
+          expect(words, name).toMatch(d.empty ? /^<b>The silo runs empty/ : d.plan.power < 0 ? /costs less than nothing/ : d.saves < 1 ? /no hours to spare/ : /^<b>The plan saves \$/);
+        }
+}, 120_000);
+
+test.skipIf(!knows.has("kiln year"))("a kiln's overhaul: the best week is the least of the wheel, and the words tell what is drawn", async () => {
+  const table = JSON.parse(readFileSync(new URL("../../archive/twin/kiln_year.json", import.meta.url), "utf8"));
+  const season = (r: any) => Math.max(...r.share_ppm.map(Number)) / Math.min(...r.share_ppm.map(Number));
+  expect(REGIONS).toEqual([...table.regions].sort((a: any, b: any) => season(b) - season(a)).map((r: any) => r.name));
+  expect([begins(0), begins(4), begins(14), begins(51)]).toEqual(["01-01", "01-29", "04-09", "12-24"]);
+  says("this plant’s own stock falls 78,000 tons a year short with an overhaul from April 9, and 29,000 with one from January 8");
+  const first = await overhaul.run(ask, overhaul.state);
+  expect([first.yours, first.best].map((v) => [spoken(v.starts), Math.round(v.short / 1000)])).toEqual([["April 9", 78], ["January 8", 29]]);
+  for (const [like, days, store, week] of [
+    ["Michigan", 28, 60, 14],
+    ["Michigan", 28, 60, 1],
+    ["Michigan", 28, 120, 14],
+    ["Michigan", 42, 30, 26],
+    ["Michigan", 14, 150, 1],
+    ["Florida", 28, 60, 14],
+    ["Florida", 42, 30, 26],
+    ["Iowa, Nebraska, South Dakota", 42, 30, 26],
+    ["Missouri", 28, 60, 14],
+  ] as const) {
+    const s = { like, days, store, week };
+    const name = JSON.stringify(s);
+    const d = await overhaul.run(ask, s);
+    expect(d.weeks.length, name).toBe(52);
+    expect(d.best.short, name).toBe(Math.min(...d.weeks.map((w) => w.short)));
+    expect(d.yours, name).toMatchObject(d.weeks[week]!);
+    expect(d.without, name).toBeLessThanOrEqual(d.best.short);
+    // A larger store never makes it worse here.
+    expect(d.twice, name).toBeLessThanOrEqual(d.yours.short);
+    const [words, view] = [overhaul.say(s, d), overhaul.view(s, d)];
+    expect(words + view, name).not.toMatch(/NaN|undefined|null|Infinity/);
+    expect(view.split("data-set=").length - 1, name).toBe(52);
+    expect(words, name).toMatch(d.near.length === 52 ? /^<b>Any week/ : d.near.includes(begins(week)) ? /is a good week to begin/ : /^<b>Begin on /);
+  }
+}, 120_000);
 
 test.skipIf(!knows.has("quality early"))("a stronger early break promises more, and the panel says what the table does", async () => {
   const table = JSON.parse(readFileSync(new URL("../../archive/twin/early.json", import.meta.url), "utf8"));

@@ -1,0 +1,108 @@
+/* A kiln's overhaul: the year as a wheel of weeks, and beside it what stays in stock. */
+.overhaul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 1.6rem clamp(1.4rem, 3vw, 3rem);
+  align-items: start;
+  margin-bottom: 1.4rem;
+}
+.overhaul > div > svg {
+  display: block;
+  width: 100%;
+  max-width: 25rem;
+  margin: 0.4rem auto 0;
+}
+.overhaul .rings circle {
+  fill: none;
+  stroke: var(--line);
+}
+.overhaul .weeks path {
+  stroke: color-mix(in srgb, var(--hold) var(--red), #7c6a4c);
+  stroke-width: 6;
+  cursor: pointer;
+  transition: stroke 0.2s;
+}
+.overhaul .weeks :is(.near, .best) {
+  stroke: color-mix(in srgb, var(--go) 62%, #10261a);
+}
+.overhaul .weeks .best {
+  stroke: var(--go);
+}
+.overhaul .weeks .mine {
+  stroke: #fff;
+}
+.overhaul .weeks path:hover {
+  stroke: #fff;
+}
+.overhaul .stands {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+}
+.overhaul .stands.best {
+  stroke: var(--go);
+}
+.overhaul svg text {
+  fill: var(--muted);
+  font-size: 11px;
+  text-anchor: middle;
+}
+.overhaul svg .sum {
+  fill: var(--text);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.overhaul svg .of {
+  font-size: 10px;
+}
+.overhaul .scale {
+  margin: 0.5rem 0 0;
+  font-size: 0.84rem;
+  text-align: center;
+  color: var(--muted);
+}
+.overhaul .chart {
+  --ys: 2.2rem;
+  margin-top: 0.9rem;
+}
+.overhaul .plot .band {
+  fill: rgb(255 255 255 / 0.1);
+}
+.overhaul .plot .with {
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.overhaul .plot .with.best {
+  stroke: var(--go);
+}
+.overhaul .legend {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.overhaul .legend li::before {
+  content: "";
+  display: inline-block;
+  width: 1.1rem;
+  height: 3px;
+  margin-right: 0.55rem;
+  border-radius: 2px;
+  background: #fff;
+  vertical-align: middle;
+}
+.overhaul .legend .best::before {
+  background: var(--go);
+}
+@media (max-width: 759px) {
+  .overhaul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .overhaul > div > svg {
+    max-width: 21rem;
+  }
+}

@@ -1,0 +1,77 @@
+/* A mill's two days: the price of every hour, filled where the mill runs, and the silo under it. */
+@media (max-width: 30rem) {
+  #fig-grind .choose {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.grind {
+  margin-bottom: 1.4rem;
+}
+.grind .keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 1.4rem;
+}
+.grind .keys ul {
+  display: flex;
+  gap: 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.grind .keys li::before {
+  content: "";
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.5rem;
+  border-radius: 3px;
+  background: #434c57;
+}
+.grind .keys .grinds::before {
+  background: var(--c);
+}
+.grind .keys .barred::before {
+  background: color-mix(in srgb, var(--hold) 45%, #1b1f26);
+}
+.grind .chart {
+  --ys: 3.1rem;
+  margin: 0.9rem 0 1.5rem;
+}
+.grind .silo-of .plot {
+  height: 7.5rem;
+}
+.grind .plot .rest {
+  fill: #434c57;
+}
+.grind .plot .grinds {
+  fill: var(--c);
+}
+.grind .plot .barred {
+  fill: color-mix(in srgb, var(--hold) 45%, #1b1f26);
+}
+.grind .plot .zero {
+  stroke: #aab2bd;
+  stroke-width: 1;
+}
+.grind .plot .fill {
+  fill: rgb(200 205 203 / 0.2);
+}
+.grind .plot .level {
+  stroke: #d5d9d7;
+  stroke-width: 2.5;
+}
+.grind .plot .keep {
+  stroke: var(--hold);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+@media (max-width: 40rem) {
+  .grind .xs i:nth-child(even) {
+    display: none;
+  }
+}

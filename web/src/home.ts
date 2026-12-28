@@ -30,6 +30,8 @@ import fuelPanel from "./panels/fuel";
 import pricePanel from "./panels/price";
 import rerunPanel from "./panels/rerun";
 import shockPanel from "./panels/shock";
+import grindPanel from "./panels/grind";
+import overhaulPanel from "./panels/overhaul";
 import stockPanel from "./panels/stock";
 import stopsPanel from "./panels/stops";
 import aimPanel from "./panels/aim";
@@ -94,6 +96,10 @@ const tries = knows.has("gym day");
 const sizes = knows.has("gym fleet");
 /** Whether it can work out the heat of a whole kiln line yet. */
 const traces = knows.has("kiln line");
+/** Whether it can plan the hours of a mill yet. */
+const grinds = knows.has("mill hours");
+/** Whether it can play a cement plant’s year yet. */
+const rests = knows.has("kiln year");
 /** Whether it can tell who had which plant yet. */
 const owned = knows.has("twin owners");
 /** Whether it can tell how deep the sea's salt gets yet. */
@@ -509,7 +515,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: kiln.label,
       title: kiln.headline,
       lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Then follow the carbon from the rock to the stack.",
-      jumps: [moves && ["kiln-line", "Inside a kiln"], traces && ["joules", "Where the heat goes"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], ["slag", "Lime without carbon"], burns && ["fuel", "Swap the fuel"]],
+      jumps: [moves && ["kiln-line", "Inside a kiln"], traces && ["joules", "Where the heat goes"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], rests && ["overhaul", "When to stop it"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], ["slag", "Lime without carbon"], burns && ["fuel", "Swap the fuel"]],
       sections: [
         moves &&
           {
@@ -547,6 +553,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "In 2023 California had about a month of cement in stock. Take one of its eight kilns out from April to June, and nine days are left by the end of October, fewer than at any month’s end in nineteen years. Pick a district, stop as many kilns as you like, and see how long the cement lasts.",
             to: tryIt("twin stock"),
             body: stockPanel(),
+          },
+        rests &&
+          {
+            id: "overhaul",
+            verb: "kiln year",
+            title: "Which weeks should *the kiln stand still*?",
+            text: "Once a year a kiln stops for weeks of repairs, and the plant sells from its stores. Where building stops in winter, the season decides: this plant’s own stock falls 78,000 tons a year short with an overhaul from April 9, and 29,000 with one from January 8. The engine plays 200 years for every week of the calendar, with a real kiln’s breakdowns in them.",
+            to: tryIt("kiln year"),
+            body: overhaulPanel(),
           },
         {
           id: "rawmix",
@@ -599,7 +614,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: market.label,
       title: market.headline,
       lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
-      jumps: [["country", "90 real plants"], owned && ["owners", "Who owned them"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+      jumps: [["country", "90 real plants"], owned && ["owners", "Who owned them"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], grinds && ["grind", "When to grind"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
       sections: [
         {
           id: "country",
@@ -673,6 +688,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "California’s highway agency publishes every bid it accepts. Pick what you’re building and how much of it, and see what jobs of that size went for, with the date, the district and the contract number. A small pour costs several times as much a yard as a big one, and this shows how much for each item.",
             to: tryIt("twin bids"),
             body: bidsPanel(),
+          },
+        grinds &&
+          {
+            id: "grind",
+            verb: "mill hours",
+            title: "Grind the cement when *the power is cheapest*.",
+            text: "California’s grid operator sells every hour of the next day at its own price. With enough sun the price falls below zero, as it did in about one hour in ten in the south in 2026. A mill fills a silo, so it can wait for such an hour. The engine finds the cheapest hours there are and keeps the silo from running low.",
+            to: tryIt("mill hours"),
+            body: grindPanel(),
           },
         {
           id: "reserve",
