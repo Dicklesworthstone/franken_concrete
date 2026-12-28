@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { bakeFree, bar, box, cyl, mats, paint, rng, v3 } from "../../models/kit";
 import { meadow, stalks, underfoot, type Herb, type Patch } from "../../models/meadow";
-import { gloom, land, landInSteps, road } from "../../models/scenery";
+import { gloom, land, landInSteps, road, type Tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { shadeInSteps } from "../../models/tree-shade";
 import { makeForest, prepareTrees, SPECIES, type ForestOptions, type Placement, type Species } from "../../models/trees";
@@ -45,8 +45,14 @@ export interface Drive {
   blow(seconds: number): void;
 }
 
-/** No grass grows on `paved`, a rectangle of the country itself. */
-export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: readonly [x0: number, z0: number, x1: number, z1: number]): Promise<Drive> {
+/** A piece of the roadside under concrete, a rectangle of the country itself, with the stone and the earth laid bare round it. */
+export interface Paved {
+  at: readonly [x0: number, z0: number, x1: number, z1: number];
+  bare: Tracks;
+  /** How far from it grass begins to stand, m. */
+  verge: number;
+}
+export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: Paved): Promise<Drive> {
   const group = new THREE.Group();
   const [country, lane] = [new THREE.Group(), new THREE.Group()];
   group.add(country, lane);
@@ -194,6 +200,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
   const ground = await slowly(landInSteps({
     kind: "grass",
     radius: 1,
+    ...(paved ? { tracks: paved.bare, dry: true } : {}),
     shade: await slowly(
       shadeInSteps({
         trees: [...edge, ...deep, ...brush, ...single],
@@ -216,9 +223,11 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
 
   // A mower keeps the shoulders short once a month. Beyond its cut, and under the fence, everything grows as it likes. The
   // patches fit a lap, so none jumps after one.
-  const [x0, z0, x1, z1] = (paved ?? []).map((v) => v.toFixed(2));
+  const [x0, z0, x1, z1] = (paved?.at ?? []).map((v) => v.toFixed(2));
   const off = `abs(mP.x - ${MIDDLE.toFixed(1)})`;
-  const unpaved = paved ? ` * smoothstep(0.02, 0.3, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1})))` : "";
+  // Stems are too thin to see from the road, and the heads of flowers close by would lie on the concrete like litter.
+  const cleared = paved ? ` * smoothstep(3.4, 4.8, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1})))` : "";
+  const unpaved = paved ? ` * smoothstep(${(paved.verge - 0.45).toFixed(2)}, ${(paved.verge + 0.45).toFixed(2)}, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1})) + 0.2 * sin(mP.y * ${turns(89)}) * sin(mP.y * ${turns(211)} + 1.3))` : "";
   /** 1 where it stands uncut: from 8.5 m off the road's middle on the right, and round the fence on the left. */
   const rough = `${paved ? `smoothstep(1.6, 2.8, max(max(${x0} - mP.x, mP.x - ${x1}), max(${z0} - mP.y, mP.y - ${z1}))) * ` : ""}(mP.x < ${MIDDLE.toFixed(1)} ? smoothstep(8.2, 9.4, ${off} + 0.5 * sin(mP.y * ${turns(47)})) : smoothstep(1.5, 0.7, abs(mP.x - ${FENCE.toFixed(1)})))`;
   const lie: Patch = {
@@ -245,7 +254,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
             stalks(kind, light ? few : many, {
               ...lie,
               band,
-              thick: `${rough} * step(${bar.toFixed(2)} + 0.9 * (spot.z - 0.5), sin(mP.y * ${turns(k)} + 1.7 * sin(mP.x * ${across})) * sin(mP.x * ${(across * 1.7).toFixed(3)} + 1.3 * sin(mP.y * ${turns(2 * k + 5)})))${unpaved}`,
+              thick: `${rough} * step(${bar.toFixed(2)} + 0.9 * (spot.z - 0.5), sin(mP.y * ${turns(k)} + 1.7 * sin(mP.x * ${across})) * sin(mP.x * ${(across * 1.7).toFixed(3)} + 1.3 * sin(mP.y * ${turns(2 * k + 5)})))${kind === "fescue" ? unpaved : cleared}`,
             }),
           ]
         : [],

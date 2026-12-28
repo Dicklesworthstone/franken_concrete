@@ -16,7 +16,7 @@ import { mixerParts } from "../../models/mixer";
 import { makeCone } from "../../models/pallet";
 import { FULL as FINE, NEAR } from "../../models/pump-parts";
 import type { Weather } from "../../models/light";
-import { road } from "../../models/scenery";
+import { road, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { makeScales, SCALE } from "../../models/wheel-scale";
@@ -83,6 +83,42 @@ function springs() {
 const BAY = { from: -44, to: 26, x0: -4.4, x1: ASIDE + 1.8 - 4.5 } as const;
 /** The place along the road, m. */
 const WENT = 140;
+/** How far the crushed stone reaches past the slab on its open side, m. */
+const VERGE = 1.15;
+/** What trucks have made of the grass there: crushed stone along the edge, trodden earth behind it, and ruts where one side ran off the slab. */
+function verge(dots: number) {
+  // In the country's own measure, which has gone on by WENT.
+  const [x, from, to] = [BAY.x0 - ASIDE, BAY.from + WENT, BAY.to + WENT];
+  return tracks([x, (from + to) / 2], to - from + 14, dots, (c) => {
+    // Laid on in passes that grow outward, so that the noise has something to fray.
+    const soft = (color: string, draw: (grow: number) => void, by: readonly number[]) => {
+      c.fillStyle = `rgb(${color} / 0.27)`;
+      for (const g of by) draw(g);
+    };
+    const bay = (a: number, b: number, out: number) => (g: number) => {
+      c.beginPath();
+      c.ellipse(x, (a + b) / 2, out + g, (b - a) / 2 + 3 * g, 0, 0, Math.PI * 2);
+      c.fill();
+    };
+    const by = [0.45, 0.2, 0, -0.2];
+    soft("0 255 0", (g) => c.fillRect(x - VERGE - g, from - 1.4 - g, VERGE + g + 0.5, to - from + 2.8 + 2 * g), by);
+    // Where they pull in and out again they cut the corner.
+    soft("0 255 0", bay(from - 5, from + 17, 1.9), by);
+    soft("0 255 0", bay(to - 15, to + 5, 1.7), by);
+    soft("255 0 0", bay(WENT - 13, WENT - 5, 1.75), by);
+    soft("255 0 0", bay(WENT - 1.5, WENT + 6.5, 1.55), by);
+    c.strokeStyle = "rgb(0 0 255 / 0.4)";
+    for (const [out, wide, a, b] of [[0.42, 0.34, from + 1, WENT + 9], [0.6, 0.3, WENT - 11, to - 2], [1.05, 0.3, from - 2, from + 13]] as const) {
+      c.lineWidth = wide;
+      c.beginPath();
+      c.moveTo(x + 0.2, a - 5);
+      c.bezierCurveTo(x - out, a, x - out, a + 2, x - out, a + 5);
+      c.lineTo(x - out, b - 5);
+      c.bezierCurveTo(x - out, b - 2, x - out, b, x + 0.2, b + 5);
+      c.stroke();
+    }
+  });
+}
 /** A lay-by of level concrete with its culvert over the ditch, cones, and the inspectors' pickup. */
 function* layby(light: boolean): Generator<void, THREE.Group> {
   const g = new THREE.Group();
@@ -150,7 +186,7 @@ export default async function (stage: Stage): Promise<Lab> {
   await breathe();
   r.scene.add(await slowly(layby(light)));
   await breathe();
-  const country = await makeDrive(light, air.sunward, [BAY.x0 - ASIDE, BAY.from + WENT, BAY.x1 - ASIDE, BAY.to + WENT]);
+  const country = await makeDrive(light, air.sunward, { at: [BAY.x0 - ASIDE, BAY.from + WENT, BAY.x1 - ASIDE, BAY.to + WENT], bare: verge(light ? 512 : 1024), verge: VERGE });
   country.group.position.x = ASIDE;
   country.at(WENT);
   r.scene.add(country.group);
