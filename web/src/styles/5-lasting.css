@@ -131,9 +131,59 @@
 .lasting .lines .bare::before {
   background: var(--a);
 }
+/* What a week more costs. The whole column answers to a press. */
+.byweek {
+  margin-top: 1.5rem;
+}
+.byweek > div {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  height: 7.4rem;
+  margin-top: 0.5rem;
+  border-bottom: 1px solid var(--line-2);
+}
+.byweek button {
+  display: flex;
+  align-items: flex-end;
+  padding: 1.3rem 1.5px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.byweek i {
+  position: relative;
+  flex: 1;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--a) 42%, var(--panel));
+  transition: height 0.3s var(--ease);
+}
+.byweek button:hover i {
+  background: color-mix(in srgb, var(--a) 65%, var(--panel));
+}
+.byweek .on i {
+  background: var(--a);
+}
+.byweek b {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding-bottom: 0.15rem;
+  translate: -50% 0;
+  font: 700 0.8rem/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.byweek > p:last-child {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
 @media (min-width: 1000px) {
   .lasting .plot {
-    height: 24rem;
+    height: 17rem;
   }
 }
 @media (max-width: 759px) {

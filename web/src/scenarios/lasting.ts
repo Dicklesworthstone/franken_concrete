@@ -36,13 +36,15 @@ export const spoken = (date: string) => `${MONTHS[Number(date.slice(5, 7)) - 1]}
 export const month = (date: string) => MONTHS[Number(date.slice(5, 7)) - 1]!;
 
 export const args = ["kiln", "stock", "--input", "plant.json"];
-export const input = (s: State) => ({
+/** `offered` are the thousand tons of one more ship, which the engine then tries on every seventh day of the year. */
+export const input = (s: State, offered = 0) => ({
   schema: "fconc.kiln.stock.v1",
   today: iso(TODAY),
   kiln: { tons_per_day: "2600", runs_percent: "93.5" },
   overhaul: { days: String(PLANNED + 7 * Number(s.late)), starts: iso(BEGAN) },
   clinker_store: { holds_tons: "80000", has_tons: String(CLINKER) },
   ...(s.ship ? { clinker_bought: [{ on: arrives(s.week), tons: String(s.ship * 1000) }] } : {}),
+  ...(offered ? { clinker_offered: { tons: String(offered * 1000) } } : {}),
   mills: { tons_per_day: "3800", clinker_per_ton: String(FACTOR) },
   cement_silos: { holds_tons: "35000", has_tons: String(CEMENT) },
   sales: { months: SALES.map(String) },
@@ -71,6 +73,16 @@ export interface Data {
   plan: Plan;
   /** The same without the ship. */
   bare: Plan;
+  /** Plays that run short when this ship is unloaded today, a week from now, and so on to the slider's last week. */
+  weeks: number[];
+}
+/** The last week of the slider. */
+export const LAST = 12;
+/** The week after which the most plays are lost, when that is a fifth of them or more. */
+export function until(weeks: number[]) {
+  const lost = weeks.slice(1).map((plays, i) => plays - weeks[i]!);
+  const most = Math.max(0, ...lost);
+  return most >= 200 ? lost.indexOf(most) : null;
 }
 export const read = ({ plan }: any): Plan => ({
   plays: Number(plan.plays_short),
@@ -80,11 +92,13 @@ export const read = ({ plan }: any): Plan => ({
   half: plan.half_short_by,
   ends: plan.stock.map((e: any) => ({ on: e.at_end_of, gone: Number(e.plays_short), low: Number(e.one_in_ten_tons), mid: Number(e.median_tons), high: Number(e.nine_in_ten_tons) })),
 });
-const asked = async (ask: Ask, s: State) => {
-  const { data } = await ask(args, { "plant.json": JSON.stringify(input(s), null, 2) });
-  return read(s.who === "plant" ? data.one_plant : data);
+const asked = async (ask: Ask, s: State, offered = 0) => {
+  const { data } = await ask(args, { "plant.json": JSON.stringify(input(s, offered), null, 2) });
+  return s.who === "plant" ? data.one_plant : data;
 };
 export async function days(ask: Ask, s: State): Promise<Data> {
-  const bare = await asked(ask, { ...s, ship: 0 });
-  return { bare, plan: s.ship ? await asked(ask, s) : bare };
+  const without = await asked(ask, { ...s, ship: 0 }, s.ship);
+  const bare = read(without);
+  if (!s.ship) return { bare, plan: bare, weeks: [] };
+  return { bare, plan: read(await asked(ask, s)), weeks: without.offered.arrivals.slice(0, LAST + 1).map((a: any) => Number(a.plays_short)) };
 }

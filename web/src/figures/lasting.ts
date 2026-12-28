@@ -1,5 +1,5 @@
 /** `kiln stock`: a thousand ways the next year of a cement plant can go, with a ship of clinker and without it. */
-import { args, arrives, back, CEMENT, CLINKER, days, FACTOR, from, input, month, SOLD, spoken, type Data, type Plan, type State } from "../scenarios/lasting";
+import { args, arrives, back, CEMENT, CLINKER, days, FACTOR, from, input, month, SOLD, spoken, until, type Data, type Plan, type State } from "../scenarios/lasting";
 import { along, chart, figure, fmt, pct, reads, trace } from "./lib";
 
 const PLAYS = 1000;
@@ -45,6 +45,11 @@ function field(title: string, p: Plan) {
   const marks = groups.map(([cls, , plays]) => (plays ? `<path class="${cls}" d="${cells(at, (at += plays))}"/>` : "")).join("");
   return `<div class="thousand"><p><b>${title}</b><span>${p.plays ? `short in <em>${fmt(p.plays)}</em> of 1,000` : "never short"}</span></p><svg viewBox="0 0 ${COLS * CELL} ${ROWS * CELL}">${marks}${LINES}</svg></div>`;
 }
+/** One bar per week in which the ship can come. The slider beside it does the same for the keyboard. */
+const byWeek = (weeks: number[], mine: number) =>
+  `<div class="byweek"><p class="micro">Plays that run short, by the day it’s unloaded</p><div>${weeks
+    .map((plays, w) => `<button type="button" tabindex="-1" data-set='${JSON.stringify({ week: w })}'${w === mine ? ' class="on"' : ""}><i style="height:${pct(plays, 0, PLAYS)}">${w === mine ? `<b>${fmt(plays)}</b>` : ""}</i></button>`)
+    .join("")}</div><p><span>${spoken(arrives(0))}</span><span>${spoken(arrives(weeks.length - 1))}</span></p></div>`;
 const late = (date: string | null) => (date ? spoken(date) + (date < "2028" ? "" : ", 2028") : "not in this year");
 
 export default figure<State, Data>({
@@ -52,15 +57,17 @@ export default figure<State, Data>({
   needs: "kiln stock",
   run: days,
   show: { ship: (v) => (v ? `${v},000 tons` : "no ship"), week: (v) => spoken(arrives(v)) },
-  say(s, { plan, bare }) {
+  say(s, { plan, bare, weeks }) {
     const saved = bare.plays - plan.plays;
     if (!s.ship) return `<b>Cement runs short in ${bare.plays === PLAYS ? "all 1,000" : `${fmt(bare.plays)} of 1,000`} plays.</b> ${bare.half ? `Half of the plays are short by ${late(bare.half)}, and the kiln is back on ${spoken(back(s.late))}.` : ""}`;
-    const both = `It runs short in ${fmt(plan.plays)} with the ship and in ${fmt(bare.plays)} without it.`;
-    if (saved < 100 && from(arrives(s.week)) >= from(back(s.late))) return `<b>On ${spoken(arrives(s.week))} the ship comes too late.</b> Cement runs short in ${fmt(plan.plays)} of 1,000 plays with it and in ${fmt(bare.plays)} without it.`;
+    const last = until(weeks);
+    const turn = last === null ? "" : s.week > last ? ` Unloaded by ${spoken(arrives(last))}, it’s ${fmt(weeks[last]!)}.` : ` Unloaded on ${spoken(arrives(last + 1))}, the same ship leaves it at ${fmt(weeks[last + 1]!)}.`;
+    const both = `It runs short in ${fmt(plan.plays)} with the ship and in ${fmt(bare.plays)} without it.${turn}`;
+    if (saved < 100 && from(arrives(s.week)) >= from(back(s.late))) return `<b>On ${spoken(arrives(s.week))} the ship comes too late.</b> Cement runs short in ${fmt(plan.plays)} of 1,000 plays with it and in ${fmt(bare.plays)} without it.${turn}`;
     if (saved < 100) return `<b>This ship isn’t enough.</b> Cement still runs short in ${plan.plays === PLAYS ? "all 1,000" : `${fmt(plan.plays)} of 1,000`} plays, by ${fmt(plan.short)} tons on average. Without the ship it’s ${fmt(bare.plays)} plays and ${fmt(bare.short)} tons.`;
     return `<b>The ship keeps cement in stock in ${fmt(saved)} more of 1,000 plays.</b> ${both}`;
   },
-  view(s, { plan, bare }) {
+  view(s, { plan, bare, weeks }) {
     const [x, y]: [[number, number], [number, number]] = [[0, 364], [0, 130_000]];
     const today = CEMENT + CLINKER / FACTOR;
     const line = (p: Plan, of: "low" | "mid" | "high"): [number, number][] => [[0, today], ...p.ends.map((e): [number, number] => [from(e.on), e[of]])];
@@ -83,7 +90,7 @@ export default figure<State, Data>({
       ys: [0, 40, 80, 120].map((v) => [v * 1000, String(v)]),
       marks: `<path class="stands" d="M0 0H${along(runs, x)}V1000H0z"/><path class="band" d="${trace([...line(plan, "high"), ...line(plan, "low").reverse()], x, y)}Z"/>${s.ship ? `<path class="ship" d="M${along(ship, x)} 0V1000"/><path class="bare" d="${trace(line(bare, "mid"), x, y)}"/>` : ""}<path class="plan" d="${trace(line(plan, "mid"), x, y)}"/>`,
       over: `<b class="until" style="left:${pct(runs, ...x)}">kiln runs from ${spoken(back(s.late))}</b>${s.ship ? `<b class="lands" style="left:${pct(ship, ...x)}">ship, ${spoken(arrives(s.week))}</b>` : ""}`,
-    })}<ul class="lines"><li class="plan">${s.ship ? "With the ship" : "Half of the plays have more"}; gray: eight plays in ten</li>${s.ship ? '<li class="bare">Without it</li>' : ""}</ul></div></div>
+    })}<ul class="lines"><li class="plan">${s.ship ? "With the ship" : "Half of the plays have more"}; gray: eight plays in ten</li>${s.ship ? '<li class="bare">Without it</li>' : ""}</ul>${s.ship ? byWeek(weeks, s.week) : ""}</div></div>
 ${reads([
   ["Cement runs short", `${fmt(plan.plays)} of 1,000`, s.ship ? `${fmt(bare.plays)} without the ship` : "plays", plan.plays * 2 <= bare.plays ? "go" : "hold"],
   ["Tons short on average", fmt(plan.short), s.ship ? `${fmt(bare.short)} without the ship` : `of ${fmt(SOLD)} sold in a year`],

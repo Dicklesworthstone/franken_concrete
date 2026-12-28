@@ -929,9 +929,11 @@ test.skipIf(!knows.has("mill bill"))("a mill's year on a tariff: the parts of th
 test.skipIf(!knows.has("kiln stock"))("a plant's stock: the first setting is the engine's example, and the field of plays adds up", async () => {
   const example = JSON.parse(readFileSync(new URL("../../fixtures/kiln_stock/in_the_overhaul.json", import.meta.url), "utf8"));
   expect(ahead.input(lasting.state)).toEqual(example);
-  says("With 30,000 tons of clinker on June 28 it’s 326");
+  says("With 30,000 tons of clinker on June 28 it’s 326, and on July 5 it’s 900");
   const [plant, region] = [await lasting.run(ask, lasting.state), await lasting.run(ask, { ...lasting.state, who: "region" })];
   expect([plant.bare.plays, plant.plan.plays, region.bare.plays, region.plan.plays]).toEqual([909, 326, 946, 206]);
+  expect([ahead.until(plant.weeks), plant.weeks[2], plant.weeks[3]]).toEqual([2, 326, 900]);
+  expect(lasting.say(lasting.state, plant)).toContain("Unloaded on July 5, the same ship leaves it at 900.");
   for (const late of ["0", "1", "2", "3"] as const)
     for (const [ship, week] of [
       [0, 2],
@@ -947,6 +949,9 @@ test.skipIf(!knows.has("kiln stock"))("a plant's stock: the first setting is the
       // More clinker never makes it worse, and every play is in one group.
       expect(d.plan.plays, name).toBeLessThanOrEqual(d.bare.plays);
       expect(d.plan.short, name).toBeLessThanOrEqual(d.bare.short);
+      // The ship that is offered for a day does what the one that is bought for that day does.
+      expect(d.weeks.length, name).toBe(ship ? ahead.LAST + 1 : 0);
+      if (ship) expect(d.weeks[week], name).toBe(d.plan.plays);
       for (const p of [d.plan, d.bare]) {
         const groups = first(p);
         expect(groups.reduce((sum, [, , plays]) => sum + plays, 0), name).toBe(1000);
