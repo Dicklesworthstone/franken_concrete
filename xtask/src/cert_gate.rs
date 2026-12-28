@@ -86,6 +86,9 @@ const KERNELS: [&str; 9] = [
 ];
 /// The same modules in a group: `use fconc_core::{twin, units}`.
 const GROUPED: [&str; 3] = ["twin", "identity", "capest"];
+/// The one name from such a module that may stand anywhere, imported alone: the digest of a disclosure, with which nothing
+/// is calculated. Every claim carries it.
+const DIGEST: &str = "use fconc_core::identity::ClusterId;";
 /// The files that may: the one command whose promise is weaker, and the ledger's score, which no command uses.
 const KERNEL_USERS: [&str; 3] = [
     "crates/fconc-cli/src/app/twin.rs",
@@ -453,7 +456,9 @@ pub fn kernel_users(files: &[(String, String)]) -> Vec<String> {
             let names = if group { &line[start.unwrap_or(0)..] } else { "" };
             group &= !line.contains(';');
             let mut names = names.split(|c: char| !(c.is_alphanumeric() || c == '_'));
-            if KERNELS.iter().any(|kernel| line.contains(kernel)) || names.any(|name| GROUPED.contains(&name)) {
+            let kernel =
+                KERNELS.iter().any(|kernel| line.contains(kernel)) || names.any(|name| GROUPED.contains(&name));
+            if kernel && line.trim() != DIGEST {
                 found.push(format!("{path}:{number}: {}", line.trim()));
             }
         }

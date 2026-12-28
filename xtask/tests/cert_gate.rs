@@ -94,9 +94,15 @@ fn a_command_that_reaches_floating_point_is_found() {
             "use fconc_core::{\n    refusal::RefusalCode,\n    capest,\n};\nlet twin = 1;\n",
         ),
         file("crates/fconc-world/src/c.rs", "use fconc_core::{conf, units::Rational as R};\nlet identity = 1;\n"),
+        // A digest calculates nothing, but whoever takes it together with something else may.
+        file("crates/fconc-cli/src/app/d.rs", "use fconc_core::identity::ClusterId;\n"),
+        file("crates/fconc-cli/src/app/e.rs", "use fconc_core::identity::{ClusterId, score};\n"),
+        file("crates/fconc-cli/src/app/f.rs", "use fconc_core::identity;\n"),
     ]);
-    assert_eq!(found.len(), 3, "{found:?}");
+    assert_eq!(found.len(), 5, "{found:?}");
     assert!(found[0].starts_with("crates/fconc-cli/src/app/mix.rs:2: "), "{found:?}");
     assert!(found[1].starts_with("crates/fconc-world/src/a.rs:1: "), "{found:?}");
     assert!(found[2].starts_with("crates/fconc-world/src/b.rs:3: "), "{found:?}");
+    assert!(found[3].starts_with("crates/fconc-cli/src/app/e.rs:1: "), "{found:?}");
+    assert!(found[4].starts_with("crates/fconc-cli/src/app/f.rs:1: "), "{found:?}");
 }

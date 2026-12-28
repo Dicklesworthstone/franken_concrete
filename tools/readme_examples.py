@@ -48,8 +48,8 @@ ELSEWHERE = {
         "11.5 million": "the same two rows: `landfill`",
         "86,100": "archive/twin/ash.json: what Montour sold",
     },
-    "Choose how strong a mix should be on average": {
-        "500": "crates/fconc-core/src/acceptance/fcr.rs: how far one test may fall below, up to 5,000 psi",
+    "Read an early break": {
+        "209": "the committee of the American Concrete Institute that the curve is named after",
     },
     "See whether the stock lasts from today on": {
         "946": "tools/twin/test_kiln_stock.py: the second file without its row of bought clinker",
