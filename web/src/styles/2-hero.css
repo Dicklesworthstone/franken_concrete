@@ -209,6 +209,8 @@
 }
 .console .micro {
   display: flex;
+  /* The scene shines through the glass. */
+  color: var(--soft);
   white-space: nowrap;
   justify-content: space-between;
   gap: 1rem;
