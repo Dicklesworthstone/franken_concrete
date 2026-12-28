@@ -24,12 +24,22 @@ const LOST = 0.85;
 /** What the sky gives open ground on a clear day, in the measure of the scenes' suns. Where the sun doesn't reach it is all there is. */
 const SKY = 0.93;
 
-const made = new Map<keyof typeof MADE, THREE.Mesh>();
+/** Such a picture: its corner and the size of a dot, m, how many there are, and what each says. */
+export interface Under {
+  x: number;
+  z: number;
+  step: number;
+  across: number;
+  along: number;
+  dots: string;
+}
+const made = new Map<Under, THREE.Mesh>();
 /** The dark ground under a machine, to be added to its group. The ground lies at y = 0 there. */
-export function shadeUnder(name: keyof typeof MADE): THREE.Mesh {
-  const had = made.get(name);
+export const shadeUnder = (name: keyof typeof MADE) => shadeOf(MADE[name], name);
+export function shadeOf(under: Under, name: string): THREE.Mesh {
+  const had = made.get(under);
   if (had) return had.clone();
-  const { x, z, step, across, along, dots } = MADE[name];
+  const { x, z, step, across, along, dots } = under;
   const map = new THREE.DataTexture(dotsOf(dots), across, along, THREE.RedFormat, THREE.UnsignedByteType);
   map.unpackAlignment = 1;
   map.minFilter = map.magFilter = THREE.LinearFilter;
@@ -52,7 +62,7 @@ export function shadeUnder(name: keyof typeof MADE): THREE.Mesh {
       .replace(
         "gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );",
         `float sun = 0.0;
-  #if NUM_DIR_LIGHTS > 0
+  #if NUM_DIR_LIGHTS > 0 && !defined(SUNLESS)
   sun = dot(directionalLights[0].color, vec3(0.333)) * max(dot(directionalLights[0].direction, vUp), 0.0) * getShadowMask();
   #endif
   gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - pow(1.0 - ${LOST} * taken * ${SKY} / (${SKY} + sun), 0.4545));`,
@@ -66,6 +76,15 @@ export function shadeUnder(name: keyof typeof MADE): THREE.Mesh {
   mesh.userData.noShadow = true;
   // Before everything else that is see-through.
   mesh.renderOrder = -1;
-  made.set(name, mesh);
+  made.set(under, mesh);
   return mesh.clone();
+}
+/** One shade for each of `count` machines of a kind, in a single draw call. */
+export function shadesOf(one: THREE.Mesh, count: number): THREE.InstancedMesh {
+  const all = new THREE.InstancedMesh(one.geometry, one.material, count);
+  all.name = one.name;
+  all.position.copy(one.position);
+  all.renderOrder = one.renderOrder;
+  all.receiveShadow = all.userData.noShadow = true;
+  return all;
 }

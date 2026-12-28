@@ -239,6 +239,8 @@ export function sunless<T extends THREE.Object3D>(ground: T): T {
       old.userData = {};
       m = old.clone();
       m.userData = old.userData = own;
+      // For the shade under machines, which weighs the sky against the sun.
+      Object.assign(m, { defines: { ...(old as { defines?: object }).defines, SUNLESS: "" } });
       m.onBeforeCompile = (s, r) => {
         compile.call(old, s, r);
         s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", dark);

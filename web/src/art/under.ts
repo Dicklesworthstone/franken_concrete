@@ -1,7 +1,7 @@
 /**
  * Works out how much of the sky each machine hides from the ground it stands on, for `models/under.ts`.
  *
- *   bun src/art/under.ts          all of them, into src/models/under-made.ts
+ *   bun src/art/under.ts          all of them, into src/models/under-made.ts, and the kiln's works into under-works.ts
  *   bun src/art/under.ts pump     only this one
  *
  * The machine is taken as it is drawn up close, with every triangle. From each dot on the ground rays go up in all directions,
@@ -11,11 +11,16 @@
 import { resolve } from "node:path";
 import * as THREE from "three";
 import { makeCars } from "../models/cars";
+import { makeKilnLine } from "../models/kiln";
+import { fromAfar } from "../models/kiln-fuse";
 import { makeMixer } from "../models/mixer";
 import { makePlant } from "../models/plant";
 import { makeLoader } from "../models/plant-loader";
 import { makeYard } from "../models/plant-yard";
 import { makePump, WORKING } from "../models/pump";
+import { letter, shareOf, type Under } from "../models/under";
+import { DEPARTMENTS } from "../models/works";
+import { makeTanker } from "../models/works-tanker";
 
 // Only shapes count here. What is painted on them goes to a canvas that keeps nothing.
 const nothing: object = new Proxy(() => nothing, { get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : nothing), set: () => true, apply: () => nothing });
@@ -56,8 +61,27 @@ export const SUBJECTS = {
     },
     step: 0.25, cube: 0.1, past: 5, fade: 3.5, high: 20, aside: 60, least: 0.16, from: 0.04,
   },
+  /** The kiln line with its tower and its cooler, which is seen from close by. */
+  line: {
+    make: () => makeKilnLine({ open: true, detail: "full" }).group,
+    step: 0.3, cube: 0.15, past: 8, fade: 6, high: 36, aside: 400, least: 0.12, from: 0.05,
+  },
+  /** The buildings round it, which are not. */
+  buildings: {
+    make: () => {
+      const g = new THREE.Group();
+      fromAfar(() => DEPARTMENTS.forEach((d) => d(g, { lamps: [], beacons: [], walls: [], windows: [] }, () => 0)));
+      return g;
+    },
+    step: 1.6, cube: 0.4, past: 9, fade: 7, high: 45, aside: 400, least: 0.2, from: 0.05,
+  },
+  /** The cement tankers there. */
+  tanker: machine(makeTanker),
 } satisfies Record<string, Subject>;
 export type Named = keyof typeof SUBJECTS;
+/** Who needs the one doesn't need the other, so the kiln's works have a file of their own. */
+const FILES = { made: "under-made.ts", works: "under-works.ts" } as const;
+export const fileOf = (name: Named): keyof typeof FILES => (name === "line" || name === "buildings" || name === "tanker" ? "works" : "made");
 
 /** Which cubes of the space above the ground a machine fills. */
 function cubes({ make, cube, high: top, aside, least }: Subject) {
@@ -98,7 +122,8 @@ function cubes({ make, cube, high: top, aside, least }: Subject) {
     if (z > high[2]!) high[2] = z;
   });
   const size = low.map((v, k) => Math.floor((high[k]! - v) / cube) + 1);
-  const full = new Uint8Array(size[0]! * size[1]! * size[2]!);
+  // Shared, so that all helpers count in the same one.
+  const full = new Uint8Array(new SharedArrayBuffer(size[0]! * size[1]! * size[2]!));
   visit((x, y, z) => {
     full[(Math.floor(y / cube) * size[2]! + Math.floor((z - low[2]!) / cube)) * size[0]! + Math.floor((x - low[0]!) / cube)] = 1;
   });
@@ -151,38 +176,78 @@ function hides({ low, size, full, cube }: Cubes, x: number, z: number, rays: num
   return met / rays;
 }
 
-/** A machine's picture: its corner, how many dots across, and one letter for each dot. */
-export function under(name: Named) {
+/** What there is to count: the subject in its cubes, and the grid of dots under it. */
+function lay(name: Named) {
   const { step, past, fade, from } = SUBJECTS[name];
   const all = cubes(SUBJECTS[name]);
-  const [x0, z0] = [all.low[0]! - past, all.low[2]! - past];
-  const [across, along] = [all.high[0]! + past - x0, all.high[2]! + past - z0].map((v) => Math.ceil(v / step)) as [number, number];
-  /** One dot, with its edge run out. */
-  const dot = (i: number, j: number, rays: number) => {
-    const edge = Math.min(i + 0.5, j + 0.5, across - i - 0.5, along - j - 0.5) * step;
-    const k = Math.min(1, Math.max(0, (edge - step / 2) / fade));
-    const share = hides(all, x0 + (i + 0.5) * step, z0 + (j + 0.5) * step, rays);
-    return Math.max(0, (share - from) / (1 - from)) * k * k * (3 - 2 * k);
-  };
-  return { x: +x0.toFixed(3), z: +z0.toFixed(3), step, across, along, dot };
+  const [x, z] = [all.low[0]! - past, all.low[2]! - past];
+  const [across, along] = [all.high[0]! + past - x, all.high[2]! + past - z].map((v) => Math.ceil(v / step)) as [number, number];
+  return { all, x, z, step, fade, from, across, along };
+}
+type Plan = ReturnType<typeof lay>;
+/** One dot, with its edge run out. */
+function count({ all, x, z, step, fade, from, across, along }: Plan, i: number, j: number, rays: number) {
+  const edge = Math.min(i + 0.5, j + 0.5, across - i - 0.5, along - j - 0.5) * step;
+  const k = Math.min(1, Math.max(0, (edge - step / 2) / fade));
+  const share = hides(all, x + (i + 0.5) * step, z + (j + 0.5) * step, rays);
+  return Math.max(0, (share - from) / (1 - from)) * k * k * (3 - 2 * k);
+}
+/** Where a machine's picture lies, m, and how many dots it has. */
+const frame = ({ x, z, step, across, along }: Plan) => ({ x: +x.toFixed(3), z: +z.toFixed(3), step, across, along });
+
+/** The whole picture, a letter for each dot. A large one has over a hundred thousand of them, so helpers take a row each until none is left. */
+async function picture(name: Named): Promise<Under> {
+  const plan = lay(name);
+  const rows: string[] = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(HELPERS, plan.along) }, () => new Promise<void>((done, failed) => {
+    const helper = new Worker(import.meta.url);
+    helper.onerror = failed;
+    helper.onmessage = ({ data }: MessageEvent<{ row: number; letters: string } | undefined>) => {
+      if (data) rows[data.row] = data.letters;
+      if (next < plan.along) return helper.postMessage({ row: next++ });
+      helper.terminate();
+      done();
+    };
+    helper.postMessage({ plan });
+  })));
+  return { ...frame(plan), dots: rows.join("") };
+}
+const HELPERS = 12;
+
+/** How far a picture made before is from the shape the machine has now, from some 211 of its dots, counted with fewer rays. */
+export function compare(name: Named, { dots, ...had }: Under) {
+  const plan = lay(name);
+  const now = frame(plan);
+  let [off, most, n] = [0, 0, 0];
+  for (let k = 7; k < dots.length; k += Math.ceil(dots.length / 211)) {
+    const by = Math.abs(shareOf(dots[k]!) - count(plan, k % had.across, Math.floor(k / had.across), 256));
+    [off, most, n] = [off + by, Math.max(most, by), n + 1];
+  }
+  return { had: { ...had, dots: dots.length }, now: { ...now, dots: now.across * now.along }, off: off / n, most, n };
 }
 
-if (import.meta.main) {
-  const { letter } = await import("../models/under");
-  const { MADE } = await import("../models/under-made");
-  const only = process.argv.slice(2);
-  const had: Partial<Record<Named, { x: number; z: number; step: number; across: number; along: number; dots: string }>> = MADE;
-  const lines = (Object.keys(SUBJECTS) as Named[]).map((name) => {
-    let one = had[name];
-    if (!one || !only.length || only.includes(name)) {
-      const { dot, ...rest } = under(name);
-      let dots = "";
-      for (let j = 0; j < rest.along; j++) for (let i = 0; i < rest.across; i++) dots += letter(dot(i, j, 1024));
-      console.log(name, rest.across, "by", rest.along, "dots");
-      one = { ...rest, dots };
+if (!Bun.isMainThread) {
+  let plan: Plan;
+  self.onmessage = ({ data }: MessageEvent<{ plan: Plan } | { row: number }>) => {
+    if ("plan" in data) {
+      plan = data.plan;
+      return postMessage(undefined);
     }
-    return `  ${name}: { ${Object.entries(one).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ")} },`;
-  });
-  const to = resolve(import.meta.dir, "../models/under-made.ts");
-  await Bun.write(to, `/** Written by art/under.ts: how much of the sky each machine hides from the ground, a letter to a dot. */\nexport const MADE = {\n${lines.join("\n")}\n};\n`);
+    let letters = "";
+    for (let i = 0; i < plan.across; i++) letters += letter(count(plan, i, data.row, 1024));
+    postMessage({ row: data.row, letters });
+  };
+} else if (import.meta.main) {
+  const only = process.argv.slice(2);
+  for (const [file, path] of Object.entries(FILES)) {
+    const to = resolve(import.meta.dir, "../models", path);
+    const all: Partial<Record<Named, Under>> = (await Bun.file(to).exists()) ? { ...(await import(to)).MADE } : {};
+    for (const name of (Object.keys(SUBJECTS) as Named[]).filter((name) => fileOf(name) === file && (!only.length || only.includes(name)))) {
+      const one = (all[name] = await picture(name));
+      const lines = Object.entries(all).map(([name, one]) => `  ${name}: { ${Object.entries(one).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ")} },`);
+      await Bun.write(to, `/** Written by art/under.ts: how much of the sky each hides from the ground, a letter to a dot. */\nexport const MADE = {\n${lines.join("\n")}\n};\n`);
+      console.log(name, one.across, "by", one.along, "dots");
+    }
+  }
 }

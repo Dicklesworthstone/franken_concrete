@@ -13,6 +13,8 @@ import { Noise3 } from "../../models/maths";
 import { TOWER } from "../../models/tower-dims";
 import { landInSteps, road, roadInSteps, sunless, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
+import { shadeOf } from "../../models/under";
+import { MADE } from "../../models/under-works";
 import { DEPARTMENTS, LOADING, MASTS, pole, WEAR } from "../../models/works";
 import type { Lit } from "../../models/works-parts";
 import { makeConvoy } from "../../models/works-tanker";
@@ -172,6 +174,14 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
   group.add(sunless(road(LANES, { lanes: 1, width: 12, marks: false, concrete: true, height, lift: 0.04, fall: 0.01 })));
   await breathe();
 
+  // The sky doesn't reach under the line and between the buildings. The roads lie highest there, 4 cm up.
+  for (const name of ["line", "buildings"] as const) {
+    const shade = shadeOf(MADE[name], name);
+    shade.position.y = 0.045;
+    group.add(shade);
+    await breathe();
+  }
+
   /* ---------- Trucks and cars ---------- */
   const convoy = makeConvoy(DRIVING.length + LOADING.length);
   LOADING.forEach((t, i) => convoy.place(DRIVING.length + i, t.spout + 5.2 * t.to, 0.32, t.z, (t.to * Math.PI) / 2));
@@ -183,13 +193,14 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
       const along = THREE.MathUtils.euclideanModulo(t.from + (t.to * t.pace * seconds) / long, 1);
       main.getPointAt(along, at);
       main.getTangentAt(along, ahead).multiplyScalar(t.to);
-      convoy.place(i, at.x - ahead.z * 1.85, height(at.x, at.z) + 0.1, at.z + ahead.x * 1.85, Math.atan2(ahead.x, ahead.z));
+      convoy.place(i, at.x - ahead.z * 1.85, height(at.x, at.z) + 0.063, at.z + ahead.x * 1.85, Math.atan2(ahead.x, ahead.z));
     });
   };
   drive(0);
   const kinds = ["pickup", "sedan", "wagon", "pickup", "van", "pickup", "sedan", "pickup"] as const;
   const parked: Parked[] = kinds.map((kind, i) => ({ kind, x: 1 + i * 3 + (i > 3 ? 1.6 : 0), z: -25 + (i % 3) * 0.2, yaw: i % 4 === 1 ? 0 : Math.PI }));
   group.add(convoy.group, sunless(quarrying.group), (await slowly(carsInSteps(parked, "far"))).group);
+  group.traverse((o) => void (o.name === "shade under it" && sunless(o)));
   await breathe();
 
   /* ---------- Woods ---------- */

@@ -14,6 +14,8 @@ import { concrete, frame } from "./kiln-parts";
 import { LIGHT } from "./pump-parts";
 import { chassis, lightWheels, polished, WHEEL } from "./running";
 import { atOnce } from "./slowly";
+import { shadeOf, shadesOf } from "./under";
+import { MADE } from "./under-works";
 
 const TANK = { r: 0.98, y: 2.26, front: 0.9, back: -11.9 } as const;
 const AXLES = { drive: [0.62, -0.7], trailer: [-9.7, -10.95] } as const;
@@ -93,6 +95,12 @@ export function makeConvoy(count: number): Convoy {
     group.add(m);
     return m;
   });
+  const shade = shadesOf(shadeOf(MADE.tanker, "tanker"), count);
+  // The middle of the road is higher than its lanes, and would cover half of it.
+  shade.position.y = 0.05;
+  shade.frustumCulled = false;
+  group.add(shade);
+  meshes.push(shade as (typeof meshes)[number]);
   const [at, up, turned, whole] = [v3(), v3(0, 1, 0), new THREE.Quaternion(), v3(1, 1, 1)];
   const matrix = new THREE.Matrix4();
   return {
