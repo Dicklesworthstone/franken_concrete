@@ -1,3 +1,10 @@
+/* Four choices are too wide for a phone in one row. */
+@media (max-width: 30rem) {
+  #fig-silo .choose {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+  }
+}
 /* A month at the silo: four counts, and under each what doesn't add up. */
 .monthend ol {
   display: grid;
@@ -51,6 +58,11 @@
   margin: 0;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+}
+@container (max-width: 19.5rem) {
+  .monthend dl {
+    font-size: 0.74rem;
+  }
 }
 /* Up from the middle for what is missing, down for what is too much. */
 .monthend .gap {
