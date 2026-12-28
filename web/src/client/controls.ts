@@ -37,6 +37,11 @@ export function controls(root: HTMLElement, spec: Controlled, state: Record<stri
         } else el.setAttribute("aria-pressed", String(el.dataset.value === undefined ? !!state[name] : el.dataset.value === String(state[name])));
       }
     }
+    // What some sliders say depends on another one too, as the last day does on the month.
+    for (const el of root.querySelectorAll<HTMLInputElement>('input[type="range"][data-key]')) {
+      const name = el.dataset.key!;
+      if (!(name in values) && spec.show?.[name]?.length === 2) el.setAttribute("aria-valuetext", readout(name));
+    }
     fits();
     if (!follow) changed();
   };

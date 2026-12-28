@@ -423,15 +423,19 @@ async function labs(browser: Browser, name: string) {
     await slide("pcf", "147");
     await tells("The slab is full, with 0.5 yards to spare.");
   }
-  // A press on a day opens it, and a shorter month keeps to its last day.
+  // The map gives the day under the pointer, and a shorter month keeps to its last day.
   if (LATER.includes("drying")) {
     const tells = (text: string) =>
       page.waitForFunction((t) => document.querySelector("#fig-drying [data-say]")!.textContent!.startsWith(t), text, { timeout: 20_000 }).catch(async () => faults.push(`${name} drying: says “${await said("drying")}” and not “${text}…”`));
     await reach(page, "drying");
-    await page.locator("#fig-drying .picks button").nth(30).click();
+    const map = page.locator("#fig-drying .field");
+    const { width, height } = (await map.boundingBox())!;
+    await map.click({ position: { x: width - 3, y: height / 2 } });
     await tells("On August 31, 2023, ");
     await page.locator('#fig-drying input[data-key="month"]').evaluate((el) => (((el as HTMLInputElement).value = "2"), el.dispatchEvent(new Event("input", { bubbles: true }))));
     await tells("On February 28, 2023, ");
+    const last = await page.locator('#fig-drying output[data-for="day"]').textContent();
+    if (last !== "28") faults.push(`${name} drying: the slider says day ${last} of February`);
     await page.locator("#fig-drying select").selectOption("USW00024022");
     await page.waitForFunction(() => / near Laramie /.test(document.querySelector("#fig-drying [data-say]")!.textContent!), undefined, { timeout: 20_000 }).catch(async () => faults.push(`${name} drying: says “${await said("drying")}” and not Laramie`));
   }

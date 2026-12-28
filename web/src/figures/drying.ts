@@ -67,6 +67,7 @@ const clock = (h: number) => (h % 24 === 0 ? "midnight" : h === 12 ? "noon" : `$
 const city = (s: State) => PLACES.find(([station]) => station === s.place)![1];
 const near = (s: State) => city(s).split(",")[0]!;
 const warmth = (f: number) => `${f} °F`;
+const lengthOf = (month: number) => new Date(Date.UTC(YEAR, month, 0)).getUTCDate();
 const count = (n: number) => `${fmt(n)} ${n === 1 ? "hour" : "hours"}`;
 const degrees = (celsius: string | null) => (celsius === null ? null : Number(celsius) * 1.8 + 32);
 
@@ -112,9 +113,7 @@ function month(s: State, d: Data) {
   );
   const n = d.days.length;
   const gaps = d.days.some((day) => day.hours.some((h) => h.lost === null));
-  return `<div class="spell"><p><span>each hour of ${MONTHS[s.month - 1]} ${YEAR}</span><span>darker is safer</span></p><div class="grid"><div class="times" aria-hidden="true">${[0, 6, 12, 18].map((h) => `<i style="top:${pct(h, 0, 24)}">${clock(h)}</i>`).join("")}</div><div class="field"><svg viewBox="0 0 ${n} 24" preserveAspectRatio="none" aria-hidden="true">${paths.map((p, i) => `<path class="w${i}" d="${p}"/>`).join("")}</svg><div class="picks" style="--n:${n}">${d.days
-    .map((day, i) => `<button type="button" data-set="${esc(JSON.stringify({ day: i + 1 }))}" aria-pressed="${i + 1 === d.day}" aria-label="${MONTHS[s.month - 1]} ${i + 1}: ${count(day.over)} over the limit"></button>`)
-    .join("")}</div></div><div class="dates" aria-hidden="true">${[1, 5, 10, 15, 20, 25].map((v) => `<i style="left:${pct(v - 0.5, 0, n)}">${v}</i>`).join("")}</div></div><ul class="key" aria-hidden="true"><li><i class="w0"></i><i class="w1"></i>Cracks unlikely</li><li><i class="w2"></i><i class="w3"></i>In between</li><li><i class="w4"></i><i class="w5"></i>Cracks likelier</li>${gaps ? '<li><i class="gap"></i>No reading</li>' : ""}</ul></div>`;
+  return `<div class="spell"><p><span>each hour of ${MONTHS[s.month - 1]} ${YEAR}</span><span>darker is safer</span></p><div class="grid"><div class="times" aria-hidden="true">${[0, 6, 12, 18].map((h) => `<i style="top:${pct(h, 0, 24)}">${clock(h)}</i>`).join("")}</div><div class="field" data-drag="${esc(JSON.stringify({ x: ["day", 0.5, n + 0.5] }))}"><svg viewBox="0 0 ${n} 24" preserveAspectRatio="none" aria-hidden="true">${paths.map((p, i) => `<path class="w${i}" d="${p}"/>`).join("")}</svg><i style="left:${pct(d.day - 1, 0, n)};width:${pct(1, 0, n)}"></i></div><div class="dates" aria-hidden="true">${[1, 5, 10, 15, 20, 25].map((v) => `<i style="left:${pct(v - 0.5, 0, n)}">${v}</i>`).join("")}</div></div><ul class="key" aria-hidden="true"><li><i class="w0"></i><i class="w1"></i>Cracks unlikely</li><li><i class="w2"></i><i class="w3"></i>In between</li><li><i class="w4"></i><i class="w5"></i>Cracks likelier</li>${gaps ? '<li><i class="gap"></i>No reading</li>' : ""}</ul></div>`;
 }
 
 function oneDay(s: State, d: Data) {
@@ -152,7 +151,7 @@ export default figure<State, Data>({
     const id = (await nearest(ask)).get(s.place)!;
     const path = `archive/twin/weather/${s.place}.txt`;
     const file = await skies.load(s.place);
-    const n = new Date(Date.UTC(YEAR, s.month, 0)).getUTCDate();
+    const n = lengthOf(s.month);
     const day = Math.min(s.day, n);
     if (known.size > 600) known.clear();
     // Its own days too, because another run may empty the shared ones meanwhile.
@@ -182,7 +181,7 @@ export default figure<State, Data>({
     const kept = (of: number, warm: number) => mine.get(`${of} ${warm}`)!;
     return { id, path, day, days: Array.from({ length: n }, (_, i) => kept(i + 1, s.warm)), cooler: kept(day, s.warm - 10) };
   },
-  show: { warm: warmth, month: (v) => MONTHS[v - 1]! },
+  show: { warm: warmth, month: (v) => MONTHS[v - 1]!, day: (v, s) => String(Math.min(v, lengthOf(s.month))) },
   say(s, d) {
     const day = d.days[d.day - 1]!;
     const date = `${MONTHS[s.month - 1]} ${d.day}, ${YEAR}`;

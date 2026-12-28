@@ -69,6 +69,8 @@
 .spell .field {
   position: relative;
   height: clamp(15rem, 25vw, 20.5rem);
+  cursor: ew-resize;
+  touch-action: pan-y;
 }
 .spell svg {
   position: absolute;
@@ -79,27 +81,11 @@
 .spell path {
   fill: var(--w);
 }
-.spell .picks {
+.spell .field > i {
   position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-}
-.spell .picks button {
-  margin: -0.2rem 0;
-  padding: 0;
-  border: 0;
+  inset: -0.2rem auto;
   border-radius: 3px;
-  background: none;
-  cursor: pointer;
-}
-.spell .picks button[aria-pressed="true"] {
   box-shadow: 0 0 0 2px #fff;
-}
-@media (hover: hover) {
-  .spell .picks button:not([aria-pressed="true"]):hover {
-    box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.55);
-  }
 }
 .spell .key {
   margin-top: 0.8rem;
