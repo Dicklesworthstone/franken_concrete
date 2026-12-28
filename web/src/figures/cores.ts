@@ -77,7 +77,7 @@ async function follow(ask: Ask, s: State): Promise<Data> {
 }
 
 /* ---------- Drawing ---------- */
-const TOP = 4600;
+const TOP = 5000;
 const up = (v: number) => pct(v, 0, TOP);
 function column(name: string, v: number | null, limit: number, ok: boolean, kind = "") {
   return `<li class="${kind} ${v === null ? "none" : ok ? "ok" : "weak"}"><div>${v === null ? "" : `<b style="bottom:${up(v)}">${fmt(v)}</b><i style="height:${up(v)}"></i>`}<s style="bottom:${up(limit)}"></s></div><span>${name}<small>at least ${fmt(limit)}</small></span></li>`;
