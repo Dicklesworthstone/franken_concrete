@@ -118,12 +118,18 @@ export const session = (turns: Turn[]) =>
 /* ---------- Who asks what ---------- */
 export function questions(broken: Played) {
   const say = (name: string) => stills.get(name)!.say;
-  const cards: [who: string, chapter: string, ask: string, answer: string, verb: string, to: string][] = [
+  /** The first two sentences: the answer and what it rests on. */
+  const brief = (name: string) => say(name).split(/(?<=[.?!](?:<\/b>)?) /).slice(0, 2).join(" ");
+  type Card = [who: string, chapter: string, ask: string, answer: string, verb: string, to: string];
+  const cards: Card[] = [
     ["Dispatcher", "dispatch", "The plant goes down at 07:14 for an hour. What do I lose?", `${summary(broken)} That costs $${Math.round(broken.cost).toLocaleString("en-US")} under the example contract.`, "dispatch economics", "#simulate"],
+    ...(stills.has("trucks") ? [["Fleet owner", "dispatch", "How many trucks should we own?", brief("trucks"), "gym fleet", "#trucks"] as Card] : []),
+    ["Driver", "load", "The load came out stiff. Can it still take water?", brief("hose"), "load adjust", "#water"],
     ["Quality manager", "strength", "If our tests scattered less, how much cement could come out?", say("margin"), "mix compare", "#margin"],
+    ...(stills.has("heat") ? [["Bridge engineer", "strength", "How hot will the middle of this footing get?", brief("heat"), "twin pour", "#heat"] as Card] : []),
     ["Kiln chemist", "kiln", "What is the cheapest raw mix that holds on every assay?", say("rawmix"), "rawmix solve", "#rawmix"],
     ["Estimator", "market", "Should I hold the plant for a job we might not win?", say("reserve"), "market reserve", "#reserve"],
-["Market analyst", "market", "How much clinker did one Missouri plant really make?", say("country"), "twin bounds", "#country"],
+    ["Market analyst", "market", "How much clinker did one Missouri plant really make?", say("country"), "twin bounds", "#country"],
     ["Agent builder", "proof", "What will my agent be told when the answer is no?", `<b>One of ${refusals.length} numbered refusals,</b> with what broke and the next step.`, "refusal explain", "#refuse"],
   ];
   return `<ul class="asks">${cards.map(([who, chapter, ask, answer, name, to]) => `<li class="reveal" data-chapter="${chapter}"><a href="${to}"><p class="micro tint">${who}</p><h3>${ask}</h3><p class="answer">${answer}</p><code>fconc ${name}</code>${icon("right")}</a></li>`).join("")}</ul>`;

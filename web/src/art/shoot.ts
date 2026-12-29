@@ -45,7 +45,7 @@ const CHAPTERS: Record<string, Shot> = {
   load: { scene: "crossing", set: { view: "truck" }, frame: "0.08 0 0.95" },
   strength: { scene: "breaks", set: { view: "press" }, frame: "0.08 0 1" },
   kiln: { scene: "kiln", set: { view: "fire" }, frame: "0.06 0 1" },
-  market: { scene: "kiln", set: { view: "line" }, frame: "0.04 0 0.9" },
+  market: { scene: "haul", frame: "0.1 0 1.02", pins: "^$" },
   proof: { scene: "mixer", set: { view: "gears" }, frame: "0.08 0 1.1" },
 };
 /** The truck of the six rules, from the side the sun is on. `RULES` in boards.ts says where its parts are in the picture. */

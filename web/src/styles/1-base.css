@@ -924,6 +924,21 @@ main > .chapter:first-child .opener::before {
   opacity: 0.86;
   transition: opacity 0.25s;
 }
+/* The last card takes what is left of its row, and its picture stays as high as the others. */
+@media (min-width: 1081px) {
+  .peeks .rest {
+    grid-column: span var(--span);
+  }
+  .peeks .rest a {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .peeks .rest img {
+    height: 100%;
+    aspect-ratio: auto;
+    object-position: 50% 40%;
+    contain: size;
+  }
+}
 .peeks span {
   padding: 0.85rem 1rem 1.05rem;
   font-size: 1.02rem;
@@ -1067,6 +1082,10 @@ main > .chapter:first-child .opener::before {
     /* The headline stands on the picture here, so the picture steps back. */
     opacity: 0.7;
     mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  }
+  /* Most of the plants and ports lie in the east of the map. */
+  [data-chapter="market"] .opener .art {
+    object-position: 88% 50%;
   }
   /* So does its label, in small letters, on brick or on flame. */
   .opener .kick,

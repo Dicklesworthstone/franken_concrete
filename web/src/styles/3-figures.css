@@ -2654,6 +2654,25 @@ a.cmd:hover {
   bottom: 1.25rem;
   color: var(--c);
 }
+/* One under the other they would fill three screens of a phone, so there they pass by in a row. */
+@media (max-width: 700px) {
+  .asks {
+    display: flex;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .asks::-webkit-scrollbar {
+    display: none;
+  }
+  .asks li {
+    flex: 0 0 min(19rem, 82vw);
+    scroll-snap-align: start;
+  }
+}
 
 /* ---------- Beside the tools you have ---------- */
 .beside {
