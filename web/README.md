@@ -149,7 +149,7 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | Who owned which plant | `archive/twin/owners.json`: MSHA's history of controllers and operators; USGS Minerals Yearbook |
 | A target strength, and day 28 from an early break | `archive/twin/strength.json` and `early.json`: weekly cylinder breaks of the Tennessee Department of Transportation |
 | Inside a bridge column | `data/column.json`: thermometers, weather and mix from the University of Texas at Austin, FHWA/TX-12/5-4563-01-1; the heat solved by FrankenSim in `workers/fsim` |
-| The interchange round that column | USGS laser survey of central Texas, 2017; USDA photographs of 2010, from the Texas Geographic Information Office; building outlines by Oak Ridge National Laboratory and FEMA |
+| The interchange round that column | USGS laser survey of central Texas, 2017; USDA photographs of 2010 and the state's of 2020 and 2021, from the Texas Geographic Information Office; building outlines by Oak Ridge National Laboratory and FEMA |
 | Cement traded for ash or slag | `archive/twin/mix.json`: strengths published by I-C. Yeh and in 41 studies |
 | Cold concrete, setting and salt | `archive/twin/ripe.json`, `setting.json` and `salt.json`: tests published by the people each table names |
 | Water at the site, a short pour, a low break | The National Ready Mixed Concrete Association's CIP 26, CIP 8, and CIP 9 and 10. The loads and the cases are ours |

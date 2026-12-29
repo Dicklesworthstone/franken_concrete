@@ -2397,6 +2397,22 @@ COLUMNS_9 = {
     "35-north-to-71-east": [(145.5, -145.7), (133.7, -119.2), (120, -93.6), (107.7, -67.5), (99.2, -40.3), (94.4, -10.8), (93.9, 19.7), (97.6, 48.1), (104.9, 75), (116.1, 101.3), (129.2, 126.9), (142.7, 152.6), (159.7, 176)],
     "71-east-to-35-south": [(-137.9, 190), (-98.7, 184.3), (-50, 179.3), (-5.5, 184.5), (30.7, 196.1)],
 }
+# Joints of the decks, read off the state's photographs of 2020 and 2021, which have a point for every 15 cm
+# (imagery.geographic.texas.gov, StratMap20_NCCIR_CapArea_McLennan and StratMap21_NCCIR_CapArea_Brazos_Kerr): thin dark lines
+# across the whole deck in both years, each looked at by eye. Metres from the deck's first station, at its middle, and how many
+# metres further along it lies for each metre to the right. The interstate's slanted ones at 177.7 and 434.7 m are the ends
+# of its bridge, and the straight ones 16.5 m from them the ends of the slabs that lead up to it.
+JOINTS_9 = {
+    "ih35-south": [(161.3, 0.04), (177.7, 0.32), (359.3, 0.32), (434.7, 0.32), (451.6, -0.04)],
+    "ih35-north": [(329.5, 0.32), (405.0, 0.32), (421.5, 0.0)],
+    "71-east-to-35-north": [(159.6, 0.0), (453.3, 0.0)],
+    "35-south-to-71-west": [(106.9, 0.0), (189.4, 0.0)],
+    "35-south-to-71-east": [(323.6, 0.24)],
+    "71-west-to-35-south": [(47.6, -0.08), (340.1, 0.0), (398.1, 0.04)],
+    "71-west-to-35-south-2": [(228.1, 0.0)],
+    "71-east-to-35-south": [(147.3, 0.0)],
+    "35-north-to-71-east": [(199.3, 0.0), (200.6, 0.0)],
+}
 # How far a bridge's shadow lies from it on the photograph of 2010, in the column's frame, metres for each metre of height.
 SHADOW_9 = (0.5, -1.1)
 
@@ -2692,6 +2708,7 @@ def austin():
         bands=[dict(name=b["name"], stood=b["stood"], **({"bridge": b["bridge"], "at": all_(*b["at"])} if "bridge" in b else {}), **({"road": True} if "road" in b else {}),
                     line=[v for (x, z), h, y, f in zip(b["middle"], b["half"], b["high"], b["slope"]) for v in all_(x * 100, z * 100, y * 100, h * 100, f * 1000)]) for b in bands],
         columns={name: [v for q in list_ for v in all_(*(c * 10 for c in q))] for name, list_ in COLUMNS_9.items()},
+        joints={name: [round(v * by) for q in list_ for v, by in zip(q, (10, 100))] for name, list_ in JOINTS_9.items()},
         buildings=[all_(tall * 10, *(v * 10 for q in line for v in q)) for line, tall in built],
         trees=[v for x, z, h, w in trees for v in all_(x * 10, z * 10, h * 10, w * 10)],
         masts=[all_(x * 10, z * 10, y * 10) for x, z, y in masts]))

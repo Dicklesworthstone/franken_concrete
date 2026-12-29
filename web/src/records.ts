@@ -140,6 +140,8 @@ export interface Surroundings {
 /**
  * IH 35 over SH 71 in Austin, Texas, in the frame of the column in `scenarios/column.ts`, fetched on December 28, 2026:
  *
+ * - The decks' joints and how dark each lane is: the state's photographs of 2020 and 2021, 15 cm a point, from the Texas
+ *   Geographic Information Office and the Capital Area Council of Governments.
  * - Ground, bridges, buildings, trees and masts: USGS 3D Elevation Program, laser survey of central Texas of 2017, in the
  *   public domain. https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_TX_Central_B1_2017_LAS_2019/ept.json
  * - The ground from the air in 2010, `media/air/austin-2010*.webp`, without the bridges and their shadows: USDA National
@@ -165,6 +167,8 @@ export interface Interchange {
   }[];
   /** Where columns stand under the ramps, x and z in decimetres. */
   columns: Record<string, number[]>;
+  /** Joints of the decks: decimetres from the first station, and hundredths of a metre further along for each metre to the right. */
+  joints: Record<string, number[]>;
   /** Height and then the outline, decimetres. */
   buildings: number[][];
   /** For every tree x, z, height and the reach of its crown, decimetres. */

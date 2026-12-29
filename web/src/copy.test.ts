@@ -1103,6 +1103,19 @@ test("what the page says of the bridge column is in its records", async () => {
   expect(today).toContain(`Road above Highway 71 ${Math.round((passes("71-west-to-35-south") - passes("71-west")) * 3.28084)} ft`);
 
   // A ramp's columns stand clear of every deck that passes below it, and out of the highway's lanes.
+  // The joints lie on their decks, and the interstate's slanted ones where the survey has the ends of its bridge.
+  for (const [name, cuts] of Object.entries(spread.joints)) {
+    const b = spread.bands.find((v) => v.name === name)!;
+    let long = 0;
+    for (let i = 5; i < b.line.length; i += 5) long += Math.hypot(b.line[i]! - b.line[i - 5]!, b.line[i + 1]! - b.line[i - 4]!) / 100;
+    const at = cuts.filter((_, i) => i % 2 === 0).map((v) => v / 10);
+    expect(at, name).toEqual([...at].sort((p, q) => p - q));
+    expect(at[0]!, name).toBeGreaterThan(0);
+    expect(at.at(-1)!, name).toBeLessThan(long);
+    if (!name.startsWith("ih35")) continue;
+    const slanted = at.filter((_, i) => cuts[i * 2 + 1]! > 10);
+    expect(Math.abs(slanted.at(-1)! - (b.bridge![1] - b.at![0]!)), name).toBeLessThan(6);
+  }
   for (const [name, spots] of Object.entries(spread.columns))
     for (let c = 0; c < spots.length; c += 2) {
       const [x, z] = [spots[c]! / 10, spots[c + 1]! / 10];

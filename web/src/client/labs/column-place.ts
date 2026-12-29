@@ -109,15 +109,26 @@ float skyShare;`,
   land.customProgramCacheKey = () => "austin land";
 
   const road = new THREE.MeshStandardMaterial({ name: "austin decks", roughness: 0.92, metalness: 0 });
+  const joints = { value: Array.from({ length: JOINTS }, () => new THREE.Vector4()) };
   road.onBeforeCompile = (s) => {
+    s.uniforms.uJoint = joints;
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 aLane;\nattribute float aOpen;\nvarying vec4 vLane;\nvarying vec3 vSpot;\nvarying float vOpen;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLane = aLane; vSpot = position; vOpen = aOpen;");
+      .replace("#include <common>", "#include <common>\nattribute vec4 aLane;\nattribute float aOpen;\nattribute vec2 aJoints;\nflat varying vec2 vJoints;\nvarying vec4 vLane;\nvarying vec3 vSpot;\nvarying float vOpen;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLane = aLane; vSpot = position; vOpen = aOpen; vJoints = aJoints;");
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
 varying vec4 vLane; varying vec3 vSpot; varying float vOpen;
+// Which of the joints are this deck's: the first one, and how many. Each is a place and the way it runs.
+flat varying vec2 vJoints;
+uniform vec4 uJoint[${JOINTS}];
+// What drips from engines darkens the middle of a lane, by its number from the median: measured on the photographs.
+float oil(float k, float n) {
+  if (n > 4.5) return k < 1.5 ? 0.04 : k < 2.5 ? 0.14 : k < 3.5 ? 0.30 : 0.24;
+  if (n > 2.5) return k < 0.5 ? 0.07 : k < 1.5 ? 0.34 : k < 2.5 ? 0.17 : 0.09;
+  return 0.16;
+}
 ${NOISE}
 // A painted line of this half width at a distance, and never thinner than a dot shows it.
 float stripe(float d, float wide, float px) { return smoothstep(wide + px * 0.6, wide - px * 0.4, abs(d)) * min(1.0, wide * 2.0 / max(px, 1e-4)); }`,
@@ -130,14 +141,20 @@ float stripe(float d, float wide, float px) { return smoothstep(wide + px * 0.6,
   float s = vLane.x, u = vLane.y, n = vLane.z, w = vLane.w;
   float cloud = noise(vec2(s * 0.11, u * 0.5)) * 0.5 + noise(vec2(s * 0.7, u * 1.7)) * 0.3 + noise(vec2(s * 3.1, u * 5.0)) * 0.2;
   vec3 c = mix(vec3(0.36, 0.345, 0.32), vec3(0.50, 0.48, 0.445), cloud);
+  // How far the nearest joint is.
+  float gap = 1e3;
+  for (int i = int(vJoints.x + 0.5); i < int(vJoints.x + vJoints.y + 0.5); i++) {
+    vec2 off = vSpot.xz - uJoint[i].xy;
+    if (abs(dot(off, uJoint[i].zw)) < 17.0) gap = min(gap, abs(off.x * uJoint[i].w - off.y * uJoint[i].z));
+  }
   if (n > 0.5) {
     float px = fwidth(u), ps = fwidth(s);
     float near = smoothstep(0.05, 0.012, max(px, ps));
     c *= 1.0 + near * 0.22 * (noise(vec2(s * 41.0, u * 60.0)) - 0.5);
     if (u > 0.0 && u < n * w) {
-      float f = (fract(u / w) - 0.5) * w, worn = 0.75 + 0.5 * noise(vec2(s * 0.23, floor(u / w) * 7.0));
-      c *= 1.0 - 0.24 * worn * exp(-pow((abs(f) - 0.9) / 0.30, 2.0)) - 0.12 * worn * exp(-pow(f / 0.38, 2.0));
-    } else c *= mix(vec3(1.0), vec3(1.06, 1.03, 0.97), 0.7);
+      float k = floor(u / w), f = (fract(u / w) - 0.5) * w, worn = 0.75 + 0.5 * noise(vec2(s * 0.23, k * 7.0));
+      c *= 1.0 - oil(k, n) * worn * exp(-pow(f / 0.60, 2.0));
+    } else c *= vec3(1.08, 1.055, 1.0);
     // Transverse grooves, and a sealed crack here and there.
     c *= 1.0 - near * 0.10 * smoothstep(0.35, 0.5, abs(fract(s / 0.025) - 0.5)) * smoothstep(0.02, 0.006, ps);
     float grain = 0.86 + 0.14 * noise(vec2(s * 9.0, u * 30.0));
@@ -146,10 +163,15 @@ float stripe(float d, float wide, float px) { return smoothstep(wide + px * 0.6,
     float k = floor(u / w + 0.5);
     // Ten feet of line and thirty without.
     if (k > 0.5 && k < n - 0.5) c = mix(c, vec3(0.74, 0.74, 0.71) * grain, stripe(u - k * w, 0.055, px) * step(fract(s / 12.192), 0.25));
+    // Where two decks meet: dirt that collects along the edge, two rails of steel, and the dark strip of rubber between them.
+    c *= 1.0 - 0.30 * exp(-pow(gap / 0.22, 2.0)) * (0.5 + noise(vec2(u * 1.9, s * 0.7)));
+    c = mix(c, vec3(0.17, 0.145, 0.125), stripe(gap - 0.055, 0.018, ps) * near);
+    c = mix(c, vec3(0.045, 0.043, 0.041), stripe(gap, 0.036, ps));
   } else if (n > -0.5) {
     // The rail: rain has run down it.
     c *= 0.96 + 0.14 * noise(vec2(s * 2.6, 1.0)) - 0.16 * smoothstep(0.45, 0.8, noise(vec2(s * 6.0, 3.0))) * (0.4 + 0.6 * w);
     c *= 1.0 - 0.35 * stripe(fract(s / 9.144) * 9.144 - 4.572, 0.012, fwidth(s));
+    c = mix(c, vec3(0.05), 0.9 * stripe(gap, 0.034, fwidth(s)));
   } else c *= vec3(0.80, 0.80, 0.82);
   diffuseColor.rgb = c;
 }`,
@@ -157,7 +179,7 @@ float stripe(float d, float wide, float px) { return smoothstep(wide + px * 0.6,
       .replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse *= vOpen;\nreflectedLight.indirectSpecular *= vOpen;\nif (vLane.z < -0.5) { reflectedLight.indirectDiffuse *= 0.62; reflectedLight.indirectSpecular *= 0.2; }");
   };
   road.customProgramCacheKey = () => "austin decks";
-  return { land, road };
+  return { land, road, joints };
 }
 
 /* ---------- The bridges ---------- */
@@ -169,8 +191,12 @@ interface Station {
   half: number;
   fall: number;
 }
+/** Room for the joints of all decks together. */
+const JOINTS = 24;
 interface Way {
   name: string;
+  /** Which joint of the list is its first. */
+  first?: number;
   later: boolean;
   at: Station[];
   /** Metres from the first station to each. */
@@ -184,6 +210,8 @@ interface Way {
   marks?: number[];
   /** It lies on the ground, with the median on its left. */
   road?: boolean;
+  /** Its joints: metres along, and how much further for each metre to the right of the way the stations go. */
+  joints: [at: number, slant: number][];
 }
 const OPPOSITE = new Set(["71-west", "35-south-to-71-west", "71-west-to-35-south-2", "ih35-north", "street-west-1", "street-east-2"]);
 function waysOf(rec: Interchange): Way[] {
@@ -195,7 +223,9 @@ function waysOf(rec: Interchange): Way[] {
     const wide = 2 * [...at].sort((p, q) => p.half - q.half)[at.length >> 1]!.half;
     // The interstate's lanes as the photograph shows them. A ramp has one or two, with the wide shoulder on the right.
     const lanes: Way["lanes"] = b.name === "ih35-south" ? [27.2 - 19.5, 5, 3.66] : b.name === "ih35-north" ? [6.45, 4, 3.66] : b.name === "71-west" ? [4.6, 5, 3.66] : b.road ? [2.2, 5, 3.66] : wide < 9 ? [1.5, 1, 4.27] : wide < 12 ? [1.4, 2, 3.66] : [1.6, Math.floor((wide - 3.6) / 3.66), 3.66];
-    return { name: b.name, later: !b.stood, at, long, turned: OPPOSITE.has(b.name), lanes, bridge: b.bridge, marks: b.at, road: b.road };
+    const cuts = rec.joints[b.name] ?? [];
+    const joints = cuts.flatMap((v, i): Way["joints"] => (i % 2 ? [] : [[v / 10, cuts[i + 1]! / 100]]));
+    return { name: b.name, later: !b.stood, at, long, turned: OPPOSITE.has(b.name), lanes, bridge: b.bridge, marks: b.at, road: b.road, joints };
   });
 }
 /** Where a way is so many metres along it, and which way it goes there. */
@@ -221,6 +251,7 @@ type Piece = [v0: number, y0: number, v1: number, y1: number, kind: number];
 /** `sky` says how much of the sky the ground sees at a place, and with it a road that lies there. */
 function* decksOf(ways: Way[], fine: boolean, sky: (x: number, z: number) => number): Generator<void, THREE.BufferGeometry> {
   const [at, normal, lane, open, index]: [number[], number[], number[], number[], number[]] = [[], [], [], [], []];
+  const joints: number[] = [];
   for (const w of ways) {
     const last = w.at.length - 1;
     const wayOf = (i: number) => {
@@ -307,6 +338,7 @@ function* decksOf(ways: Way[], fine: boolean, sky: (x: number, z: number) => num
         cap([[h - 0.42, 0], [h, -EDGE], [h - 0.02, 0.82], [h - 0.22, 0.82], [h - 0.28, 0.33], [h - 0.42, 0.08]], 0);
         cap([[-h + 0.42, 0], [-h + 0.42, 0.08], [-h + 0.28, 0.33], [-h + 0.22, 0.82], [-h + 0.02, 0.82], [-h, -EDGE]], 0);
       }
+    while (joints.length < (at.length / 3) * 2) joints.push(w.first ?? 0, w.joints.length);
     yield;
   }
   const g = new THREE.BufferGeometry();
@@ -314,6 +346,7 @@ function* decksOf(ways: Way[], fine: boolean, sky: (x: number, z: number) => num
   g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
   g.setAttribute("aLane", new THREE.Float32BufferAttribute(lane, 4));
   g.setAttribute("aOpen", new THREE.Float32BufferAttribute(open, 1));
+  g.setAttribute("aJoints", new THREE.Float32BufferAttribute(joints, 2));
   g.setIndex(index);
   return g;
 }
@@ -346,7 +379,7 @@ export async function place(o: {
 }): Promise<Place> {
   const { rec, wide, light, slowly } = o;
   const [a, b, c] = await Promise.all([photo("austin-2010"), photo("austin-2010-round"), photo("austin-2010-far")]);
-  const { land, road } = materials(a, b, c, { sky: o.sky });
+  const { land, road, joints } = materials(a, b, c, { sky: o.sky });
   const group = new THREE.Group();
   const own: THREE.BufferGeometry[] = [];
   const show = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, cast: boolean) => {
@@ -406,16 +439,57 @@ export async function place(o: {
     g.computeVertexNormals();
     return g;
   };
+  // The survey's streets end where their bridges do. On both sides they run on until they meet the ground.
+  for (const w of ways.filter((v) => v.name.startsWith("street"))) {
+    for (const end of [0, 1]) {
+      const [p, q] = end ? [w.at.at(-1)!, w.at.at(-2)!] : [w.at[0]!, w.at[1]!];
+      const long = Math.hypot(p.x - q.x, p.z - q.z);
+      const [ux, uz] = [(p.x - q.x) / long, (p.z - q.z) / long];
+      const top = (s: number, by: (...v: number[]) => number) => by(...[-1, 0, 1].map((k) => ground(p.x + ux * s - uz * p.half * k, p.z + uz * s + ux * p.half * k)));
+      let s = 1;
+      while (s < 18 && top(s, Math.min) < p.y - 0.4) s++;
+      const more = [{ ...p, x: p.x + ux * s, z: p.z + uz * s }, { ...p, x: p.x + ux * (s + 7), z: p.z + uz * (s + 7), y: top(s + 7, Math.max) + 0.05 }];
+      w.at = end ? [...w.at, ...more] : [...more.reverse(), ...w.at];
+    }
+    w.long = w.at.reduce<number[]>((sum, v, i) => [...sum, i ? sum[i - 1]! + Math.hypot(v.x - w.at[i - 1]!.x, v.z - w.at[i - 1]!.z) : 0], []);
+  }
+  // Where a road lies on the ground, the ground stays under it: a cell of some meters would otherwise stick out here and there.
+  const lying = new Map<number, [Way, number][]>();
+  const cell = (v: number) => Math.floor((v + 1000) / 40);
+  for (const w of first)
+    w.at.forEach((q, i) => {
+      const end = w.name.startsWith("street") && (i < 3 || i > w.at.length - 3);
+      if (!i || !(end || w.road || (w.bridge && w.marks && (w.marks[i]! < w.bridge[0] || w.marks[i - 1]! > w.bridge[1])))) return;
+      const p = w.at[i - 1]!;
+      const [mx, mz, far] = [(p.x + q.x) / 2, (p.z + q.z) / 2, Math.hypot(q.x - p.x, q.z - p.z) / 2 + q.half + 12];
+      for (let a = cell(mx - far); a <= cell(mx + far); a++)
+        for (let b = cell(mz - far); b <= cell(mz + far); b++) lying.set(a * 100 + b, [...(lying.get(a * 100 + b) ?? []), [w, i]]);
+    });
+  const pressed = (x: number, z: number, y: number, more: number, roads: boolean) => {
+    for (const [w, i] of lying.get(cell(x) * 100 + cell(z)) ?? []) {
+      if (w.road && !roads) continue;
+      const [p, q] = [w.at[i - 1]!, w.at[i]!];
+      const long = w.long[i]! - w.long[i - 1]!;
+      const [dx, dz] = [(q.x - p.x) / long, (q.z - p.z) / long];
+      const t = ((x - p.x) * dx + (z - p.z) * dz) / long;
+      if (t < -more / long || t > 1 + more / long) continue;
+      const k = clamp(t, 0, 1);
+      const right = (z - p.z) * dx - (x - p.x) * dz;
+      const half = mix(p.half, q.half, k);
+      if (Math.abs(right) < half + more) y = Math.min(y, mix(p.y, q.y, k) - clamp(right, -half, half) * mix(p.fall, q.fall, k) - 0.22);
+    }
+    return y;
+  };
   const squares = light ? 100 : n;
   const floor = await slowly(sheet(squares, (u, v) => {
     const [x, z] = [(u * 2 - 1) * NEAR, (v * 2 - 1) * NEAR];
-    return [x, ground(x, z), z];
+    return [x, pressed(x, z, ground(x, z), (2 * NEAR) / squares, false), z];
   }, 0, false));
   const round = await slowly(sheet(light ? 80 : 160, (u, v) => {
     const [e, north] = [(u * 2 - 1) * ROUND, (1 - v * 2) * ROUND];
     const [x, z] = here(e, north);
     // Under the finer piece it hangs down a little, so that no gap shows at the seam.
-    return [x, outer(e, north) - 0.05 - 1.2 * smooth(clamp((206 - Math.max(Math.abs(x), Math.abs(z))) / 8, 0, 1)), z];
+    return [x, pressed(x, z, outer(e, north), 12, true) - 0.05 - 1.2 * smooth(clamp((206 - Math.max(Math.abs(x), Math.abs(z))) / 8, 0, 1)), z];
   }, 1, false));
   const middle = 0.25 * (outer(-790, 0) + outer(790, 0) + outer(0, 790) + outer(0, -790));
   const beyond = await slowly(sheet(48, (u, v) => {
@@ -458,19 +532,14 @@ export async function place(o: {
   show(beyond, land, group, false).receiveShadow = false;
 
   /* ---------- The decks ---------- */
-  // The survey's streets end where their bridges do. On both sides they run on until they meet the ground.
-  for (const w of ways.filter((v) => v.name.startsWith("street"))) {
-    for (const end of [0, 1]) {
-      const [p, q] = end ? [w.at.at(-1)!, w.at.at(-2)!] : [w.at[0]!, w.at[1]!];
-      const long = Math.hypot(p.x - q.x, p.z - q.z);
-      const [ux, uz] = [(p.x - q.x) / long, (p.z - q.z) / long];
-      const top = (s: number, by: (...v: number[]) => number) => by(...[-1, 0, 1].map((k) => ground(p.x + ux * s - uz * p.half * k, p.z + uz * s + ux * p.half * k)));
-      let s = 1;
-      while (s < 18 && top(s, Math.min) < p.y - 0.4) s++;
-      const more = [{ ...p, x: p.x + ux * s, z: p.z + uz * s }, { ...p, x: p.x + ux * (s + 7), z: p.z + uz * (s + 7), y: top(s + 7, Math.max) + 0.05 }];
-      w.at = end ? [...w.at, ...more] : [...more.reverse(), ...w.at];
+  let joint = 0;
+  for (const w of ways) {
+    w.first = joint;
+    for (const [m, slant] of w.joints) {
+      const p = along(w, m);
+      const long = Math.hypot(1, slant);
+      joints.value[joint++]!.set(p.x, p.z, (-p.dz + p.dx * slant) / long, (p.dx + p.dz * slant) / long);
     }
-    w.long = w.at.reduce<number[]>((sum, v, i) => [...sum, i ? sum[i - 1]! + Math.hypot(v.x - w.at[i - 1]!.x, v.z - w.at[i - 1]!.z) : 0], []);
   }
   show(await slowly(decksOf(first, !light, skyAt)), road, group, true);
   show(await slowly(decksOf(second, !light, skyAt)), road, then, true);
@@ -530,17 +599,39 @@ export async function place(o: {
         }
         if (w.road) continue;
         // The interstate and the streets stand on bents: round columns with a beam across them.
-        // Each line of them runs along SH 71: in its median, on the ledges beside it, and on from there.
         const total = w.long.at(-1)!;
         const [from, to] = w.bridge && w.marks ? [w.bridge[0] - w.marks[0]!, w.bridge[1] - w.marks[0]!] : [0, total];
-        let was = NaN;
-        for (let m = from + 9; m <= to - 9; m += 0.5) {
+        const lines: [at: number, dx: number, dz: number][] = [];
+        const slanted = w.joints.filter(([, slant]) => slant > 0.1);
+        if (slanted.length) {
+          // The joints say where the interstate's stand: under the slanted ones, and between two of those at equal spans of some
+          // 36 m. That puts one line into the median of SH 71 on both of its roadways.
+          const ends = [from, to].map((e) => slanted.find(([m]) => Math.abs(m - e) < 6)?.[0] ?? e) as [number, number];
+          const stops = [ends[0], ...slanted.map(([m]) => m).filter((m) => m > ends[0] + 9 && m < ends[1] - 9), ends[1]];
+          stops.slice(1).forEach((b, i) => {
+            const a = stops[i]!;
+            const spans = Math.max(1, Math.round((b - a) / 36.3));
+            for (let k = i ? 0 : 1; k < spans; k++) {
+              const m = a + ((b - a) * k) / spans;
+              const p = along(w, m);
+              const slant = slanted[0]![1];
+              const long = Math.hypot(1, slant);
+              lines.push([m, (-p.dz + p.dx * slant) / long, (p.dx + p.dz * slant) / long]);
+            }
+          });
+        } else {
+          // The streets' run along SH 71: in its median, on the ledges beside it, and on from there.
+          let was = NaN;
+          for (let m = from + 9; m <= to - 9; m += 0.5) {
+            const s = along(w, m);
+            const { off, dx, dz } = beside(s.x, s.z);
+            const bay = Math.floor((off - 0.5) / 28.5);
+            if (!Number.isNaN(was) && bay !== was) lines.push([m, dx, dz]);
+            was = bay;
+          }
+        }
+        for (const [m, dx, dz] of lines) {
           const s = along(w, m);
-          const { off, dx, dz } = beside(s.x, s.z);
-          const bay = Math.floor((off - 0.5) / 28.5);
-          const crossed = !Number.isNaN(was) && bay !== was;
-          was = bay;
-          if (!crossed) continue;
           // How much longer a line at this angle is than one straight across.
           const skew = 1 / Math.max(0.5, Math.abs(s.dx * -dz + s.dz * dx));
           const way = [-dz, dx] as const;
