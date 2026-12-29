@@ -66,10 +66,10 @@ const lines = `${n(Math.round(code.lines / 1000))},000`;
 
 /** `title` and `blurb` are what search results and link previews say about a chapter's own page. */
 export const chapters = [
-  { id: "dispatch", label: "Dispatch", title: "Ready-mix dispatch that saves a bad morning", headline: "Fit the jobs in, then *break the day*.", blurb: "Post a bridge or stop the plant, and watch the engine play 96 mornings to find the one that saves the day." },
-  { id: "load", label: "The load", title: "Mixer truck weights and bridge limits", headline: "Check the truck and driver *before they move*.", blurb: "Send a loaded truck at 204 real Pittsburgh bridges, and see which ones are rated below it. One call, straight from the federal record." },
-  { id: "strength", label: "Strength", title: "Concrete mix design and strength tests", headline: "Steadier concrete *needs less cement*.", blurb: "Find the cheapest cubic yard at real cement prices, with a proof that nothing beats it. Then put a price on the scatter in your tests." },
-  { id: "kiln", label: "The kiln", title: "Cement kiln raw mix, heat and CO₂", headline: "The cheapest rock that *still makes clinker*.", blurb: "Find the cheapest raw mix that works on every assay, and account for every kilogram of carbon dioxide." },
+  { id: "dispatch", label: "Dispatch", title: "Ready-mix dispatch that saves a bad morning", headline: "Fit the jobs in, then *break the day*.", blurb: "Post a bridge or stop the plant, and watch the engine play 96 mornings to save one. Then find out how many trucks are worth owning." },
+  { id: "load", label: "The load", title: "Mixer truck weights, bridges and water", headline: "Check the truck and driver *before they move*.", blurb: "Send a loaded truck at 204 real Pittsburgh bridges and see which are rated below it. At the site, ask how much water the load can still take." },
+  { id: "strength", label: "Strength", title: "Concrete mix design, heat and strength", headline: "Steadier concrete *needs less cement*.", blurb: "Find the cheapest cubic yard at real cement prices, with a proof that nothing beats it. See how hot a footing gets and how long cold concrete takes." },
+  { id: "kiln", label: "The kiln", title: "Cement kiln raw mix, heat and CO₂", headline: "The cheapest rock that *still makes clinker*.", blurb: "Find the cheapest raw mix that works on every assay, follow the heat and the carbon through the line, and see whether the silos last when the kiln stops." },
   { id: "market", label: "The market", title: "US cement plants, prices, freight and docks", headline: "Read the cement market *plant by plant*.", blurb: "Owners, prices, docks and freight of US cement, from federal records. Take a plant away and see the whole country re-route." },
   { id: "proof", label: "Proof", title: "Answers you can check yourself", headline: "Check the answer *without trusting the solver*.", blurb: "Tamper with an answer and watch the checker catch it. Look up any refusal, then hand the whole thing to an agent." },
 ] as const;
@@ -179,7 +179,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       number: "1",
       label: dispatch.label,
       title: dispatch.headline,
-      lede: "Book whole pours against plants, pumps and trucks. Then add the outage, the slow batch and the lapsed permit, and see what the day costs.",
+      lede: "Book whole pours against plants, pumps and trucks. Then add the outage, the slow batch and the lapsed permit, and see what the day costs. The same engine finds how many trucks earn the most, and the money nobody billed.",
       jumps: [["rescue", "Save the morning"], plays && ["fleet", "A day in San Antonio"], tries && ["ownday", "Your own day"], sizes && ["trucks", "How many trucks"], ["simulate", "The day, minute by minute"], ["replan", "When a plant stops"], moves && ["plant", "Load a truck"], ["schedule", "One trade that saves a pour"], moves && ["pour", "Run the pour"]],
       sections: [
         {
@@ -304,7 +304,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       number: "2",
       label: load.label,
       title: load.headline,
-      lede: "Audit the measured weight against every limit on that road, and the driver’s record against the federal rules. If the scale leaves any doubt, the load is held.",
+      lede: "Audit the measured weight against every limit on that road, and the driver’s record against the federal rules. If the scale leaves any doubt, the load is held. At the site, the engine works out how much water it can still take.",
       jumps: [["bridges", "204 real bridges"], moves && ["crossing", "Cross one"], ["rules", "Six rules, one truck"], ["weight", "Weight and axles"], moves && ["mixer", "Inside the mixer"], ["water", "Water at the site"], ["yield", "A short pour"], ["hours", "Driver hours"]],
       sections: [
         {
@@ -531,7 +531,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       number: "4",
       label: kiln.label,
       title: kiln.headline,
-      lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Then follow the carbon from the rock to the stack.",
+      lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Follow the heat and the carbon from the rock to the stack, then stop the kiln and see whether the silos last.",
       jumps: [moves && ["kiln-line", "Inside a kiln"], traces && ["joules", "Where the heat goes"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], rests && ["overhaul", "When to stop it"], lasts && ["lasting", "Will the stock last?"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], ["slag", "Lime without carbon"], burns && ["fuel", "Swap the fuel"]],
       sections: [
         moves &&
