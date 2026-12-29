@@ -182,6 +182,8 @@ export type District = [name: string, states: string, plants: number, clinker: n
  *   https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer
  * - Colors of the land, in `media/air/country.webp` and `country-around.webp`: NASA Earth Observatory, Blue Marble Next Generation, July 2004, without
  *   shaded slopes. https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/
+ * - The ground round each plant, in `media/near`, fetched on December 28, 2026: the same three sources, with the colors at their full 500 m, the
+ *   heights every 900 m, and Natural Earth's finer rivers and lakes of North America.
  * - State outlines: US Census Bureau, 1:5,000,000 boundary files, in the public domain. https://www2.census.gov/geo/tiger/GENZ2023/shp/
  * - Lakes, rivers and neighboring countries: Natural Earth, in the public domain. https://www.naturalearthdata.com
  */

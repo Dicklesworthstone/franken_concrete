@@ -39,7 +39,7 @@ async function visit(browser: Browser, name: string, path: string, options: Brow
   // Playwright puts a script of its own into every worker in Firefox, and it complains when the reader leaves while that loads.
   const cut = (text: string) => /^\[JavaScript Error: "NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\//.test(text) || (text.includes(` ${base}/`) && /due to access control checks\.$/.test(text)) || (base.startsWith("http:") && text === "Prefetch request denied: URL must be secure (HTTPS)");
   // A machine whose engine gives up says so in a warning. So does a browser of a shader that doesn't compile, and what it should draw is missing.
-  page.on("console", (m) => !cut(m.text()) && (m.type() === "error" || /^The \w+ stopped\.|program not valid|no valid shader program/.test(m.text())) && faults.push(`${name}: console: ${m.text().slice(0, 200)}`));
+  page.on("console", (m) => !cut(m.text()) && (m.type() === "error" || /^The \w+ stopped\.|^The fine ground|program not valid|no valid shader program/.test(m.text())) && faults.push(`${name}: console: ${m.text().slice(0, 200)}`));
   page.on("request", (r) => {
     asked.push(r.url());
     // Cloudflare adds its own visit counter to the live site. The build has none.
@@ -539,6 +539,34 @@ async function labs(browser: Browser, name: string) {
     await tells(/^Stop one of the three kilns in Kansas for two months, and the district ships 34,000 tonnes less\./, "a stopped kiln");
     await map.locator(`path[data-set*='"Missouri"']`).click();
     await tells(/^Stop one of the five kilns in Missouri/, "a press on Missouri");
+  }
+  // The map fetches the fine ground round a plant when the reader flies there. On the way back over the country it asks for none.
+  const plants = page.locator("#fig-country");
+  if (await plants.count()) {
+    await reach(page, "country");
+    await page.waitForSelector("#fig-country .stage3.live", { timeout: 40_000 }).catch(() => {});
+    const tiles: string[] = [];
+    const hear = (r: { url(): string; status(): number }) => void (/\/near\.\w+\/[\d-]+\.webp$/.test(r.url()) && tiles.push(`${r.status()} ${r.url().split("/").at(-1)}`));
+    const fly = async (what: string, act: () => Promise<unknown>, some: boolean) => {
+      tiles.length = 0;
+      await act();
+      for (let i = 0; some && !tiles.length && i < 40; i++) await page.waitForTimeout(250);
+      await page.waitForTimeout(2500);
+      const bad = tiles.filter((t) => !t.startsWith("200"));
+      expect(some ? tiles.length >= 9 && !bad.length : !tiles.length, `${name} country: ${what} fetched ${tiles.length} tiles of the ground ${bad.slice(0, 3).join(", ")}`);
+    };
+    const look = (at: string) => plants.locator(`[data-key="look"][data-value="${at}"]`).click();
+    const pick = (plant: string) => plants.locator('select[data-key="plant"]').selectOption(plant);
+    if (await page.locator("#fig-country .stage3.live").count()) {
+      await look("country");
+      await pick("Calera, AL");
+      await page.waitForTimeout(600);
+      page.on("response", hear);
+      await fly("the flight to Calera, AL", () => look("plant"), true);
+      await fly("the flight on to Nephi, UT", () => pick("Nephi, UT"), true);
+      await fly("the way back over the country", () => look("country"), false);
+      page.off("response", hear);
+    }
   }
   // The view of the railroads fetches its tracks when it is opened, and has a heading and a caption of its own.
   if (LATER.includes("haul")) await reach(page, "haul");

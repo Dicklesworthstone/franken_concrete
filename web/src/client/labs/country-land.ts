@@ -48,6 +48,10 @@ export interface Ground {
   mark(district: number, clash: number[]): void;
   /** 0 to 1: how far the last mark has faded in. */
   fade(t: number): void;
+  /** Lays a finer picture over a square of the land: its north-west corner and its side, km. It shows once `sharp` lets it. */
+  near(sheet: THREE.Texture, west: number, north: number, side: number): void;
+  /** 0 to 1: how far the finer picture has come out. */
+  sharp(t: number): void;
 }
 
 /**
@@ -154,7 +158,7 @@ export function* makeGround(c: Country, seen: THREE.Texture, beyond: THREE.Textu
   const { g, k } = chart;
   const states = trace(c.states, k, 1);
   yield;
-  // Red is land: full at home, a third abroad. Green is water on it.
+  // Red is land: full at home, a third abroad. Green is lakes on it, and blue the rivers, which a finer picture has too.
   g.fillStyle = "#500000";
   g.fill(trace(c.abroad, k), "evenodd");
   g.fillStyle = "#ff0000";
@@ -163,7 +167,7 @@ export function* makeGround(c: Country, seen: THREE.Texture, beyond: THREE.Textu
   g.lineWidth = 3 * k;
   g.stroke(states);
   yield;
-  g.strokeStyle = "#00ff00";
+  g.strokeStyle = "#0000ff";
   g.lineWidth = Math.max(1.1, 3.2 * k);
   g.stroke(trace(c.rivers, k));
   g.fillStyle = "#00ff00";
@@ -174,7 +178,12 @@ export function* makeGround(c: Country, seen: THREE.Texture, beyond: THREE.Textu
   const before = sheet(1024);
 
   /* ---------- The ground itself ---------- */
+  const none = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  none.needsUpdate = true;
   const uniforms = {
+    uNear: { value: none as THREE.Texture },
+    uNearAt: { value: new THREE.Vector3(0, 0, 1) },
+    uSharp: { value: 0 },
     uRelief: { value: relief },
     uSeen: { value: seen },
     uBeyond: { value: beyond },
@@ -192,7 +201,7 @@ export function* makeGround(c: Country, seen: THREE.Texture, beyond: THREE.Textu
     uniforms,
     vertexShader: "varying vec2 vUv; varying vec3 vAt; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: `
-uniform sampler2D uRelief, uSeen, uBeyond, uChart, uMarks, uBefore; uniform float uFade; uniform vec3 uSun; uniform vec2 uCell; uniform vec4 uSpan;
+uniform sampler2D uRelief, uSeen, uBeyond, uChart, uMarks, uBefore, uNear; uniform vec3 uNearAt; uniform float uFade, uSharp; uniform vec3 uSun; uniform vec2 uCell; uniform vec4 uSpan;
 varying vec2 vUv; varying vec3 vAt;
 ${DUSK}
 ${dye?.head ?? ""}
@@ -202,10 +211,16 @@ void main() {
   vec3 n = normalize(vec3(-g.x * 1.2, 1.0, -g.y * 1.2));
   float home = smoothstep(0.4, 0.75, c.r);
   float land = smoothstep(0.1, 0.24, c.r);
-  float water = c.g;
+  // The finer picture ends softly, and is empty where it has no land.
+  vec2 k = (vAt.xz - uNearAt.xy) * uNearAt.z;
+  vec4 near = texture2D(uNear, k);
+  vec2 lap = smoothstep(vec2(0.0), vec2(0.12), min(k, 1.0 - k));
+  float fine = near.a * lap.x * lap.y * uSharp;
+  // It has the country's own waters. Beside it the rivers step back, so that they don't end in a stump.
+  float water = max(c.g * (1.0 - fine * home), c.b * (1.0 - max(fine, 0.55 * uSharp)));
   float sun = max(dot(n, uSun), 0.0) / uSun.y;
   // Its color as a satellite saw it. Forest and field are dark from up there, and are brought nearer to the desert.
-  vec3 tint = pow(texture2D(uSeen, vUv).rgb, vec3(0.78));
+  vec3 tint = pow(mix(texture2D(uSeen, vUv).rgb, near.rgb / max(near.a, 0.01), fine), vec3(0.78));
   tint /= 1.0 + 1.1 * dot(tint, vec3(0.3, 0.6, 0.1));
   vec3 warm = vec3(1.95, 1.10, 0.58), cool = vec3(0.30, 0.42, 0.74);
   float open = 1.0 + 0.5 * g.w;
@@ -365,5 +380,10 @@ void main() {
       marks.texture.needsUpdate = true;
     },
     fade: (t) => void (uniforms.uFade.value = t),
+    near(sheet, west, north, side) {
+      uniforms.uNear.value = sheet;
+      uniforms.uNearAt.value.set(X(west), Z(north), 1 / (side * S));
+    },
+    sharp: (t) => void (uniforms.uSharp.value = t),
   };
 }

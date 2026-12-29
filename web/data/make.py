@@ -684,6 +684,127 @@ def colors():
         flat_.resize((wide, round(wide * rows / cols)), PIL.Image.LANCZOS).save(HERE.parent / f"media/air/{name}.webp", quality=78, method=6)
 
 
+# The fine ground round one plant: how wide a tile is, km, and its points. `country-near.ts` lays them out by the same numbers.
+WIDE_TILE, TILE_POINTS = 240, 512
+# How far the page draws it from the plant: east and west, south, and north, where the reader looks.
+REACH = (480, 270, 690)
+
+
+def near():
+    """
+    The ground as someone who flies to a plant sees it, 470 m to a point, in tiles for the land round the plants. The colors
+    are the Blue Marble's of July 2004 at its full 500 m. The slopes too fine for the scene's own relief are lit here, by the
+    same sun, ten times as steep as they are. Rivers are Natural Earth's lines, and lakes and wide rivers the satellite's.
+    """
+    west, south, east, north = FRAME
+    plants = [p[2:4] for p in json.loads((HERE / "country.json").read_text())["plants"]]
+    step = WIDE_TILE / TILE_POINTS
+    box = (-128, 22, -64, 54)
+    PIL.Image.MAX_IMAGE_PIXELS = 21600 ** 2
+    halves = []
+    for name, side in (("a1", -180), ("b1", -90)):
+        whole = PIL.Image.open(fetch(f"relief/blue-marble-2004-07-{name}.jpg", f"https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/july/world.200407.3x21600x21600.{name.upper()}.jpg"))
+        assert whole.size == (21600, 21600), whole.size
+        halves.append(np.asarray(whole.crop(((max(box[0], side) - side) * 240, (90 - box[3]) * 240, (min(box[2], side + 90) - side) * 240, (90 - box[1]) * 240)).convert("RGB")))
+    seen = np.concatenate(halves, axis=1)
+    # Water is nearly black in it. The seas and the great lakes are the scene's own, and land goes on under them.
+    wet = (seen[..., 2] >= seen[..., 1]) & (seen[..., 0] < 30)
+    pools, _ = nd.label(wet)
+    size = np.bincount(pools.ravel())
+    size[0] = 0
+    # As bytes, which can be read at any place without a copy. A few dark points in a wood are no lake.
+    sea = (size > 5000)[pools].astype("uint8") * 255
+    ponds = ((size > 5) & (size <= 5000))[pools].astype("uint8") * 255
+    del pools
+    wide, tall = (box[2] - box[0]) * 120, (box[3] - box[1]) * 120
+    high = tifffile.imread(fetch(
+        "relief/states-900m.tif", "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage",
+        bbox=",".join(map(str, box)), bboxSR=4326, imageSR=4326, size=f"{wide},{tall}", format="tiff", pixelType="S16", adjustAspectRatio="false", interpolation="RSP_BilinearInterpolation", f="image")).astype("float32")
+    assert high.shape == (tall, wide), high.shape
+    high = np.maximum(high, 0)
+    # Width of a river, km, by Natural Earth's rank of it. The finest are a trace in the valley they made.
+    runs = []
+    for name in ("ne_10m_rivers_lake_centerlines", "ne_10m_rivers_north_america"):
+        for r in shapes(f"ne/{name}.zip", f"https://naciscdn.org/naturalearth/10m/physical/{name}.zip").iterShapeRecords():
+            rank = r.record["scalerank"]
+            broad, strong = (1.5, 1) if rank <= 2 else (1.1, 0.95) if rank <= 4 else (0.8, 0.85) if rank <= 7 else (0.6, 0.7) if rank <= 10 else (0.5, 0.5)
+            starts = list(r.shape.parts) + [len(r.shape.points)]
+            for a, b in zip(starts, starts[1:]):
+                run = np.array([albers(*q) for q in r.shape.points[a:b] if box[0] < q[0] < box[2] and box[1] < q[1] < box[3]])
+                if len(run) > 1:
+                    runs.append((broad, strong, run, run.min(0), run.max(0)))
+    lakes = []
+    for name in ("ne_10m_lakes", "ne_10m_lakes_north_america"):
+        for r in shapes(f"ne/{name}.zip", f"https://naciscdn.org/naturalearth/10m/physical/{name}.zip").iterShapes():
+            starts = list(r.parts) + [len(r.points)]
+            for a, b in zip(starts, starts[1:]):
+                if all(box[0] < x < box[2] and box[1] < y < box[3] for x, y in r.points[a:b]):
+                    edge = np.array([albers(*q) for q in r.points[a:b]])
+                    # An island goes the other way round.
+                    turned = np.sum(edge[:-1, 0] * edge[1:, 1] - edge[1:, 0] * edge[:-1, 1])
+                    lakes.append((turned > 0, edge, edge.min(0), edge.max(0)))
+    lakes.sort(key=lambda r: r[0])
+    sun = np.array([-0.84, 0.42, -0.34]) / math.hypot(0.84, 0.42, 0.34)
+    day = lambda s: 0.1 + 1.26 * s ** 1.2 / (1 + 0.4 * s ** 1.2)
+    folder = HERE.parent / "media/near"
+    folder.mkdir(exist_ok=True)
+    pad, over = 40, 3
+    # The scene's water, as a color that comes out as that under its light.
+    water = np.array([70, 128, 162], float)
+    made, weight = 0, 0
+    for j in range(math.ceil((north - south) / WIDE_TILE)):
+        for i in range(math.ceil((east - west) / WIDE_TILE)):
+            x0, y0 = west + i * WIDE_TILE, north - j * WIDE_TILE
+            if not any(x0 < x + REACH[0] and x0 + WIDE_TILE > x - REACH[0] and y0 - WIDE_TILE < y + REACH[2] and y0 > y - REACH[1] for x, y in plants):
+                continue
+            t = (np.arange(-pad, TILE_POINTS + pad) + 0.5) * step
+            lon, lat = globe(*np.meshgrid(x0 + t, y0 - t))
+            u, v = lon - box[0], box[3] - lat
+            if u.min() < 0.05 or v.min() < 0.05 or u.max() > box[2] - box[0] - 0.05 or v.max() > box[3] - box[1] - 0.05:
+                # Out at sea or far up in Canada.
+                continue
+            at = [v * 240 - 0.5, u * 240 - 0.5]
+            away = nd.map_coordinates(sea, at, order=1, output="float32") > 5
+            own = slice(pad, pad + TILE_POINTS)
+            if away[own, own].mean() > 0.995:
+                continue
+            color = np.stack([nd.map_coordinates(seen[..., k], at, order=1, output="float32") for k in range(3)], -1)
+            pond = nd.map_coordinates(ponds, at, order=1, output="float32") / 255
+            away = nd.binary_dilation(away, iterations=3)
+            if away.any():
+                full = color[tuple(nd.distance_transform_edt(away | (pond > 0.3), return_distances=False, return_indices=True))]
+                color = np.where(away[..., None], nd.gaussian_filter(full, (10, 10, 0)), color)
+            h = nd.map_coordinates(high, [v * 120 - 0.5, u * 120 - 0.5], order=1)
+            h = nd.gaussian_filter(h, 0.7)
+            fine = h - nd.gaussian_filter(h, 11)
+            dy, dx = np.gradient(fine, step * 1000)
+            n = np.stack([-10 * dx, np.ones_like(dx), -10 * dy], -1)
+            lit = day(np.maximum(n @ sun / np.linalg.norm(n, axis=-1), 0) / sun[1]) / day(1.0)
+            lit = np.where(away, 1, np.clip(lit, 0.45, 1.5))
+            # The scene lifts the dark colors by a power of 0.78, which this makes up for.
+            linear = (color / 255) ** 2.2 * lit[..., None] ** 1.28
+            color = 255 * np.clip(linear, 0, 1) ** (1 / 2.2)
+            ink = pond
+            hit = lambda low, top: low[0] < x0 + WIDE_TILE + 9 and top[0] > x0 - 9 and low[1] < y0 + 9 and top[1] > y0 - WIDE_TILE - 9
+            put = lambda line: [((x - x0) / step * over + pad * over, (y0 - y) / step * over + pad * over) for x, y in line]
+            for strong in (0, *sorted({r[1] for r in runs})):
+                sheet = PIL.Image.new("L", (ink.shape[0] * over,) * 2)
+                pen = PIL.ImageDraw.Draw(sheet)
+                for island, edge, low, top in lakes if not strong else ():
+                    if hit(low, top):
+                        pen.polygon(put(edge), fill=0 if island else 255)
+                for broad, s_, run, low, top in runs:
+                    if s_ == strong and hit(low, top):
+                        pen.line(put(run), fill=255, width=max(1, round(broad / step * over)), joint="curve")
+                ink = np.maximum(ink, (strong or 1) * np.asarray(sheet.resize(ink.shape, PIL.Image.BOX), "float32") / 255)
+            ink = np.clip(ink, 0, 1)[..., None] * 0.9
+            color = color * (1 - ink) + water * ink
+            path = folder / f"{i}-{j}.webp"
+            PIL.Image.fromarray(color[own, own].round().astype("uint8")).save(path, quality=74, method=6)
+            made, weight = made + 1, weight + path.stat().st_size
+    print(made, "tiles", round(weight / 1e6, 2), "MB")
+
+
 # The land and the sea round that map, km, so that it has no edge in sight. The pole lies just north of it.
 AROUND = (-6400, -1900, 5200, 5400)
 
@@ -2634,6 +2755,6 @@ def column():
 
 
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
-STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises, "austin": austin, "column": column, "colors": colors, "around": around}
+STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises, "austin": austin, "column": column, "colors": colors, "near": near, "around": around}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()

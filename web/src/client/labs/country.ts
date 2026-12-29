@@ -13,6 +13,7 @@ import { slowly } from "../../models/slowly";
 import { points, records } from "../../records";
 import { framed, makeGround, whole } from "./country-land";
 import { columns, crowd, depot, glows, heap, kilnLine, mixYards, onPhone, spread } from "./country-marks";
+import { nearby } from "./country-near";
 import { landscape } from "./photo";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
 
@@ -166,6 +167,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   fires.grow(1);
   await r.start();
 
+  const fine = nearby(c, ground, r, light);
   /** How far each layer has come out. */
   const out = { terminals: 0, ash: 0, yards: 0 };
   let close = 0;
@@ -214,6 +216,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
         if (t === 1) pins();
       });
       bring();
+      fine(next.look === "plant" ? next.plant : -1).catch((e) => console.warn("The fine ground round the plant did not load", e));
       if (was && (was.look !== next.look || (next.look === "plant" && was.plant !== next.plant))) r.go(view(next), false, 1900);
       if (!was && next.look === "plant") r.go(view(next), true);
       pins();
