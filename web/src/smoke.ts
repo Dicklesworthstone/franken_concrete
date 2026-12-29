@@ -748,10 +748,11 @@ async function follows(browser: Browser, name: string, on: string, viewport: { w
   expect(tried > 6, `${name}: only ${tried} controls were tried under a scene on ${on}`);
   await v.done();
 }
-/** On phones and tablets the scene stays in sight, with its middle in view, while its controls pass below it, and none of them hides under it. */
+/** On phones and tablets the scene stays in sight, with its middle in view, while its controls pass below it or beside it, and none of them hides under it. */
 async function stays(browser: Browser, name: string) {
   await follows(browser, name, "a phone", { width: 390, height: 664 });
   await follows(browser, name, "a tablet", { width: 1024, height: 768 });
+  await follows(browser, name, "a phone on its side", { width: 844, height: 390 });
   // Beside its controls a scene fills a desktop's window. Whoever looks at one still has it before them when the window gets narrower.
   const wide = await visit(browser, `${name} narrower`, "/", { ...DESK, reducedMotion: "reduce" });
   for (const path of ["/", ...CHAPTERS]) {

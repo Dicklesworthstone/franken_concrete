@@ -140,8 +140,9 @@ export function machineLab(o: { name: string; todo: string; controls: string; no
 <footer>${caption(m.state, o.note, o.sources)}</footer></figure>`;
 }
 /** What a stage shows until its canvas has drawn (art/still.ts). The other two are for stages under 820 pixels, where cameras stand elsewhere. */
+const SIDEWAYS = "(min-width: 640px) and (max-width: 1199px) and (max-height: 527px)";
 const picture = (name: string, alt: string) =>
-  `<picture>${existsSync(join(import.meta.dir, `../media/lab/${name}-upright.webp`)) ? `<source media="(min-width: 560px) and (max-width: 883px)" srcset="/media/lab/${name}-upright.webp">` : ""}<source media="(max-width: 883px)" srcset="/media/lab/${name}-narrow.webp"><img src="/media/lab/${name}.webp" width="2160" height="1080" alt="${escape(alt)}" loading="lazy" decoding="async"></picture>`;
+  `<picture>${existsSync(join(import.meta.dir, `../media/lab/${name}-upright.webp`)) ? `<source media="(min-width: 560px) and (max-width: 883px), ${SIDEWAYS}" srcset="/media/lab/${name}-upright.webp">` : ""}<source media="(max-width: 883px), ${SIDEWAYS}" srcset="/media/lab/${name}-narrow.webp"><img src="/media/lab/${name}.webp" width="2160" height="1080" alt="${escape(alt)}" loading="lazy" decoding="async"></picture>`;
 /** A panel in the same frame that doesn't run the engine. */
 export const panel = (o: { todo: string; chip: string; body: string; foot?: string; cls?: string }) =>
   `<div class="panel reveal ${o.cls ?? ""}"><header><p class="todo">${escape(o.todo)}</p><span class="chip">${escape(o.chip)}</span></header>${o.body}${o.foot ? `<footer>${o.foot}</footer>` : ""}</div>`;
