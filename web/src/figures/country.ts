@@ -100,7 +100,7 @@ const input = (c: Country, d: number, gas: number) => {
     max_pivots_per_endpoint: "256",
   };
 };
-const mt = (v: number) => (v / 1e6).toFixed(2);
+export const mt = (v: number) => (v / 1e6).toFixed(2);
 /** The last answers, so that another plant or layer at the same gas asks about its own district only. */
 let kept: { gas: number; found: Data["found"] } = { gas: NaN, found: [] };
 
@@ -115,7 +115,7 @@ export default figure<State, Data>({
     const solve = async (to: typeof ask, d: number) => {
       const { data } = await to(["twin", "bounds", "--input", "district.json"], { "district.json": input(c, d, s.gas) });
       const first = data.results[0];
-      found[d] = { bounds: first.interval ? data.results.map((r: any) => [num(r.interval.lower), num(r.interval.upper)]) : null, proof: first.certificate?.row_multipliers?.length ?? 0, digest: data.input_digest ?? "" };
+      found[d] = { bounds: first.interval ? data.results.map((r: any) => [Math.round(num(r.interval.lower)), Math.round(num(r.interval.upper))]) : null, proof: first.certificate?.row_multipliers?.length ?? 0, digest: data.input_digest ?? "" };
     };
     // The rest of the country is shared out between the engines. The chosen district comes last, so its time is the one shown.
     const rest = c.districts.map((_, d) => d).filter((d) => d !== mine && !found[d]);
@@ -178,10 +178,10 @@ export default figure<State, Data>({
     terminals: s.terminals,
     ash: s.ash,
     yards: s.yards,
-    // Thousands of tonnes, in the record's order.
+    // Tonnes, in the record's order, and as they were rounded for the words: rounded twice, a label can say 0.06 beside a text with 0.05.
     plants: c.plants.map((p) => {
       const b = found[p[5]]?.bounds?.[inside(c, p[5]).indexOf(p)];
-      return b ? b.map((v) => Math.round(v / 1000)) : [0, Math.round((p[4] * 100) / s.gas / 1000)];
+      return b ?? [0, Math.round((p[4] * 100) / s.gas)];
     }),
     clash: found.flatMap((f, d) => (f && !f.bounds ? [d] : [])),
   }),

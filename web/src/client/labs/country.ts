@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
-import { called } from "../../figures/country";
+import { called, mt } from "../../figures/country";
 import { calm, site } from "../../names";
 import { slowly } from "../../models/slowly";
 import { points, records } from "../../records";
@@ -115,7 +115,6 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let scene: Scene | undefined;
   /** A plant by its place in the record, or another mark after them. */
   let pointed = -1;
-  const mt = (v: number) => (v / 1000).toFixed(2);
   let tall = TALL.country;
   const label = (k: number, cls = ""): Pin => {
     const p = c.plants[k]!;
@@ -205,8 +204,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       r.move("bounds", was ? 700 : 1500, (t) => {
         const k = 1 - (1 - t) ** 3;
         c.plants.forEach((p, i) => {
-          proof.low[i] = mix(from[0]![i]!, next.plants[i]![0], k);
-          proof.high[i] = mix(from[1]![i]!, next.plants[i]![1], k);
+          proof.low[i] = mix(from[0]![i]!, next.plants[i]![0] / 1000, k);
+          proof.high[i] = mix(from[1]![i]!, next.plants[i]![1] / 1000, k);
           proof.lit[i] = mix(from[2]![i]!, p[5] === mine ? 1 : 0, k);
           proof.bad[i] = mix(from[3]![i]!, next.clash.includes(p[5]) ? 1 : 0, k);
         });
