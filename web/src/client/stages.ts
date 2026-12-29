@@ -201,9 +201,9 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
       height: stage.clientHeight,
       dots: devicePixelRatio || 1,
       covers: covers
-        .map((el) => el.getBoundingClientRect())
-        .filter((c) => c.width && !apart && c.top < box.bottom - 20)
-        .map((c) => ({ left: c.left - box.left, top: c.top - box.top, right: c.right - box.left, bottom: c.bottom - box.top })),
+        .map((el) => ({ c: el.getBoundingClientRect(), side: el.dataset.cover ?? "" }))
+        .filter(({ c }) => c.width && !apart && c.top < box.bottom - 20 && c.bottom > box.top + 20)
+        .map(({ c, side }) => ({ left: c.left - box.left, top: c.top - box.top, right: c.right - box.left, bottom: c.bottom - box.top, side })),
       ...(stage.dataset.frame ? { frame: stage.dataset.frame.split(" ").map(Number) as Layout["frame"] } : {}),
     };
     wide = layout.width;

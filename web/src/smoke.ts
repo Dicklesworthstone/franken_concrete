@@ -275,6 +275,18 @@ async function morning(browser: Browser, name: string) {
   // The physics module may come early: the first scenes run on it, in workers of their own.
   const engine = () => v.asked.some((u) => /\/fconc\.[^/]*wasm$/.test(u));
   expect(!engine(), `${name}: the engine was fetched before anybody touched anything`);
+  // The picture that stands there first has to reach every edge of the window.
+  for (const [width, height] of [[1920, 937], [2560, 1300], [3440, 1300], [5120, 1440], [961, 760], [844, 390], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    const bare = await page.evaluate(async () => {
+      const img = document.querySelector<HTMLImageElement>(".hero .stage img")!;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      await img.decode().catch(() => {});
+      const [a, b] = [img, img.closest(".stage")!].map((e) => e!.getBoundingClientRect()) as [DOMRect, DOMRect];
+      return a.left > b.left + 1 || a.right < b.right - 1 || a.top > b.top + 1 || a.bottom < b.bottom - 1 ? [a, b].map((r) => [r.left, r.right, r.top, r.bottom].map(Math.round).join(" ")).join(" in ") : "";
+    });
+    expect(!bare, `${name}: at ${width} × ${height} the picture behind the headline leaves an edge bare (${bare})`);
+  }
   const say = page.locator(".hero [data-say]");
   const toggle = async (key: string) => {
     await page.locator(`.hero button[data-key=${key}]`).click();

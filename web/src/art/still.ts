@@ -24,10 +24,10 @@ import { chromium, type Page } from "playwright-core";
 
 /** Repeated in `2-hero.css` as the height of the picture. */
 const MORE = 1.28;
-/** For a stage 900 pixels high: what a window twice as wide as high needs on either side of the subject. */
-const [HIGH, LEFT, RIGHT] = [900, 1300, 560];
-/** Repeated there too, as how far across the picture the subject stands. */
-const ACROSS = LEFT / (LEFT + RIGHT);
+/** For a stage 900 pixels high: what a window needs on the right of the subject, up to 2.2 times as wide as high, and up to 3.9 times. */
+const [HIGH, WIDE, ULTRA] = [900, 560, 1000];
+/** Repeated there too: how far across the picture the subject stands. */
+const ACROSS = 13 / 18;
 
 const soft = process.argv.includes("--soft");
 const asked = process.argv.slice(2).filter((n) => n !== "--soft");
@@ -85,17 +85,19 @@ const seven = (frame?: string) => (page: Page) =>
     scrub.dispatchEvent(new Event("input", { bubbles: true }));
   }, frame);
 const hero = { stage: "[data-stage]", running: "[data-stage].live" };
+const behind = (name: string, right: number) => () =>
+  still(name, {
+    ...hero,
+    width: Math.round(right / (1 - ACROSS)),
+    height: Math.round(HIGH * MORE),
+    dots: 1.35,
+    detail: "full",
+    css: "[data-stage]{position:fixed!important;inset:0;z-index:99}",
+    ready: seven(`${ACROSS - 0.5} 0 1 ${MORE}`),
+  });
 const jobs = [
-  () =>
-    still("morning-wide.webp", {
-      ...hero,
-      width: LEFT + RIGHT,
-      height: Math.round(HIGH * MORE),
-      dots: 1.35,
-      detail: "full",
-      css: "[data-stage]{position:fixed!important;inset:0;z-index:99}",
-      ready: seven(`${ACROSS - 0.5} 0 1 ${MORE}`),
-    }),
+  behind("morning-wide.webp", WIDE),
+  behind("morning-ultra.webp", ULTRA),
   () => still("morning-narrow.webp", { ...hero, width: 430, height: 932, dots: 2.5, detail: "light", css: "", ready: seven() }),
 ];
 if (names.length && !names.includes("opening")) jobs.length = 0;

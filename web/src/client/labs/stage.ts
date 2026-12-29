@@ -40,6 +40,8 @@ export interface RoomOptions {
   fov: number;
   /** Where the subject sits from the middle, as shares of the stage: right and down. And how many times as much to show from the same place. */
   offset?: (narrow: boolean, layout: Layout) => [x: number, y: number, more?: number];
+  /** Whether it is framed as on a phone: under 820 pixels, unless the scene knows better. */
+  narrow?: (layout: Layout) => boolean;
   /** Degrees the camera drifts to either side by itself. */
   sway?: number;
   /** Lowest and highest view, degrees above the ground. */
@@ -613,7 +615,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
   const camera = new THREE.PerspectiveCamera(o.fov, 1, 1, 5000);
   let layout: Layout = { width: 0, height: 0, dots: 1, covers: [] };
   let [width, height, ready, seen, raf, last] = [0, 0, false, false, 0, 0];
-  const narrow = () => width < 820;
+  const narrow = () => o.narrow?.(layout) ?? width < 820;
 
   /* ---------- Where the camera is, and where the reader has turned it ---------- */
   let look: Look = { at: V(0, 0, 0), distance: 100, turn: 0, rise: 30 };

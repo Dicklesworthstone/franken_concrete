@@ -220,10 +220,16 @@ const PLAIN_FROM = { truck: 110, plant: 170 };
 
 /* ---------- The scene ---------- */
 
-/** The middle of what the headline and the console leave free, as shares of the stage from its own middle. */
-function free({ width, height, covers }: Layout): [x: number, y: number] {
+/**
+ * The middle of what the headline and the console leave free, as shares of the stage from its own middle. Up to 960 pixels
+ * they stand above and below the stage and cover nothing.
+ */
+export function free({ width, height, covers }: Layout): [x: number, y: number] {
   let [left, bottom] = [0, height];
-  for (const c of covers) c.right - c.left > width * 0.6 ? (bottom = Math.min(bottom, c.top)) : (left = Math.max(left, c.right));
+  for (const c of covers) {
+    if (c.side === "below") bottom = c.top;
+    else if (!c.side) left = Math.max(left, c.right);
+  }
   // Never so far that the picture shows mostly what it is not about.
   return [clamp(left / width / 2, 0, 0.23), -clamp((height - bottom - 64) / height / 2, 0, 0.14)];
 }
@@ -241,7 +247,7 @@ interface Truck {
 
 export default async function (stage: Stage): Promise<Lab> {
   let weather = lightAt(0);
-  const r = room(stage, { fov: 30, offset: (n, l) => (n ? [0, -0.1] : free(l)), sway: 1.6, rise: [2.5, 60], zoom: [0.45, 1.7], weather, depth: 2400 });
+  const r = room(stage, { fov: 30, narrow: (l) => !l.covers.length, offset: (n, l) => (n ? [0, -0.1] : free(l)), sway: 1.6, rise: [2.5, 60], zoom: [0.45, 1.7], weather, depth: 2400 });
   const { scene, camera } = r;
   const air = r.air!;
   const light = r.detail === "light";
