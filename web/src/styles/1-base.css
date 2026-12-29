@@ -1032,21 +1032,6 @@ main > .chapter:first-child .opener::before {
     mask-image: linear-gradient(to top, rgb(0 0 0 / 0.08) 25%, #000 88%);
   }
 }
-.cast {
-  position: absolute;
-  z-index: 1;
-  right: var(--gutter);
-  bottom: -0.16em;
-  font: 800 clamp(11rem, 25vw, 23rem) / 0.8 var(--sans);
-  letter-spacing: -0.07em;
-  /* Filled, because the outlines of a variable font overlap and would show through. */
-  color: #090a0d;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 3px color-mix(in srgb, var(--c) 55%, var(--ink));
-  opacity: 0.8;
-  user-select: none;
-  pointer-events: none;
-}
 /* A tablet has no room for the words beside the picture's subject, so the picture starts further in. */
 @media (min-width: 761px) and (max-width: 1100px) {
   .opener .art {
@@ -1075,9 +1060,6 @@ main > .chapter:first-child .opener::before {
   main > .chapter:first-child .opener {
     padding-top: calc(var(--bar) + 3rem);
   }
-  main > .chapter:first-child .cast {
-    top: calc(var(--bar) + 1.2rem);
-  }
   .opener .art {
     inset: 0 0 auto;
     width: 100%;
@@ -1094,11 +1076,6 @@ main > .chapter:first-child .opener::before {
     border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
     border-radius: 99rem;
     background: rgb(7 8 10 / 0.78);
-  }
-  .cast {
-    top: 1.6rem;
-    bottom: auto;
-    font-size: 6.4rem;
   }
 }
 

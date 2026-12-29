@@ -658,7 +658,7 @@ async function shape(browser: Browser, name: string, path: string, width: number
   const found = await page.evaluate(() => {
     const root = document.documentElement;
     const wide = [...document.querySelectorAll<HTMLElement>("main *")]
-      .filter((el) => el.getBoundingClientRect().right > root.clientWidth + 1 && !el.closest("pre,.stage,.stage3,.peeks,.jumps,.paths,.refusals ul,.cast,thead,.sheet"))
+      .filter((el) => el.getBoundingClientRect().right > root.clientWidth + 1 && !el.closest("pre,.stage,.stage3,.peeks,.jumps,.paths,.refusals ul,thead,.sheet"))
       .slice(0, 3)
       .map((el) => `${el.tagName}.${el.className}`);
     const small = [...document.querySelectorAll<HTMLElement>("button,summary,select,input:not([hidden]),.btn,.chapters a,.menu a")]
