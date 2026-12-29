@@ -209,6 +209,8 @@
   .tilemap span {
     gap: 1px;
   }
+}
+@media (pointer: coarse), (max-width: 760px) {
   .ranked button {
     min-height: 2.6rem;
   }

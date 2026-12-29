@@ -55,6 +55,11 @@
   background: rgb(206 218 234 / 0.1);
   color: var(--text);
 }
+@media (pointer: coarse) {
+  .stops .ribbons button {
+    min-height: 2.6rem;
+  }
+}
 @media (hover: hover) {
   .stops .ribbons button:hover {
     background: rgb(206 218 234 / 0.07);

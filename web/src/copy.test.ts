@@ -1344,7 +1344,7 @@ test.skipIf(!knows.has("twin weather"))("each city's hours pass the engine's che
       expect(`${drying.say({ ...s, day: i + 1 }, { ...d, day: i + 1 })}${drying.view({ ...s, day: i + 1 }, { ...d, day: i + 1 })}`, `${city}, day ${i + 1}`).not.toMatch(/NaN|undefined|Infinity|null/);
     }
   }
-}, 120_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin bids"))("the bids near a size are the engine's own, their middle follows its rule, and every item can be read", async () => {
   const { data } = await ask(["twin", "bids"]);

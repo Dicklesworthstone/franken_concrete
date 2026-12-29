@@ -127,6 +127,9 @@ async function run(text: string) {
   try {
     await load();
     const mounted = Object.fromEntries(Object.entries(files).filter(([path]) => args.some((a) => a.replace(/^\.?\//, "") === path)));
+    // A certificate names the files that its command read, and a replay reads them again.
+    for (const text of Object.values(mounted))
+      if (text.includes('"FMT-CERT-1"')) for (const [path, own] of Object.entries(files)) if (text.includes(`"${path}"`)) mounted[path] ??= own;
     const r = await ask(args, mounted);
     const answer = JSON.parse(r.text);
     if (answer.verb === "refusal explain" && !refusals.length) await learn();
