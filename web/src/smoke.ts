@@ -789,6 +789,10 @@ async function follows(browser: Browser, name: string, on: string, viewport: { w
       for (const control of [controls.first(), controls.last()]) {
         await control.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
         await page.waitForTimeout(400);
+        // A scene is put in its place when a frame is drawn, and a busy computer may not have drawn one yet.
+        await page.evaluate(async () => {
+          for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
+        });
         const { seen, off, under, wide, apart } = await control.evaluate((e) => {
           const stage = e.closest(".place")!.querySelector(".stage3")!;
           const bar = document.querySelector(".barrow")!.getBoundingClientRect().bottom;
