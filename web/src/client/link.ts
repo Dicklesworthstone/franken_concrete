@@ -29,7 +29,7 @@ export type ToRoom =
   /** It has been far off for longest, and gives up its graphics context until it is near again. */
   | { sleep: true }
   | { press: Press; id: number; x: number; y: number; mouse: boolean }
-  /** A pinch on a trackpad, which arrives as a wheel. */
+  /** How far to go by a pinch on a trackpad or a turn of the wheel: below zero is closer. */
   | { pinch: number }
   | { home: true }
   /** How large labels came out: which one, which words, and its size. */

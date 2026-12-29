@@ -622,6 +622,8 @@ export function room(stage: Stage, o: RoomOptions): Room {
   /** What the camera follows once it has glided there. */
   let follow: (() => Look) | undefined;
   let [turned, raised, zoomed] = [0, 0, 1];
+  /** Where `zoomed` is on its way to, while a turn of the wheel glides. */
+  let bound = 1;
   const [near, far] = o.zoom ?? [0.4, 1.5];
   const moves = new Map<string, { from: number; ms: number; step: (t: number) => void }>();
   const loops: ((s: number) => void)[] = [];
@@ -984,9 +986,17 @@ export function room(stage: Stage, o: RoomOptions): Room {
       poke();
     } else if ("press" in m) pressed(m);
     else if ("pinch" in m) {
-      zoomed = clamp(zoomed * Math.exp(m.pinch * 0.01), near, far);
+      // Quick notches of a wheel add up from where the last one was bound for.
+      const to = clamp((moves.has("closer") ? bound : zoomed) * Math.exp(m.pinch * 0.01), near, far);
+      const from = zoomed;
+      bound = to;
+      // A pinch comes in steps too small to see. A notch is a big one, and glides.
+      if (Math.abs(m.pinch) > 12) return move("closer", 180, (t) => (zoomed = mix(from, to, 1 - (1 - t) ** 2)));
+      moves.delete("closer");
+      zoomed = to;
       poke();
     } else if ("home" in m) {
+      moves.delete("closer");
       const from = [turned, raised, zoomed] as const;
       move("home", 500, (t) => ([turned, raised, zoomed] = [mix(from[0], 0, smooth(t)), mix(from[1], 0, smooth(t)), mix(from[2], 1, smooth(t))]));
     }

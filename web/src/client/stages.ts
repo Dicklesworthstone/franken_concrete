@@ -3,6 +3,7 @@
  * whether it is on screen and what the pointer does, and puts the labels where the room says. In a browser that can't draw
  * away from the page, the same room runs here, at the other end of the same channel.
  */
+import { closer } from "./closer";
 import type { Layout, ToPage, ToRoom } from "./link";
 import { onHidden, onScreen, page } from "./page";
 import { sure } from "./sure";
@@ -233,16 +234,12 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   canvas.addEventListener("pointerup", tellPress("up"));
   canvas.addEventListener("pointercancel", tellPress("up"));
   canvas.addEventListener("pointerleave", tellPress("leave"));
-  // A pinch on a trackpad arrives as a wheel with ctrl held. A plain wheel scrolls the page.
-  canvas.addEventListener(
-    "wheel",
-    (e) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
-      send({ pinch: e.deltaY });
-    },
-    { passive: false },
-  );
+  closer(canvas, navigator.maxTouchPoints > 0, (pinch) => send({ pinch }));
+  // The hint is written for fingers. It isn't on the page yet, and a mouse needs to know more.
+  if (matchMedia("(pointer: fine)").matches) {
+    const nudge = stage.querySelector(".nudge");
+    if (nudge) nudge.textContent = `Drag to look around, pinch or ${/Mac/.test(navigator.platform) ? "⌘" : "Ctrl"} + scroll to come closer`;
+  }
   canvas.addEventListener("dblclick", () => send({ home: true }));
 
   // In Firefox each has a thread of its own.
