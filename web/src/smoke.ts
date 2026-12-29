@@ -1050,8 +1050,14 @@ async function tired(browser: Browser, name: string) {
 async function hasty(browser: Browser, name: string) {
   const v = await visit(browser, name, "/strength/", PHONE);
   const { page } = v;
-  // Both are too far down their pages to be listening yet.
+  // All are too far down their pages to be listening yet.
   for (const [path, id, set] of [
+    // One that sets the footing's sizes and weather along with its name.
+    ...(LATER.includes("heat") ? [["/strength/", "heat", () => {
+      const list = document.querySelector<HTMLSelectElement>("#fig-heat select")!;
+      list.selectedIndex = 1;
+      list.dispatchEvent(new Event("change", { bubbles: true }));
+    }] as const] : []),
     ["/strength/", "dependence", () => document.querySelector<HTMLElement>("#fig-dependence button[data-value='0.85']")!.click()],
     ["/proof/", "evidence", () => {
       const list = document.querySelector<HTMLSelectElement>("#fig-evidence select[data-key=b]")!;
