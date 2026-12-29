@@ -97,7 +97,7 @@ function inward(hour: number, psi = false) {
 export default machine<State, unknown>({
   state: { view: "cut", tint: "heat", hour: PEAK, play: true },
   show: { hour: (v) => `${Math.floor(v)} h` },
-  live: "Solved by FrankenSim",
+  live: "By FrankenSim",
   say(s) {
     if (s.view === "today") return `<b>The column has carried its ramp since 2012.</b> This is the interchange as a survey plane measured it in 2017, with the four ramps that were built among the old ones.`;
     if (s.view === "whole") return `<b>A hundred feet of concrete, cast in lifts.</b> It rises between the two halves of Interstate 35. The thermometers sit 75 feet up, in the second lift, clear of the shade of the northbound lanes.`;

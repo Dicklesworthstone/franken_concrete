@@ -1,6 +1,6 @@
 /** Brings a machine that the build drew to life: its controls, its stage, and the gauges the stage reports. */
 import { redraw } from "../figures/lib";
-import type { Machine } from "../machines/lib";
+import { LIVE, type Machine } from "../machines/lib";
 import { controls, takeOver } from "./controls";
 import { type Opened, openStage } from "./stages";
 
@@ -22,7 +22,7 @@ export function startMachine(root: HTMLElement, spec: Machine) {
   /** The stage calls this a few times a second (`labs.ts`). Only then does the panel say that it is live. */
   const tell = (reading: unknown) => {
     if (now === undefined) {
-      chip.textContent = spec.live ?? "Live physics";
+      chip.textContent = spec.live ?? LIVE;
       chip.classList.add("on");
     }
     now = reading;

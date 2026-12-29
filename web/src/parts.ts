@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { wrapped } from "./client/command";
 import { applies } from "./client/controls";
 import type { Figure, Shot } from "./figures/lib";
-import type { Machine } from "./machines/lib";
+import { LIVE, type Machine } from "./machines/lib";
 
 export const escape = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 /** A heading with one phrase in color: `Break the *day*.` */
@@ -135,7 +135,7 @@ export function machineLab(o: { name: string; todo: string; controls: string; no
   if (!m) throw Error(`No machine called ${o.name}`);
   return `<figure class="fig lab machine reveal" id="fig-${o.name}" data-machine="${o.name}">
 <div class="place"><div class="stage3" data-stage3>${picture(o.name, o.alt)}<canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around, pinch to come closer</p></div>
-<div class="desk"><header><p class="todo">${escape(o.todo)}</p><span class="chip" data-chip>Real dimensions</span></header><p class="say" data-say aria-live="polite">${m.say(m.state)}</p><div class="controls">${o.controls}</div></div>
+<div class="desk"><header><p class="todo">${escape(o.todo)}</p><span class="chip" data-chip style="--later:${(m.live ?? LIVE).length}">Real dimensions</span></header><p class="say" data-say aria-live="polite">${m.say(m.state)}</p><div class="controls">${o.controls}</div></div>
 <div class="view" data-view>${m.view(m.state)}</div></div>
 <footer>${caption(m.state, o.note, o.sources)}</footer></figure>`;
 }

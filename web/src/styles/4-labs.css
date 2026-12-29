@@ -132,6 +132,11 @@
   align-content: start;
   padding: 1.2rem var(--inset) 1.4rem;
 }
+/* Its font has one width for all letters, so the room for what it says later, with the dot, is known from the start. */
+.chip[data-chip] {
+  justify-content: center;
+  min-width: max(15ch + 1.3rem + 2px, var(--later) * 1ch + 2.2rem + 2px);
+}
 .lab .desk > header {
   display: flex;
   align-items: flex-start;

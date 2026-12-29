@@ -10,10 +10,12 @@ export interface Machine<S extends object = any, N = any> {
   say(state: S): string;
   /** The gauges. `now` is what the stage last reported, and nothing until the physics runs. */
   view(state: S, now?: N): string;
-  /** What the panel says it runs on once its stage reports: "Live physics" unless something else answers. */
+  /** What the panel says it runs on once its stage reports: `LIVE` unless something else answers. */
   live?: string;
 }
 export const machine = <S extends object, N>(m: Machine<S, N>) => m;
+/** What a machine's panel says it runs on. */
+export const LIVE = "Live physics";
 
 const text = (v: string | undefined) => v ?? "–";
 /** The one number to look at. */

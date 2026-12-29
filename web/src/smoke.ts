@@ -32,7 +32,13 @@ async function visit(browser: Browser, name: string, path: string, options: Brow
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   const asked: string[] = [];
-  page.on("pageerror", (e) => faults.push(`${name} ${page.url().slice(base.length)}: ${e.message}${e.stack ? ` (${e.stack.split("\n")[0]!.slice(0, 200)})` : ""}`));
+  // WebKit says this of a script that it was still fetching when the test left the page (tried: only then). On a page that stays it is a fault.
+  const cutOff: Promise<unknown>[] = [];
+  page.on("pageerror", (e) => {
+    const fault = `${name} ${page.url().slice(base.length)}: ${e.message}${e.stack ? ` (${e.stack.split("\n")[0]!.slice(0, 200)})` : ""}`;
+    if (!name.startsWith("WebKit") || e.message !== "Importing a module script failed.") return void faults.push(fault);
+    cutOff.push(page.waitForEvent("framenavigated", { predicate: (f) => f === page.mainFrame(), timeout: 2000 }).catch(() => faults.push(fault)));
+  });
   page.on("crash", () => faults.push(`${name} ${path}: the page crashed`));
   // WebKit calls it a matter of access control when the reader leaves while something of our own is still loading.
   // And it fetches pages ahead only over HTTPS, which the site has and this server hasn't.
@@ -47,7 +53,7 @@ async function visit(browser: Browser, name: string, path: string, options: Brow
     if (!r.url().startsWith(base) && !/^(blob|data):/.test(r.url())) faults.push(`${name}: asked another host for ${r.url()}`);
   });
   await page.goto(base + path, { waitUntil: "load" });
-  return { page, asked, done: () => context.close() };
+  return { page, asked, done: () => Promise.all(cutOff).then(() => context.close()) };
 }
 
 /** Works each control of a figure to both ends and checks what the figure says each time. */
@@ -69,6 +75,19 @@ async function work(page: Page, name: string, id: string) {
   }
   const alive = await tall();
   expect(Math.abs(alive - drawn) < 1, `${name} ${id}: grows from ${Math.round(drawn)} to ${Math.round(alive)} px when it comes alive`);
+  // A scene may be alive before the first measure. So the chip says once more what it said before.
+  const jump = await fig.evaluate((el) => {
+    const chip = el.querySelector<HTMLElement>("[data-chip].on");
+    if (!chip) return 0;
+    const [text, high] = [chip.textContent, el.getBoundingClientRect().height];
+    chip.classList.remove("on");
+    chip.textContent = "Real dimensions";
+    const was = el.getBoundingClientRect().height;
+    chip.classList.add("on");
+    chip.textContent = text;
+    return high - was;
+  });
+  expect(Math.abs(jump) < 1, `${name} ${id}: its chip moves the page by ${jump.toFixed(0)} px when the scene comes alive`);
   // On one column the scene stays in sight and its controls and answer pass under it.
   const above = await fig.evaluate((el) => {
     const stage = el.querySelector<HTMLElement>("[data-stage3]");
