@@ -96,11 +96,13 @@ export const refusals: Refusal[] = registry("refusals")
   }));
 
 /* ---------- Fixtures ---------- */
-/** The repository's worked scenarios, by the path the documented commands use. Scratch files are left out. */
+/** An example that needs a journal on a real disk, an authority's signed answers, the whole repository or the socket of a program on the same machine. A browser tab has none of them. */
+export const outside = (example: string) => /--store|--sealer-socket|--tokens|--repo/.test(example);
+/** The records of the archive that the other examples read, such as a year of an airport's weather. */
+const recorded = verbs.flatMap((v) => v.examples.filter((e) => !outside(e)).flatMap((e) => e.split(" ").filter((w) => w.startsWith("archive/"))));
+/** The repository's worked scenarios and those records, by the path the documented commands use. Scratch files are left out. */
 export const fixtures: Record<string, string> = Object.fromEntries(
-  walk("fixtures")
-    .filter((p) => p.endsWith(".json") && !p.includes("/zz_tmp"))
-    .map((p) => [p, read(p)]),
+  [...walk("fixtures").filter((p) => p.endsWith(".json") && !p.includes("/zz_tmp")), ...new Set(recorded)].map((p) => [p, read(p)]),
 );
 
 /* ---------- The public forecast archive ---------- */

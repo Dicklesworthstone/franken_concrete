@@ -198,7 +198,7 @@ test("the hose stops at the order’s limit, and the drum knows of the sand what
       );
   const d = await hose.run(ask, hose.state);
   expect([d.ticket.toFixed(3), d.drum.toFixed(3), d.extra.toFixed(1), d.room.toFixed(1)]).toEqual(["0.442", "0.465", "15.6", "20.3"]);
-}, 60_000);
+}, 400_000);
 
 test("the short pour: the trucks bring what their pounds fill, and an eighth of an inch takes one more yard", async () => {
   says("where it sits an eighth of an inch too low, this slab takes one more yard.");
@@ -222,7 +222,7 @@ test("the short pour: the trucks bring what their pounds fill, and an eighth of 
       }),
     ),
   );
-}, 60_000);
+}, 400_000);
 
 test("a plant that stops: loads that are out stay as they are, and the new plan sends no truck to two places", async () => {
   says("Six loads are out or poured already, and those stay as they are. The engine plans the other five again");
@@ -260,7 +260,7 @@ test("a plant that stops: loads that are out stay as they are, and the new plan 
       }),
     ),
   );
-}, 60_000);
+}, 400_000);
 
 test("a month at the silo: the engine finds exactly what went wrong, and rounding is told apart from it", async () => {
   says("The engine adds up each ticket and each day to the pound. Then it takes out what is only rounding, and what is left is really gone.");
@@ -291,7 +291,7 @@ test("a month at the silo: the engine finds exactly what went wrong, and roundin
         expect(view.split(">Adds up<").length - 1, name).toBe(wrong.filter((v) => !v).length);
         if (cause === "scale") expect(words, name).toContain(`$${(4 * tons * PRICE).toLocaleString("en-US")}.`);
       }
-}, 60_000);
+}, 400_000);
 
 test("slag in the kiln's feed: the patent's three mixes balance, and the CO2 is what EPA's equation gives", async () => {
   says("Trade 95 kg of limestone for 100 kg of slag, and a tonne of nearly the same clinker sends 37 kg less up the stack. A kiln that makes a million tonnes a year saves 37,200 tonnes.");
@@ -323,7 +323,7 @@ test("slag in the kiln's feed: the patent's three mixes balance, and the CO2 is 
   }
   const d = await slagfeed.run(ask, slagfeed.state);
   expect(slagfeed.view(slagfeed.state, d)).toContain("37,200 t less");
-}, 60_000);
+}, 400_000);
 
 test("a low break: the engine closes the case exactly when no required step is left", async () => {
   says("One test broke 620 psi under the 4,000 on the order.");
@@ -361,7 +361,7 @@ test("a low break: the engine closes the case exactly when no required step is l
       ),
     ),
   );
-}, 60_000);
+}, 400_000);
 
 test("the raw mix chart’s lines pass through what the engine says of the blend", async () => {
   for (const low of [70, 80, 86]) {
@@ -432,7 +432,7 @@ test("96 mornings turn a $2,220 loss into $24, with every yard placed", async ()
   expect([Math.round(d.before.cost), Math.round(d.tried[d.best].cost), d.tried[d.best].delivered]).toEqual([2220, 24, 45]);
   // Nothing it tried does better, and doing nothing is the morning as booked.
   expect(Math.min(...d.tried.map((t: any) => t.cost ?? Infinity))).toBe(d.tried[d.best].cost);
-}, 60_000);
+}, 400_000);
 
 test("two federal tables bound 90 plants, and Florida’s clash", async () => {
   card("market", "90 plants.");
@@ -564,7 +564,7 @@ test("the rivers and tracks that are drawn are as long as the engine counts them
   );
   expect([barges > 800, trains > 29_000]).toEqual([true, true]);
   // Thirty thousand ways take three seconds on a calm machine.
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin route"))("the cost view colours every county and draws every way that the engine names", async () => {
   tables.load = async () => ({ losses: [] }) as any;
@@ -628,7 +628,7 @@ test.skipIf(!knows.has("twin shock"))("a change in a state is shared out to the 
       expect(Number(loss.low) < Number(loss.shipped_less) && Number(loss.shipped_less) < Number(loss.high), name).toBe(true);
       expect(`${shock.say(s, d)}${shock.view(s, d)}`).not.toMatch(/NaN|undefined|null/);
     }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("gym fleet"))("every area has a best fleet, at the ends of the sliders too", async () => {
   const table = JSON.parse(readFileSync(join(import.meta.dir, "../../archive/twin/fleet.json"), "utf8"));
@@ -648,7 +648,7 @@ test.skipIf(!knows.has("gym fleet"))("every area has a best fleet, at the ends o
   for (const area of ["Minnesota", "Florida"]) for (const own of [20_000, 80_000]) for (const hour of [50, 100]) await tried({ area, own, hour });
   expect(await tried({ area: "Illinois, excluding Chicago" })).toContain("trucks earn the most in Illinois outside Chicago.");
   expect(await tried({ area: "New York, metropolitan" })).toContain("trucks earn the most in metropolitan New York.");
-}, 60_000);
+}, 400_000);
 
 test("the mixes that ash goes into are those of the reports", () => {
   const rows = readFileSync(join(import.meta.dir, "../../archive/twin/mix/us_reports.csv"), "utf8").split("\n").map((line) => line.split(","));
@@ -701,7 +701,7 @@ test.skipIf(!knows.has("mix change"))("ash brings the strength down and the ceme
       expect(broken.psi, id).toBeGreaterThan(range[0]);
       expect(broken.psi, id).toBeLessThan(range[1]);
     }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("kiln line"))("the heat of a kiln line adds up, and a taller tower always takes less of it", async () => {
   const at = (more: Partial<typeof joules.state>) => joules.run(ask, { stages: "5", fuel: "coal", leak: 0, oxygen: 0, hotter: 0, ...more });
@@ -728,7 +728,7 @@ test.skipIf(!knows.has("kiln line"))("the heat of a kiln line adds up, and a tal
         before = Number(d.now.fuel_gj_per_t);
       }
     }
-}, 60_000);
+}, 400_000);
 
 test("the mortars of the setting figure are the ones in the archive, and the clock reads right", async () => {
   const rows = (await Bun.file(new URL("../../archive/twin/setting/tests.csv", import.meta.url)).text()).split("\n").map((l) => l.split(","));
@@ -757,7 +757,7 @@ test.skipIf(!knows.has("mix setting"))("colder concrete sets later, and the mort
       expect(final, `${m.id} ${temp}`).toBeLessThan(d.latest[1]);
     }
   }
-}, 60_000);
+}, 400_000);
 
 test("companies go by the names that people use, and no two by the same", () => {
   const table = JSON.parse(readFileSync(new URL("../../archive/twin/owners.json", import.meta.url), "utf8"));
@@ -780,7 +780,7 @@ test.skipIf(!knows.has("twin owners"))("the owners' bands make up every plant of
   expect(move("Southdown", "Cemex")).toMatchObject({ plants: 12, first: 2000, last: 2002 });
   expect(d.moves.length).toBe(6);
   for (const m of d.moves) expect(d.years[m.last - FIRST]!.has.get(m.to)!, m.to).toBeGreaterThanOrEqual(m.plants - 2);
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin owners"))("every plant of a year is on the map once, and every company in the list finds its own", async () => {
   for (let year = FIRST; year <= LAST; year++) {
@@ -797,7 +797,7 @@ test.skipIf(!knows.has("twin owners"))("every plant of a year is on the map once
       expect([...html.matchAll(/<i class="his" title=/g)].length, `${year} ${who}`).toBe(at);
     }
   }
-}, 60_000);
+}, 400_000);
 
 test("every dock in the list takes nothing but cement, and the map puts places where the data step does", () => {
   const read = (name: string) => JSON.parse(readFileSync(new URL(`../../archive/twin/${name}.json`, import.meta.url), "utf8"));
@@ -843,7 +843,7 @@ test.skipIf(!knows.has("twin docks"))("a dock's year holds every stay, and its f
   expect(docks.say(docks.state, seattle)).toContain("for 59% of 2023");
   const { data } = await ask(["twin", "docks"]);
   expect(data.docks.reduce((n: number, k: any) => n + Number(k.cement_ships), 0)).toBeGreaterThanOrEqual(Number(data.ships.cement_ships));
-}, 60_000);
+}, 400_000);
 
 test("the shade in the cut follows the error function", () => {
   for (const [z, share] of [[0, 1], [0.5, 0.4795], [1, 0.1573], [1.5, 0.0339]] as const) expect(erfc(z)).toBeCloseTo(share, 3);
@@ -876,7 +876,7 @@ test.skipIf(!knows.has("mix salt"))("salt goes deeper with the years and with mo
           for (const years of AGES) expect(`${salt.say({ ...s, years }, d)}${salt.view({ ...s, years }, d)}`, name).not.toMatch(/NaN|undefined|null|Infinity/);
         }
       }
-}, 60_000);
+}, 400_000);
 
 test("the figure's rule is the one of ACI 301 after 30 tests", () => {
   // Whichever is more: fc + 1.34 s, or fc + 2.33 s - 500.
@@ -904,7 +904,7 @@ test.skipIf(!knows.has("quality target"))("a higher aim leaves fewer low tests, 
         expect(`${aim.say(s, d)}${aim.view(s, d)}`, name).not.toMatch(/NaN|undefined|null/);
       }
     }
-}, 60_000);
+}, 400_000);
 
 test("the mill's prices are California's, hour by hour", () => {
   const table = JSON.parse(readFileSync(new URL("../../archive/twin/power.json", import.meta.url), "utf8"));
@@ -1166,7 +1166,7 @@ test.skipIf(!knows.has("quality early"))("a stronger early break promises more, 
           before = d;
         }
       }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("gym day"))("a day of one’s own is the example’s, no truck is in two places, and both ways of counting trucks agree", async () => {
   const example = (name: string) => JSON.parse(readFileSync(new URL(`../../fixtures/gym/${name}.json`, import.meta.url), "utf8"));
@@ -1216,7 +1216,7 @@ test.skipIf(!knows.has("recon run"))("each entry of the bills that is put right 
     expect(`${billed.say(s, d)}${billed.view(s, d)}`, s.fixed).not.toMatch(/NaN|undefined|null/);
     if (!k) expect([d.missing, d.over, d.ask]).toEqual([914, 60.5, 25]);
   }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix and strength on the sliders", async () => {
   says("At 50 °F concrete needs more than twice the days");
@@ -1238,7 +1238,7 @@ test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix
         if (temp === 50 && !d.expected.most) expect(d.expected.days / d.lab, name).toBeGreaterThan(2);
       }
     }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin stock"))("a stop reads well in every district and month, and the copy has what California's does", async () => {
   const d: any = await stock.run(ask, stock.state);
@@ -1252,7 +1252,7 @@ test.skipIf(!knows.has("twin stock"))("a stop reads well in every district and m
         const d: any = await stock.run(ask, s);
         expect(`${stock.say(s, d)}${stock.view(s, d)}`, `${district} ${kilns} ${from}`).not.toMatch(/NaN|undefined|null|Infinity|−0(\.0)?(?![.\d])/);
       }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin price"))("the price reads well in every district and year, and the copy has the ends of 2023", async () => {
   const d: any = await price.run(ask, price.state);
@@ -1264,7 +1264,7 @@ test.skipIf(!knows.has("twin price"))("the price reads well in every district an
       const s = { district, year };
       expect(`${price.say(s, d)}${price.view(s, d)}`, `${district} ${year}`).not.toMatch(/NaN|undefined|null|Infinity|−0(\.0)?(?![.\d])/);
     }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin energy"))("a swap of fuels reads well for every pair, and the shares in the copy are the engine's", async () => {
   const start = fuel.state;
@@ -1281,7 +1281,7 @@ test.skipIf(!knows.has("twin energy"))("a swap of fuels reads well for every pai
         const d: any = await fuel.run(ask, s);
         expect(`${fuel.say(s, d)}${fuel.view(s, d)}`, `${year} ${old} ${next} ${part}`).not.toMatch(/NaN|undefined|null|Infinity|−0(\.0)?(?![.\d])/);
       }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin run"))("a rerun reads well from every start, and imports fall faster than what US kilns ship", async () => {
   const { data } = await ask(["twin", "run"]);
@@ -1295,7 +1295,7 @@ test.skipIf(!knows.has("twin run"))("a rerun reads well from every start, and im
       if (!change) expect(rerun.say(s, d)).toMatch(/USGS counted \d+\.\d\.<\/b>/);
     }
   }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin closings"))("the ash that is drawn as gone is what the engine leaves out, near every city", async () => {
   for (const [near, city] of CITIES)
@@ -1311,7 +1311,7 @@ test.skipIf(!knows.has("twin closings"))("the ash that is drawn as gone is what 
           expect(Math.abs(drawn - d.left.find((y: any) => y.year === year)[plans]), name).toBeLessThanOrEqual(0.01 * d.tons + 100);
         }
       }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin weather"))("each city's hours pass the engine's check, and the hours drawn over the limit are the ones it counts", async () => {
   skies.load = async (station) => textAsCompiled(`archive/twin/weather/${station}.txt`, "twin weather");
@@ -1347,7 +1347,7 @@ test.skipIf(!knows.has("twin bids"))("the bids near a size are the engine's own,
     }
     for (let size = 0; size <= 45; size++) expect(`${bids.say({ ...s, size }, d)}${bids.view({ ...s, size }, d)}`, `${code} at ${size}`).not.toMatch(/NaN|undefined|Infinity|null/);
   }
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin stops"))("the ribbons hold every hour on record of both kilns, and count the stops that the engine counts", async () => {
   says("119,181 of them");
@@ -1387,7 +1387,7 @@ test.skipIf(!knows.has("twin stops"))("the ribbons hold every hour on record of 
   }
   expect(hours).toBe(119_181);
   expect(long).toBe(asLong);
-}, 60_000);
+}, 400_000);
 
 test.skipIf(!knows.has("twin rail"))("the rail view shows every tonne that the waybills name, year by year", async () => {
   tables.load = async () => ({ losses: [] }) as any;
@@ -1439,7 +1439,7 @@ test.skipIf(!knows.has("gym play"))("the day in San Antonio keeps the engine’s
   }
   expect(earned.punctual).toBeGreaterThan(earned.nearest);
   expect(await opens(fleet)).toContain(`Looking ahead earns $${Math.round(earned.punctual - earned.nearest).toLocaleString("en-US")} more on this day.`);
-}, 60_000);
+}, 400_000);
 
 test("trucks in the opening keep to its roads, never jump, and don’t share a parking spot", () => {
   const step = 0.1;

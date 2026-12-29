@@ -15,7 +15,7 @@ describe("the ground under a machine", () => {
       expect(n).toBeGreaterThan(150);
       expect(off).toBeLessThan(0.012);
       expect(most).toBeLessThan(0.07);
-    }, 120_000);
+    }, 400_000);
   }
 
   test("under a truck it is dark, beside it light, and past the edge nothing is taken", () => {

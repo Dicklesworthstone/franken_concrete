@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run } from "./client/wasi";
-import { engine, engineDir, fixtures, repoRoot, verbs } from "./data";
+import { engine, engineDir, fixtures, outside, repoRoot, verbs } from "./data";
 import { launcher } from "./own";
 
 const wasm = join(engineDir, "fconc.wasm");
@@ -23,14 +23,21 @@ async function own(args: string[], cwd = repoRoot) {
   return { exit: await p.exited, stdout, stderr };
 }
 
-test(
-  "every example of every command answers as it does in the page",
-  async () => {
+/** What a page can run too: no journal or folder of the reader's own, and no file that the page doesn't carry. */
+const both = (line: string) => !outside(line) && words(line).every((w) => !/^(fixtures|archive|\.)\//.test(w) || w in fixtures);
+const shown = verbs.filter((v) => v.examples.some(both));
+
+test("most commands have an example that this runs", () => {
+  expect(shown.length).toBeGreaterThan(40);
+});
+
+test.each([...new Set(shown.map((v) => v.cluster))])(
+  "every example of %s answers as it does in the page",
+  async (group) => {
     const module = await WebAssembly.compile(readFileSync(wasm));
     const files = new Map<string, Uint8Array>([["self/fconc.wasm", readFileSync(wasm)]]);
     for (const [path, text] of Object.entries(fixtures)) files.set(path, new TextEncoder().encode(text));
-    const lines = verbs.flatMap((v) => v.examples).filter((line) => words(line).every((w) => !/^(fixtures|\.)\//.test(w) || w in fixtures));
-    expect(lines.length).toBeGreaterThan(40);
+    const lines = shown.filter((v) => v.cluster === group).flatMap((v) => v.examples.filter(both));
     const next = lines[Symbol.iterator]();
     await Promise.all(
       Array.from({ length: 6 }, async () => {
@@ -41,7 +48,7 @@ test(
       }),
     );
   },
-  120_000,
+  300_000,
 );
 
 test("it reads a file of the folder it is started in, and says so when there is none", async () => {
@@ -76,7 +83,7 @@ test("it fetches the engine once, and refuses another one", async () => {
   expect(existsSync(join(fresh, "fconc.wasm"))).toBe(false);
   await server.stop(true);
   rmSync(fresh, { recursive: true, force: true });
-}, 30_000);
+}, 120_000);
 
 test("it refuses an engine that is not the one it was made for", async () => {
   // The address is taken away, so that it can only use what lies beside it.

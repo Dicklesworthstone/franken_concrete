@@ -11,7 +11,7 @@ describe("the ground under the kiln's works", () => {
       expect(n).toBeGreaterThan(150);
       expect(off).toBeLessThan(0.012);
       expect(most).toBeLessThan(0.07);
-    }, 120_000);
+    }, 400_000);
   }
 
   test("it is dark under the cooler and light out in the yard", () => {

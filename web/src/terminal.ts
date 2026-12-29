@@ -1,7 +1,7 @@
 /** The terminal page: a console, and every command with the project's worked examples already on its disk. */
 import { label, paint } from "./client/console";
 import { highlights } from "./client/highlights";
-import { verbs, type Verb } from "./data";
+import { outside, verbs, type Verb } from "./data";
 import { escape, title } from "./parts";
 
 const GROUPS: [name: string, chapter: string, clusters: string[]][] = [
@@ -13,9 +13,7 @@ const GROUPS: [name: string, chapter: string, clusters: string[]][] = [
   ["Records and money", "proof", ["ledger", "econ", "recon", "evidence", "sources", "mirror", "claim", "reg", "envelope", "time"]],
   ["Finding your way", "dispatch", ["root", "refusal", "units"]],
 ];
-/** A journal on a real disk, or the socket of a program on the same machine. A browser tab has neither. */
-export const outside = (example: string) => /--store|--sealer-socket/.test(example);
-/** Commands that need one of those, or a program of yours on the other end. */
+/** Commands that need your own disk or a program of yours on the other end. */
 export const needsDisk = (v: Verb) => outside(v.examples[0]!) || v.name === "gym env";
 
 /** Figures on the front page whose real records the terminal has on its disk, and the command that reads them. */
