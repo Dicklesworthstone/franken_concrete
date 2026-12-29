@@ -3,7 +3,7 @@ import { chrome } from "./chrome";
 import { label, paint } from "./console";
 import { ask, warm } from "./engine";
 import { refusalCard, type RefusalRow } from "../refusal";
-import { highlights, refused } from "./highlights";
+import { highlights, mistaken, refused } from "./highlights";
 
 declare const FIXTURES: string;
 declare const REFUSALS: string;
@@ -83,11 +83,14 @@ function print() {
   out.parentElement!.hidden = part === "read";
   if (part === "read") {
     const no = response.refusal;
-    const own = no?.code ? refused({ ...no, fix_cmd: has(no.fix_cmd) ? no.fix_cmd : undefined }) : "";
+    const { error } = response.data ?? {};
+    const [step] = response.next_actions ?? [];
+    const next = step && ["fconc", step.verb, ...step.argv].join(" ");
+    const own = no?.code ? refused({ ...no, fix_cmd: has(no.fix_cmd) ? no.fix_cmd : undefined }) : typeof error === "string" ? mistaken(error, has(next) ? next : undefined) : "";
     const row = response.verb === "refusal explain" && refusals.find((r) => r[0] === response.data?.code);
     read.innerHTML = row
       ? refusalCard(row, response.data.exit)
-      : own + (response.data ? highlights(response.data) : own ? "" : `<p>${String(response.error?.message ?? "Press JSON to see what came back.")}</p>`);
+      : own + (response.data && error === undefined ? highlights(response.data) : own ? "" : `<p>${String(response.error?.message ?? "Press JSON to see what came back.")}</p>`);
     read.scrollTop = 0;
   } else {
     out.innerHTML = paint(response);

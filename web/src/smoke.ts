@@ -668,6 +668,12 @@ async function terminal(browser: Browser, name: string) {
     ran++;
   }
   notes.push(`${name}: ${ran} documented examples ran in the terminal`);
+  // A mistyped command gets the engine's own sentence, not the page's excuse.
+  await input.fill("load limit");
+  await input.press("Enter");
+  const mistyped = await answered();
+  const told = (await read.textContent()) ?? "";
+  expect(/^exit 2/.test(mistyped) && /Unknown command[^]*Next: fconc robot-docs/.test(told), `${name}: a mistyped command gives “${told}” and ${mistyped}`);
   await input.fill("refusal explain 131");
   await input.press("Enter");
   await answered();

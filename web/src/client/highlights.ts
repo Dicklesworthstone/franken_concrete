@@ -108,7 +108,11 @@ function part(o: Obj, depth: number): string {
   return `${facts.length ? `<dl>${facts.join("")}</dl>` : ""}${blocks.join("")}`;
 }
 
-export const highlights = (answer: unknown) => (isObj(answer) ? part(answer, 0) : "") || "<p>This answer reads best as JSON.</p>";
+/** A command that the engine can't run gets one sentence that says why, with the next thing to try. */
+export const mistaken = (error: string, next?: string) =>
+  `<div class="refused"><p>${esc(error)}</p>${next ? `<p class="next">Next: <code>${esc(next)}</code></p>` : ""}</div>`;
+export const highlights = (answer: unknown) =>
+  isObj(answer) && typeof answer.error === "string" ? mistaken(answer.error) : (isObj(answer) ? part(answer, 0) : "") || "<p>This answer reads best as JSON.</p>";
 /** What a refusal says, set large: the engine's no is an answer too. */
 export const refused = (r: Obj) =>
   `<div class="refused"><code class="ref">${esc(String(r.code))}</code><b>${esc(said(String(r.name)))}</b><p>${esc(String(r.what ?? ""))}</p>${r.fix_cmd || r.fix_hint ? `<p class="next">Next: ${r.fix_cmd ? `<code>${esc(String(r.fix_cmd))}</code>` : esc(String(r.fix_hint))}</p>` : ""}</div>`;
