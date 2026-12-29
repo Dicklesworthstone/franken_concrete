@@ -950,6 +950,8 @@ test("the tariff's map has the hours of the engine's own example, and the crew's
 
 test.skipIf(!knows.has("mill bill"))("a mill's year on a tariff: the parts of the bill add up, and a charge is the tariff's own", async () => {
   says("adds $50,460 to that month’s bill");
+  const all = await bill.bills(ask);
+  tables.load = async () => ({ bills: all }) as any;
   for (const busy of ["60", "75", "90"] as const)
     for (const holds of ["1", "3"] as const) {
       const d = await tariff.run(ask, { ...tariff.state, busy, holds });
@@ -972,7 +974,7 @@ test.skipIf(!knows.has("mill bill"))("a mill's year on a tariff: the parts of th
         }
       }
     }
-}, 120_000);
+}, 300_000);
 
 test.skipIf(!knows.has("kiln stock"))("a plant's stock: the first setting is the engine's example, and the field of plays adds up", async () => {
   const example = JSON.parse(readFileSync(new URL("../../fixtures/kiln_stock/in_the_overhaul.json", import.meta.url), "utf8"));

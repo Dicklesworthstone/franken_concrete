@@ -22,6 +22,7 @@ import { records, ROUNDS, skies } from "./records";
 import { landed } from "./results";
 import { calm, play } from "./scenarios/day";
 import { keep, sum, type Sums } from "./sums";
+import { bills } from "./scenarios/tariff";
 import { losses, worked, type Worked } from "./tables";
 import { FIRST, needsDisk, REAL, terminal } from "./terminal";
 
@@ -57,7 +58,7 @@ const ask: Ask = async (args, files = {}) => {
 
 /* ---------- The figures, drawn once by the engine ---------- */
 const only = process.env.ONLY?.split(",");
-const known = only ? ({ mornings: {}, evidence: {}, losses: only.includes("haul") ? await losses(ask) : [] } as unknown as Worked) : await worked(ask, hash(wasm));
+const known = only ? ({ mornings: {}, evidence: {}, losses: only.includes("haul") ? await losses(ask) : [], bills: only.includes("tariff") ? await bills(ask) : {} } as unknown as Worked) : await worked(ask, hash(wasm));
 tables.load = async () => known;
 /** Our own extracts lie in `data/`; the rest are the project's archives, read as they are. */
 const recordFiles: Record<string, string> = {
@@ -208,7 +209,7 @@ const define = Object.fromEntries(
   Object.entries({
     REFUSALS: later("refusals", refusals.map((r) => [r.code, r.name, r.meaning, r.fix, r.planned ? 1 : 0])),
     FIXTURES: later("fixtures", { ...fixtures, ...real }),
-    TABLES: later("tables", { mornings: known.mornings, evidence: known.evidence, losses: known.losses }),
+    TABLES: later("tables", { mornings: known.mornings, evidence: known.evidence, losses: known.losses, bills: known.bills }),
     SEARCH: later("search", found),
     RECORDS: Object.fromEntries(Object.keys(recordFiles).map((name) => [name, later(name, record(name))])),
     ENGINE_WASM: wasmPath,

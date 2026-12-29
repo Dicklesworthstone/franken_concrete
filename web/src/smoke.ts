@@ -213,7 +213,10 @@ async function work(page: Page, name: string, id: string) {
   }
   // A machine draws by itself and asks the engine from its stage.
   if (MACHINES.includes(id)) return;
-  expect(/ran here in/.test((await fig.locator("[data-exit]").textContent()) ?? ""), `${name} ${id}: the engine never ran in the page`);
+  const told = (await fig.locator("[data-exit]").textContent()) ?? "";
+  // The tariff's answers come with the site, and its panel says so.
+  if (id === "tariff") return expect(/worked out ahead/.test(told), `${name} ${id}: the panel doesn’t say that its answers are stored`);
+  expect(/ran here in/.test(told), `${name} ${id}: the engine never ran in the page`);
 }
 
 /** The front page and the chapters' own, by address. A figure is tried where its chapter is, and the front page has some of them too. */

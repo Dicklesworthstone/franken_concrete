@@ -1,7 +1,8 @@
 /**
  * The answers worked out ahead of time, all by the real engine: a grid of broken mornings, the evidence rule for every
- * pair of classes, the country's cement without each of its origins, and one agent's session, recorded. They take a minute, so they are kept beside the engine and only
- * worked out again when the engine or the questions change.
+ * pair of classes, the country's cement without each of its origins, a mill's year on a tariff, and one agent's session,
+ * recorded. They take minutes, so they are kept beside the engine and only worked out again when the engine or the
+ * questions change.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,6 +11,7 @@ import { engineDir, fixtures, knows } from "./data";
 import { CLASSES, VIA } from "./figures/evidence";
 import type { Ask, Tables } from "./figures/lib";
 import { calm, play } from "./scenarios/day";
+import { bills } from "./scenarios/tariff";
 
 export interface Turn {
   /** What the agent is trying to find out. */
@@ -88,14 +90,14 @@ async function session(ask: Ask): Promise<Turn[]> {
 
 export async function worked(ask: Ask, engineHash: string): Promise<Worked> {
   const file = join(engineDir, "tables.json");
-  const sources = ["tables.ts", "scenarios/day.ts", "figures/evidence.ts"].map((f) => readFileSync(join(import.meta.dir, f), "utf8")).join("");
+  const sources = ["tables.ts", "scenarios/day.ts", "scenarios/tariff.ts", "figures/evidence.ts"].map((f) => readFileSync(join(import.meta.dir, f), "utf8")).join("");
   const key = `${engineHash}-${Bun.hash(sources).toString(16)}`;
   if (existsSync(file)) {
     const kept = JSON.parse(readFileSync(file, "utf8"));
     if (kept.key === key) return kept.tables;
   }
-  console.log("Working out the tables with the engine. This takes a minute, once.");
-  const tables = { mornings: await mornings(ask), evidence: await evidence(ask), losses: await losses(ask), session: await session(ask) };
+  console.log("Working out the tables with the engine. This takes some minutes, once.");
+  const tables = { mornings: await mornings(ask), evidence: await evidence(ask), losses: await losses(ask), bills: knows.has("mill bill") ? await bills(ask) : {}, session: await session(ask) };
   writeFileSync(file, JSON.stringify({ key, tables }));
   return tables;
 }

@@ -25,7 +25,8 @@ export function parts(w: Way, d: Data): [cls: string, label: string, dollars: nu
 export default figure<State, Data>({
   state: { busy: "75", holds: "3", way: "best", day: "first_day" },
   needs: "mill bill",
-  run: year,
+  ahead: true,
+  run: (_, s) => year(s),
   say(s, d) {
     const w = d.ways.find((v) => v.way === s.way)!;
     const [full, , best] = d.ways as [Way, Way, Way];

@@ -2,7 +2,7 @@
  * A cement mill on a real tariff with charges for the highest load, as the input `fconc mill bill` takes. The tariff and
  * the mill are those of `fixtures/mill/bill.json`; a reader changes how busy the mill is and what its silo holds.
  */
-import type { Ask } from "../figures/lib";
+import { tables, type Ask } from "../figures/lib";
 
 export interface State {
   /** Percent of the hours that the mill has to run to keep up with sales. */
@@ -98,12 +98,11 @@ const plain = (d: any): Data => ({
   ),
 });
 
-/** A year takes the engine a while, and only two of the controls change it. */
-const known = new Map<string, Promise<Data>>();
-export function year(ask: Ask, s: State) {
-  const key = `${s.busy} ${s.holds}`;
-  const found = known.get(key) ?? ask(args, { "bill.json": input(s) }).then((r) => plain(r.data));
-  known.set(key, found);
-  found.catch(() => known.delete(key));
-  return found;
+const [BUSY, HOLDS] = [["60", "75", "90"], ["1", "3"]] as const;
+/** Every year that the controls can ask for. */
+export async function bills(ask: Ask) {
+  const all: Record<string, unknown> = {};
+  for (const busy of BUSY) for (const holds of HOLDS) all[`${busy} ${holds}`] = (await ask(args, { "bill.json": input({ busy, holds }) })).data;
+  return all;
 }
+export const year = async (s: Pick<State, "busy" | "holds">) => plain((await tables.load()).bills[`${s.busy} ${s.holds}`]);

@@ -37,6 +37,8 @@ export interface Figure<S extends object = any, D = any> {
   follow?(scene: any): D;
   /** A command that it can't do without. An engine compiled before there was one leaves the figure off the page. */
   needs?: string;
+  /** Its answers take the engine too long to wait for. They were worked out when the site was built, and the panel says so. */
+  ahead?: true;
   /** Set when `run` wants `ask.crew`. */
   crew?: boolean;
   /** One sentence saying what happened. It is read out when it changes. */
@@ -90,6 +92,8 @@ export interface Tables {
   evidence: Record<string, Record<string, Record<string, string>>>;
   /** What an average tonne of cement travels at least, in km, when one district or port is closed. */
   losses: [name: string, km: number][];
+  /** The engine's answers to `mill bill`, by how busy the mill is and what its silo holds: `bills["75 3"]`. */
+  bills: Record<string, unknown>;
 }
 export const tables: { load: () => Promise<Tables> } = { load: () => Promise.reject(Error("no tables")) };
 
