@@ -58,8 +58,8 @@ const told = (m: any, deep: any): Told => ({
   two: until(deep.reaches_cover),
 });
 const ask2 = async (ask: Ask, s: State) => {
-  const at = (await ask(args(s))).data;
-  return [at, s.cover === 2 ? at : (await ask(args(s, 2))).data];
+  const at = (await ask(args(s))).data.told;
+  return [at, s.cover === 2 ? at : (await ask(args(s, 2))).data.told];
 };
 
 /* ---------- Drawing ---------- */

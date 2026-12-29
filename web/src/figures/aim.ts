@@ -47,7 +47,7 @@ export default figure<State, Data>({
   state: { sd: 600, over: 400, price: "10000" },
   needs: "quality target",
   async run(ask, s) {
-    const d = (await ask(args(s))).data;
+    const d = (await ask(args(s))).data.told;
     const b = d.least_cost.by_price[0];
     return {
       rule: row(d.rule),

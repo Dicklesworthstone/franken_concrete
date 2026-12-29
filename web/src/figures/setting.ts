@@ -62,7 +62,7 @@ export default figure<State, Data>({
   state: { mix: MORTARS[0]!.id, temp: 50, hour: 13 },
   needs: "mix setting",
   async run(ask, s) {
-    const d = (await ask(args(s))).data;
+    const d = (await ask(args(s))).data.told;
     return {
       expected: sets(d.expected),
       earliest: sets(d.earliest),

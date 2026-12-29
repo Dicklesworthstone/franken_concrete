@@ -697,7 +697,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       // Without it the map's own photograph stays.
       got.then(() => settle(), (e) => (rounds.delete(at), console.warn(`${ROUNDS[at]}: ${e}`)));
     }
-    const leaving = there !== at || drawnAt > 2 * TRUE.plant;
+    // Nowhere is no place to arrive at: the map would open where nothing stands to fill it.
+    const leaving = at < 0 || there !== at || drawnAt > 2 * TRUE.plant;
     shown = clamp(shown + (r.still ? 1 : leaving ? s * 2.2 : s * 1.1) * (leaving ? -1 : 1));
     if (there !== at && shown === 0) {
       if (around) r.scene.remove(around.group);
