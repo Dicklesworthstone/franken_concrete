@@ -25,9 +25,12 @@ const walk = (dir: string): string[] =>
     return statSync(path).isDirectory() ? walk(path) : [path];
   });
 
+/** Every file in a folder and in the folders inside it, by its path from there. */
+export const inside = (folder: string) => walk(folder).map((path) => relative(folder, path));
+
 /** What is wrong with the files in `folder`. With `more`, it may hold files that this build didn't write. */
 export function unsound(folder: string, sums: Sums, more = false): string[] {
-  const there = new Set(walk(folder).map((path) => relative(folder, path)));
+  const there = new Set(inside(folder));
   const wrong = [...sums].flatMap(([path, s]) => (!there.has(path) ? [`${path}: was built and is gone`] : sum(readFileSync(join(folder, path))) !== s ? [`${path}: not what was built`] : []));
   return more ? wrong : [...wrong, ...[...there].filter((path) => !sums.has(path)).map((path) => `${path}: nobody built it`)];
 }

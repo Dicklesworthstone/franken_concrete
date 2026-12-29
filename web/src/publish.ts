@@ -16,11 +16,11 @@
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { kept as built, unsound } from "./sums";
+import { inside, kept as built, unsound } from "./sums";
 
 const SITE = "https://franken-concrete.com/";
 const DAYS = 7;
-/** The folders whose files are named by what is in them. */
+/** The folders whose files are named by what is in them. Such a file may lie in a folder that has the name instead, as a map's tiles do. */
 const HASHED = ["a", "engine"];
 /** How many times in a row every new file has to answer, and for how long to ask at most, seconds. */
 const ROUNDS = 4;
@@ -42,7 +42,7 @@ const sound = (folder: string, more = false) => {
   if (wrong.length) throw Error(`${wrong.length} files in ${folder} are not as they were built:\n  ${wrong.join("\n  ")}`);
 };
 sound(out);
-const files = (folder: string) => HASHED.flatMap((d) => (existsSync(join(folder, d)) ? readdirSync(join(folder, d)).map((f) => `${d}/${f}`) : []));
+const files = (folder: string) => HASHED.flatMap((d) => (existsSync(join(folder, d)) ? inside(join(folder, d)).map((f) => `${d}/${f}`) : []));
 const own = files(out);
 const known = new Set(files(store));
 for (const f of own) if (known.has(f) && statSync(join(store, f)).size !== statSync(join(out, f)).size) throw Error(`${f} changed and kept its name.`);
