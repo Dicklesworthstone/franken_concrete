@@ -262,9 +262,14 @@ function pace(renderer: THREE.WebGLRenderer): Pace {
 const PIECE = 400_000;
 /** Pictures that are still on their way. Another scene that shows one too waits for it. */
 const arriving = new Map<THREE.Texture, Promise<void>>();
-async function send(renderer: THREE.WebGLRenderer, t: THREE.Texture, rest: Pace) {
+async function send(renderer: THREE.WebGLRenderer, t: THREE.Texture, rest: Pace): Promise<void> {
   const before = arriving.get(t);
-  if (before) return before;
+  if (before) {
+    await before;
+    // The other scene may have gone and handed the picture back before all of it was there.
+    const { __version } = renderer.properties.get(t) as { __version?: number };
+    return __version === t.version ? undefined : send(renderer, t, rest);
+  }
   const job = strips(renderer, t, rest).finally(() => arriving.delete(t));
   arriving.set(t, job);
   await job;
@@ -307,6 +312,8 @@ async function strips(renderer: THREE.WebGLRenderer, t: THREE.Texture, rest: Pac
         if (t.generateMipmaps && y + rows >= height) gl.generateMipmap(gl.TEXTURE_2D);
         renderer.state.unbindTexture();
         await rest(width * high * 4);
+        // Its scene may have gone meanwhile and handed the picture back. Then there is nothing left to fill.
+        if (renderer.properties.get(t) !== kept) return;
       }
     }
   }
