@@ -12,7 +12,7 @@ import { calm, site } from "../../names";
 import { slowly } from "../../models/slowly";
 import { points, records } from "../../records";
 import { framed, makeGround, whole } from "./country-land";
-import { columns, crowd, depot, glows, heap, kilnLine, mixYards, onPhone, spread } from "./country-marks";
+import { columns, crowd, depot, glows, heap, kilnLine, lineWork, mixYards, onPhone, pools, shadowOf, spread } from "./country-marks";
 import { nearby } from "./country-near";
 import { landscape } from "./photo";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
@@ -61,12 +61,13 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const size = c.plants.map((p) => 0.5 + 1.25 * Math.sqrt(p[4] / 1e6));
   spread(feet, 4.6, place);
   onPhone(r.detail === "light");
-  const { body, hot } = kilnLine();
-  const lines = crowd(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.1, flatShading: true }), feet, size);
+  const { body, hot } = kilnLine(false);
+  const lines = crowd(body, lineWork(), feet, size);
   const fires = crowd(hot, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.6, 2.6, 2.6) }), feet, size);
   const proof = columns(feet.map((f, i) => V(f.x + 0.2, f.y, f.z - 2.1 * size[i]!)));
-  const glow = glows(feet, size.map((s) => s * 5.5));
-  r.scene.add(glow, lines.mesh, fires.mesh, proof.mesh);
+  const glow = glows(feet, size.map((s) => s * 5.5), true);
+  lines.mesh.renderOrder = fires.mesh.renderOrder = 2;
+  r.scene.add(glow, pools(feet, size), lines.mesh, fires.mesh, proof.mesh);
 
   /* ---------- Other marks, once their records are here ---------- */
   const marks: Mark[] = [];
@@ -167,7 +168,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   fires.grow(1);
   await r.start();
 
-  const fine = nearby(c, ground, r, light);
+  const fine = nearby(c, ground, r, light, { of: shadowOf(body, sun.position), feet, size });
   /** How far each layer has come out. */
   const out = { terminals: 0, ash: 0, yards: 0 };
   let close = 0;

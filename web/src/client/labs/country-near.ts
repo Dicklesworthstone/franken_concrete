@@ -30,7 +30,7 @@ export const under = (c: Pick<Country, "west" | "north">, [west, north]: [number
 };
 
 /** Gives a function that brings the fine ground round a plant, or takes it away for -1. */
-export function nearby(c: Country, ground: Ground, r: Room, light: boolean) {
+export function nearby(c: Country, ground: Ground, r: Room, light: boolean, shade: { of: { picture: CanvasImageSource; x: number; z: number; w: number; d: number }; feet: THREE.Vector3[]; size: number[] }) {
   const have = new Set(NEAR.tiles);
   // A phone shows the same land on a smaller sheet.
   const points = light ? 1536 : 2048;
@@ -49,6 +49,13 @@ export function nearby(c: Country, ground: Ground, r: Room, light: boolean) {
           tile.close();
         }),
     );
+    // The plants' shadows lie on this ground, so that they follow every slope of it.
+    const dots = points / (ground.X(SIDE) - ground.X(0));
+    g.globalAlpha = 0.6;
+    shade.feet.forEach((f, i) => {
+      const [s, o] = [shade.size[i]! * dots, shade.of];
+      g.drawImage(o.picture, (f.x - ground.X(corner[0])) * dots + o.x * s, (f.z - ground.Z(corner[1])) * dots + o.z * s, o.w * s, o.d * s);
+    });
     const t = new THREE.Texture(await createImageBitmap(sheet));
     t.flipY = false;
     t.colorSpace = THREE.SRGBColorSpace;

@@ -4,6 +4,7 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { paper } from "../../models/paper";
 import { clamp } from "./stage";
 
 /** Fewer sides to everything round, for a phone. */
@@ -31,8 +32,54 @@ const along = (from: number, to: number, r: number, color: string, seg = 14) => 
   return paint(g.translate(m.x, m.y, m.z), color);
 };
 
-/** A kiln line in miniature, with the proportions of the large one: tower, kiln on its piers, cooler, silos and stack. */
-export function kilnLine(): { body: THREE.BufferGeometry; hot: THREE.BufferGeometry } {
+/** How near a mark is to the reader, 0 over the whole country and 1 beside a plant, for a vertex shader of instances. */
+const NEARNESS = "(1.0 - smoothstep(74.0, 135.0, -(viewMatrix * instanceMatrix[3]).z))";
+const vec3 = (v: THREE.Vector3) => `vec3(${v.toArray().map((n) => n.toFixed(4)).join(", ")})`;
+/**
+ * Paint for the kiln lines of the map. From afar a kiln is a stroke of fire, and that is all one can make out of a plant.
+ * Close by it is a shell of steel, hottest at the burner, whose light falls on the piers, the cooler and the silos.
+ */
+export function lineWork(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.1, flatShading: true });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = `varying vec3 vOwn, vOut; varying float vNear;\n${s.vertexShader}`.replace("#include <begin_vertex>", `#include <begin_vertex>\n  vOwn = position; vOut = normal; vNear = ${NEARNESS};`);
+    s.fragmentShader = `varying vec3 vOwn, vOut; varying float vNear;\n${s.fragmentShader}`.replace(
+      "#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+  {
+    vec3 a = ${vec3(HIGH)}, b = ${vec3(LOW)} - a, p = vOwn - a;
+    float t = dot(p, b) / dot(b, b);
+    float shell = step(distance(p, t * b), 0.1345) * step(-0.001, t) * step(t, 1.001);
+    float fire = shell * step(0.72, t) * step(t, 0.97) * (1.0 - vNear);
+    float heat = smoothstep(0.3, 1.0, t);
+    vec3 lamp = vec3(1.12, 0.3, 0.42) - vOwn;
+    float falls = max(dot(normalize(vOut), normalize(lamp)), 0.0) / (0.3 + 3.2 * dot(lamp, lamp));
+    totalEmissiveRadiance += vNear * (shell * heat * heat * mix(vec3(0.34, 0.03, 0.006), vec3(1.5, 0.36, 0.05), heat * heat) + (1.0 - shell) * falls * diffuseColor.rgb * vec3(1.5, 0.55, 0.14));
+    totalEmissiveRadiance = mix(totalEmissiveRadiance, ${vec3(new THREE.Vector3(...new THREE.Color("#ff6a14").toArray()).multiplyScalar(2.6))}, fire);
+    diffuseColor.rgb *= 1.0 - fire;
+  }`,
+    );
+  };
+  return m;
+}
+/** The shadow that a thing throws on level ground, as a picture: `x`, `z`, `w` and `d` say where it lies round the thing's foot. */
+export function shadowOf(shape: THREE.BufferGeometry, sun: THREE.Vector3, dots = 40) {
+  const at = shape.attributes.position!;
+  const flat = Array.from({ length: at.count }, (_, i) => [at.getX(i) - (at.getY(i) * sun.x) / sun.y, at.getZ(i) - (at.getY(i) * sun.z) / sun.y] as const);
+  const [x, z] = [0, 1].map((k) => Math.min(...flat.map((p) => p[k]!)) - 0.1) as [number, number];
+  const [w, d] = [0, 1].map((k) => Math.max(...flat.map((p) => p[k]!)) + 0.1 - [x, z][k]!) as [number, number];
+  const picture = paper(Math.ceil(w * dots), Math.ceil(d * dots));
+  const g = picture.getContext("2d")!;
+  // All triangles in one path would cancel each other out where they turn different ways, so each is filled by itself.
+  for (let i = 0; i < flat.length; i += 3) {
+    g.beginPath();
+    for (const [px, pz] of flat.slice(i, i + 3)) g.lineTo((px - x) * dots, (pz - z) * dots);
+    g.fill();
+  }
+  return { picture, x, z, w, d };
+}
+/** A kiln line in miniature, with the proportions of the large one: tower, kiln on its piers, cooler, silos and stack. `lineWork` has the fire of the kiln in its paint. */
+export function kilnLine(band = true): { body: THREE.BufferGeometry; hot: THREE.BufferGeometry } {
   const [steel, stone, sheet, shell, dark] = ["#5b7892", "#a8a59d", "#cfcdc4", "#93705a", "#3d4a56"];
   const parts: THREE.BufferGeometry[] = [];
   // Tower: four columns, a floor to each stage, braces, and a string of cyclones with their ducts.
@@ -67,7 +114,7 @@ export function kilnLine(): { body: THREE.BufferGeometry; hot: THREE.BufferGeome
   parts.push(box(0.46, 0.85, 0.42, -2.3, 0.425, 0, sheet), box(0.5, 0.05, 0.46, -2.3, 0.87, 0, dark));
   parts.push(round(0.06, 0.095, 2.6, -2.3, 1.3, -0.55, stone, 14), round(0.082, 0.085, 0.14, -2.3, 2.1, -0.55, "#c8553a", 14), round(0.072, 0.075, 0.14, -2.3, 2.4, -0.55, "#c8553a", 14));
   parts.push(paint(new THREE.SphereGeometry(0.46, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(-0.62, 0, -1), stone));
-  const lamps: THREE.BufferGeometry[] = [along(0.72, 0.97, 0.134, "#ff6a14", 20), round(0.025, 0.025, 0.06, -2.3, 2.63, -0.55, "#ff4020", 6)];
+  const lamps: THREE.BufferGeometry[] = [...(band ? [along(0.72, 0.97, 0.134, "#ff6a14", 20)] : []), round(0.025, 0.025, 0.06, -2.3, 2.63, -0.55, "#ff4020", 6)];
   for (let i = 0; i < 6; i++) lamps.push(box(0.04, 0.028, 0.02, -1.62 + (i % 3) * 0.16, 0.6 + i * 0.44, 0.35, "#ffd08a"));
   lamps.push(box(0.36, 0.02, 0.26, 1.42, 0.405, 0, "#d8541a"));
   return { body: mergeGeometries(parts), hot: mergeGeometries(lamps) };
@@ -211,21 +258,40 @@ void main() {
   };
 }
 
-/** Light that a plant throws on the land round it. */
-export function glows(at: THREE.Vector3[], size: number[]): THREE.InstancedMesh {
+/** Light that a plant throws on the land round it. With `far` it is a sign for plants seen from afar, and goes out close by. */
+export function glows(at: THREE.Vector3[], size: number[], far = false): THREE.InstancedMesh {
   const m = new THREE.ShaderMaterial({
     name: "kiln glow",
     transparent: true,
     depthWrite: false,
     depthTest: false,
     blending: THREE.AdditiveBlending,
-    vertexShader: "varying vec2 vAt; void main() { vAt = position.xz; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }",
-    fragmentShader: "varying vec2 vAt; void main() { float d = length(vAt); float a = max(0.0, 1.0 - d); gl_FragColor = vec4(vec3(1.0, 0.36, 0.08) * (0.42 * a * a * a + 0.75 * exp(-d * d * 34.0)), 1.0); }",
+    vertexShader: `varying vec2 vAt; varying float vOn; void main() { vAt = position.xz; vOn = ${far ? `1.0 - ${NEARNESS}` : "1.0"}; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: "varying vec2 vAt; varying float vOn; void main() { if (vOn <= 0.0) discard; float d = length(vAt); float a = max(0.0, 1.0 - d); gl_FragColor = vec4(vec3(1.0, 0.36, 0.08) * (0.42 * a * a * a + 0.75 * exp(-d * d * 34.0)) * vOn, 1.0); }",
   });
   const mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), m, at.length);
   at.forEach((p, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeScale(size[i]!, 1, size[i]!).setPosition(p.x, p.y + 0.15, p.z)));
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
+  return mesh;
+}
+
+/** What takes the glow's place close by: the burner's light on the ground under the kiln's hot end and the cooler. It lies under the plant, and is drawn before it. */
+export function pools(at: THREE.Vector3[], size: number[]): THREE.InstancedMesh {
+  const m = new THREE.ShaderMaterial({
+    name: "kiln pool",
+    // Among the solid things, which are drawn first, and after the ground.
+    transparent: false,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec2 vAt; varying float vOn; void main() { vAt = position.xz; vOn = ${NEARNESS}; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: "varying vec2 vAt; varying float vOn; void main() { float a = max(0.0, 1.0 - length(vAt)); if (vOn * a <= 0.0) discard; gl_FragColor = vec4(vec3(0.42, 0.13, 0.025) * a * a * vOn, 1.0); }",
+  });
+  const mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), m, at.length);
+  at.forEach((p, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeScale(size[i]! * 1.7, 1, size[i]! * 1.05).setPosition(p.x + 1.05 * size[i]!, p.y + 0.1, p.z + 0.2 * size[i]!)));
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1;
   return mesh;
 }
 
