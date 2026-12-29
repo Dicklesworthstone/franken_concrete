@@ -34,7 +34,7 @@ for (const path of new Set(cards.map((c) => c.path))) {
   await page.goto(new URL(path, server.url).href, { waitUntil: "load" });
   await page.addStyleTag({ content: ".top,.nudge{visibility:hidden!important}.reveal{opacity:1!important;transform:none!important}" });
   // What would stand cut in half at the foot of a card.
-  await page.addStyleTag({ content: ".tally:has(+.docks),.docks .land,.casefile~*,.slagfeed>div+div,.price-of .xs,.tariff .key,.tariff .key~*{visibility:hidden!important}" });
+  await page.addStyleTag({ content: ".tally:has(+.docks),.docks .land,.casefile~*,.slagfeed>div+div,.price-of .xs,.tariff .key,.tariff .key~*,.setmore,.ribbons>.key{visibility:hidden!important}" });
   for (const { id } of cards.filter((c) => c.path === path)) {
     const scene = await page.evaluate((id) => document.querySelector<HTMLElement>(`#${id} .fig.lab`)?.id.slice(4), id);
     const still = join(media, "lab", `${scene}.webp`);
