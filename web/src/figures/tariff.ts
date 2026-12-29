@@ -7,12 +7,19 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const SHADE: Record<string, string> = { "on-peak": "on", "mid-peak": "mid", "off-peak": "off" };
 export const DAYS: Record<State["day"], string> = { first_day: "First", middle_day: "Middle", last_day: "Last" };
 
-/** What the crew goes by, short enough for a block of the map: start below so many hours of sales, or never. */
+/** What the crew goes by, short enough for a block of the map: start below so many hours of sales, or never. Two ranges take two lines. */
 export function spoken(ranges: [number, number][], holds: number) {
   if (!ranges.length) return "never";
-  const [[from, to]] = ranges as [[number, number]];
-  if (ranges.length === 1 && from === 0) return to >= 24 * holds - 2 ? "always" : to < 0.5 ? "empty" : `${fmt(Math.round(to))} h`;
-  return ranges.map(([a, b]) => `${Math.round(a)}–${Math.round(b)}`).join(", ") + " h";
+  // It's told in whole hours, so a gap of minutes between two ranges is none.
+  const apart: [number, number][] = [];
+  for (const [a, b] of ranges) {
+    const last = apart.at(-1);
+    if (last && Math.round(a) <= Math.round(last[1])) last[1] = b;
+    else apart.push([a, b]);
+  }
+  const [[from, to]] = apart as [[number, number]];
+  if (apart.length === 1 && from === 0) return to >= 24 * holds - 2 ? "always" : to < 0.5 ? "empty" : `${fmt(Math.round(to))} h`;
+  return apart.map(([a, b]) => `${Math.round(a)}–${Math.round(b)}`).join("\n");
 }
 
 /** The parts of a year's bill, in the order of the bar. */
@@ -53,7 +60,7 @@ export default figure<State, Data>({
         // In summer mid-peak comes twice a day. The rule is worked out for the first hour of it.
         const text = told.has(period) ? "" : rule(m + 1, period);
         told.add(period);
-        return `<i class="${SHADE[period]}${text === "never" ? " shut" : ""}" style="left:${pct(from, 0, 24)};width:${pct(to - from, 0, 24)}">${text}</i>`;
+        return `<i class="${SHADE[period]}${text === "never" ? " shut" : text.includes("\n") ? " stacked" : ""}" style="left:${pct(from, 0, 24)};width:${pct(to - from, 0, 24)}">${text}</i>`;
       });
       return `<li><span>${name}</span><div>${blocks.join("")}</div></li>`;
     }).join("");
@@ -64,7 +71,7 @@ export default figure<State, Data>({
       .join("");
     const today = `On the ${DAYS[s.day].toLowerCase()} working day of a month`;
     return `<div class="tariff"><div class="costs"><p class="micro">What the mill’s year costs</p><ol>${rows}</ol><ul class="key" aria-hidden="true">${parts(w, d).map(([cls, label]) => `<li><i class="${cls}"></i>${label}</li>`).join("")}</ul><p class="micro">What the first hour of each adds to a month’s bill</p><ul class="first">${first}</ul></div>
-<div class="crew" aria-hidden="true"><p class="micro">When a mill that stands should start</p><p>${s.way === "best" ? `${today}, as each period begins and its charge isn’t paid yet: if the silo holds less than this many hours of sales.` : s.way === "never_in_dearest" ? "On every working day: whenever the silo has room, and never on-peak." : "On every working day: whenever the silo has room."}</p>
+<div class="crew" aria-hidden="true"><p class="micro">When a mill that stands should start</p><p>${s.way === "best" ? `${today}, as each period begins and its charge isn’t paid yet: if the silo holds less than this many hours of sales.${months.includes(" stacked") ? " Where two ranges stand, it has to be in one of them." : ""}` : s.way === "never_in_dearest" ? "On every working day: whenever the silo has room, and never on-peak." : "On every working day: whenever the silo has room."}</p>
 <div class="hourline"><span></span><div>${clock.map(([text, hour]) => `<i style="left:${pct(hour, 0, 24)}">${text}</i>`).join("")}</div></div><ol>${months}</ol></div></div>
 ${reads([
   [w.saves < 0 ? "Lost in a year" : "Saved in a year", usd(Math.abs(w.saves)), w.way === "until_full" ? "the others are held against this way" : `${fmt((100 * Math.abs(w.saves)) / d.ways[0]!.all, 1)}% ${w.saves < 0 ? "on top of" : "off"} the first way`, w.saves > 0 ? "go" : w.saves < 0 ? "hold" : undefined],

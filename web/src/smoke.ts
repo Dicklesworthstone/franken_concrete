@@ -26,9 +26,17 @@ const expect = (ok: unknown, what: string) => void (ok || faults.push(what));
 const PHONE: BrowserContextOptions = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true };
 const DESK: BrowserContextOptions = { viewport: { width: 1440, height: 900 } };
 
+/** Runs in the page: a scene's label is made in the corner and told its place later, and until then nobody may see it. */
+const watchLabels = () =>
+  new MutationObserver((all) => {
+    for (const { target, addedNodes } of all)
+      if ((target as Element).matches?.("[data-pins]"))
+        for (const el of addedNodes) if (el instanceof HTMLElement && !el.style.transform && +getComputedStyle(el).opacity > 0.02) console.error(`the label “${el.textContent}” can be seen before it has a place`);
+  }).observe(document, { childList: true, subtree: true });
+
 async function visit(browser: Browser, name: string, path: string, options: BrowserContextOptions, ...first: (() => void)[]) {
   const context = await browser.newContext(options);
-  for (const f of first) await context.addInitScript(f);
+  for (const f of [watchLabels, ...first]) await context.addInitScript(f);
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   const asked: string[] = [];

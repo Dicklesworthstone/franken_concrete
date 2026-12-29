@@ -115,7 +115,7 @@ export const ABOUT: Record<string, string> = {
   triage: "Start here: what the engine can do and what to try first.",
   capabilities: "The full catalog, in JSON: every command, its inputs, its limits and working examples.",
   doctor: "Check the build and its toolchain.",
-  "robot-docs": "The whole manual in one call, written for agents.",
+  "robot-docs": "The whole manual in one call, written for agents. Name a command and get only its page.",
   "refusal explain": "Look up any refusal by number and get the rule and the next step.",
   "units convert": "Turn an amount or a rate into another unit, exactly.",
   "units explain": "See an amount in every unit it can take, and whether amounts like it may be added up.",

@@ -945,7 +945,9 @@ test("the tariff's map has the hours of the engine's own example, and the crew's
   expect(bill.input({ busy: "75", holds: "3" })).toEqual(JSON.parse(readFileSync(new URL("../../fixtures/mill/bill.json", import.meta.url), "utf8")));
   expect(bill.working(1).map((b) => `${b.period} ${b.from}-${b.to}`)).toEqual(["off-peak 0-8", "mid-peak 8-17", "on-peak 17-21", "off-peak 21-24"]);
   expect(bill.working(7).map((b) => `${b.period} ${b.from}-${b.to}`)).toEqual(["off-peak 0-8", "mid-peak 8-12", "on-peak 12-18", "mid-peak 18-23", "off-peak 23-24"]);
-  expect([rule([], 3), rule([[0, 35.3]], 3), rule([[0, 71.7]], 3), rule([[0, 0.3]], 3), rule([[0, 16.9], [17.9, 19.6]], 1)]).toEqual(["never", "35 h", "always", "empty", "0–17, 18–20 h"]);
+  expect([rule([], 3), rule([[0, 35.3]], 3), rule([[0, 71.7]], 3), rule([[0, 0.3]], 3), rule([[0, 16.9], [17.9, 19.6]], 1)]).toEqual(["never", "35 h", "always", "empty", "0–17\n18–20"]);
+  // A gap that whole hours don't show is left out, and one that they do show stays.
+  expect(rule([[0, 53.6], [53.8, 54], [54.6, 56.8]], 3)).toBe("0–54\n55–57");
 });
 
 test.skipIf(!knows.has("mill bill"))("a mill's year on a tariff: the parts of the bill add up, and a charge is the tariff's own", async () => {

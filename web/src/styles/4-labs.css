@@ -91,6 +91,8 @@
   font-variant-numeric: tabular-nums;
   color: var(--text);
   white-space: nowrap;
+  /* A new label is in the corner until it's told its place, and nobody should see it there. */
+  opacity: 0;
   transition: opacity 0.25s;
   will-change: transform;
 }
