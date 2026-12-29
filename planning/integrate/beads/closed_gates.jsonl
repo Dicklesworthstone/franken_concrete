@@ -49,9 +49,11 @@
 {"id": "fcb-00v.5.2", "title": "GATE-CONTRACT-01: every crate has CONTRACT.md headings; no unowned refusals or layer violations", "status": "closed"}
 {"id": "fcb-00v.5.3", "title": "GATE-REF-01 (registry leg): Registry, enum, docs, exits, effect states agree; exit 9 iff EffectUnknown; FX-ENV-EPI-01 (M0)", "status": "closed"}
 {"id": "fcb-00v.6.1", "title": "GATE-UNIT-01: 59/59 planted basis errors incl. FX-CAP-MEAS-01; Exact bridges round-trip on 10⁶ values (M0)", "status": "closed"}
+{"id": "fcb-00v.7.1", "title": "GATE-CLAIM-01: NL-1…NL-14 on 10⁵ DAGs; FX-EVID-NL1, ORIGIN, VERIFY; golden bytes; String measurand fails (M0)", "status": "closed"}
 {"id": "fcb-00v.7.2", "title": "GATE-FLAGS-01: Flag names only in noclaim and golden file; 16/16 bad envelopes exit 8 (M0)", "status": "closed"}
 {"id": "fcb-00v.7.3", "title": "GATE-STACK-01: Planted verdict enum fails build; Shadow sim_only refuses 401; determinations scoped (M0)", "status": "closed"}
 {"id": "fcb-00v.8.1", "title": "GATE-TICKET-LIMIT-01: No code path constructs a default DischargeTerm (M0)", "status": "closed"}
+{"id": "fcb-00v.9.1", "title": "GATE-LEDGER-01 (in-memory rebuild): 100 certs replay on both ISAs; fconc-verify in-memory rebuild (M0), fsqlite projection (M1)", "status": "closed"}
 {"id": "fcb-00v.9.2", "title": "GATE-CONS-01 (types and toy ledger): 10⁶ fuzzed commits; calcination, capture, scale-bias, water fixtures (M0 types/toy; M1 kernels)", "status": "closed"}
 {"id": "fcb-ck3y.1", "title": "GATE-TWIN-WX-01 (§44.25): M1: each plant's weather rebuilt byte for byte from NOAA's station files; a second reader agrees; drying as…", "status": "closed"}
 {"id": "fcb-u4k.18.2", "title": "GATE-TWIN-LANE-01 [BD-034]: TwinAdmission gate (M3, rerun M4): IUT, both lanes beat seasonal naive at one-sided 0.025 over 12…", "status": "closed"}
