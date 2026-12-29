@@ -47,6 +47,8 @@ export const warmStages = () => void (drawer ??= start());
  * Looking means reading a dot, and for that the page stands still until the graphics card has done all it was asked: up to
  * 110 ms in Chrome and 540 ms in Firefox. In those two a canvas takes its new size along with its first picture, so its
  * width tells the same at no cost.
+ *
+ * A computer with its hands full may need seconds. The still picture stands there for as long as that takes.
  */
 async function arrived(canvas: HTMLCanvasElement, before: number) {
   const dot = navigator.vendor.startsWith("Apple") && Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
@@ -55,7 +57,7 @@ async function arrived(canvas: HTMLCanvasElement, before: number) {
     dot.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
     return dot.getImageData(0, 0, 1, 1).data[3]! > 0;
   };
-  for (let i = 0; i < 120 && !there(); i++) await new Promise((go) => setTimeout(go, 16));
+  for (let i = 0; i < 300 && !there(); i++) await new Promise((go) => setTimeout(go, i < 120 ? 16 : 100));
 }
 
 /**
