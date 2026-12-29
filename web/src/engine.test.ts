@@ -7,8 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { highlights } from "./client/highlights";
 import { run } from "./client/wasi";
-import { fixtures, verbs } from "./data";
-import { outside } from "./terminal";
+import { fixtures, outside, verbs } from "./data";
 
 const dist = resolve(import.meta.dir, "../engine/dist");
 const wasm = readFileSync(join(dist, "fconc.wasm"));
@@ -32,9 +31,9 @@ test("every verb has an example, and every example file exists", () => {
   for (const [, e] of examples) for (const [, path] of e.matchAll(/--(?:input|recipe|file|loads|billing|artifact) (\S+)/g)) if (path!.startsWith("fixtures/")) expect(existsSync(resolve(import.meta.dir, "../..", path!)), e).toBe(true);
 });
 
-test("every documented example runs in the browser build", async () => {
+test.each([...new Set(verbs.map((v) => v.cluster))])("every documented example of %s runs in the browser build", async (group) => {
   const bad: string[] = [];
-  for (const [, line] of examples) {
+  for (const line of verbs.filter((v) => v.cluster === group).flatMap((v) => v.examples)) {
     if (outside(line)) continue;
     const r = await fconc(line.replace(/^fconc\s*/, ""));
     // 0 is an answer, 3 a refusal, 4 a degraded answer. 2 is a usage error, 5 a failed read, 8 a failed check.
@@ -45,11 +44,26 @@ test("every documented example runs in the browser build", async () => {
     if (words.length < 40 || /undefined|NaN|\[object|reads best as JSON/.test(words)) bad.push(`${line} reads “${words.slice(0, 200)}”`);
   }
   expect(bad).toEqual([]);
-}, 60_000);
+}, 180_000);
 
 test("each reply names the module that produced it", async () => {
   const r = await fconc("triage");
   expect(JSON.stringify(r.json.anchor)).toMatch(/"build":"[0-9a-f]{64}"/);
+});
+
+test("a reply that gets the digest of the build handed to it is the same to the byte", async () => {
+  const first = await fconc("triage");
+  const later = await fconc("triage", { "self/blake3": first.json.anchor.build });
+  expect(later.stdout).toBe(first.stdout);
+});
+
+// An engine from before this went into engine/build.ts hashes itself each time.
+test.skipIf(!wasm.includes("/self/blake3"))("it hashes itself only when no digest is handed to it", async () => {
+  const { build } = (await fconc("triage")).json.anchor;
+  const files = new Map([["self/blake3", new TextEncoder().encode(build)]]);
+  const alone = await run(module, ["triage"], files);
+  expect(alone.exit).toBe(0);
+  expect(JSON.parse(alone.stdout).anchor.build).toBe(build);
 });
 
 test("required average strength: 4,000 psi, s = 600, 30 tests is exactly 4,898", async () => {

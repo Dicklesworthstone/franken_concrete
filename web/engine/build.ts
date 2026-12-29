@@ -11,8 +11,9 @@
  *
  * `fconc` hashes its own executable so that every reply names the build that produced it, and std cannot find the
  * running executable on this target. The page therefore mounts the module's own bytes at /self/fconc.wasm and the copy
- * reads them from there. The build stops unless that expression occurs exactly once, so any other change to the CLI
- * passes through untouched.
+ * reads them from there. Thirteen megabytes take it some 30 ms, on a phone several times as long, so the page hands the
+ * digest of the first reply back to it at /self/blake3 for the ones after it. The build stops unless the place that is
+ * changed occurs exactly once, so any other change to the CLI passes through untouched.
  */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,8 +30,9 @@ const option = (name: string) => {
   return at < 0 ? undefined : (process.argv[at + 1] ?? "");
 };
 
-const FIND = "std::env::current_exe().and_then(std::fs::read)";
-const USE = 'std::fs::read("/self/fconc.wasm")';
+const FIND = "std::env::current_exe().and_then(std::fs::read) {\n        Ok(bytes) => hash_bytes(&bytes).to_hex(),\n";
+const USE =
+  'std::fs::read_to_string("/self/blake3").or_else(|_| std::fs::read("/self/fconc.wasm").map(|bytes| hash_bytes(&bytes).to_hex())) {\n        Ok(digest) => digest,\n';
 /** The dispatch search recurses, so the module gets an 8 MiB stack. */
 const CONFIG = `[target.${triple}]\nrustflags = ["-C", "link-arg=-zstack-size=8388608"]\n`;
 const SHRINK = ["-Os", "--enable-bulk-memory", "--enable-sign-ext", "--enable-nontrapping-float-to-int", "--enable-mutable-globals"];
