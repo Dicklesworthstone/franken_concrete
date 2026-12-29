@@ -435,8 +435,6 @@ test("96 mornings turn a $2,220 loss into $24, with every yard placed", async ()
 }, 400_000);
 
 test("two federal tables bound 90 plants, and Florida’s clash", async () => {
-  card("market", "90 plants.");
-  card("market", "Florida’s records clash");
   const d: any = await country.run(ask, country.state);
   expect(d.c.plants).toHaveLength(90);
   expect(country.say(country.state, d)).toContain("Bloomsdale, MO made 3.57 to 3.95 million tonnes.");
@@ -475,6 +473,8 @@ test("the ready-mix yards on the map are the ones in the archive, and the card c
 
 test.skipIf(!knows.has("twin haul"))("the haul scene ships what the engine says, with everything open and with a district closed", async () => {
   says("all 68 million tonnes from 94 plants and 34 ports to 3,108 counties");
+  card("market", "94 plants, 34 ports");
+  card("market", "3,108 counties");
   // The ranking of closures is worked out when the site is built, and plays no part in the plan.
   tables.load = async () => ({ losses: [] }) as any;
   const table: Table = await records.load("haul");

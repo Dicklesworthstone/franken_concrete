@@ -50,9 +50,9 @@ export const CARDS: Record<"home" | "dispatch" | "load" | "strength" | "kiln" | 
   market: {
     chapter: "market",
     kick: "The market",
-    head: ["Two public", "tables *bound", "90 plants.*"],
-    facts: ["USGS + EPA, 2023", "Exact ranges", "Florida’s records clash"],
-    alt: "A relief map of the United States with 90 cement plants as columns of light and Florida in red, with the words: Two public tables bound 90 plants.",
+    head: ["Close a plant,", "*re-route", "the country.*"],
+    facts: ["94 plants, 34 ports", "3,108 counties", "No plan beats it"],
+    alt: "A relief map of the United States with the cement of 94 plants and 34 ports on its way to the counties around them, with the words: Close a plant, re-route the country.",
   },
   proof: {
     chapter: "proof",

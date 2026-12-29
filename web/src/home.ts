@@ -70,7 +70,7 @@ export const chapters = [
   { id: "load", label: "The load", title: "Mixer truck weights and bridge limits", headline: "Check the truck and driver *before they move*.", blurb: "Send a loaded truck at 204 real Pittsburgh bridges, and see which ones are rated below it. One call, straight from the federal record." },
   { id: "strength", label: "Strength", title: "Concrete mix design and strength tests", headline: "Steadier concrete *needs less cement*.", blurb: "Find the cheapest cubic yard at real cement prices, with a proof that nothing beats it. Then put a price on the scatter in your tests." },
   { id: "kiln", label: "The kiln", title: "Cement kiln raw mix, heat and CO₂", headline: "The cheapest rock that *still makes clinker*.", blurb: "Find the cheapest raw mix that works on every assay, and account for every kilogram of carbon dioxide." },
-  { id: "market", label: "The market", title: "US cement plants and public forecasts", headline: "Price the plant’s time. *Read the totals*.", blurb: "See what two federal tables prove about 90 real cement plants, and what an hour of plant time is worth." },
+  { id: "market", label: "The market", title: "US cement plants, prices, freight and docks", headline: "Read the cement market *plant by plant*.", blurb: "Owners, prices, docks and freight of US cement, from federal records. Take a plant away and see the whole country re-route." },
   { id: "proof", label: "Proof", title: "Answers you can check yourself", headline: "Check the answer *without trusting the solver*.", blurb: "Tamper with an answer and watch the checker catch it. Look up any refusal, then hand the whole thing to an agent." },
 ] as const;
 const [dispatch, load, strength, kiln, market, proof] = chapters;
@@ -639,7 +639,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       number: "5",
       label: market.label,
       title: market.headline,
-      lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
+      lede: "Who owns each plant, what a tonne sold for and which ships came in are all in public records, and the engine has read them. Take a plant away, and it works out how the rest of the country makes up for it.",
       jumps: [["country", "90 real plants"], owned && ["owners", "Who owned them"], lands && ["docks", "Where ships land it"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], grinds && ["grind", "When to grind"], billed && ["tariff", "The power bill"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
       sections: [
         {
