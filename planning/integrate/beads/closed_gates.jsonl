@@ -56,14 +56,22 @@
 {"id": "fcb-00v.9.1", "title": "GATE-LEDGER-01 (in-memory rebuild): 100 certs replay on both ISAs; fconc-verify in-memory rebuild (M0), fsqlite projection (M1)", "status": "closed"}
 {"id": "fcb-00v.9.2", "title": "GATE-CONS-01 (types and toy ledger): 10⁶ fuzzed commits; calcination, capture, scale-bias, water fixtures (M0 types/toy; M1 kernels)", "status": "closed"}
 {"id": "fcb-ck3y.1", "title": "GATE-TWIN-WX-01 (§44.25): M1: each plant's weather rebuilt byte for byte from NOAA's station files; a second reader agrees; drying as…", "status": "closed"}
+{"id": "fcb-u4k.16.2", "title": "GATE-ROBOT-01: a scripted docs-only client completes 20 tasks", "status": "closed"}
 {"id": "fcb-u4k.18.2", "title": "GATE-TWIN-LANE-01 [BD-034]: TwinAdmission gate (M3, rerun M4): IUT, both lanes beat seasonal naive at one-sided 0.025 over 12…", "status": "closed"}
+{"id": "fcb-u4k.19.3", "title": "GATE-MKT-02: price-book replay reproduces KAT-CON-13 to the cent", "status": "closed"}
+{"id": "fcb-u4k.19.4", "title": "GATE-REG-01: 12 fixtures × 3 valid dates + 2 record times, zero mismatches", "status": "closed"}
+{"id": "fcb-u4k.19.5", "title": "GATE-REG-02: §45Q fixture keeps binds while FR 2025-17923 pends (INV-REG-3/4 test)", "status": "closed"}
+{"id": "fcb-u4k.19.6", "title": "GATE-REG-03: jurisdiction fixtures (B.6.a, B.6.b, App. A) zero mismatches; owner/NAICS → 150", "status": "closed"}
+{"id": "fcb-u4k.19.7", "title": "GATE-CO2-01: KA-B6-CO2-01…03 within 1e-4 t/t; KAT-CON-24 435,750 t", "status": "closed"}
 {"id": "fcb-u4k.31.1", "title": "GATE-TAPE-SETTLE-01: M1: six tapes settle a hand-computed month exactly; revisions, suppressed cells and late captures named", "status": "closed"}
 {"id": "fcb-u4k.32.1", "title": "GATE-DSP-INVAR-01 (M1 leg): M1: five properties hold on 10⁴ seeded scenarios each and on every small case", "status": "closed"}
 {"id": "fcb-u4k.33.1", "title": "GATE-LOOP-01: M1: two policies play 200 seeded days end to end; byte-identical rerun; self-comparison exactly 0", "status": "closed"}
 {"id": "fcb-u4k.34.1", "title": "GATE-TWIN-TABLE-01 (§44.13): M1: 99 plant ids by code and Newberry rebuilt byte-identically from the archived files, every cell traced…", "status": "closed"}
 {"id": "fcb-u4k.38.1", "title": "GATE-TWIN-TERM-01: M1: every cement terminal cites its list and edition; duplicates merged; every state prints Incomplete", "status": "closed"}
 {"id": "fcb-u4k.39.1", "title": "GATE-DSP-CEIL-01 (§44.21, §44.22): M1: a floor under every honest dispatcher, exact on two toy days; zero-mean surprise; foresight alarm within…", "status": "closed"}
+{"id": "fcb-u4k.40.1", "title": "GATE-TWIN-HEAT-01 (§44.23): M1: a FrankenSim section matches two exact answers and an independent model; its errors against 32…", "status": "closed"}
 {"id": "fcb-u4k.41.1", "title": "GATE-TWIN-LOAD-01 (§44.24): M1: temperature, slump and drum turns of each load from cited measurements, equal in two programs; Unknown…", "status": "closed"}
+{"id": "fcb-u4k.42.1", "title": "GATE-TWIN-KILN-01 (§44.24): M1: one named kiln's temperatures along its length; heat balances to 0.1%; errors against published shell…", "status": "closed"}
 {"id": "fcb-u4k.43.1", "title": "GATE-TWIN-HAUL-01 (§44.26): M1: the least haul of cement rebuilt byte for byte; two solvers prove the same total and the same value of…", "status": "closed"}
 {"id": "fcb-u4k.44.1", "title": "GATE-TWIN-RMX-01 (§44.27): M1: the places with a ready-mix permit rebuilt byte for byte; each of EPA's sites in one place; no total for…", "status": "closed"}
 {"id": "fcb-u4k.45.1", "title": "GATE-DSP-INVAR-01 (§44.28): M1: five properties hold on 10⁴ seeded scenarios each and on every small case", "status": "closed"}
