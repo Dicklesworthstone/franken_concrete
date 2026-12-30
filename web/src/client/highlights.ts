@@ -337,6 +337,7 @@ const answered = (o: Obj) => {
 export const mistaken = (error: string, next?: string) =>
   `<div class="refused"><p>${esc(error)}</p>${next ? `<p class="next">Next: <code>${esc(next)}</code></p>` : ""}</div>`;
 export const highlights = (answer: unknown) => {
+  const named = new Map<string, number>();
   if (!isObj(answer)) return "<p>This answer reads best as JSON.</p>";
   if (typeof answer.error === "string") return mistaken(answer.error);
   const told = answered(spelled(answer));
@@ -347,7 +348,10 @@ export const highlights = (answer: unknown) => {
   const main = part(Object.fromEntries(all.filter((e) => !under(e))), 0, axis);
   const rest = part(Object.fromEntries(all.filter(under)), 0, axis);
   if (!main && !rest) return "<p>This answer reads best as JSON.</p>";
-  return (main && rest ? `${main}<details class="rest-of"><summary>What this rests on</summary>${rest}</details>` : main || rest) + from(answer);
+  const html = main && rest ? `${main}<details class="rest-of"><summary>What this rests on</summary>${rest}</details>` : main || rest;
+  // Tables of one name in two parts are told apart by a number, for those who go from region to region.
+  const apart = html.replace(/(role="region" aria-label=")([^"]*)/g, (_, start, name) => (named.set(name, (named.get(name) ?? 0) + 1), start + name + (named.get(name)! > 1 ? ", " + named.get(name) : "")));
+  return apart + from(answer);
 };
 /** What a refusal says, set large: the engine's no is an answer too. */
 export const refused = (r: Obj) =>

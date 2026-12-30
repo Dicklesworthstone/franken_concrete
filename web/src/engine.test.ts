@@ -109,7 +109,11 @@ test("a table keeps what its rows' parts share apart, and a series is drawn with
   const long = highlights({ rules });
   expect([long.split("<tr hidden>").length - 1, long.split("<tr").length - 2]).toEqual([rules.length - 8, rules.length]);
   for (const says of ["Yes", "No", "Indeterminate"]) expect(long).toContain(`<b>${rules.filter((r: { binds: string }) => r.binds === says).length}</b> ${says}`);
-  const { nation, months } = (await fconc("twin market")).json.data;
+  const market = (await fconc("twin market")).json.data;
+  const { nation, months } = market;
+  const labels = [...highlights(market).matchAll(/role="region" aria-label="(.*?)"/g)].map((m) => m[1]);
+  expect(labels.length).toBeGreaterThan(3);
+  expect(new Set(labels).size).toBe(labels.length);
   const lines = [...highlights({ months, nation }).matchAll(/<figure class="spark" data-is="(.*?)"><figcaption>(.*?)<small>/g)].map((m) => [m[2], m[1]!.split("|")] as const);
   const cement = lines.find(([name]) => name === "Cement")![1];
   expect(cement.length).toBe(months.length);
