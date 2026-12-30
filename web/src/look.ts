@@ -12,8 +12,8 @@
  * `opening` is the scene behind the headline. Its states are like {"minute":44} and {"break":"outage","minute":20}, and
  * {"play":10} lets the clock run on for that many seconds.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
 const argv = process.argv.slice(2);
@@ -36,6 +36,8 @@ const [name, out, ...states] = argv;
 if (!name || !out) throw Error("usage: bun src/look.ts <lab> <out.png> [state as JSON ...] [--after s] [--phone] [--bare] [--drag 'dx dy'] [--zoom k] [--detail full|light] [--size WxH] [--soft]");
 
 const folder = process.env.OUT_DIR ? resolve(process.env.OUT_DIR) : resolve(process.env.LOOK_DIR ?? dirname(resolve(out)), `look-${name}`);
+// A look clears its folder first, and once took the whole site from under a test that was reading it.
+if (existsSync(join(folder, "404.html"))) throw Error(`${folder} holds a whole site. Give the look a folder of its own.`);
 const built = Bun.spawnSync(["bun", resolve(import.meta.dir, "build.ts")], { env: { ...process.env, ONLY: name, OUT_DIR: folder, ART: "1" }, stdout: "pipe", stderr: "inherit" });
 if (built.exitCode) process.exit(built.exitCode);
 process.env.OUT_DIR = folder;
