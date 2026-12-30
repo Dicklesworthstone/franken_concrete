@@ -5,6 +5,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { labels } from "./client/console";
 import { highlights } from "./client/highlights";
 import { run } from "./client/wasi";
 import { fixtures, outside, verbs } from "./data";
@@ -89,6 +90,11 @@ test("the answer in words has its units, its days and its money right", async ()
   expect(docks.html).toMatch(/<footer class="from">.*href="https:\/\/coast\.noaa\.gov.*Read up to [A-Z][a-z]{2} \d+, 20\d\d\.<\/p><\/footer>$/);
   expect(docks.html).not.toMatch(/<dd>[\d,]+ days/);
   expect((await read("twin bids")).columns).toContain("Per yd³");
+  // Gases and units are spelled as people write them, and minutes and dollars for an hour say what they are.
+  const carbon = await read("kiln carbon --input fixtures/kiln_carbon/average_dry_kiln.json");
+  expect([carbon.fact("CH₄").length, carbon.fact("N₂O").length, carbon.fact("Clinker in the cement")]).toEqual([1, 1, ["90.9%"]]);
+  const left = await read("recon margin --loads fixtures/tickets/morning.json --billing fixtures/recon/morning.json --costs fixtures/recon/costs.json");
+  expect([left.fact("Truck"), left.fact("Site"), left.fact("Left")[1]]).toEqual([["326 min", "$423.80"], ["95 min"], "$112.64 per truck hour"]);
 }, 60_000);
 
 test("a table keeps what its rows' parts share apart, and a series is drawn with every month", async () => {
@@ -120,6 +126,13 @@ test("a table keeps what its rows' parts share apart, and a series is drawn with
   expect(cement[0]).toBe(`Jan 2025: ${show(nation.cement[0])}`);
   expect(cement.at(-1)).toEndWith(`: ${show(nation.cement.at(-1))}`);
 }, 60_000);
+
+test("no two examples of a command have the same name", () => {
+  for (const v of verbs) {
+    const names = labels([...new Set(v.examples)], v.name);
+    expect(new Set(names).size, `${v.name}: ${names.join(" | ")}`).toBe(names.length);
+  }
+});
 
 test("each reply names the module that produced it", async () => {
   const r = await fconc("triage");

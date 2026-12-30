@@ -1,5 +1,5 @@
 /** The terminal page: a console, and every command with the project's worked examples already on its disk. */
-import { label, paint } from "./client/console";
+import { labels, paint } from "./client/console";
 import { highlights } from "./client/highlights";
 import { outside, verbs, type Verb } from "./data";
 import { escape, title } from "./parts";
@@ -35,7 +35,9 @@ const bare = (example: string) => example.replace(/^fconc ?/, "");
 /** `answer` is what the engine says to `FIRST`, so the page is whole before any script runs. */
 export function terminal(answer: unknown) {
   const first = verbs.find((v) => FIRST.startsWith(`${v.name} `))!;
-  const others = first.examples.filter((e) => !outside(e)).map(bare).map((e) => `<button type="button" aria-pressed="${e === FIRST}">${escape(label(e, first.name))}</button>`);
+  const examples = first.examples.filter((e) => !outside(e)).map(bare);
+  const names = labels(examples, first.name);
+  const others = examples.map((e, i) => `<button type="button" aria-pressed="${e === FIRST}">${escape(names[i]!)}</button>`);
   const covered = new Set(GROUPS.flatMap(([, , c]) => c));
   const left = verbs.filter((v) => !covered.has(v.cluster));
   if (left.length) throw Error(`Commands without a group: ${left.map((v) => v.name).join(", ")}`);

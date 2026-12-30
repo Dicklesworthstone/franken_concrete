@@ -1,6 +1,6 @@
 /** The terminal: takes a command line, runs it on the project's fixtures, and prints the answer. */
 import { chrome } from "./chrome";
-import { label, paint } from "./console";
+import { labels, paint } from "./console";
 import { ask, warm } from "./engine";
 import { refusalCard, type RefusalRow } from "../refusal";
 import { highlights, mistaken, refused } from "./highlights";
@@ -86,11 +86,12 @@ function describe(typed: string) {
   }
   line.textContent = b?.dataset.about ?? "";
   const examples: string[] = b ? JSON.parse(b.dataset.more!) : [];
+  const names = labels(examples, b?.dataset.verb ?? "");
   more.replaceChildren(
-    ...(examples.length > 1 ? examples : []).map((e) => {
+    ...(examples.length > 1 ? examples : []).map((e, i) => {
       const chip = document.createElement("button");
       chip.type = "button";
-      chip.textContent = label(e, b!.dataset.verb!);
+      chip.textContent = names[i]!;
       chip.title = `fconc ${e}`;
       chip.setAttribute("aria-pressed", String(e === text.trim()));
       chip.addEventListener("click", () => void run((input.value = e)));

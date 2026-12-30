@@ -7,18 +7,18 @@ const SKIP =
 /** What a reader came for goes above the rest. */
 const FIRST = /^(told|run|swung|swapped|demand|results|summary|best|plan|money|batch|draws|verdict|members|totals|lanes|oracle|repair|execution)$/;
 /** What an answer rests on, for whoever checks it, is folded away under the answer. */
-const LAST = /^(sources|checks|tested|left_out|protocol|reports|at_odds|spread|aci|misses|setting|times_as_long|survey|costs|played_with|region|ground|assumed|rates|width|wander)$/;
+const LAST = /^(sources|checks|tested|left_out|protocol|reports|at_odds|spread|aci|misses|setting|times_as_long|survey|costs|played_with|region|ground|assumed|rates|width|wander|made_with)$/;
 /** Inside an answer of your own, what you gave it stands under what it says. */
 const GIVEN = /^(lab|pour|mix|new|tested|own_pairs|costs)$/;
 /** Names that say more to a person than the field's own, first those of an answer's own parts. */
 const PARTS: Record<string, string> = { told: "Your answer", checks: "How it was checked", tested: "Tested on", at_odds: "Where the sources differ" };
-const NAMED: Record<string, string> = { yd3: "Concrete", url: "Link", beside: "Compared with", really: "As counted", ytd: "Year to date", ytd_a_year_before: "Same months a year before", type_il_ytd: "Type IL, year to date", v: "Envelope version", issued_by_fc: "Issued by FrankenConcrete", interval_95_usd: "95% interval" };
+const NAMED: Record<string, string> = { yd3: "Concrete", url: "Link", beside: "Compared with", really: "As counted", ytd: "Year to date", ytd_a_year_before: "Same months a year before", type_il_ytd: "Type IL, year to date", v: "Envelope version", issued_by_fc: "Issued by FrankenConcrete", interval_95_usd: "95% interval", usd: "Dollars", t: "Tonnes", c: "Temperature", kwh_per_t: "Power", gj_per_t: "Heat", datum_14f: "Datum 14 °F", kj_41_5: "41.5 kJ per mol", double_per_20f: "Doubling per 20 °F", clinker_pct_of_cement: "Clinker in the cement", largest_m_to_a_street: "Farthest from a street" };
 
 /** `usd_per_mwh` and its like: money, heat or weight for one of something. */
-const RATE = /(?:^|_)(usd|dollars|gj|mj|kj|kg|gal|kwh)_per_(t|yd3|mwh|lb|mol|hour)$/;
+const RATE = /(?:^|(?<!_per)_)(usd|dollars|gj|mj|kj|kg|gal|kwh|lb|mmbtu|t_co2)_per_(t|yd3|yard|mwh|lb|mol|hour|truck_hour|dry_kg|short_ton)$/;
 /** With nothing before it, such a name is the label: "Per yd³". */
 const BARE = /^(usd|dollars)_per_/;
-const SIGN: Record<string, string> = { gj: "GJ", mj: "MJ", kj: "kJ", kwh: "kWh", mwh: "MWh", yd3: "yd³" };
+const SIGN: Record<string, string> = { gj: "GJ", mj: "MJ", kj: "kJ", kwh: "kWh", mwh: "MWh", yd3: "yd³", mmbtu: "million Btu", t_co2: "t CO₂", truck_hour: "truck hour", dry_kg: "dry kg", short_ton: "short ton" };
 /** What a field's last letters say it is measured in, and what to multiply by for a unit that people use. */
 const UNITS: [RegExp, string, number?][] = [
   [/(?<!ten)_(usd|dollars)$|^(usd|dollars|usd_a_year)$|(^|_)(cost|cash|revenue|fee)$|^(own_year|paid_hour|crew_hour)$|(?<!homes_)\bmargin$/, "$"],
@@ -31,15 +31,15 @@ const UNITS: [RegExp, string, number?][] = [
   [/_(hours|h)$/, "h"],
   [/_kw$/, "kW"],
   [/_tm(_with_all)?$/, "t·km", 1e-3],
-  [/_minutes$|^limit_min$/, "min"],
-  [/(?<!class)_c$/, "°C"],
+  [/_minutes$|^(limit|truck|site)_min$/, "min"],
+  [/(?<!class)_c$|^c$/, "°C"],
   [/_f$/, "°F"],
   [/_ft$/, "ft"],
   [/_in$/, "in"],
   [/(^|_)km$/, "km"],
   [/(^|_)miles$/, "miles"],
   [/_m_s$/, "m/s"],
-  [/_m$/, "m"],
+  [/_m$|_m_to_a_street$/, "m"],
   [/_um$/, "mm", 1e-3],
   [/_ug$/, "kg", 1e-9],
   [/_tons$/, "tons"],
@@ -50,7 +50,7 @@ const PRETTY: Record<string, string> = { "kg/kg": "", ratio: "", "t_CO2/t_clinke
 /** Numbers that only name a thing. They have no thousands. */
 const NAME = /(^|_)(ids?|zip|county|fips|facility|code|row|seeds?|version)$/;
 const YEAR = /(^|_)(years?|editions?|from|to|of|since|through|left_out|fitted_on|judged_on)$/;
-const SPELLED: Record<string, string> = { co2: "CO₂", o2: "O₂", cao: "CaO", mgo: "MgO", sio2: "SiO₂", al2o3: "Al₂O₃", fe2o3: "Fe₂O₃", so3: "SO₃", caco3: "CaCO₃", fc: "f′c", psi: "psi", yd3: "yd³", wcm: "w/cm", "w/cm": "w/cm", mwh: "MWh", "95": "95%" };
+const SPELLED: Record<string, string> = { co2: "CO₂", o2: "O₂", cao: "CaO", mgo: "MgO", sio2: "SiO₂", al2o3: "Al₂O₃", fe2o3: "Fe₂O₃", so3: "SO₃", caco3: "CaCO₃", fc: "f′c", psi: "psi", yd3: "yd³", wcm: "w/cm", "w/cm": "w/cm", mwh: "MWh", kwh: "kWh", gj: "GJ", mj: "MJ", kj: "kJ", ch4: "CH₄", n2o: "N₂O", psi2: "psi²", centre: "center", metres: "meters", "95": "95%" };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SMALL = new Set(["and", "of", "the", "to", "at", "if", "per", "a", "in"]);
 
@@ -62,12 +62,17 @@ const unitOf = (key: string): [sign: string, times: number] => {
   const found = UNITS.find(([re]) => re.test(key));
   return [found?.[1] ?? "", found?.[2] ?? 1];
 };
+/** A name that is spelled in a way of its own. A plain word among them still opens a label with a capital. */
+const proper = (w: string, i: number) => {
+  const s = SPELLED[w.toLowerCase()];
+  return s && !i && /^(center|meters)$/.test(s) ? s[0]!.toUpperCase() + s.slice(1) : s;
+};
 const words = (key: string) =>
   NAMED[key] ??
   (BARE.test(key) ? "per_" + key.replace(BARE, "") : key.replace("_w_cm", " w/cm").replace("_tm_", "_").replace("degree_hours", "degree hours").replace(RATE, "").replace(/_(us|usd|dollars|kg|lb|yd3|psi|m3|t|tm|kw|tons|tonnes|percent|pct|hours|min|minutes|km|miles|ft|um|ug|m_s)$/, "").replace(/([a-z]{3,})_(s|h|c|f|m|in)$/, (all, w, u) => (all === "class_c" ? all : w)) || (/usd|dollars/.test(key) ? "Dollars" : key))
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .split(/[_\s-]+/)
-    .map((w, i) => SPELLED[w.toLowerCase()] ?? (/^(id|scm|w|cm|lsf|sm|am|usd|loi|epa|eia|aci|astm|msha|usgs|us|utc|osha|pv)$/i.test(w) ? w.toUpperCase() : i && !SMALL.has(w) ? w.toLowerCase() : i ? w : w[0]?.toUpperCase() + w.slice(1)))
+    .map((w, i) => proper(w, i) ?? (/^(id|scm|w|cm|lsf|sm|am|usd|loi|epa|eia|aci|astm|msha|usgs|us|utc|osha|pv)$/i.test(w) ? w.toUpperCase() : i && !SMALL.has(w) ? w.toLowerCase() : i ? w : w[0]?.toUpperCase() + w.slice(1)))
     .join(" ");
 const said = (v: string) => (/^[a-z]+(_[a-z]+)+$/.test(v) ? v.replaceAll("_", " ") : /^[A-Z][a-z]+([A-Z][a-z0-9]+)+$/.test(v) ? v.replace(/([a-z0-9])([A-Z])/g, (_, a, b) => `${a} ${b.toLowerCase()}`) : v).replace(/\byd3\b/g, "yd³");
 const digits = (v: number) => {
@@ -355,4 +360,4 @@ export const highlights = (answer: unknown) => {
 };
 /** What a refusal says, set large: the engine's no is an answer too. */
 export const refused = (r: Obj) =>
-  `<div class="refused"><code class="ref">${esc(String(r.code))}</code><b>${esc(said(String(r.name)))}</b><p>${esc(String(r.what ?? ""))}</p>${r.fix_cmd || r.fix_hint ? `<p class="next">Next: ${r.fix_cmd ? `<code>${esc(String(r.fix_cmd))}</code>` : esc(String(r.fix_hint))}</p>` : ""}</div>`;
+  `<div class="refused"><code class="ref">${esc(String(r.code))}</code><b>${esc(said(String(r.name)))}</b><p>${esc(String(r.what ?? ""))}</p>${r.fix_cmd || r.fix_hint ? `<p class="next">Next: ${r.fix_cmd ? `<code>${esc(String(r.fix_cmd))}</code>` : esc(String(r.fix_hint)).replace(/`([^`]+)`/g, "<code>$1</code>")}</p>` : ""}</div>`;
