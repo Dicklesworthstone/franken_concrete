@@ -56,6 +56,7 @@
 {"id": "fcb-00v.9.1", "title": "GATE-LEDGER-01 (in-memory rebuild): 100 certs replay on both ISAs; fconc-verify in-memory rebuild (M0), fsqlite projection (M1)", "status": "closed"}
 {"id": "fcb-00v.9.2", "title": "GATE-CONS-01 (types and toy ledger): 10⁶ fuzzed commits; calcination, capture, scale-bias, water fixtures (M0 types/toy; M1 kernels)", "status": "closed"}
 {"id": "fcb-ck3y.1", "title": "GATE-TWIN-WX-01 (§44.25): M1: each plant's weather rebuilt byte for byte from NOAA's station files; a second reader agrees; drying as…", "status": "closed"}
+{"id": "fcb-u4k.15.2", "title": "GATE-TIME-01: one transcript yields one virtual-time trace on both targets", "status": "closed"}
 {"id": "fcb-u4k.16.2", "title": "GATE-ROBOT-01: a scripted docs-only client completes 20 tasks", "status": "closed"}
 {"id": "fcb-u4k.18.2", "title": "GATE-TWIN-LANE-01 [BD-034]: TwinAdmission gate (M3, rerun M4): IUT, both lanes beat seasonal naive at one-sided 0.025 over 12…", "status": "closed"}
 {"id": "fcb-u4k.19.3", "title": "GATE-MKT-02: price-book replay reproduces KAT-CON-13 to the cent", "status": "closed"}

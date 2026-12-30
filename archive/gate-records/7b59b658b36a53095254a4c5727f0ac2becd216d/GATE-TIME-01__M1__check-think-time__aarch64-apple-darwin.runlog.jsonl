@@ -1,0 +1,28 @@
+{"seq":0,"ev":"start","gate":"GATE-TIME-01","leg":"M1","command":["cargo","run","-p","xtask","--","check-think-time"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"aarch64-apple-darwin"}}
+{"seq":1,"ev":"input","name":"repo:registries/atlas.toml","blake3":"564df707ed3aaad77c2f941a10d306acc1ad07a720e8ed914514dea6207eb0b1","captured_unix_us":0}
+{"seq":2,"ev":"input","name":"repo:registries/gates.toml","blake3":"8563f6b620ee2d7ef2f48ca4b10607f04bbd658fbb68cfcfa8d591c2521fd5be","captured_unix_us":0}
+{"seq":3,"ev":"input","name":"commit","blake3":"0c2e78bf824344025df1c4b0265173f89fc6edb0b5a0554e47a8117aad414553","captured_unix_us":0}
+{"seq":4,"ev":"input","name":"repo:crates/fconc-world/src/think.rs","blake3":"93be3836532faa789f0da070bbae26837263eb360d9e8a1d71c058d2c86ee814","captured_unix_us":0}
+{"seq":5,"ev":"input","name":"repo:crates/fconc-world/src/play.rs","blake3":"d15c473970b0cc602f5c01cdd38c07f7cc2164d4ef958232463870e6c8444489","captured_unix_us":0}
+{"seq":6,"ev":"input","name":"repo:crates/fconc-world/src/day.rs","blake3":"d5ea966912bd0a7c6978ef1eb5583e1036acdaed11ff115fc1275f01fa99cdd5","captured_unix_us":0}
+{"seq":7,"ev":"input","name":"repo:crates/fconc-world/reference/day.py","blake3":"892fc6671a5cab3ad83dec336044ffa369950885cecf022a812f3132bce27b78","captured_unix_us":0}
+{"seq":8,"ev":"input","name":"repo:fixtures/gym/thinking.jsonl","blake3":"6ab1411a35f00b6d49ebe80b873ca4a89e85aa45dec4d42380110745136ebbdc","captured_unix_us":0}
+{"seq":9,"ev":"input","name":"repo:Cargo.toml","blake3":"abf8cb66d568938f1ade004d0351f79e16f40858b7ff0e1f4bc88dd87709b27d","captured_unix_us":0}
+{"seq":10,"ev":"input","name":"repo:crates/fconc-cli/Cargo.toml","blake3":"d0e9bcf249d26a6891bc2ba49eed48dbad2d81796cc5e277fc8bb88cf214ff89","captured_unix_us":0}
+{"seq":11,"ev":"input","name":"repo:crates/fconc-core/Cargo.toml","blake3":"b2b7ffc78993ed4bf70a175aeec22deb64ded0d6918d0d6aa72ca00fa7080f1d","captured_unix_us":0}
+{"seq":12,"ev":"input","name":"repo:crates/fconc-ingest/Cargo.toml","blake3":"43d4a28fa666d59732b94f24af2fa15f7ae4b9218855aae17cf5af538e8a7344","captured_unix_us":0}
+{"seq":13,"ev":"input","name":"repo:crates/fconc-ledger/Cargo.toml","blake3":"6e1a728664d05583e732cad0dc02b8b251fef6d4cab37661a0a2f5e43607829b","captured_unix_us":0}
+{"seq":14,"ev":"input","name":"repo:crates/fconc-mirror/Cargo.toml","blake3":"d8503a2ff6c9e7002e3a96456328275d58e294f822f9342f27ad49bc60bc91b2","captured_unix_us":0}
+{"seq":15,"ev":"input","name":"repo:crates/fconc-runtime/Cargo.toml","blake3":"1382d51e3a66631f023e4cda16c054843575eb07d0dce8c61afc27cd5906c1d9","captured_unix_us":0}
+{"seq":16,"ev":"input","name":"repo:crates/fconc-sealer/Cargo.toml","blake3":"c25545c5a035c64853664d168dca1670a4aab113913c1d883832f26c45b652d6","captured_unix_us":0}
+{"seq":17,"ev":"input","name":"repo:crates/fconc-solve/Cargo.toml","blake3":"479efd1ec6ee7f1b58f62256451ec0e3f907bb42df82540b16f3a684d7711d26","captured_unix_us":0}
+{"seq":18,"ev":"input","name":"repo:crates/fconc-verify/Cargo.toml","blake3":"090d853b49083d0410833c3561e1f5ef039094fb6fa725607239fd288d43e805","captured_unix_us":0}
+{"seq":19,"ev":"input","name":"repo:crates/fconc-wire/Cargo.toml","blake3":"6f27751ad9619ab3dff4f953a2ba32200ae4a6f00f9ebba224cb4e714ff6970d","captured_unix_us":0}
+{"seq":20,"ev":"input","name":"repo:crates/fconc-world/Cargo.toml","blake3":"20dc238760cd9fac316838b0d1b24c27987b013aeb3d6aa66594d7bd795da2ff","captured_unix_us":0}
+{"seq":21,"ev":"input","name":"repo:xtask/Cargo.toml","blake3":"08bf1f62ca947a80e07c645c7bac81c197cd800fc64f4f64bb2fc06fe69cc4a9","captured_unix_us":0}
+{"seq":22,"ev":"step","name":"one trace","detail":"777 steps, sha256 b7ea8d7f40ac2088b366507e9ede4adae1a67d5aba8abe380e13f84e40466f58"}
+{"seq":23,"ev":"step","name":"what it shows","detail":"569 steps with thoughts, 13 refused, 1 loads lapsed"}
+{"seq":24,"ev":"step","name":"declared times","detail":"4 names refused, a declared zero among them"}
+{"seq":25,"ev":"step","name":"other clocks","detail":"3 give other traces"}
+{"seq":26,"ev":"arith","name":"thinking","text":"764 answers took 24931 s in all, 31 s or more each against a floor of 30 s; the kept end is {\"answers\":\"764\",\"seconds\":\"24931\",\"lapsed\":\"1\",\"cents\":\"1400164\",\"log\":\"5a64f5e9154a2d95\"}"}
+{"seq":27,"ev":"verdict","verdict":{"kind":"Pass"}}
