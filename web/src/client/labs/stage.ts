@@ -650,8 +650,10 @@ export function room(stage: Stage, o: RoomOptions): Room {
   /** When the first picture was drawn, which shows the scene as the still picture before it did. */
   let born = 0;
   const distance = () => look.distance * (layout.frame?.[2] ?? 1) * zoomed;
+  /** A scene may write over what it said last. The next flight would begin where it ends. */
+  const copied = ({ at, distance, turn, rise }: Look): Look => ({ at: at.clone(), distance, turn, rise });
   const frame = (now: number) => {
-    if (follow) moves.has("look") ? aim() : (look = follow());
+    if (follow) moves.has("look") ? aim() : (look = copied(follow()));
     const sway = still || !mouse ? 0 : Math.sin((now - born) / 9000) * (o.sway ?? 3);
     const [a, e] = [THREE.MathUtils.degToRad(look.turn + turned + sway), THREE.MathUtils.degToRad(clamp(look.rise + raised, ...(o.rise ?? [12, 80])))];
     const set = layout.frame;
@@ -1069,14 +1071,15 @@ export function room(stage: Stage, o: RoomOptions): Room {
     distance,
     gliding: () => (moves.has("look") ? smooth(clamp((performance.now() - glideFrom) / glideFor)) : 1),
     go(wanted, jump, ms = 1500) {
-      const from = { ...look, at: look.at.clone() };
+      const from = copied(look);
       const [t0, r0, z0] = [turned, raised, zoomed];
-      const ask = typeof wanted === "function" ? wanted : () => wanted;
+      const there = typeof wanted === "function" ? wanted : copied(wanted);
+      const ask = typeof there === "function" ? there : () => there;
       follow = typeof wanted === "function" ? wanted : undefined;
       const first = ask();
       if (jump) {
         moves.delete("look");
-        look = first;
+        look = copied(first);
         return poke();
       }
       const far = from.at.distanceTo(first.at) / Math.max(from.distance, first.distance);
