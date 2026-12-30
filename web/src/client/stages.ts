@@ -241,8 +241,11 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
 
   /* ---------- How it is laid out, and whether it is on screen ---------- */
   const covers = [...stage.parentElement!.querySelectorAll<HTMLElement>(".desk, .view, [data-cover]")];
+  const hint = stage.querySelector(".nudge");
   const lay = () => {
     const box = stage.getBoundingClientRect();
+    const within = (c: DOMRect) => ({ left: c.left - box.left, top: c.top - box.top, right: c.right - box.left, bottom: c.bottom - box.top });
+    const said = hint?.getBoundingClientRect();
     // On one column the scene stays on the screen while its controls pass below it. They cover nothing there.
     const apart = getComputedStyle(stage).position === "sticky";
     const layout: Layout = {
@@ -252,14 +255,15 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
       covers: covers
         .map((el) => ({ c: el.getBoundingClientRect(), side: el.dataset.cover ?? "" }))
         .filter(({ c }) => c.width && !apart && c.top < box.bottom - 20 && c.bottom > box.top + 20)
-        .map(({ c, side }) => ({ left: c.left - box.left, top: c.top - box.top, right: c.right - box.left, bottom: c.bottom - box.top, side })),
+        .map(({ c, side }) => ({ ...within(c), side })),
+      ...(said?.width ? { hint: within(said) } : {}),
       ...(stage.dataset.frame ? { frame: stage.dataset.frame.split(" ").map(Number) as Layout["frame"] } : {}),
     };
     wide = layout.width;
     send({ layout });
   };
   const grown = new ResizeObserver(lay);
-  for (const el of [stage, ...covers]) grown.observe(el);
+  for (const el of [stage, ...covers, ...(hint ? [hint] : [])]) grown.observe(el);
   new MutationObserver(lay).observe(stage, { attributeFilter: ["data-frame"] });
   // It starts to draw a little before it comes into view, so that nobody meets an old picture.
   onScreen(stage, "12% 0px", (seen) => send({ seen }));

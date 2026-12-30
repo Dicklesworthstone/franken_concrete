@@ -17,6 +17,8 @@ export interface Layout {
   dots: number;
   /** What lies over the stage, and on which side: `below` for the console, `above` for the page's bar, or nothing for what stands to the left. */
   covers: (Box & { side: string })[];
+  /** Where it says how to look around. Labels stay clear of it. */
+  hint?: Box;
   /** The studio frames the same scene for the share cards: shift right, shift down, zoom, and how many times as much to show from the same place. */
   frame?: [x: number, y: number, zoom: number, more?: number];
 }

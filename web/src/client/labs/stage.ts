@@ -700,6 +700,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       spots.set(were);
     }
     taken.length = 0;
+    if (layout.hint) taken.push(layout.hint);
     let moved = false;
     const put = (at: number, v: number, by: number) => {
       if (Math.abs(spots[at]! - v) <= by) return;
