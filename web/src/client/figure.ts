@@ -2,13 +2,14 @@
 import { clamp, redraw, tables, type Ask, type Figure, type Shot, type Tables } from "../figures/lib";
 import { controls, takeOver } from "./controls";
 import { wrapped } from "./command";
-import { ask, crew, warm } from "./engine";
+import { ask, crew, warm, warmBeside } from "./engine";
 import "./keep";
 import { type Opened, openStage } from "./stages";
+import { bring } from "./sure";
 
 declare const TABLES: string;
 let grid: Promise<Tables> | undefined;
-tables.load = () => (grid ??= fetch(TABLES).then((r) => r.json()));
+tables.load = () => (grid ??= bring(TABLES, (r) => r.json() as Promise<Tables>).catch((e) => ((grid = undefined), Promise.reject(e))));
 
 export function save(name: string, text: string) {
   const a = document.createElement("a");
@@ -131,6 +132,7 @@ export function start(root: HTMLElement, spec: Figure) {
   for (const kind of ["pointerup", "pointercancel"] as const) view.addEventListener(kind, () => (held = undefined));
   root.addEventListener("pointerenter", warm, { once: true });
   root.addEventListener("focusin", warm, { once: true });
+  if (!spec.ahead) warmBeside(root);
   const stage = root.querySelector<HTMLElement>("[data-stage3]");
   if (stage) {
     scene = JSON.parse(root.querySelector("[data-scene]")!.textContent!);

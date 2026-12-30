@@ -2,14 +2,28 @@
  * The morning at the top of the page. A clock runs over the times the engine reported; the scene, the lanes and the
  * list of held loads all follow it. Breaking the morning runs the engine again, and the clock goes to where the trouble
  * starts. The scene decides how fast the clock runs, so that trucks keep to the speeds of real ones.
+ *
+ * The engine is 3 MB, which a phone may need some seconds for. Until it is here, the answers it gave when the page was
+ * built stand in for it, and then it plays the same morning itself.
  */
 import { lanes, loadName, summary, why, yardbar } from "../figures/day";
 import { esc, redraw } from "../figures/lib";
-import { calm, clock, play, type Day, type Played } from "../scenarios/day";
+import { calm, clock, play, thrown, type Day, type Played } from "../scenarios/day";
 import { ask, warm } from "./engine";
 import type { Moment, Morning } from "./labs/opening";
 import { onScreen } from "./page";
 import { type Opened, openStage, warmStages } from "./stages";
+import { bring } from "./sure";
+
+declare const BROKEN: string;
+type Result = Omit<Played, "data" | "input">;
+let kept: Promise<Record<string, Result>> | undefined;
+/** Those answers, a few kilobytes. Without them the engine's own come a little later. */
+const stored = (): Promise<Record<string, Result>> =>
+  (kept ??= bring(BROKEN, (r) => r.json() as Promise<Record<string, Result>>).catch(() => {
+    kept = undefined;
+    return {};
+  }));
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 /** Minutes of the morning per second, for a page without the scene. */
@@ -26,7 +40,7 @@ export function morning(root: HTMLElement) {
   const ran = $("[data-ran]");
 
   let day: Day = { ...calm };
-  let result: Omit<Played, "data" | "input"> = JSON.parse($("#morning-data").textContent!);
+  let result: Result = JSON.parse($("#morning-data").textContent!);
   let at = 0;
   let playing = false;
   /** Undefined while it is being built, and null on a device that cannot draw it. The scene keeps the clock while it runs. */
@@ -106,29 +120,57 @@ export function morning(root: HTMLElement) {
   let found: ((minute: number) => void) | undefined;
   let busy = false;
   let again = false;
+  /** Whether the engine has answered here, and which morning is on the page. */
+  let ready = false;
+  let shown = thrown(day);
+  let line: Promise<unknown> = Promise.resolve();
+  /** One after the other, because the scene answers each with the minute where its trouble starts. */
+  const put = (next: Result, of: Day) => (line = line.then(() => place(next, of)));
+  const place = async (next: Result, of: Day) => {
+    // The reader has gone on, and the answer to that is on its way.
+    if (of !== day) return;
+    result = next;
+    shown = thrown(of);
+    report();
+    root.classList.remove("busy");
+    const trouble = scene ? await new Promise<number>((done) => ((found = done), tell({ trips: result.trips, outage: day.outage }))) : 0;
+    if (!reduced.matches) {
+      at = trouble;
+      setPlaying(true);
+    } else tell({ at });
+  };
+  const early = async () => {
+    const of = day;
+    const next = (await stored())[thrown(of)];
+    // The reader has gone on, or the engine was sooner.
+    if (!next || ready || of !== day) return;
+    ran.textContent = "Stored answer";
+    void put(next, of);
+  };
   const rerun = async () => {
+    root.classList.add("busy");
+    if (!ready) void early();
     if (busy) return void (again = true);
     busy = true;
-    root.classList.add("busy");
     do {
       again = false;
       let ms = 0;
       try {
-        result = await play(async (args, files) => {
+        const own = await play(async (args, files) => {
           const r = await ask(args, files);
           ms += r.ms;
           return r;
         }, day);
-        report();
-        const trouble = scene ? await new Promise<number>((done) => ((found = done), tell({ trips: result.trips, outage: day.outage }))) : 0;
-        if (!reduced.matches) {
-          at = trouble;
-          setPlaying(true);
-        } else tell({ at });
-        ran.textContent = `${result.runs} runs, ${Math.round(ms)} ms`;
+        ready = true;
+        await line;
+        if (again) continue;
+        // Where the stored answer to it stands already, the clock goes on.
+        if (shown === thrown(day)) result = own;
+        else await put(own, day);
+        ran.textContent = `${own.runs} runs, ${Math.round(ms)} ms`;
       } catch (error) {
         console.error(error);
-        ran.textContent = "Last answer";
+        if (shown !== thrown(day)) ran.textContent = "Last answer";
       }
     } while (again);
     busy = false;
@@ -162,6 +204,7 @@ export function morning(root: HTMLElement) {
       console.warn("The model needs WebGL. The picture stays.", error);
     }
     wake();
+    void stored();
   };
   // With reduced motion the clock waits at 07:44, when all four trucks are out, until somebody plays or drags it.
   if (reduced.matches) at = 44;

@@ -153,6 +153,28 @@
   letter-spacing: -0.01em;
   color: var(--soft);
   text-wrap: pretty;
+  /* Room for as many lines as its longer answers take, so that the controls below stay where they are. Below 1200 px the
+     panel is wider, and most need one less. `controls.ts` keeps the room of a longer one. */
+  min-height: calc(0.2rem + (var(--says, 1) - var(--less, 1)) * 1.03lh);
+}
+:is(#fig-pour, #fig-breaks, #fig-crossing, #fig-bridge) {
+  --says: 5;
+}
+:is(#fig-cubic, #fig-mixer, #fig-kiln, #fig-plant) {
+  --says: 6;
+}
+:is(#fig-country, #fig-heat, #fig-column, #fig-fleet) {
+  --says: 7;
+}
+#fig-haul {
+  --says: 8;
+}
+:is(#fig-bridge, #fig-mixer) {
+  --less: 0;
+}
+/* Two of its headings take two lines and one takes one. */
+#fig-haul .todo {
+  min-height: 2lh;
 }
 .desk .say b {
   display: block;
@@ -306,6 +328,9 @@
     grid-area: 1 / 1;
     height: auto;
     min-height: clamp(38rem, 86svh, 58rem);
+  }
+  .lab {
+    --less: 0;
   }
   /* The glass the controls and the answer sit on. */
   .desk,

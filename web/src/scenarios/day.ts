@@ -27,6 +27,8 @@ export interface Day {
   driver: boolean;
 }
 export const calm: Day = { slow: 0, outage: 0, posted: false, permit: false, driver: false };
+/** Which of the four switches at the top of the page are thrown, as `1010`. */
+export const thrown = (d: Day) => [d.outage > 0, d.posted, d.permit, d.driver].map(Number).join("");
 
 /** The clock on the wall when the day starts. */
 export const OPENS = 7 * 60;

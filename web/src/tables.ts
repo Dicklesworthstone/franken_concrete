@@ -10,7 +10,7 @@ import { wrapped } from "./client/command";
 import { engineDir, fixtures, knows } from "./data";
 import { CLASSES, VIA } from "./figures/evidence";
 import type { Ask, Tables } from "./figures/lib";
-import { calm, play } from "./scenarios/day";
+import { calm, play, thrown, type Played } from "./scenarios/day";
 import { bills } from "./scenarios/tariff";
 
 export interface Turn {
@@ -21,8 +21,12 @@ export interface Turn {
   /** The parts of the answer it acts on. */
   got: Record<string, unknown>;
 }
+/** What the top of the page needs of a morning. */
+export type Broken = Omit<Played, "data" | "input">;
 export interface Worked extends Tables {
   session: Turn[];
+  /** The mornings that the four switches at the top of the page can make, by `thrown`. */
+  broken: Record<string, Broken>;
 }
 
 const outages = [0, 10, 20, 30, 40, 50, 60];
@@ -37,6 +41,17 @@ async function mornings(ask: Ask): Promise<Tables["mornings"]> {
     costs.push(row.map((p) => Math.round(p.cost)));
   }
   return { outages, slows, yards, costs };
+}
+
+async function broken(ask: Ask): Promise<Worked["broken"]> {
+  const all: Worked["broken"] = {};
+  for (let i = 0; i < 16; i++) {
+    const [down, posted, permit, driver] = [8, 4, 2, 1].map((bit) => (i & bit) > 0) as [boolean, boolean, boolean, boolean];
+    const day = { ...calm, outage: down ? 60 : 0, posted, permit, driver };
+    const { data: _data, input: _input, ...rest } = await play(ask, day);
+    all[thrown(day)] = rest;
+  }
+  return all;
 }
 
 async function evidence(ask: Ask): Promise<Tables["evidence"]> {
@@ -97,7 +112,7 @@ export async function worked(ask: Ask, engineHash: string): Promise<Worked> {
     if (kept.key === key) return kept.tables;
   }
   console.log("Working out the tables with the engine. This takes some minutes, once.");
-  const tables = { mornings: await mornings(ask), evidence: await evidence(ask), losses: await losses(ask), bills: knows.has("mill bill") ? await bills(ask) : {}, session: await session(ask) };
+  const tables = { mornings: await mornings(ask), evidence: await evidence(ask), losses: await losses(ask), bills: knows.has("mill bill") ? await bills(ask) : {}, session: await session(ask), broken: await broken(ask) };
   writeFileSync(file, JSON.stringify({ key, tables }));
   return tables;
 }

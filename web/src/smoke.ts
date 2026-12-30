@@ -170,19 +170,32 @@ async function work(page: Page, name: string, id: string) {
     expect(!seen.over.length, `${name} ${id}: words over each other after ${what}: ${seen.over.slice(0, 2).join(", ")}`);
     expect(!seen.cut.length, `${name} ${id}: labels cut off after ${what}: ${seen.cut.join(", ")}`);
   };
+  /** Where a control stands in its figure, for one beside the answer and not in it. */
+  const place = (control: Locator) =>
+    control.evaluate((el) => (el.closest(".controls") && el.checkVisibility() ? el.getBoundingClientRect().top - el.closest(".fig")!.getBoundingClientRect().top : undefined));
+  /** An answer must not move the control away from under the finger that is on it. */
+  const stands = async (control: Locator, was: number | undefined, what: string) => {
+    const now = await place(control);
+    if (was !== undefined && now !== undefined) expect(Math.abs(now - was) < 1.5, `${name} ${id}: ${what} moves by ${(now - was).toFixed(0)} px from under the finger`);
+  };
   const slide = async (range: Locator, key: string) => {
     const was = await range.inputValue();
+    const stood = await place(range);
     await range.focus();
     for (const end of ["Home", "End"]) {
       await range.press(end);
       await settle(`${key} ${end}`);
+      await stands(range, stood, `${key} at its ${end === "Home" ? "least" : "most"}`);
     }
     await range.evaluate((el, v) => (((el as HTMLInputElement).value = v), el.dispatchEvent(new Event("input", { bubbles: true }))), was);
     await settle(`${key} back`);
   };
   const press = async (button: Locator) => {
+    const stood = await place(button);
     await button.click();
-    await settle(`${await button.textContent()}`);
+    const what = `${await button.textContent()}`;
+    await settle(what);
+    await stands(button, stood, `the button “${what}”`);
   };
   const pick = async (select: Locator) => {
     for (const option of await select.locator("option").evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value))) {
@@ -600,6 +613,8 @@ async function labs(browser: Browser, name: string) {
   const rail = page.locator('#fig-haul [data-key="look"][data-value="rail"]');
   if (await rail.count()) {
     await rail.scrollIntoViewIfNeeded();
+    // The scene fetches them, so it has to be there first. On a busy computer that alone may take longer than the tracks may.
+    await page.waitForSelector("#fig-haul [data-stage3].live", { timeout: 60_000 }).catch(() => faults.push(`${name} haul: the map did not start within a minute`));
     const tracks = page.waitForResponse((r) => /\/rails\.\w+\.json$/.test(r.url()), { timeout: 20_000 }).catch(() => undefined);
     await rail.click();
     await page.waitForFunction(() => /Trains brought 23\.6 million tonnes/.test(document.querySelector("#fig-haul [data-say]")!.textContent!), undefined, { timeout: 20_000 }).catch(() => faults.push(`${name} haul: the rail view says nothing of trains`));
@@ -864,9 +879,16 @@ async function lost(browser: Browser, name: string, path: string) {
   const keep = `if (!self.held) { self.held = []; const ask = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (kind, ...more) { const c = ask.call(this, kind, ...more); if (c && kind.startsWith("webgl")) held.push(c.getExtension("WEBGL_lose_context")); return c; }; }\n`;
   await drawFirst(page, keep);
   await page.goto(base + path, { waitUntil: "load" });
+  /** What each worker said to it, for when none had a card to take. */
+  const told: string[] = [];
   const all = async (what: "loseContext" | "restoreContext") => {
     let n = 0;
-    for (const w of page.workers()) n += await w.evaluate((call) => ((self as any).held ?? []).map((x: any) => x[call]()).length, what).catch(() => 0);
+    told.length = 0;
+    for (const w of page.workers()) {
+      const had = await w.evaluate((call) => ((self as any).held ?? []).map((x: any) => x[call]()).length, what).catch((error) => String(error).split("\n")[0]!);
+      told.push(`${w.url().split("/").at(-1)}: ${had}`);
+      if (typeof had === "number") n += had;
+    }
     return n;
   };
   const go = async (id: string) => {
@@ -928,7 +950,7 @@ async function lost(browser: Browser, name: string, path: string) {
   }
   const last = await go(scenes.at(-1)!);
   const whole = await sight(last);
-  expect(await all("loseContext"), `${name}: there was no graphics card to take away`);
+  expect(await all("loseContext"), `${name}: there was no graphics card to take away (${told.join(", ") || "no worker"})`);
   await home(last);
   await page.waitForTimeout(600);
   // A canvas that shows its own drawing goes blank with the card, and the still picture takes its place. The right one is
@@ -1120,6 +1142,79 @@ const blinking = () => {
   };
   (window as any).blink = () => tellAll.forEach((tell) => tell());
 };
+
+/**
+ * A phone in a tunnel: every script, stylesheet and engine file fails the first time it is asked for, and comes the second
+ * time. The page still has to wake up, draw its scene away from its own thread, and answer.
+ */
+async function tunnel(browser: Browser, name: string) {
+  if (given) return void notes.push(`${name}: lost files are only tried on a built folder`);
+  const context = await browser.newContext(DESK);
+  const page = await context.newPage();
+  page.on("pageerror", (e) => /import|module|fetch|load/i.test(e.message) || faults.push(`${name}: ${e.message}`));
+  const lost = new Set<string>();
+  await page.route(/\/(a|engine)\//, async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (lost.has(pathname)) return route.continue().catch(() => {});
+    lost.add(pathname);
+    await route.abort("connectionreset");
+  });
+  await page.goto(`${base}/strength/`, { waitUntil: "load" });
+  if (!(await page.waitForSelector(".laid", { state: "attached", timeout: 60_000 }).then(() => true, () => false))) return void faults.push(`${name}: the page never woke after its script was lost once`), context.close();
+  await page.waitForFunction(() => !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)"));
+  const bare = await page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>("link[rel=stylesheet]")].filter((l) => !l.sheet).map((l) => l.href));
+  expect(!bare.length, `${name}: never got ${bare.join(", ")}`);
+  await page.locator("#fig-cubic [data-stage3]").evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForSelector("#fig-cubic [data-stage3].live", { timeout: 60_000 }).catch(() => faults.push(`${name}: the scene never came after its files were lost once`));
+  expect(page.workers().some((w) => /\/drawer-/.test(w.url())), `${name}: the scene is drawn on the page's own thread`);
+  const range = page.locator("#fig-cubic input[type=range]:visible").first();
+  await page.locator("#fig-cubic [data-exit]").evaluate((e) => (e.textContent = "waiting"));
+  await range.focus();
+  await range.press("End");
+  await page.waitForFunction(() => /ran here in/.test(document.querySelector("#fig-cubic [data-exit]")!.textContent!), undefined, { timeout: 60_000 }).catch(() => faults.push(`${name}: the engine never answered after its files were lost once`));
+  expect(lost.size > 20, `${name}: only ${lost.size} files were lost, so this tried little`);
+  await context.close();
+}
+
+/** On a slow line the morning's switches answer from what the site knows, and the engine comes to a figure that somebody reads. */
+async function ahead(browser: Browser, name: string) {
+  if (given) return void notes.push(`${name}: a slow line is only tried on a built folder`);
+  const v = await visit(browser, name, "/", DESK);
+  const { page } = v;
+  let come = () => {};
+  const held = new Promise<void>((done) => (come = done));
+  let asked = false;
+  await page.route(/\/engine\/fconc\.\w+\.wasm$/, async (route) => {
+    asked = true;
+    await held;
+    await route.continue().catch(() => {});
+  });
+  const ran = page.locator("[data-ran]");
+  const outcome = async () => (await page.locator("[data-outcome]").textContent()) ?? "";
+  for (const [key, placed] of [["outage", "29 of 45"], ["driver", "of 45"]] as const) {
+    await page.locator(`.hero button[data-key=${key}]`).click();
+    await page.waitForFunction(() => document.querySelector("[data-ran]")!.textContent === "Stored answer" && !document.querySelector(".hero")!.classList.contains("busy"), undefined, { timeout: 10_000 }).catch(() => {});
+    expect((await ran.textContent()) === "Stored answer" && (await outcome()).includes(placed), `${name}: before the engine came, ${key} says “${await ran.textContent()}, ${(await outcome()).slice(0, 80)}”`);
+  }
+  expect(asked, `${name}: a switch did not ask for the engine`);
+  const stored = (await outcome()).replace("Stored answer", "");
+  come();
+  await page.waitForFunction(() => /^\d+ runs, \d+ ms$/.test(document.querySelector("[data-ran]")!.textContent!), undefined, { timeout: 60_000 }).catch(() => faults.push(`${name}: the engine never took over from the stored answer`));
+  const own = (await outcome()).replace(/\d+ runs, \d+ ms/, "");
+  expect(own === stored, `${name}: the engine says “${own}” where the stored answer was “${stored}”`);
+  await v.done();
+  // Who reads a figure for a second gets the engine before the first touch. Who only opens the page doesn't.
+  const phone = await visit(browser, `${name} on a phone`, "/strength/", PHONE);
+  const engine = () => phone.asked.some((u) => /\/fconc\.[^/]*wasm$/.test(u));
+  await phone.page.waitForTimeout(2500);
+  expect(!engine(), `${name}: opening a chapter fetched the engine`);
+  await reach(phone.page, "margin");
+  await listens(phone.page, "margin");
+  await phone.page.locator("#fig-margin").evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+  for (let i = 0; i < 100 && !engine(); i++) await phone.page.waitForTimeout(100);
+  expect(engine(), `${name}: the engine did not come to a figure that is being read`);
+  await phone.done();
+}
 
 /** Without scripts the page still shows every figure's real result; with reduced motion nothing animates by itself. */
 async function quiet(browser: Browser, name: string) {
@@ -1348,7 +1443,7 @@ const jobs: [string, (b: Browser) => Promise<void>, Browser][] = [];
 for (const [name, b] of browsers) {
   for (const path of CHAPTERS) for (const [on, size] of [["desk", DESK], ["phone", PHONE]] as const) jobs.push([`${name} figures ${path.slice(1, -1)} ${on}`, (b) => figures(path, size)(b, `${name} ${on}`), b]);
   for (const path of ["/", ...CHAPTERS.filter((path) => LABS.some((id) => pageOf(id) === path && !html["/"]!.includes(`id="fig-${id}"`)))]) jobs.push([`${name} lost ${path.slice(1, -1) || "front"}`, (b) => lost(b, `${name} ${path}`, path), b]);
-  jobs.push([`${name} morning`, (b) => morning(b, name), b], [`${name} labs`, (b) => labs(b, name), b], [`${name} hasty`, (b) => hasty(b, name), b], [`${name} low`, (b) => low(b, name), b], [`${name} stays`, (b) => stays(b, name), b], [`${name} tired`, (b) => tired(b, name), b], [`${name} terminal`, (b) => terminal(b, name), b], [`${name} quiet`, (b) => quiet(b, name), b], [`${name} ways`, (b) => ways(b, name), b]);
+  jobs.push([`${name} morning`, (b) => morning(b, name), b], [`${name} labs`, (b) => labs(b, name), b], [`${name} hasty`, (b) => hasty(b, name), b], [`${name} low`, (b) => low(b, name), b], [`${name} stays`, (b) => stays(b, name), b], [`${name} tired`, (b) => tired(b, name), b], [`${name} terminal`, (b) => terminal(b, name), b], [`${name} quiet`, (b) => quiet(b, name), b], [`${name} tunnel`, (b) => tunnel(b, name), b], [`${name} ahead`, (b) => ahead(b, name), b],[`${name} ways`, (b) => ways(b, name), b]);
   for (const path of ["/", ...CHAPTERS, "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, (b) => shape(b, name, path, width, width < 800), b]);
 }
 let over = false;

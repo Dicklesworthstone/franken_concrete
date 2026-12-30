@@ -7,7 +7,7 @@ import type { PlaneArrays } from "../models/bridge-plane";
 import type { RunPose } from "../models/chassis";
 import { DRUM, MASS, MIXER, depthAt, heldBelow, levelOf, radiusAt } from "../models/mixer-size";
 import { onHidden, page } from "./page";
-import { sure } from "./sure";
+import { bring, hired, sure } from "./sure";
 
 interface RawTrees {
   hertz(tree: number): number;
@@ -401,7 +401,7 @@ export function unpackSlumps(bytes: Uint8Array): SlumpRun[] {
   }));
 }
 /** The recorded slump tests, from where the page keeps `slump.bin`. */
-export const slumps = async (url: string): Promise<SlumpRun[]> => unpackSlumps(new Uint8Array(await (await fetch(url)).arrayBuffer()));
+export const slumps = async (url: string): Promise<SlumpRun[]> => unpackSlumps(await bring(url, async (r) => new Uint8Array(await r.arrayBuffer())));
 /** The heights this long after the mould was gone, blended between two pictures. */
 export function slumpAt(run: SlumpRun, seconds: number, into = new Float32Array(run.side ** 2)): Float32Array {
   const at = Math.min(Math.max(0, seconds) * run.rate, run.frames.length - 1);
@@ -714,17 +714,16 @@ let compiled: Promise<WebAssembly.Module | string> | undefined;
 /** The module, compiled once for all workers. Where that fails, each worker gets the address and tries for itself. */
 export const moduleAt = (path: string) => {
   const { href } = new URL(path, location.href);
-  return (compiled ??= WebAssembly.compileStreaming(fetch(href)).catch(() => href));
+  return (compiled ??= bring(href, (r) => WebAssembly.compileStreaming(r)).catch(() => href));
 };
 
 /** Runs a simulation in a worker of its own, so that a heavy one never holds up drawing. */
 export function away<K extends Kind>(job: K, make: Jobs[K]["make"], hands: Jobs[K]["hands"], rate = 30): Away<K> | undefined {
   const at = addresses();
   if (!at) return;
-  const worker = new Worker(at[2], { type: "module", name: `fconc-${job}` });
-  const wasm = moduleAt(at[1]);
-  // Every order waits for the module, so they arrive in the order they were given.
-  const send = (order: Order<K>) => void wasm.then((it) => worker.postMessage(order.job ? { ...order, wasm: it } : order));
+  const both = Promise.all([hired(at[2], `fconc-${job}`), moduleAt(at[1])]);
+  // Every order waits for the two, so they arrive in the order they were given.
+  const send = (order: Order<K>) => void both.then(([worker, wasm]) => worker.postMessage(order.job ? { ...order, wasm } : order));
   const play = new Playback<Jobs[K]["state"]>(1 / rate);
   let [pace, on, stopped] = [1, true, false];
   const stop = (why: string) => {
@@ -732,13 +731,15 @@ export function away<K extends Kind>(job: K, make: Jobs[K]["make"], hands: Jobs[
     // The smoke test looks for these words.
     console.warn(`The ${job} stopped.`, why);
   };
-  worker.onmessage = ({ data }: MessageEvent<Report<K>>) => {
-    if ("error" in data) return stop(data.error);
-    pace = data.pace;
-    play.take(data.state, data.at, pace, performance.now());
-    send({ seen: true });
-  };
-  worker.onerror = (e) => stop(e.message);
+  void both.then(([worker]) => {
+    worker.onmessage = ({ data }: MessageEvent<Report<K>>) => {
+      if ("error" in data) return stop(data.error);
+      pace = data.pace;
+      play.take(data.state, data.at, pace, performance.now());
+      send({ seen: true });
+    };
+    worker.onerror = (e) => stop(e.message);
+  });
   const clock = () => send({ running: on && !page.hidden });
   const deaf = onHidden(clock);
   send({ script: new URL(at[0], location.href).href, job, make, hands, rate });
@@ -762,7 +763,7 @@ export function away<K extends Kind>(job: K, make: Jobs[K]["make"], hands: Jobs[
     },
     free() {
       deaf();
-      worker.terminate();
+      void both.then(([worker]) => worker.terminate());
     },
   };
 }

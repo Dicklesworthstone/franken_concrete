@@ -52,9 +52,9 @@ export default () =>
   lab({
     name: "haul",
     todo: each("Close a plant district or a port", "Press a plant, a port or any county", "Follow the trains"),
-    controls: `${when("haul", "look=country|close", pickOne("haul", "without", "What closes", { all: "Nothing: everything is open", ...Object.fromEntries([...listed("plants", ""), ...listed("port", "")]) }))}${
+    controls: `${choose("look", "Look at", [["country", "Country"], ["close", "Close up"], ...(prices ? [["cost", "Cost"] as [string, string]] : []), ...(rides ? [["rail", "By rail"] as [string, string]] : [])], "country")}${when("haul", "look=country|close", pickOne("haul", "without", "What closes", { all: "Nothing: everything is open", ...Object.fromEntries([...listed("plants", ""), ...listed("port", "")]) }))}${
       prices ? when("haul", "look=cost", `${pickOne("haul", "from", "From", places())}${pickOne("haul", "to", "To", counties())}`) : ""
-    }${choose("look", "Look at", [["country", "Country"], ["close", "Close up"], ...(prices ? [["cost", "Cost"] as [string, string]] : []), ...(rides ? [["rail", "By rail"] as [string, string]] : [])], "country")}${
+    }${
       prices || rides ? when("haul", [prices && "cost", rides && "rail"].filter(Boolean).join("|").replace(/^/, "look="), choose("year", "Year", ["2021", "2022", "2023", "2024"].map((y) => [y, y]), "2024")) : ""
     }${prices ? when("haul", "look=cost", `${slide("haul", "fee", "Terminals charge", 0, 30, 1)}${slide("haul", "truck", "Trucks cost", 50, 200, 10)}`) : ""}`,
     note: each(PLAN, COST, RODE),

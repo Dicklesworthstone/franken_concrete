@@ -60,7 +60,32 @@ export function controls(root: HTMLElement, spec: Controlled, state: Record<stri
     const el = (e.target as Element).closest<HTMLElement>("button[data-key]");
     if (el && root.contains(el)) put({ [el.dataset.key!]: el.dataset.value ?? !state[el.dataset.key!] });
   });
+  const say = root.querySelector<HTMLElement>(".desk .say");
+  if (say) steady(say);
   return put;
+}
+
+/**
+ * Keeps the room of the longest sentence that a panel has said. The controls stand below it, and one more line in an answer
+ * would move a slider away from under the finger that holds it.
+ */
+function steady(say: HTMLElement) {
+  let [width, most] = [0, 0];
+  new ResizeObserver((changes) => {
+    const { inlineSize, blockSize } = changes.at(-1)!.borderBoxSize[0]!;
+    if (Math.abs(inlineSize - width) > 1) {
+      // On a panel of another width all of it is different. That changes its height, so it waits until this measure is over.
+      width = inlineSize;
+      requestAnimationFrame(() => {
+        say.style.minHeight = "";
+        most = say.offsetHeight;
+        say.style.minHeight = `${most}px`;
+      });
+    } else if (blockSize > most + 1) {
+      most = blockSize;
+      say.style.minHeight = `${most}px`;
+    }
+  }).observe(say);
 }
 
 /** Takes over what a reader set, or the browser put back after a reload, before the panel was listening. */

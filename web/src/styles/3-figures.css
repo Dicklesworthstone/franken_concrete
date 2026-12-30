@@ -74,8 +74,12 @@
 @media (min-width: 1000px) {
   .across .side {
     grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 1fr);
-    align-items: center;
+    /* The controls stay where they are when the sentence beside them gets a line more. */
+    align-items: start;
     gap: 1.2rem 2.4rem;
+  }
+  .across .say {
+    align-self: center;
   }
 }
 .side .say {

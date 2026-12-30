@@ -4,6 +4,7 @@ import { label, paint } from "./console";
 import { ask, warm } from "./engine";
 import { refusalCard, type RefusalRow } from "../refusal";
 import { highlights, mistaken, refused } from "./highlights";
+import { bring } from "./sure";
 
 declare const FIXTURES: string;
 declare const REFUSALS: string;
@@ -17,8 +18,7 @@ const status = $("[data-status]");
 const files: Record<string, string> = {};
 let ready: Promise<void> | undefined;
 const load = () =>
-  (ready ??= fetch(FIXTURES)
-    .then((r) => r.json())
+  (ready ??= bring(FIXTURES, (r) => r.json())
     .then((all) => void Object.assign(files, all, { ...files }))
     .catch((error) => {
       ready = undefined;
@@ -70,8 +70,7 @@ let response: Record<string, any> = {};
 /** The registry's words for each refusal. The engine names one by its number, and the page adds the rule. */
 let refusals: RefusalRow[] = [];
 const learn = () =>
-  fetch(REFUSALS)
-    .then((r) => r.json())
+  bring(REFUSALS, (r) => r.json())
     .then((all) => void (refusals = all))
     // Without them the answer still says what the engine does.
     .catch(() => {});

@@ -42,6 +42,10 @@ export const serve = (port: number, folder = out) => {
       }
       const headers = new Headers(added(path));
       if (found.endsWith(".wasm")) headers.set("content-type", "application/wasm");
+      if (found.endsWith(".wasm") && /\bbr\b/.test(request.headers.get("accept-encoding") ?? "") && existsSync(`${found}.br`)) {
+        headers.set("content-encoding", "br");
+        return new Response(Bun.file(`${found}.br`), { headers });
+      }
       return new Response(Bun.file(found), { headers });
     },
   });

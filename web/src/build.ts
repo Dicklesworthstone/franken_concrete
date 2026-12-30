@@ -7,6 +7,7 @@
 import { made, STAMP } from "./art/tree-stamp";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
+import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import { CARDS } from "./cards";
 import type { Found } from "./client/chrome";
 import { run } from "./client/wasi";
@@ -45,6 +46,21 @@ if (!existsSync(wasmFile)) throw Error(`${wasmFile} is missing: run \`bun run wa
 const wasm = readFileSync(wasmFile);
 const wasmPath = `/engine/fconc.${hash(wasm)}.wasm`;
 emit(wasmPath, wasm);
+/**
+ * Puts a module beside itself packed as small as it gets, for `worker.js` to send: 2.9 MB of the engine's 13, where Cloudflare
+ * sends 3.8 when it packs in passing. That takes some 20 seconds, so what comes out is kept for the next build.
+ */
+function pack(path: string, data: Uint8Array) {
+  const kept = join(engineDir, "packed", `${hash(data)}.br`);
+  if (!existsSync(kept)) {
+    console.log(`Packing ${path}. This takes some 20 seconds, once.`);
+    mkdirSync(dirname(kept), { recursive: true });
+    writeFileSync(kept, brotliCompressSync(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 24, [constants.BROTLI_PARAM_SIZE_HINT]: data.length } }));
+  }
+  const packed = readFileSync(kept);
+  if (!brotliDecompressSync(packed).equals(data)) throw Error(`${kept} doesn't unpack to ${path}: delete it, and the next build packs it again.`);
+  emit(`${path}.br`, packed);
+}
 const module = await WebAssembly.compile(wasm);
 let last = 0;
 const ask: Ask = async (args, files = {}) => {
@@ -58,7 +74,8 @@ const ask: Ask = async (args, files = {}) => {
 
 /* ---------- The figures, drawn once by the engine ---------- */
 const only = process.env.ONLY?.split(",");
-const known = only ? ({ mornings: {}, evidence: {}, losses: only.includes("haul") ? await losses(ask) : [], bills: only.includes("tariff") ? await bills(ask) : {} } as unknown as Worked) : await worked(ask, hash(wasm));
+if (!only) pack(wasmPath, wasm);
+const known = only ? ({ mornings: {}, evidence: {}, broken: {}, losses: only.includes("haul") ? await losses(ask) : [], bills: only.includes("tariff") ? await bills(ask) : {} } as unknown as Worked) : await worked(ask, hash(wasm));
 tables.load = async () => known;
 /** Our own extracts lie in `data/`; the rest are the project's archives, read as they are. */
 const recordFiles: Record<string, string> = {
@@ -217,6 +234,7 @@ const define = Object.fromEntries(
   Object.entries({
     REFUSALS: later("refusals", refusals.map((r) => [r.code, r.name, r.meaning, r.fix, r.planned ? 1 : 0])),
     FIXTURES: later("fixtures", { ...fixtures, ...real }),
+    BROKEN: later("broken", known.broken),
     TABLES: later("tables", { mornings: known.mornings, evidence: known.evidence, losses: known.losses, bills: known.bills }),
     SEARCH: later("search", found),
     RECORDS: Object.fromEntries(Object.keys(recordFiles).map((name) => [name, later(name, record(name))])),
@@ -282,10 +300,23 @@ async function bundle(entries: string[], extra: Record<string, string>, splittin
   for (const file of built.outputs) {
     const path = `/a/${file.path.replace(/^\.?\//, "")}`;
     if (file.kind === "entry-point") paths.push(path);
+    if (path.endsWith(".js")) wants.set(path, js.scanImports(await file.text()).map((i) => ({ path: path.replace(/[^/]+$/, i.path.replace("./", "")), later: i.kind === "dynamic-import" })));
     emit(path, new Uint8Array(await file.arrayBuffer()));
   }
   return paths;
 }
+const js = new Bun.Transpiler({ loader: "js" });
+/** What each script imports: at once, or `later` when it gets that far. */
+const wants = new Map<string, { path: string; later: boolean }[]>();
+/** A script and all that has to be there before it can run. */
+const whole = (path: string, seen = new Set<string>()) => {
+  if (seen.has(path)) return seen;
+  seen.add(path);
+  for (const i of wants.get(path) ?? []) if (!i.later) whole(i.path, seen);
+  return seen;
+};
+/** What a script imports later, by name: `kiln` for `/a/kiln-1b2c3d4e.js`. */
+const laterOf = (path: string) => new Map([...whole(path)].flatMap((p) => (wants.get(p) ?? []).filter((i) => i.later).map((i) => [i.path.replace(/^.*\/|-\w+\.js$/g, ""), i.path] as const)));
 const [worker] = await bundle(["engine.worker.ts"], {}, false);
 const [mover] = await bundle(["physics-worker.ts"], {}, false);
 
@@ -298,6 +329,7 @@ const physics = moves
       const data = readFileSync(join(motion, name));
       const path = `/engine/${name.replace(".", `.${hash(data)}.`)}`;
       emit(path, data);
+      if (!only && path.endsWith(".wasm")) pack(path, data);
       return path;
     }), mover]
   : [];
@@ -305,6 +337,65 @@ const threads = await bundle(["drawer.ts", "grower.ts"], { ENGINE_WORKER: JSON.s
 const [drawer, grower] = ["drawer", "grower"].map((name) => threads.find((p) => p.includes(`/${name}-`))!);
 const scripts = await bundle(["home.ts", "terminal.ts", "bare.ts"], { ENGINE_WORKER: JSON.stringify(worker), DRAWER: JSON.stringify(drawer), GROWER: JSON.stringify(grower) }, true);
 const script = (name: string) => scripts.find((p) => p.includes(`/${name}-`))!;
+const [scenes, wakes] = [laterOf(drawer!), laterOf(script("home"))];
+/** The scripts of every scene and figure on a page, for `client/parts.ts` to read there. Those it starts with are left out. */
+const partsOf = (body: string) => {
+  const [has, files, of] = [whole(script("home")), new Map<string, number>(), {} as Record<string, number[]>];
+  const list = (what: string, scripts: Set<string>) => {
+    of[what] = [...scripts].filter((p) => !has.has(p)).map((p) => {
+      if (!files.has(p)) files.set(p, files.size);
+      return files.get(p)!;
+    });
+  };
+  list("drawer", new Set([...whole(drawer!), ...whole(grower!)]));
+  if (body.includes('id="morning-data"') && scenes.has("opening")) list("scene opening", whole(scenes.get("opening")!));
+  for (const name of [...names, ...machineNames]) {
+    if (!body.includes(`id="fig-${name}"`)) continue;
+    list(`figure ${name}`, whole(wakes.get(name)!));
+    if (scenes.has(name)) list(`scene ${name}`, whole(scenes.get(name)!));
+  }
+  return `<script type="application/json" id="parts">${JSON.stringify({ files: [...files.keys()].map((p) => p.slice(3, -3)), of })}</script>`;
+};
+/**
+ * Gets the page's own scripts again when one of them did not arrive, since without them nothing on it answers. Putting the
+ * script in a second time is enough, but for Safari: that never asks again for a part of one, so there the page is opened once more.
+ * A stylesheet that did not arrive is asked for again too. This stands before both, or it would miss their errors.
+ */
+function mend(files: string[]) {
+  const waits = [800, 2500, 6000, 15000, 30000];
+  let [turn, round] = [0, 0];
+  addEventListener(
+    "error",
+    (e) => {
+      const lost = e.target;
+      if (lost instanceof HTMLLinkElement && lost.rel === "stylesheet") {
+        const tries = Number(lost.dataset.tries ?? 0);
+        const next = lost.cloneNode() as HTMLLinkElement;
+        next.dataset.tries = String(tries + 1);
+        if (tries < waits.length) setTimeout(() => lost.replaceWith(next), waits[tries]);
+        return;
+      }
+      if (!(lost instanceof HTMLScriptElement) || lost.type !== "module") return;
+      const again = () => {
+        const wait = waits[round++];
+        if (!wait) return;
+        setTimeout(() => {
+          Promise.all(files.map((f) => fetch(f).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r))))).then(() => {
+            if (turn++) {
+              // Not again within a minute, whatever is the matter.
+              if (Date.now() - Number(sessionStorage.mended ?? 0) < 60_000) return;
+              sessionStorage.mended = Date.now();
+              return location.reload();
+            }
+            document.head.append(Object.assign(document.createElement("script"), { type: "module", src: lost.src }));
+          }, again);
+        }, wait);
+      };
+      again();
+    },
+    true,
+  );
+}
 
 /* ---------- Pages ---------- */
 const media = join(root, "media");
@@ -318,7 +409,7 @@ const share = (name: keyof typeof CARDS): Picture => {
   };
   return { src: url(`${name}.jpg`), wide: url(`${name}-wide.jpg`), alt: CARDS[name].alt };
 };
-const head = (js: string) => `${physics.length ? `<meta name="fconc-physics" content="${physics.join(" ")}">` : ""}<link rel="alternate" type="text/plain" title="For agents" href="/llms.txt">${dress}<link rel="modulepreload" href="${js}"><script type="module" src="${js}"></script>`;
+const head = (js: string) => `<script>(${mend})(${JSON.stringify([...whole(js)])})</script>${physics.length ? `<meta name="fconc-physics" content="${physics.join(" ")}">` : ""}<link rel="alternate" type="text/plain" title="For agents" href="/llms.txt">${dress}${[...whole(js)].map((p) => `<link rel="modulepreload" href="${p}">`).join("")}<script type="module" src="${js}"></script>`;
 /** What search engines read about the site: its name, the program, and where a page belongs. */
 const facts = (...things: object[]) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": things }).replaceAll("<", "\\u003c")}</script>`;
 const about = facts(
@@ -346,10 +437,14 @@ const trail = (path: string, name: string) =>
     ],
   });
 const page = (o: Omit<Shell, "nav">) => emit(o.path === "/404/" ? "404.html" : `${o.path}index.html`, shell({ ...o, head: o.head.replace(dress, dress + own(o.body)), nav }));
+const lively = (html: string) => {
+  const body = joined(html);
+  return body + partsOf(body);
+};
 
-page({ path: "/", title: "FrankenConcrete · Run the pour before the truck leaves", body: joined(site.front), head: (only ? "" : forward) + head(script("home")) + about, share: share("home") });
+page({ path: "/", title: "FrankenConcrete · Run the pour before the truck leaves", body: lively(site.front), head: (only ? "" : forward) + head(script("home")) + about, share: share("home") });
 if (!only) {
-  for (const c of chapters) page({ path: `/${c.id}/`, title: c.title, description: c.blurb, body: joined(site.own[c.id]!), head: head(script("home")) + trail(`/${c.id}/`, c.title), share: share(c.id) });
+  for (const c of chapters) page({ path: `/${c.id}/`, title: c.title, description: c.blurb, body: lively(site.own[c.id]!), head: head(script("home")) + trail(`/${c.id}/`, c.title), share: share(c.id) });
   page({
     path: "/terminal/",
     title: "Run the concrete engine in your browser",

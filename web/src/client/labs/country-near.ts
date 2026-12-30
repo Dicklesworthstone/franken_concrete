@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { paper } from "../../models/paper";
 import type { Country } from "../../records";
+import { bring } from "../sure";
 import type { Ground } from "./country-land";
 import { clamp, mix, type Room } from "./stage";
 
@@ -42,9 +43,7 @@ export function nearby(c: Country, ground: Ground, r: Room, light: boolean, shad
       under(c, corner)
         .filter(({ name }) => have.has(name))
         .map(async ({ name, u, v }) => {
-          const answer = await fetch(`${NEAR.folder}/${name}.webp`);
-          if (!answer.ok) throw Error(`The ground at ${name}: ${answer.status}`);
-          const tile = await createImageBitmap(await answer.blob());
+          const tile = await createImageBitmap(await bring(`${NEAR.folder}/${name}.webp`, (r) => r.blob()));
           g.drawImage(tile, u * points, v * points, wide, wide);
           tile.close();
         }),

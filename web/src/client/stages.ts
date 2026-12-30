@@ -6,17 +6,21 @@
 import { closer } from "./closer";
 import type { Layout, ToPage, ToRoom } from "./link";
 import { onHidden, onScreen, page } from "./page";
-import { sure } from "./sure";
+import { parts } from "./parts";
+import { cached, hired, sure } from "./sure";
 
 declare const DRAWER: string;
 declare const GROWER: string;
 page.grower = GROWER;
 
-/** A worker that draws, or nothing where there is none that can. */
-const start = () =>
-  new Promise<Worker | undefined>((done) => {
-    if (typeof OffscreenCanvas === "undefined" || !("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return done(undefined);
-    const w = new Worker(DRAWER, { type: "module", name: JSON.stringify(page) });
+/**
+ * A worker that draws, or nothing where there is none that can. Then the page draws for itself and stutters, so a worker that
+ * is only late is waited for: a computer with its hands full may need twenty seconds, and the still pictures stand there.
+ */
+const start = async () => {
+  if (typeof OffscreenCanvas === "undefined" || !("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return;
+  const w = await hired(DRAWER, JSON.stringify(page), parts("drawer"));
+  return new Promise<Worker | undefined>((done) => {
     let given = false;
     const give = (up: boolean) => {
       if (given) return;
@@ -25,12 +29,21 @@ const start = () =>
       if (up) w.terminate();
       done(up ? undefined : w);
     };
-    const late = setTimeout(give, 15_000, true);
+    const late = setTimeout(give, 60_000, true);
     w.onmessage = ({ data }: MessageEvent<{ able: boolean }>) => give(!data.able);
     // Before it has answered, an error means that it cannot draw. Later it is one scene's mistake, and the others go on.
-    w.onerror = (e) => (given ? console.error("A 3D stage stumbled", e.message) : give(true));
-    onHidden(() => w.postMessage({ hidden: page.hidden }));
+    w.onerror = (e) => {
+      if (given) return console.error("A 3D stage stumbled", e.message);
+      // One without a word never got its script. The next stage tries again.
+      if (!e.message) drawer = undefined;
+      give(true);
+    };
+    const tell = () => w.postMessage({ hidden: page.hidden });
+    onHidden(tell);
+    // Its name says how things stood when it was asked for.
+    tell();
   });
+};
 let drawer: Promise<Worker | undefined> | undefined;
 /** The one for the next stage: the same for all of them, or for each its own. */
 const thread = () => {
@@ -126,6 +139,7 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   const canvas = stage.querySelector("canvas")!;
   const unused = canvas.width;
   const tags = stage.querySelector<HTMLElement>("[data-pins]")!;
+  const scripts = cached(parts(`scene ${name}`));
   const worker = await thread();
   const { port1: port, port2: far } = new MessageChannel();
   const send = (m: ToRoom) => port.postMessage(m);
@@ -248,6 +262,7 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
     void opened.catch(() => {}).then(built);
   }
   if (worker) {
+    await scripts;
     const away = canvas.transferControlToOffscreen();
     worker.postMessage({ open: name, canvas: away, port: far }, [away, far]);
   } else {

@@ -3,9 +3,10 @@ import { painters } from "../models/painters";
 import type { Asked } from "./grower";
 import { page } from "./page";
 import { unpack } from "./sheets";
+import { hired } from "./sure";
 
 interface Lane {
-  worker: Worker;
+  worker: Promise<Worker>;
   waiting: Map<number, { done(made: any): void; fail(why: Error): void; work: number }>;
   /** The trees whose skeletons it has. */
   known: Set<string>;
@@ -20,24 +21,26 @@ let count = 0;
 
 function hire(): Lane {
   const waiting: Lane["waiting"] = new Map();
-  const worker = new Worker(page.grower!, { type: "module", name: "grower" });
-  worker.onmessage = ({ data }: MessageEvent<{ id: number; made?: unknown; error?: string }>) => {
-    const w = waiting.get(data.id);
-    waiting.delete(data.id);
-    data.error ? w?.fail(Error(data.error)) : w?.done(data.made);
-    if (waiting.size) return;
-    clearTimeout(own.rest);
-    own.rest = setTimeout(() => {
-      worker.terminate();
-      lanes.splice(lanes.indexOf(own), 1);
-    }, REST);
-  };
-  // It never came up. What it was asked for is then made here, and so is everything after.
-  worker.onerror = () => {
-    broken = true;
-    for (const w of waiting.values()) w.fail(Error("No helper"));
-    waiting.clear();
-  };
+  const worker = hired(page.grower!, "grower").then((it) => {
+    it.onmessage = ({ data }: MessageEvent<{ id: number; made?: unknown; error?: string }>) => {
+      const w = waiting.get(data.id);
+      waiting.delete(data.id);
+      data.error ? w?.fail(Error(data.error)) : w?.done(data.made);
+      if (waiting.size) return;
+      clearTimeout(own.rest);
+      own.rest = setTimeout(() => {
+        it.terminate();
+        lanes.splice(lanes.indexOf(own), 1);
+      }, REST);
+    };
+    // It never came up. What it was asked for is then made here, and so is everything after.
+    it.onerror = () => {
+      broken = true;
+      for (const w of waiting.values()) w.fail(Error("No helper"));
+      waiting.clear();
+    };
+    return it;
+  });
   const own: Lane = { worker, waiting, known: new Set() };
   lanes.push(own);
   return own;
@@ -57,8 +60,9 @@ function ask<T>(what: Asked, tree?: string): Promise<T> {
   const work = !tree ? 2 : known.has(tree) ? 1 : 5;
   if (tree) known.add(tree);
   return new Promise((done, fail) => {
-    waiting.set(++count, { done, fail, work });
-    worker.postMessage({ id: count, ...what });
+    const id = ++count;
+    waiting.set(id, { done, fail, work });
+    void worker.then((it) => it.postMessage({ id, ...what }));
   });
 }
 painters.paint = (species, fine) => (broken ? unpack(species, fine) : ask({ paint: [species, fine] }));

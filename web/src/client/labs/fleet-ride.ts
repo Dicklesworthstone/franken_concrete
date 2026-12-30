@@ -11,6 +11,7 @@ import { slowly } from "../../models/slowly";
 import { type Book, type Card, tintOf } from "../../models/tree-cards";
 import { type Grove, makeGrove, prepareTrees } from "../../models/trees";
 import type { Town } from "../../records";
+import { bring } from "../sure";
 import { M, type Land } from "./fleet-land";
 import { OVER } from "./fleet-marks";
 import { back, type Net } from "./fleet-net";
@@ -1161,10 +1162,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
   let [turn, sorted]: [Promise<unknown>, Promise<unknown> | undefined] = [Promise.resolve(), undefined];
   const fetched = async (name: string, born: number) => {
     const [i, j] = name.split("-").map(Number) as [number, number];
-    sorted ??= Promise.all([slowly(sort()), fetch(STREETS.rises).then(async (a) => (a.ok ? readRises(new Uint8Array(await a.arrayBuffer())) : new Map())).catch((): Rises => new Map())]).then(([map, rises]) => ([through, heights_] = [map, rises]));
-    const [answer, trees] = await Promise.all([fetch(`${STREETS.folder}/${name}.bin`), book(), sorted]);
-    if (!answer.ok) throw Error(`${name}: ${answer.status}`);
-    const bytes = new Uint8Array(await answer.arrayBuffer());
+    sorted ??= Promise.all([slowly(sort()), bring(STREETS.rises, async (r) => readRises(new Uint8Array(await r.arrayBuffer()))).catch((): Rises => new Map())]).then(([map, rises]) => ([through, heights_] = [map, rises]));
+    const [bytes, trees] = await Promise.all([bring(`${STREETS.folder}/${name}.bin`, async (r) => new Uint8Array(await r.arrayBuffer())), book(), sorted]);
     // The photograph comes first, after the four lengths.
     let [p, sizes] = [0, [] as number[]];
     while (sizes.length < 4) {

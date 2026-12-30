@@ -10,7 +10,8 @@ import { field, fields, LATE, layOut } from "./later";
 import { comeBack } from "./place";
 import { keepSeat } from "./seat";
 import { warmStages } from "./stages";
-import { sure } from "./sure";
+import { parts } from "./parts";
+import { bring, cached, sure } from "./sure";
 
 declare const REFUSALS: string;
 
@@ -74,7 +75,8 @@ const wake: IntersectionObserverCallback = (entries, eye) => {
     fields(e.target as HTMLElement);
     const el = e.target as HTMLElement;
     const { fig, machine } = el.dataset;
-    (machine ? sure(machines[machine]!).then((m) => startMachine(el, m.default)) : sure(figures[fig!]!).then((m) => start(el, m.default)))
+    cached(parts(`figure ${machine ?? fig}`))
+      .then(() => (machine ? sure(machines[machine]!).then((m) => startMachine(el, m.default)) : sure(figures[fig!]!).then((m) => start(el, m.default))))
       .then(() => pressed.get(el)?.click())
       .catch((error) => console.error(`${machine ?? fig} did not start`, error));
   }
@@ -101,7 +103,7 @@ if (box && list && count && atlas) {
   };
   const squares = new Map([...atlas.querySelectorAll<HTMLElement>("[data-ref]")].map((el) => [el.dataset.ref!, el]));
   let all: Promise<RefusalRow[]> | undefined;
-  const load = () => (all ??= fetch(REFUSALS).then((r) => r.json() as Promise<RefusalRow[]>).catch((error) => {
+  const load = () => (all ??= bring(REFUSALS, (r) => r.json() as Promise<RefusalRow[]>).catch((error) => {
       // Not kept, so the next letter typed asks again.
       all = undefined;
       throw error;

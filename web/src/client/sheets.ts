@@ -3,14 +3,13 @@ import { fromSheet, type Painted } from "../models/foliage";
 import { paper } from "../models/paper";
 import { slowly } from "../models/slowly";
 import type { Species } from "../models/species";
+import { bring } from "./sure";
 
 /** Where each species' pictures are, by name and size. */
 declare const TREES: Record<string, string>;
 
 export async function unpack(species: Species, fine: boolean): Promise<Painted> {
-  const answer = await fetch(TREES[`${species}-${fine ? "fine" : "small"}`]!);
-  if (!answer.ok) throw Error(`${species}: ${answer.status}`);
-  const picture = await createImageBitmap(await answer.blob());
+  const picture = await createImageBitmap(await bring(TREES[`${species}-${fine ? "fine" : "small"}`]!, (r) => r.blob()));
   const { width, height } = picture;
   const g = paper(width, height).getContext("2d", { willReadFrequently: true })!;
   g.drawImage(picture, 0, 0);

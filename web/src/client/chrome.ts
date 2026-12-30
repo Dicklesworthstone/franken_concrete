@@ -1,5 +1,6 @@
 /** What every page has around it: the header that follows the reader, the menu, the search, and panels coming in. */
 import { fields, LATE, layOut } from "./later";
+import { bring } from "./sure";
 
 declare const SEARCH: string;
 
@@ -135,7 +136,7 @@ export function chrome() {
     dialog.showModal();
     show();
     if (!all) {
-      all = await fetch(SEARCH).then((r) => r.json());
+      all = await bring(SEARCH, (r) => r.json());
       show();
     }
   };
