@@ -67,6 +67,18 @@ function bared(own: number, other: number, along: boolean, over: boolean): 0 | 1
   return along ? (other === 1 ? 2 : 1) : other === 1 || over ? 0 : 2;
 }
 
+/** Throws the shadow of what is only partly there: as many of its dots as the share that is. */
+function thinned(uIn: THREE.IUniform<number>) {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  const dots = "  if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= uIn) discard;";
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uIn = uIn;
+    s.fragmentShader = `uniform float uIn;\n${s.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${dots}`)}`;
+  };
+  m.customProgramCacheKey = () => "thinned";
+  return m;
+}
+
 /** The corners that one street or one crossing gives the road's geometry. */
 interface Lines {
   at: number[];
@@ -326,6 +338,8 @@ interface Square {
   /** How far it has come in, 0 to 1. */
   shown: number;
   uIn: THREE.IUniform<number>;
+  /** Has its buildings throw as much of a shadow as there is of them. */
+  cast(): void;
   dispose(): void;
 }
 
@@ -344,13 +358,16 @@ export interface Ride {
   level(z: number): number;
   /** How high the roads run, once that is known. */
   readonly rises: Rises;
-  /** Puts the ground at a place on the height that the map has there. */
-  land(x: number, y: number): void;
+  /** Puts the ground at a place, or the road there that lies `z` metres up, at a height in units of the map. */
+  land(x: number, y: number, top: number, z?: number): void;
   /** From 0 to 1, how much of it is to be seen instead of the map, and whether that is all there is to see. */
   shown: number;
   readonly alone: boolean;
-  /** Moves its squares on, with the sky and the haze as they are at this hour round the camera, and opens what stands before the truck. */
-  step(s: number, camera: THREE.PerspectiveCamera, exposure: number, truck: { x: number; y: number; z: number }): void;
+  /**
+   * Moves its squares on, with the sky and the haze as they are at this hour round the camera, and opens what stands before
+   * the truck. `aloft` says how many times as far off as here the haze lies: it goes up with a camera that leaves for the city.
+   */
+  step(s: number, camera: THREE.PerspectiveCamera, exposure: number, truck: { x: number; y: number; z: number }, aloft: number): void;
   /** Called when a square has come up. */
   onUp?: () => void;
 }
@@ -1096,6 +1113,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     const blocks = built.done();
     const [ground, stone] = [new THREE.Mesh(floor, paint("ground", {}, own, OVER)), new THREE.Mesh(blocks, paint("blocks", { BLOCKS: "" }, own, OVER))];
     stone.castShadow = true;
+    const thin = thinned(uIn);
     const layers_ = layers(own);
     const strips = layers_.map((m) => new THREE.Mesh(roads, m));
     const bearing = carried.done();
@@ -1103,6 +1121,10 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     const bridges = high_.index.length ? [new THREE.Mesh(bearing, stone.material), new THREE.Mesh(decks, layers_[1]), new THREE.Mesh(decks, layers_[2])] : [];
     bridges.forEach((o, k) => (o.renderOrder = k - 2.5));
     if (bridges[0]) bridges[0].castShadow = true;
+    const cast = () => {
+      for (const o of [stone, bridges[0]]) if (o) o.customDepthMaterial = uIn.value < 1 ? thin : undefined;
+    };
+    cast();
     const rise = { value: 0 };
     const woods = trees.plant(cards, rise);
     woods.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(SIDE / 2, heights[(n * n) >> 1]!, -SIDE / 2), SIDE * 0.76);
@@ -1152,7 +1174,9 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       out: new Set(),
       shown: 0,
       uIn,
+      cast,
       dispose() {
+        thin.dispose();
         for (const g of [floor, roads, decks, bearing, blocks, woods.geometry]) g.dispose();
         for (const o of [...parts, woods]) (o.material as THREE.Material).dispose();
         woods.customDepthMaterial?.dispose();
@@ -1347,14 +1371,14 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     get rises() {
       return heights_;
     },
-    land(x, y) {
-      group.position.y = land.at(land.X(x), land.Z(y)) - (height(x, y) ?? 0) * M;
+    land(x, y, top, z) {
+      group.position.y = top - (height(x, y, z) ?? 0) * M;
     },
     shown: 0,
     get alone() {
       return veiled === 1;
     },
-    step(s, camera, exposure, truck) {
+    step(s, camera, exposure, truck, aloft) {
       camera.updateMatrixWorld();
       const eye = at_.set(truck.x, truck.y + 1.8 * M, truck.z).applyMatrix4(camera.matrixWorldInverse);
       uTruck.value.set(eye.x, eye.y, eye.z, ride.shown > 0 ? truck.y + ABOVE * M : 1e9);
@@ -1363,6 +1387,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
         q.shown = Math.min(1, q.shown + s * 1.4);
         q.uIn.value = q.shown * ride.shown;
         q.rise.value = Math.max(0.001, 1 - (1 - q.uIn.value) ** 3);
+        q.cast();
       }
       all.visible = ride.shown > 0;
       if (all.visible) grove?.step(s);
@@ -1375,7 +1400,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       }
       // Squares that come up later, far ahead of the truck, come up out of the haze.
       // On the way out the haze goes with the street, and the map is there under both.
-      veiled = ride.shown < 1 ? Math.min(veiled, ride.shown) : veiled || whole() ? Math.min(1, veiled + s * 1.6) : 0;
+      veiled = aloft > 1 || ride.shown < 1 ? Math.max(0, Math.min(aloft > 1 ? veiled - s * 4 : 1, veiled, ride.shown)) : veiled || whole() ? Math.min(1, veiled + s * 1.6) : 0;
       for (const [o, share] of [[sky, ride.shown], [veil, veiled]] as const) {
         o.position.copy(camera.position);
         o.material.uniforms.uIn!.value = share;
@@ -1388,7 +1413,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       filmic(high.copy(blue).multiplyScalar(0.42), exposure).getRGB(uHigh.value, THREE.SRGBColorSpace);
       // Away from here nothing lies in haze.
       const k = Math.max(1e-5, ride.shown);
-      [fog.near, fog.far] = [HAZE[0] / k, HAZE[1] / k];
+      [fog.near, fog.far] = [(HAZE[0] * aloft) / k, (HAZE[1] * aloft) / k];
     },
   };
   return ride;

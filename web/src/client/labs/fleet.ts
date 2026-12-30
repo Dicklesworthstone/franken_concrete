@@ -55,6 +55,8 @@ interface Pose {
   dx: number;
   dz: number;
   k: number;
+  /** How many metres up its road lies, where that isn't the ground. */
+  deck?: number | undefined;
 }
 const pose = (): Pose => ({ x: 0, y: 0, z: 0, dx: 0, dz: 1, k: 1 });
 const driving = (s: Stay) => s.phase === "out" || s.phase === "home";
@@ -153,9 +155,11 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let around: Around | undefined;
   /** What a truck that the camera rides along with has round it. */
   let ride: Ride | undefined;
+  /** The ground there as the map or the camera's plant has it. */
+  const charted = (x: number, z: number) => (around && land.shown > 0 ? around.at(x, z) : undefined) ?? land.at(x, z);
   /** The ground there, or the road nearest to the height `near` where one crosses another. */
   const ground = (x: number, z: number, near?: number) => {
-    const map = (around && land.shown > 0 ? around.at(x, z) : undefined) ?? land.at(x, z);
+    const map = charted(x, z);
     const own = ride?.shown ? ride.at(x, z, near) : undefined;
     return own === undefined ? map : mix(map, own, smooth(ride!.shown));
   };
@@ -230,11 +234,14 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const [a, b] = [pose(), pose()];
   /** How far trucks are at their true size, on the way that they really take, 0 to 1. */
   let truth = 0;
+  /** The same for the way that they take. They change over to it while the camera is still high up, where nobody sees it. */
+  let railed = 0;
   const rails = new Map<string, Rail>();
   const [rolled, spare] = [parked(), parked()];
   const onRail = (m: Ridden, out: Pose) => {
     [out.x, out.z, out.dx, out.dz, out.k] = [land.X(m.x), land.Z(m.y), m.dx, -m.dy, size.truck];
-    out.y = ground(out.x, out.z, ride && !Number.isNaN(m.z) ? ride.level(m.z) : undefined);
+    out.deck = Number.isNaN(m.z) ? undefined : m.z;
+    out.y = ground(out.x, out.z, ride && out.deck !== undefined ? ride.level(out.deck) : undefined);
     return out;
   };
   /** The same drive at true size: in its lane, round the corners, and backwards into the lot at its end. */
@@ -271,12 +278,19 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   };
   const other = pose();
   const locate = (stays: Stay[], i: number, second: number, out: Pose, near = false): Pose => {
+    out.deck = undefined;
     const s = stays[i]!;
-    if (near && truth > 0 && driving(s)) {
+    if (near && railed > 0 && driving(s)) {
+      other.deck = undefined;
       const q = drive(s, stays[i - 1], stays[i + 1], clamp((second - s.from) / (s.to - s.from)), other);
-      if (truth === 1) return Object.assign(out, q);
+      if (railed === 1) return Object.assign(out, q);
       locate(stays, i, second, out);
-      for (const k of ["x", "y", "z", "dx", "dz", "k"] as const) out[k] = mix(out[k], q[k], truth);
+      // Between the two it stands as far over the ground below it as it does over the ground at either.
+      const level = ride && q.deck !== undefined ? ride.level(q.deck) : undefined;
+      const over = mix(out.y - ground(out.x, out.z), q.y - ground(q.x, q.z, level), railed);
+      for (const k of ["x", "z", "dx", "dz", "k"] as const) out[k] = mix(out[k], q[k], railed);
+      out.y = ground(out.x, out.z, level) + over;
+      out.deck = q.deck;
       const d = Math.hypot(out.dx, out.dz) || 1;
       [out.dx, out.dz] = [out.dx / d, out.dz / d];
       return out;
@@ -410,7 +424,10 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const glide = (was: number, to: number) => clamp(was ? was * (Math.max(1, to) / was) ** soft : to, 1, most);
     size.truck = glide(size.truck, want.truck * k);
     size.place = glide(size.place, want.place * k);
-    truth = look === "truck" ? smooth(clamp((2.6 - size.truck) / 1.5)) : 0;
+    // On the way up from a truck to the city it is the same, the other way round.
+    const down = look === "truck" || (look === "city" && !r.still);
+    truth = look === "truck" || (down && truth) ? smooth(clamp((2.6 - size.truck) / 1.5)) : 0;
+    railed = look === "truck" || (down && railed) ? smooth(clamp(Math.log(40 / size.truck) / Math.log(40 / 14))) : r.still ? 0 : Math.max(0, railed - s * 1.5);
     land.from(from);
     const sky = sunAt(new Date(Date.UTC(2026, 9, 15, 5) + second * 1000), 29.45, -98.5);
     land.light(sky.elevation, sky.azimuth);
@@ -516,12 +533,14 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     eye.copy(r.camera.position);
     const tall = r.camera.projectionMatrix.elements[5]! * r.tall() * 0.5;
     near.length = 0;
+    // From up close a truck is seen by its own paint. On the way up its light and its trail come on as it gets small.
+    const lit = look === "city" ? smooth(clamp(Math.log(from / 4) / Math.log(15))) : 0;
     const step = 20 * (size.truck / 62) * (20 / tails.steps);
     all.forEach((stays, i) => {
       const [n, p] = [now[i]!, poses[i]!];
       const s = stays[n]!;
       // True to size and in their lanes are the trucks round this one, and round the one that the camera is just leaving.
-      const close = truth > 0 && [subject, riding].some((k) => i === k || (k >= 0 && Math.hypot(p.x - poses[k]!.x, p.z - poses[k]!.z) < 14));
+      const close = railed > 0 && [subject, riding].some((k) => i === k || (k >= 0 && Math.hypot(p.x - poses[k]!.x, p.z - poses[k]!.z) < 14));
       locate(stays, n, second, p, close);
       if (close) {
         if (driving(s)) Object.assign((moving[i] ??= parked()), rolled);
@@ -530,7 +549,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
         if (i === subject && landed && !ride!.ready(p.x / M, -p.z / M)) p.y = held;
         else if (i === subject) held = p.y;
       }
-      if (real && look !== "city") {
+      if (real && lit < 1) {
         const px = (8.4 * p.k * M * tall) / Math.max(0.01, Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z));
         if (px > 34) near.push([-px, i]);
       }
@@ -538,16 +557,15 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       const color = s.load[0] ? FULL : EMPTY;
       const [t, ku] = [Math.atan2(p.dx, p.dz), p.k * M];
       lamps.put(p.x + p.dx * 14 * ku, p.y + Math.min(0.02, 0.3 * ku), p.z + p.dz * 14 * ku, t, 6 * ku, 11 * ku, true, white, 1.1 * night);
-      // From up close a truck is seen by its own paint.
-      if (look !== "city") return;
+      if (!lit) return;
       for (let j = 0; j < tails.steps; j++) {
         locate(stays, n, Math.max(s.from, second - j * step), past);
         line[j * 3] = past.x;
         line[j * 3 + 1] = past.y + 0.35 * past.k * M;
         line[j * 3 + 2] = past.z;
       }
-      tails.put(line, 1.25 * ku, color, 1.15);
-      lamps.put(p.x, p.y + 0.02, p.z, t, 8 * ku, 8 * ku, false, color, 0.5);
+      tails.put(line, 1.25 * ku, color, 1.15 * lit);
+      lamps.put(p.x, p.y + 0.02, p.z, t, 8 * ku, 8 * ku, false, color, 0.5 * lit);
     });
     near.sort((x, y) => x[0] - y[0]);
     const close = new Set(near.slice(0, REAL).map(([, i]) => i));
@@ -565,15 +583,16 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     plain?.shown();
     flood.intensity = 0.075 * night * real_;
     // Riding along, it is the plant that the truck comes from.
-    const lit = look === "truck" ? all[subject]![now[subject]!]!.plant : subject;
-    if (flood.intensity) flood.position.set(put(plants[lit]!, 0, 12, 14, 0, past).x, tops[lit]! + 17 * u, past.z);
-    const seen = look === "plant" ? plants[subject] : look === "truck" ? poses[subject] : undefined;
-    shade(seen ? at.set(seen.x, seen.y, seen.z) : at, seen && night < 0.98 ? LOOKS[look].shade : 0, 0.3 * size.place);
+    const its = look === "truck" ? all[subject]![now[subject]!]!.plant : subject;
+    if (flood.intensity) flood.position.set(put(plants[its]!, 0, 12, 14, 0, past).x, tops[its]! + 17 * u, past.z);
+    const seen = look === "plant" ? plants[subject] : truth ? poses[subject] : undefined;
+    shade(seen ? at.set(seen.x, seen.y, seen.z) : at, seen && night < 0.98 ? LOOKS[look === "plant" ? look : "truck"].shade : 0, 0.3 * size.place);
     for (const layer of [small, yards_, forms, poured, edges, lamps, tails]) layer.shown();
 
     /* The way of the truck that the camera follows. */
     const own = look === "truck" ? all[subject]?.[now[subject]!] : undefined;
-    road.uniforms.uShow.value = own && driving(own) ? 1 - truth : 0;
+    // It lies over the ground, and further down it would cross the truck's wheels.
+    road.uniforms.uShow.value = own && driving(own) ? Math.min(1 - truth, smooth(clamp((drawnAt - 5) / 8))) : 0;
     if (own && driving(own)) {
       const w = wayOf(own.plant, own.order);
       const home = own.phase === "home";
@@ -772,8 +791,10 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       ride.near(x, y);
       // Somebody has moved the clock, and the truck is somewhere else.
       if (landed && before.distanceTo(at.set(p.x, 0, p.z)) > 1.5) [landed, ride.shown] = [false, 0];
-      if (!landed && ride.ready(x, y)) {
-        ride.land(x, y);
+      // Until it is all there it comes up under the truck's wheels, wherever those are: a truck still goes from its place
+      // on the map to the one in its lane, and the map's hills are higher than they are.
+      if (ride.ready(x, y) && (!landed || ride.shown < 1)) {
+        ride.land(x, y, charted(p.x, p.z), p.deck);
         landed = true;
       }
     } else if (!ride.shown && riding >= 0) {
@@ -783,9 +804,11 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     if (riding === subject || riding < 0) before.set(p.x, 0, p.z);
     // The street that the camera leaves goes once that is on its way.
     const stays = on && !r.still && landed && riding !== subject && Math.hypot(r.camera.position.x - before.x, r.camera.position.z - before.z) < 1.4 && drawnAt < TRUE.truck;
-    if (!stays) ride.shown = clamp(ride.shown + (on && riding === subject && landed && drawnAt < 8 ? (r.still ? 1 : s * 1.6) : -(s * 3 + (r.still ? 1 : 0))));
-    back(ride.shown > 0 || truth === 1);
-    ride.step(r.still ? 1 : s, r.camera, 1.12, p);
+    // On the way up to the city it stays until the camera is high enough for the map.
+    const rises = scene?.look === "city" && !r.still && drawnAt < 2.4;
+    if (!stays && !rises) ride.shown = clamp(ride.shown + (on && riding === subject && landed && drawnAt < 4 ? (r.still ? 1 : s * 1.6) : -(s * 3 + (r.still ? 1 : 0))));
+    back(ride.shown > 0 || railed === 1);
+    ride.step(r.still ? 1 : s, r.camera, 1.12, p, on ? 1 : Math.max(1, drawnAt));
     land.group.visible = !ride.alone;
   };
   /** The site that the truck works at, and how far the camera has turned to it, 0 to 1. */
@@ -843,7 +866,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       wash: "washing out",
       home: s.load[0] ? `${load} refused, going back` : `empty, back in ${min(s.to - second)}`,
     }[s.phase];
-    return { at: above.set(p.x, p.y + 4.6 * p.k * M, p.z), html: `<b>Truck ${q + 1}</b><i>${what}</i>`, cls: s.load[0] ? "go" : "" };
+    return { at: () => above.set(p.x, p.y + 4.6 * p.k * M, p.z), html: `<b>Truck ${q + 1}</b><i>${what}</i>`, cls: s.load[0] ? "go" : "" };
   };
   const pins = () => {
     if (!scene) return;
@@ -902,10 +925,13 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let [since, told] = [0, -1];
   r.always((s) => {
     if (!scene) return;
+    // On the way up to the city the day goes faster the higher the camera is, or the truck would be gone with the first picture.
+    const { pace: full } = LOOKS[scene.look];
+    const usual = scene.look === "city" && r.gliding() < 1 ? full * clamp(r.distance() / (LOOKS.city.from * (r.narrow() ? 1.4 : 1))) ** 0.72 : full;
     if (playing) {
       const own = scene.look === "truck" ? all[subject]?.[now[subject]!] : undefined;
       // Following a truck, the time it stands still goes by faster.
-      const pace = LOOKS[scene.look].pace * (own && !driving(own) ? 12 : 1);
+      const pace = usual * (own && !driving(own) ? 12 : 1);
       second = Math.min(end, second + s * pace);
       if (second >= end) playing = false;
       const minute = Math.floor(second / 60);
@@ -915,7 +941,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     drawnAt = r.distance();
     visit(s);
     follow(s);
-    sprung(playing ? s * LOOKS[scene.look].pace : s);
+    sprung(playing ? s * usual : s);
     show(s);
     for (const w of grounds) if (w.made.group.visible) w.made.step(s);
     since += s;
