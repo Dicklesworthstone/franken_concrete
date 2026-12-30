@@ -3,10 +3,11 @@
  * fixtures, the forecast catalog and the crates. A number that changes in the repository changes here on the next
  * build.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { ABOUT } from "./about";
 import { run } from "./client/wasi";
+import { sum as digest } from "./sums";
 
 export const repoRoot = resolve(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
@@ -161,6 +162,13 @@ export interface Engine {
   sha256: string;
 }
 export const engine: Engine = JSON.parse(readFileSync(join(engineDir, "engine.json"), "utf8"));
+/** Where the build keeps a module packed for its way to a browser (`pack` in `build.ts`). */
+export const packedAs = (module: Uint8Array) => join(engineDir, "packed", `${digest(module).slice(0, 10)}.br`);
+/** Megabytes that a browser fetches for the engine. A build that doesn't pack it leaves that to the server's gzip. */
+export const fetched = () => {
+  const kept = packedAs(readFileSync(join(engineDir, "fconc.wasm")));
+  return ((existsSync(kept) ? statSync(kept).size : engine.gzip) / 1e6).toFixed(1);
+};
 /**
  * A table that the engine has inside it too, as it was at the engine's commit. The archive may have been corrected since,
  * and a scene that works something out from the table and the engine's answer needs both to speak of the same one.

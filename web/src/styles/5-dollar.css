@@ -1,0 +1,128 @@
+/* Where the money of a yard or a ton goes, with one state's shares on the country's, and the states as tiles to press. */
+.dollar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.6rem 2.4rem;
+  margin-bottom: 1.4rem;
+}
+.dollar ol {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.8rem 0 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+.dollar ol li {
+  display: grid;
+  grid-template-columns: minmax(0, 12.5rem) minmax(0, 1fr) 5.2rem;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 1.85rem;
+  font-size: 0.88rem;
+  color: var(--soft);
+}
+.dollar ol i {
+  position: relative;
+  height: 0.85rem;
+}
+.dollar ol u {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: #66717f;
+}
+.dollar ol s {
+  position: absolute;
+  top: -0.28rem;
+  bottom: -0.28rem;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.dollar ol b {
+  font: 600 0.86rem / 1.4 var(--mono);
+  text-align: right;
+}
+.dollar .over {
+  margin-top: 0.3rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--line-2);
+  color: #fff;
+}
+.dollar .over u {
+  background: var(--go);
+}
+.dollar .key .us {
+  background: #66717f;
+}
+.dollar .key .own {
+  width: 3px;
+  background: var(--c);
+}
+.dollar .tilemap {
+  margin-top: 0.8rem;
+}
+.dollar .tilemap button {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 10%;
+  border: 0;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--c) var(--t, 0%), #1b2027);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dollar .tilemap .bright {
+  color: #0b0d10;
+}
+.dollar .tilemap .untold {
+  border: 1px dashed var(--line-3);
+  background: none;
+}
+.dollar .tilemap button:hover {
+  outline: 1px solid var(--soft);
+}
+.dollar .tilemap button[aria-pressed="true"] {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+.dollar .tilemap button b {
+  color: inherit;
+}
+.dollar .tilemap span {
+  display: block;
+  margin: 0;
+  font: 600 0.8rem / 1 var(--mono);
+}
+@media (max-width: 62rem) {
+  .dollar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 40rem) {
+  .dollar ol li {
+    grid-template-columns: minmax(0, 7.6rem) minmax(0, 1fr) 4.4rem;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+  .dollar ol b {
+    font-size: 0.78rem;
+  }
+  .dollar .tilemap button {
+    aspect-ratio: 0.8;
+    padding: 6%;
+    border-radius: 0.25rem;
+  }
+  .dollar .tilemap span {
+    font-size: 0.62rem;
+  }
+}

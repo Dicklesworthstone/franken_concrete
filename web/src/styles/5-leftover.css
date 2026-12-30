@@ -1,0 +1,130 @@
+/* What three loads leave over: each an area, as wide as its yards or hours and as tall as what each of them left. */
+.leftover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1.6rem 3rem;
+}
+.leftover .fields {
+  display: flex;
+  gap: 2px;
+  height: 18rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.leftover .fields li {
+  display: flex;
+  flex: 0 1 var(--w);
+  flex-direction: column;
+  min-width: 0;
+  transition: flex-basis 0.6s var(--ease);
+}
+.leftover .fields p {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  margin: 0;
+  border-bottom: 1px solid var(--line-3);
+}
+.leftover .fields b {
+  margin-bottom: 0.35rem;
+  font: 600 1.15rem / 1.2 var(--mono);
+  color: #fff;
+  text-align: center;
+}
+/* The number stands on its field, so the tallest one leaves room for it. */
+.leftover .fields i {
+  display: grid;
+  flex: 0 0 calc((100% - 1.8rem) * var(--h));
+  place-items: center;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  background: #48525f;
+  font-style: normal;
+  font-size: 0.86rem;
+  color: #fff;
+  white-space: nowrap;
+  transition:
+    flex-basis 0.6s var(--ease),
+    background 0.4s;
+}
+.leftover .fields .best i {
+  background: var(--go);
+  color: #0b0d10;
+}
+.leftover .fields span {
+  overflow: hidden;
+  padding-top: 0.45rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+}
+.leftover .fields span strong {
+  display: block;
+  font-weight: 500;
+  color: var(--soft);
+}
+.leftover table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.leftover :is(th, td) {
+  padding: 0.42rem 0.6rem;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+.leftover thead :is(th, td) {
+  border-top: 0;
+  vertical-align: bottom;
+}
+.leftover tr > :first-child {
+  text-align: left;
+}
+.leftover th {
+  font-weight: 500;
+  color: var(--soft);
+}
+.leftover td {
+  font-family: var(--mono);
+}
+.leftover tbody tr:nth-child(4) :is(th, td) {
+  border-top-color: var(--line-3);
+  color: #fff;
+}
+.leftover .now :is(th, td) {
+  background: rgb(255 255 255 / 0.05);
+  color: #fff;
+}
+@media (max-width: 62rem) {
+  .leftover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 40rem) {
+  .leftover .fields {
+    height: 14rem;
+  }
+  .leftover .fields b {
+    font-size: 0.98rem;
+  }
+  .leftover .fields i {
+    font-size: 0.76rem;
+  }
+  .leftover table {
+    font-size: 0.8rem;
+  }
+  .leftover :is(th, td) {
+    padding-inline: 0.35rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leftover .fields :is(li, i) {
+    transition: none;
+  }
+}

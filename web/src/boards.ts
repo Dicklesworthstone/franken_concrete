@@ -1,5 +1,5 @@
 /** The big drawings on the front page that aren't live figures: maps of what there is, drawn from the project's data. */
-import { engine, lanes, refusals, verbs } from "./data";
+import { fetched, lanes, refusals, verbs } from "./data";
 import { summary } from "./figures/day";
 import { exact, num, usd } from "./figures/lib";
 import { mark } from "./layout";
@@ -229,7 +229,7 @@ export function ideas() {
   return `<div class="ideas reveal"><ol>${IDEAS.map(
     ([year, who, name, does, to, chapter]) => `<li data-chapter="${chapter}"><a href="${to}"><b>${year}</b><small>${who}</small><strong>${name}</strong><span>${does}</span></a></li>`,
   ).join("")}</ol><svg viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true"><g>${IDEAS.map(strand).join("")}</g><g class="flow">${IDEAS.map(strand).join("")}</g></svg>
-<div class="core">${mark}<p><b>One engine</b><span>${verbs.length} commands, ${(engine.gzip / 1e6).toFixed(1)} MB, in this tab</span></p></div></div>`;
+<div class="core">${mark}<p><b>One engine</b><span>${verbs.length} commands, ${fetched()} MB, in this tab</span></p></div></div>`;
 }
 
 /* ---------- Where it goes ---------- */

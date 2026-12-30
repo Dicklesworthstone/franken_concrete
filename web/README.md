@@ -156,6 +156,8 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | Where a kiln's heat goes | `archive/twin/kiln_line.json`: heat contents from USGS Bulletin 2131 and from Hanein, Glasser and Bannerman; four kiln lines from three published studies |
 | Lime from slag | The three feeds worked out in [US patent 5,421,880](https://patents.google.com/patent/US5421880A/en); 40 CFR 98.83 for the CO₂ |
 | Where ships land cement | `archive/twin/docks.json`: NOAA's ship positions of 2023; the Corps of Engineers' navigation facilities; USGS's monthly imports by customs district |
+| Where the money of a yard goes | `archive/twin/cost.json`: US Census Bureau, Economic Census 2022; USGS Minerals Yearbook |
+| What each load left over | `fixtures/recon/plan_loads.json`, `plan_billing.json` and `plan_costs.json`, which are made up. A test holds the page to the engine's recorded answers |
 | Who owned which plant | `archive/twin/owners.json`: MSHA's history of controllers and operators; USGS Minerals Yearbook |
 | A target strength, and day 28 from an early break | `archive/twin/strength.json` and `early.json`: weekly cylinder breaks of the Tennessee Department of Transportation |
 | Inside a bridge column | `data/column.json`: thermometers, weather and mix from the University of Texas at Austin, FHWA/TX-12/5-4563-01-1; the heat solved by FrankenSim in `workers/fsim` |

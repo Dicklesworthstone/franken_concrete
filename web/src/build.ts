@@ -11,7 +11,7 @@ import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import { CARDS } from "./cards";
 import type { Found } from "./client/chrome";
 import { run } from "./client/wasi";
-import { asCompiled, engineDir, fixtures, knows, refusals, textAsCompiled, verbs } from "./data";
+import { asCompiled, engineDir, fixtures, knows, packedAs, refusals, textAsCompiled, verbs } from "./data";
 import { PLACES } from "./figures/drying";
 import { tables, type Ask, type Figure } from "./figures/lib";
 import { chapters, hero, nav, pages } from "./home";
@@ -51,7 +51,7 @@ emit(wasmPath, wasm);
  * sends 4.0 when it packs in passing. That takes some 20 seconds, so what comes out is kept for the next build.
  */
 function pack(path: string, data: Uint8Array) {
-  const kept = join(engineDir, "packed", `${hash(data)}.br`);
+  const kept = packedAs(data);
   if (!existsSync(kept)) {
     console.log(`Packing ${path}. This takes some 20 seconds, once.`);
     mkdirSync(dirname(kept), { recursive: true });

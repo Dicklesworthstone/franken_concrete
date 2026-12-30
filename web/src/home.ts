@@ -3,7 +3,7 @@ import { atlas, beside, chain, forecasts, ideas, next, questions, rules, session
 import country from "../data/country.json";
 import prices from "../data/prices.json";
 import tapes from "../data/tape.json";
-import { code, engine, knows, lanes, refusals, registrations, verbs, witnessed } from "./data";
+import { code, engine, fetched, knows, lanes, refusals, registrations, verbs, witnessed } from "./data";
 import { lanes as lanesOf, summary, yardbar } from "./figures/day";
 import { CLASSES, VIA } from "./figures/evidence";
 import { placeName } from "./figures/tape";
@@ -41,6 +41,8 @@ import stopsPanel from "./panels/stops";
 import aimPanel from "./panels/aim";
 import earlyPanel from "./panels/early";
 import billsPanel from "./panels/bills";
+import dollarPanel from "./panels/dollar";
+import leftoverPanel from "./panels/leftover";
 import ownersPanel from "./panels/owners";
 import barePanel from "./panels/bare";
 import coresPanel from "./panels/cores";
@@ -80,6 +82,7 @@ const hauls = knows.has("twin haul");
 const shocks = knows.has("twin shock");
 const reruns = knows.has("twin run");
 const priced = knows.has("twin price");
+const spends = knows.has("twin cost");
 const stocks = knows.has("twin stock");
 const burns = knows.has("twin energy");
 /** Whether it knows which coal plants are due to stop yet. */
@@ -122,6 +125,7 @@ const earlies = knows.has("quality early");
 const sets = knows.has("mix setting");
 /** Whether it can hold bills against tickets and contracts yet. */
 const bills = knows.has("recon run");
+const leaves = knows.has("recon margin");
 /** Whether it can tell how long cold concrete needs yet. */
 const waits = knows.has("mix wait");
 /** Whether it can tell what a changed mix does to the strength yet. */
@@ -153,7 +157,7 @@ const facts = () =>
       ["strength", n(code.tests), `tests over ${lines} lines of Rust`],
       ["kiln", "0", "rounding steps in the mix and raw mix solvers"],
       ["market", String(registrations), "public forecasts, filed before the answers"],
-      ["proof", `${(engine.gzip / 1e6).toFixed(1)}<small> MB</small>`, "to download the engine into this page"],
+      ["proof", `${fetched()}<small> MB</small>`, "to download the engine into this page"],
     ] as const
   )
     .map(([c, v, text]) => `<li data-chapter="${c}"><b>${v}</b><span>${text}</span></li>`)
@@ -287,6 +291,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "Every load has a ticket, every ticket falls under a contract, and the bills are typed up at the end of a long day. The engine lays all three side by side and lists what was left off, charged too much or credited without a reason. Press an entry to put it right.",
             to: tryIt("recon run"),
             body: billsPanel(),
+          },
+        leaves &&
+          {
+            id: "leftover",
+            verb: "recon margin",
+            title: "Find out *what each load left you*.",
+            text: "A small load brings in the most for each yard, and it holds a truck for two hours. The engine takes every load’s ticket, its bill and what its truck and concrete cost, and says what was left of it by the yard and by the hour. Move the charge for small loads and the time at the site, and see when the small one is worth its trip.",
+            to: tryIt("recon margin"),
+            body: leftoverPanel(),
           },
         dries &&
           {
@@ -640,7 +653,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: market.label,
       title: market.headline,
       lede: "Who owns each plant, what a tonne sold for and which ships came in are all in public records, and the engine has read them. Take a plant away, and it works out how the rest of the country makes up for it.",
-      jumps: [["country", "90 real plants"], owned && ["owners", "Who owned them"], lands && ["docks", "Where ships land it"], priced && ["price", "The price of cement"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], grinds && ["grind", "When to grind"], billed && ["tariff", "The power bill"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+      jumps: [["country", "90 real plants"], owned && ["owners", "Who owned them"], lands && ["docks", "Where ships land it"], priced && ["price", "The price of cement"], spends && ["dollar", "Where the money goes"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], reruns && ["rerun", "Two years ahead"], ashes && ["closings", "Fly ash"], sold && ["bids", "Price a job"], grinds && ["grind", "When to grind"], billed && ["tariff", "The power bill"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
       sections: [
         {
           id: "country",
@@ -678,6 +691,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             text: "It sold for $111 at the mill in Kansas in 2023, and for $187 next door in Colorado and Wyoming. The engine holds twenty-one years of such prices for 18 districts, and how hard the kilns there were running. Press a state and follow its price through the building boom, the crash and the jump after 2021.",
             to: tryIt("twin price"),
             body: pricePanel(),
+          },
+        spends &&
+          {
+            id: "dollar",
+            verb: "twin cost",
+            title: "Where the *$112 for a yard* goes.",
+            text: "Ready-mix plants took in $112 for every yard in 2022, and materials took half of it. The engine joins the Economic Census with the yards and tons that USGS counts, and sets every state beside the country: what an hour of work costs there, what a kilowatt-hour costs, and how much of each sale goes for materials.",
+            to: tryIt("twin cost"),
+            body: dollarPanel(),
           },
         hauls &&
           {

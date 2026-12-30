@@ -25,7 +25,8 @@ import closings, { CITIES } from "./figures/closings";
 import docks, { busy, DOCKS } from "./figures/docks";
 import { mills, onMap } from "./districts";
 import fuel, { FUELS } from "./figures/fuel";
-import owners, { BANDS, FIRST, LAST, short, TILES } from "./figures/owners";
+import owners, { BANDS, FIRST, LAST, short } from "./figures/owners";
+import { TILES } from "./tiles";
 import price from "./figures/price";
 import stock from "./figures/stock";
 import rerun from "./figures/rerun";
@@ -61,6 +62,8 @@ import joules from "./figures/joules";
 import setting, { clock } from "./figures/setting";
 import wait from "./figures/wait";
 import stops from "./figures/stops";
+import dollar from "./figures/dollar";
+import leftover from "./figures/leftover";
 import { site, stateName } from "./names";
 import { points, records, skies } from "./records";
 import { allowed, groups, limitOf, most, weigh } from "./scenarios/axles";
@@ -1232,6 +1235,42 @@ test.skipIf(!knows.has("recon run"))("each entry of the bills that is put right 
     if (!k) expect([d.missing, d.over, d.ask]).toEqual([914, 60.5, 25]);
   }
 }, 400_000);
+
+test("what the loads left over and where the money goes read as the recorded answers do", async () => {
+  const plan = JSON.parse(readFileSync(join(import.meta.dir, "../../fixtures/recon/margin_answers.json"), "utf8")).plan;
+  const [charged, dear] = await Promise.all([plan.billed, plan.agreed].map((data) => leftover.run(async () => ({ data }) as any, leftover.state)));
+  expect(leftover.say(leftover.state, charged!)).toStartWith("<b>The small load is the best by the yard and the worst by the hour.</b> It leaves $67 a yard, and $124 for an hour of its truck.");
+  expect(leftover.say(leftover.state, dear!)).toStartWith("<b>The small load earns its truck now.</b> It leaves $138 for an hour of it, and the far load $135");
+  says("it holds a truck for two hours");
+  expect(Math.round(charged!.loads[2]!.minutes)).toBe(129);
+  says("Ready-mix plants took in $112 for every yard in 2022, and materials took half of it.");
+  const d = JSON.parse(readFileSync(join(import.meta.dir, "../../fixtures/twin/cost_answers.json"), "utf8"))[0].data;
+  const { sales_usd, yards, costs } = d.concrete;
+  expect(Math.round(sales_usd / yards)).toBe(112);
+  // Every part is a part of the same whole, but for the repairs, which are in the other expenses.
+  const parts = costs.filter((c: any) => c.cost !== "repairs_in_other_expenses");
+  expect(Math.abs(parts.reduce((sum: number, c: any) => sum + Number(c.usd_per_yard), 0) - sales_usd / yards)).toBeLessThan(0.05);
+  expect(Math.round(costs.find((c: any) => c.cost === "materials").share)).toBe(51);
+  for (const what of ["concrete", "cement"] as const)
+    for (const on of ["wage", "power", "materials", "pay"] as const)
+      for (const [state] of TILES) {
+        const html = `${dollar.say({ what, on, state }, d)}${dollar.view({ what, on, state }, d)}`;
+        expect(html, `${what} ${on} ${state}`).not.toMatch(/NaN|undefined|null/);
+      }
+});
+
+test.skipIf(!knows.has("recon margin"))("a dearer charge or a quicker site leaves more of the small load, and nothing else moves", async () => {
+  let before = -Infinity;
+  for (const [short, stays] of [[0, 120], [0, 75], [25, 75], [40, 75], [60, 75]] as const) {
+    const s = { ...leftover.state, short, stays };
+    const d = await leftover.run(ask, s);
+    const [full, far, small] = d.loads as [any, any, any];
+    expect([full.left, far.left], `${short} ${stays}`).toEqual([491.8, 323.8]);
+    expect(small.hour, `${short} ${stays}`).toBeGreaterThan(before);
+    before = small.hour;
+    for (const by of ["hour", "yard"] as const) expect(`${leftover.say(s, d)}${leftover.view({ ...s, by }, d)}`).not.toMatch(/NaN|undefined|null/);
+  }
+}, 120_000);
 
 test.skipIf(!knows.has("mix wait"))("colder concrete waits longer, for every mix and strength on the sliders", async () => {
   says("At 50 °F concrete needs more than twice the days");

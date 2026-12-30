@@ -13,41 +13,6 @@
   line-height: 1.4;
   color: var(--muted);
 }
-.tilemap {
-  display: grid;
-  grid-template-columns: repeat(11, minmax(0, 1fr));
-  gap: 4px;
-}
-.tilemap > div {
-  display: flex;
-  flex-direction: column;
-  aspect-ratio: 1;
-  padding: 8%;
-  border-radius: 0.4rem;
-  background: rgb(255 255 255 / 0.055);
-}
-.tilemap > .none {
-  background: rgb(255 255 255 / 0.022);
-}
-.tilemap b {
-  font: 600 0.7rem / 1 var(--mono);
-  color: var(--soft);
-}
-.tilemap .none b {
-  color: var(--muted);
-  opacity: 0.55;
-}
-.tilemap span {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2px;
-  margin-top: auto;
-}
-.tilemap i {
-  aspect-ratio: 1;
-  border-radius: 22%;
-  background: rgb(190 200 212 / 0.42);
-}
 .tilemap .his {
   background: var(--o);
 }
@@ -194,20 +159,6 @@
   }
   .who-owns {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .tilemap {
-    gap: 2px;
-  }
-  .tilemap > div {
-    aspect-ratio: 0.8;
-    padding: 6%;
-    border-radius: 0.25rem;
-  }
-  .tilemap b {
-    font-size: 0.5rem;
-  }
-  .tilemap span {
-    gap: 1px;
   }
 }
 @media (pointer: coarse), (max-width: 760px) {

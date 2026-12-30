@@ -1,5 +1,5 @@
 /** What each page's share card says. The art studio draws them; the pages carry the alt text. */
-import { engine, refusals, verbs } from "./data";
+import { fetched, refusals, verbs } from "./data";
 
 export interface Card {
   /** The chapter whose color it wears. */
@@ -65,7 +65,7 @@ export const CARDS: Record<"home" | "dispatch" | "load" | "strength" | "kiln" | 
     chapter: "dispatch",
     kick: "Terminal",
     head: ["Ask it", "something", "*real.*"],
-    facts: [`${verbs.length} commands`, "Real records loaded", `${(engine.gzip / 1e6).toFixed(1)} MB engine`],
+    facts: [`${verbs.length} commands`, "Real records loaded", `${fetched()} MB engine`],
     alt: "A terminal window showing the cheapest cubic yard at Missouri prices, with the words: Ask it something real.",
   },
 };
