@@ -81,6 +81,13 @@
   .across .say {
     align-self: center;
   }
+  /* A single list or slider needs less of the row than the sentence that answers it. */
+  .across .side:has(> .controls > :only-child) {
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.7fr);
+  }
+  .across .controls:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .side .say {
   padding-left: 0.95rem;
