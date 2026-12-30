@@ -393,6 +393,9 @@
   letter-spacing: -0.055em;
   font-variant-numeric: tabular-nums;
 }
+.lab .tally .yet {
+  color: var(--line-3);
+}
 .lab .tally span {
   font-size: 0.92rem;
   line-height: 1.35;

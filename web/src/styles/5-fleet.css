@@ -69,13 +69,17 @@
   font-size: 0.78rem;
   color: var(--muted);
 }
+/* Its line in the chart stands over each name, so that both names fit beside each other in the narrow panel. */
+#fig-fleet .versus thead th {
+  padding-left: 0.6rem;
+  white-space: nowrap;
+}
 #fig-fleet .versus thead th::before {
   content: "";
-  display: inline-block;
-  width: 0.9rem;
-  margin-right: 0.4rem;
+  display: block;
+  width: 1.5rem;
+  margin: 0 0 0.3rem auto;
   border-top: 2px dashed #8d98a6;
-  vertical-align: 0.22em;
 }
 #fig-fleet .versus thead .is {
   color: var(--text);

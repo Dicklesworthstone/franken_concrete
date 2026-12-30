@@ -18,8 +18,8 @@ export const machine = <S extends object, N>(m: Machine<S, N>) => m;
 export const LIVE = "Live physics";
 
 const text = (v: string | undefined) => v ?? "–";
-/** The one number to look at. */
-export const headline = (value: string | undefined, says: string, cls = "") => `<div class="tally ${cls}"><b>${text(value)}</b><span>${says}</span></div>`;
+/** The one number to look at. One that the physics has yet to tell is a quiet dash, where the number's own color would make a bar of it. */
+export const headline = (value: string | undefined, says: string, cls = "") => `<div class="tally ${cls}"><b${value === undefined ? ' class="yet"' : ""}>${text(value)}</b><span>${says}</span></div>`;
 export interface Gauge {
   name: string;
   /** What it reads now, with its unit. */
