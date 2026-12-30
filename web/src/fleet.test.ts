@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { daylight } from "./client/labs/fleet-land";
 import { slabOf } from "./client/labs/fleet-marks";
-import { fromGate, meets, shortest, unpack, way } from "./client/labs/fleet-net";
-import { gatesOf, HALF, parked, rail, ridden, setBack } from "./client/labs/fleet-rail";
+import { gateway, lineOf, meets, nearest, registered, shortest, type Spot, unpack, way } from "./client/labs/fleet-net";
+import { gatesOf, HALF, parked, rail, ridden, setBack, standing } from "./client/labs/fleet-rail";
 import { YARDS } from "./client/labs/fleet-yards";
 import { MIXER } from "./models/mixer-size";
 
@@ -20,19 +20,47 @@ const town = read("../data/san-antonio.json");
 const table = read("../../archive/twin/ground.json");
 const net = finish(unpack(town));
 const joints = meets(net);
-const trees = town.plants.map(([root]: number[]) => finish(shortest(net, joints, root!)));
+const gates = town.plants.map(([, , x, y]: number[], p: number) => gateway(net, YARDS[p]!.out.map(([a, b]) => [x! + a, y! + b] as const)));
+const trees = gates.map(({ starts }: ReturnType<typeof gateway>) => finish(shortest(net, joints, starts)));
 
 test("the drawn way from every plant to every home is as long as the engine’s", () => {
   expect([town.plants.length, town.homes.length]).toEqual([table.plants.length, table.homes.length]);
   let most = 0;
+  const starts = town.plants.map((plant: any) => registered(net, plant));
+  const trees = starts.map((s: any) => finish(shortest(net, joints, s)));
   table.homes.forEach((home: any[], j: number) =>
     home[4].forEach((metres: number, p: number) => {
-      const w = way(net, trees[p], town.plants[p], town.homes[j]);
+      const w = way(net, trees[p], starts[p], town.homes[j]);
       most = Math.max(most, Math.abs(w.long - metres));
     }),
   );
   expect(most).toBeLessThan(2);
 });
+
+test("a truck leaves by its plant's own drive, and from there on it keeps to the pavement", () => {
+  const length = (line: readonly Spot[]) => line.reduce((sum, p, k) => sum + (k ? Math.hypot(p[0] - line[k - 1]![0], p[1] - line[k - 1]![1]) : 0), 0);
+  town.plants.forEach(([, , px, py]: number[], p: number) => {
+    const { drive, starts } = gates[p] as ReturnType<typeof gateway>;
+    // It opens onto the street where it ends, and not across a lawn from it.
+    expect(Math.hypot(drive.at(-1)![0] - drive.at(-2)![0], drive.at(-1)![1] - drive.at(-2)![1]), `the end of drive ${p}`).toBeLessThan(18);
+    const near: [Spot, Spot, number][] = [];
+    for (let i = 0; i < net.from.length; i++) {
+      if (Math.hypot(net.x[net.from[i]!]! - px!, net.y[net.from[i]!]! - py!) > 1200 + net.long[i]!) continue;
+      const line = lineOf(net, i, net.from[i]!);
+      for (let k = 1; k < line.length; k++) near.push([line[k - 1]!, line[k]!, HALF[net.kind[i]!]!]);
+    }
+    for (let k = p; k < town.homes.length; k += 23) {
+      const w = way(net, trees[p], starts, town.homes[k]);
+      const r = rail(w, gatesOf(net, joints, [town.homes[k]])[0]!, false);
+      const o = parked();
+      for (let s = length(drive) + 9; s < Math.min(500, r.long / 2); s += 4) {
+        standing(r, s, o);
+        const off = Math.min(...near.map(([a, b, half]) => nearest(a, b, o.x, o.y)[1] - half));
+        expect(off, `plant ${p} to ${town.homes[k]}, ${s.toFixed(0)} m on`).toBeLessThan(0);
+      }
+    }
+  });
+}, 60_000);
 
 test("up to four orders for one neighbourhood get lots of their own, clear of the street and of each other", () => {
   const [wide, long] = slabOf(180);
@@ -67,8 +95,7 @@ test("a drive never jumps, never asks for more than the front wheels turn, and s
   for (let k = 0; k < town.homes.length; k += 7) {
     const p = k % town.plants.length;
     const home = town.homes[k];
-    const [, , px, py] = town.plants[p];
-    const w = fromGate(way(net, trees[p], town.plants[p], home), YARDS[p]!.out.map(([a, b]) => [px + a, py + b]));
+    const w = way(net, trees[p], gates[p].starts, home);
     const [gate] = gatesOf(net, joints, [home]);
     for (const back of [false, true]) {
       const r = rail(w, gate!, back);

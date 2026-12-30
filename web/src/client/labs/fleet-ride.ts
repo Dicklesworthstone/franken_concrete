@@ -14,8 +14,8 @@ import type { Town } from "../../records";
 import { bring } from "../sure";
 import { M, type Land } from "./fleet-land";
 import { OVER } from "./fleet-marks";
-import { back, type Net } from "./fleet-net";
-import { type Gate, HALF, setBack, TRACK, WALK } from "./fleet-rail";
+import { back, type Net, type Spot, TRACK } from "./fleet-net";
+import { type Gate, HALF, setBack, WALK } from "./fleet-rail";
 import { abutment, bridgeAt, grade, type Graded, landings, levelAt, type Piece as Bed, pier, readRises, type Rises, span, type Station } from "./fleet-rise";
 import { fence, KINDS, WOODS } from "./fleet-round";
 import { dyer, makeSward, type Soil } from "./fleet-sward";
@@ -363,7 +363,7 @@ const filmic = (c: THREE.Color, exposure: number) => {
   return c.setRGB(clamp(1.60475 * x - 0.53108 * y - 0.07367 * z), clamp(-0.10208 * x + 1.10813 * y - 0.00605 * z), clamp(-0.00327 * x - 0.07276 * y + 1.07602 * z));
 };
 
-export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: () => Lot[], fog: THREE.Fog, book: () => Promise<Book>, prepare: (o: THREE.Object3D) => Promise<unknown>, light: boolean): Ride {
+export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: Spot[][], lots: () => Lot[], fog: THREE.Fog, book: () => Promise<Book>, prepare: (o: THREE.Object3D) => Promise<unknown>, light: boolean): Ride {
   const [wide, tall] = [town.wide / SIDE, town.tall / SIDE];
   const have = Uint8Array.from(atob(STREETS.have), (c) => c.charCodeAt(0));
   const there = (i: number, j: number) => i >= 0 && j >= 0 && i < wide && j < tall && ((have[(j * wide + i) >> 3]! >> ((j * wide + i) & 7)) & 1) === 1;
@@ -445,7 +445,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
   const layers = (own: Record<string, THREE.IUniform>) => [0, 1, 2].map((n) => paint(`road ${n}`, { LAYER: n, EXTRA: n ? "0.0" : (WALK + 0.1).toFixed(2), "HALF_OF(k)": halves }, own, laid));
 
   /* ---------- One square ---------- */
-  const yards_ = town.plants.map(([, , x, y], i) => ({ x: x + yards[i]!.x, y: y + yards[i]!.y, off: fence((yards[i]!.turn * Math.PI) / 180), out: [[x + yards[i]!.x, y + yards[i]!.y], ...yards[i]!.out.map(([a, b]) => [x + a, y + b])] as [number, number][] }));
+  const yards_ = town.plants.map(([, , x, y], i) => ({ x: x + yards[i]!.x, y: y + yards[i]!.y, off: fence((yards[i]!.turn * Math.PI) / 180), out: [[x + yards[i]!.x, y + yards[i]!.y], ...ways[i]!] as [number, number][] }));
   /** How far a place is from the line between two others. */
   const from = (x: number, y: number, [ax, ay]: readonly [number, number], [bx, by]: readonly [number, number]) => {
     const f = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1));
@@ -846,6 +846,12 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
         }
       }
       if (count % 40 === 39) yield;
+    }
+    /* The drives of the plants. */
+    for (const { out } of own_) {
+      const line = out.slice(1).map(([x, y]): [number, number] => [x - west, y - south]);
+      strip(line, TRACK, 1e4, 1e4);
+      for (const [x, y] of line.slice(1, -1)) if (x >= 0 && x < SIDE && y >= 0 && y < SIDE) disc(x, y, HALF[TRACK]!, TRACK, 3);
     }
     /* Lots, and the tracks that lead to them. */
     for (const o of sites) {

@@ -22,7 +22,7 @@ import { columns } from "./country-marks";
 import { poursOf, siteAt, stayAt, staysOf, type Site, type Stay } from "./fleet-day";
 import { M, makeLand } from "./fleet-land";
 import { EMPTY, frame, FULL, herd, paving, pools, route, slabOf, smallMixer, stamps, trails, YARD, yard } from "./fleet-marks";
-import { along, fromGate, meets, shortest, unpack, way, type Tree, type Way } from "./fleet-net";
+import { along, gateway, meets, shortest, unpack, way, type Tree, type Way } from "./fleet-net";
 import { gatesOf, parked, type Rail, rail, ridden, type Ridden, setBack, standing } from "./fleet-rail";
 import { climbs } from "./fleet-rise";
 import { type Lot, makeRide, type Ride } from "./fleet-ride";
@@ -71,8 +71,9 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const net = await slowly(unpack(town));
   const land = await slowly(makeLand(town, net, above_, light));
   const joints = meets(net);
+  const gates = town.plants.map(([, , x, y], i) => gateway(net, YARDS[i]!.out.map(([dx, dy]) => [x + dx, y + dy] as const)));
   const trees: Tree[] = [];
-  for (const [node] of town.plants) trees.push(await slowly(shortest(net, joints, node)));
+  for (const { starts } of gates) trees.push(await slowly(shortest(net, joints, starts)));
   const sun = new THREE.DirectionalLight("#fff", 1);
   const air = new THREE.HemisphereLight("#b3c4e0", "#6a5a46", 1);
   const [blue, sodium] = [air.color.clone(), new THREE.Color("#a08262")];
@@ -125,9 +126,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const name = `${plant} ${x},${y}`;
     let w = ways.get(name);
     if (!w) {
-      const [, , px, py] = town.plants[plant]!;
-      const out = YARDS[plant]!.out.map(([dx, dy]): [number, number] => [px + dx, py + dy]);
-      ways.set(name, (w = fromGate(way(net, trees[plant]!, town.plants[plant]!, doors.get(`${x},${y}`)!), out)));
+      ways.set(name, (w = way(net, trees[plant]!, gates[plant]!.starts, doors.get(`${x},${y}`)!)));
     }
     return w;
   };
@@ -745,7 +744,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const p = poses[subject]!;
     const on = scene?.look === "truck";
     if (on && !ride) {
-      ride = makeRide(town, net, land, YARDS, () => lots, fog, pictured, r.prepare, light);
+      ride = makeRide(town, net, land, YARDS, gates.map((g) => g.drive), () => lots, fog, pictured, r.prepare, light);
       ride.onUp = () => settle();
       r.scene.add(ride.group);
       void (async () => {

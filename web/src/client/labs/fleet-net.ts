@@ -1,15 +1,32 @@
 /**
  * San Antonio's streets, and the ways that the trucks of `gym play --ground san-antonio` take over them. The engine knows
  * how many metres of road lie between each plant and each site. They were measured along these same streets
- * (`tools/twin/ground_table.py`), so the shortest way found here is the one it counted, and `copy.test.ts` holds each to
- * the engine's length.
+ * (`tools/twin/ground_table.py`), so the shortest way found here is the one it counted, and `fleet.test.ts` holds each to
+ * the engine's length. The engine counts from the place that a plant is registered at, and a truck is drawn from its gate, so
+ * the two can take other streets for the first part of a drive. How long the drive takes is always the engine's.
  */
 import { bytes, type Town } from "../../records";
 
 /** Freeway, main road, ramp, any other street, and the step from a freeway to the street that its ramp ends on. */
 export type Kind = 0 | 1 | 2 | 3 | 4;
 /** Miles an hour, to share out a drive's time over its roads. The time itself is the engine's. */
-const SPEED = [62, 42, 35, 27, 27];
+const SPEED = [62, 42, 35, 27, 27, 12, 12];
+/** A track of gravel to a site that no street of the map comes near, or from a plant to its street, after the kinds above. */
+export const TRACK = 6;
+export type Spot = readonly [x: number, y: number];
+/** The place on the line from a to b that is nearest to a third, and how far it is from there. */
+export const nearest = ([ax, ay]: Spot, [bx, by]: Spot, x: number, y: number): [Spot, number] => {
+  const f = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+  const at: Spot = [ax + (bx - ax) * f, ay + (by - ay) * f];
+  return [at, Math.hypot(at[0] - x, at[1] - y)];
+};
+/** A street from one of its ends to the other. */
+export function lineOf(net: Net, i: number, node: number): Spot[] {
+  const line: Spot[] = [[net.x[net.from[i]!]!, net.y[net.from[i]!]!]];
+  for (let k = net.bend[i]!; k < net.bend[i + 1]!; k += 2) line.push([net.bends[k]!, net.bends[k + 1]!]);
+  line.push([net.x[net.to[i]!]!, net.y[net.to[i]!]!]);
+  return net.from[i] === node ? line : line.reverse();
+}
 
 export interface Net {
   /** Metres east and north of every end and crossing. */
@@ -87,6 +104,43 @@ export function* unpack(town: Pick<Town, "nodes" | "links" | "fine">): Generator
   };
 }
 
+/** Where a drive may come onto the streets: at which crossing, and the way there with the kind of each piece. */
+export interface Start {
+  node: number;
+  /** Metres to that crossing. */
+  gap: number;
+  line: Spot[];
+  kinds: number[];
+  /** The street that the last part of it lies on, or -1. */
+  street: number;
+}
+/** As the engine has it: from the registered place across to one crossing. */
+export const registered = (net: Net, [node, gap, x, y]: Door): Start[] => [{ node, gap, line: [[x, y], [net.x[node]!, net.y[node]!]], kinds: [3, 3], street: -1 }];
+/** As it is: along the plant's own drive to the nearest street, and by that to the crossing at either end of it. */
+export function gateway(net: Net, out: readonly Spot[]): { drive: Spot[]; starts: Start[] } {
+  const [x, y] = out.at(-1)!;
+  let [at, off, street, bend]: [Spot, number, number, number] = [[x, y], 60, -1, 0];
+  for (let i = 0; i < net.from.length; i++) {
+    const a = net.from[i]!;
+    // Nobody turns in from a freeway or its ramp, and most streets are too far off to look at closely.
+    if (net.kind[i] === 0 || net.kind[i] === 2 || Math.hypot(net.x[a]! - x, net.y[a]! - y) > net.long[i]! * 1.01 + off) continue;
+    const line = lineOf(net, i, a);
+    for (let k = 1; k < line.length; k++) {
+      const [spot, d] = nearest(line[k - 1]!, line[k]!, x, y);
+      if (d < off) [at, off, street, bend] = [spot, d, i, k];
+    }
+  }
+  if (street < 0) throw Error("No street near a plant's drive");
+  const drive = [...out, at];
+  const line = lineOf(net, street, net.from[street]!);
+  const start = (node: number, rest: Spot[]): Start => {
+    const all = [...drive, ...rest];
+    const gap = all.reduce((sum, [bx, by], k) => sum + (k ? Math.hypot(bx - all[k - 1]![0], by - all[k - 1]![1]) : 0), 0);
+    return { node, gap, line: all, kinds: all.map((_, k) => (k < drive.length ? TRACK : net.kind[street]!)), street };
+  };
+  return { drive, starts: [start(net.to[street]!, line.slice(bend)), start(net.from[street]!, line.slice(0, bend).reverse())] };
+}
+
 /** The shortest way from one place to every other: how far each is, and the street that leads to it. */
 export interface Tree {
   far: Float64Array;
@@ -105,12 +159,11 @@ export function meets(net: Net): { start: Uint32Array; list: Uint32Array } {
   }
   return { start, list };
 }
-export function* shortest(net: Net, { start, list }: ReturnType<typeof meets>, root: number): Generator<void, Tree> {
+export function* shortest(net: Net, { start, list }: ReturnType<typeof meets>, starts: readonly Pick<Start, "node" | "gap">[]): Generator<void, Tree> {
   const far = new Float64Array(net.x.length).fill(Infinity);
   const by = new Int32Array(net.x.length).fill(-1);
   // A heap of places by distance. A place may be in it several times, and only the nearest counts.
-  const heap: [far: number, at: number][] = [[0, root]];
-  far[root] = 0;
+  const heap: [far: number, at: number][] = [];
   const up = (i: number) => {
     const it = heap[i]!;
     while (i > 0) {
@@ -133,6 +186,12 @@ export function* shortest(net: Net, { start, list }: ReturnType<typeof meets>, r
     }
     heap[i] = it;
   };
+  for (const { node, gap } of starts) {
+    if (gap >= far[node]!) continue;
+    far[node] = gap;
+    heap.push([gap, node]);
+    up(heap.length - 1);
+  }
   for (let steps = 1; heap.length; steps++) {
     const [d, a] = heap[0]!;
     const last = heap.pop()!;
@@ -166,95 +225,34 @@ export interface Way {
   long: number;
 }
 type Door = [node: number, gap: number, x: number, y: number];
-/** From a plant to a site: across to the nearest street, along the streets, and in at the gate. */
-export function way(net: Net, tree: Tree, plant: Door, site: Door): Way {
-  const streets: [i: number, forward: boolean][] = [];
-  for (let at = site[0]; at !== plant[0]; ) {
-    const i = tree.by[at]!;
-    if (i < 0) throw Error("No street leads there");
-    const forward = net.to[i] === at;
-    streets.push([i, forward]);
-    at = forward ? net.from[i]! : net.to[i]!;
+/** From a plant to a site: out by one of the ways it may start, along the streets, and across to the site. */
+export function way(net: Net, tree: Tree, starts: readonly Start[], site: Door): Way {
+  const streets: number[] = [];
+  let at = site[0];
+  for (let i = tree.by[at]!; i >= 0; i = tree.by[at]!) {
+    streets.push(i);
+    at = net.to[i] === at ? net.from[i]! : net.to[i]!;
   }
-  const [x, y, t, kind] = [[plant[2]], [plant[3]], [0], [3]];
-  const step = (px: number, py: number, time: number, what = 3) => {
-    if (px === x.at(-1) && py === y.at(-1)) return void (t[t.length - 1] = time);
+  const start = starts.find((s) => s.node === at && s.gap === tree.far[at]);
+  if (!start) throw Error("No street leads there");
+  const [x, y, t, kind] = [[start.line[0]![0]], [start.line[0]![1]], [0], [start.kinds[0]!]];
+  const step = ([px, py]: Spot, what: number) => {
+    const d = Math.hypot(px - x.at(-1)!, py - y.at(-1)!);
+    if (!d) return;
     x.push(px);
     y.push(py);
-    t.push(time);
+    t.push(t.at(-1)! + d / SPEED[what]!);
     kind.push(what);
   };
-  let time = plant[1] / SPEED[3]!;
-  step(net.x[plant[0]]!, net.y[plant[0]]!, time);
-  for (const [i, forward] of streets.reverse()) {
-    const line: [number, number][] = [];
-    for (let k = net.bend[i]!; k < net.bend[i + 1]!; k += 2) line.push([net.bends[k]!, net.bends[k + 1]!]);
-    if (!forward) line.reverse();
-    const end = forward ? net.to[i]! : net.from[i]!;
-    line.push([net.x[end]!, net.y[end]!]);
-    const took = net.long[i]! / SPEED[net.kind[i]!]!;
-    const gone: number[] = [];
-    let [px, py, flat] = [x.at(-1)!, y.at(-1)!, 0];
-    for (const [qx, qy] of line) {
-      gone.push((flat += Math.hypot(qx - px, qy - py)));
-      [px, py] = [qx, qy];
-    }
-    line.forEach(([qx, qy], k) => step(qx, qy, time + took * (flat ? gone[k]! / flat : 1), net.kind[i]!));
-    time += took;
+  start.line.forEach((p, k) => step(p, start.kinds[k]!));
+  for (const i of streets.reverse()) {
+    for (const p of lineOf(net, i, at)) step(p, net.kind[i]!);
+    at = net.from[i] === at ? net.to[i]! : net.from[i]!;
   }
-  time += site[1] / SPEED[3]!;
-  step(site[2], site[3], time);
-  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t, (v) => v / time), kind: Uint8Array.from(kind), roads: streets.map(([i]) => i), long: plant[1] + tree.far[site[0]]! + site[1] };
-}
-
-/**
- * The same drive from the plant's gate instead of its registered place: along `out`, whose places are metres east and
- * north, and onto the route where that comes to it. The clock stays the engine's. The way out is made up for over the
- * first stretch of the drive.
- */
-export function fromGate(w: Way, out: [x: number, y: number][]): Way {
-  const n = w.x.length;
-  const cum = new Float64Array(n);
-  for (let i = 1; i < n; i++) cum[i] = cum[i - 1]! + Math.hypot(w.x[i]! - w.x[i - 1]!, w.y[i]! - w.y[i - 1]!);
-  const stretch = Math.min(700, cum[n - 1]! / 2);
-  // The first place of the way out that lies on the route, and the last of the route that it lies on: nobody drives a street twice.
-  let [stop, on, joinX, joinY] = [out.length - 1, 1, w.x[1]!, w.y[1]!];
-  search: for (let j = 0; j < out.length; j++) {
-    for (let i = n - 2; i >= 1; i--) {
-      if (cum[i]! > stretch) continue;
-      const [ax, ay, bx, by] = [w.x[i]!, w.y[i]!, w.x[i + 1]!, w.y[i + 1]!];
-      const k = Math.min(1, Math.max(0, ((out[j]![0] - ax) * (bx - ax) + (out[j]![1] - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
-      const [x, y] = [ax + (bx - ax) * k, ay + (by - ay) * k];
-      if (Math.hypot(x - out[j]![0], y - out[j]![1]) > 22) continue;
-      [stop, on, joinX, joinY] = [j, i + 1, x, y];
-      break search;
-    }
-  }
-  const [x, y] = [[...out.slice(0, stop + 1).map((p) => p[0]), joinX], [...out.slice(0, stop + 1).map((p) => p[1]), joinY]];
-  const kind: number[] = x.map(() => 3);
-  // On to where the engine's time and this one meet again.
-  let i = on;
-  while (i < n - 1 && cum[i]! < stretch) {
-    x.push(w.x[i]!);
-    y.push(w.y[i]!);
-    kind.push(w.kind[i]!);
-    i++;
-  }
-  const k = Math.min(1, Math.max(0, (stretch - cum[i - 1]!) / (cum[i]! - cum[i - 1]! || 1)));
-  x.push(w.x[i - 1]! + (w.x[i]! - w.x[i - 1]!) * k);
-  y.push(w.y[i - 1]! + (w.y[i]! - w.y[i - 1]!) * k);
-  kind.push(w.kind[i]!);
-  const meet = w.t[i - 1]! + (w.t[i]! - w.t[i - 1]!) * k;
-  const gone = [0];
-  for (let q = 1; q < x.length; q++) gone.push(gone[q - 1]! + Math.hypot(x[q]! - x[q - 1]!, y[q]! - y[q - 1]!));
-  const t = gone.map((d) => (d / (gone.at(-1)! || 1)) * meet);
-  for (; i < n; i++) {
-    x.push(w.x[i]!);
-    y.push(w.y[i]!);
-    t.push(w.t[i]!);
-    kind.push(w.kind[i]!);
-  }
-  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t), kind: Uint8Array.from(kind), roads: w.roads, long: w.long };
+  step([site[2], site[3]], 3);
+  const time = t.at(-1)! || 1;
+  const roads = start.street < 0 ? streets : [start.street, ...streets];
+  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t, (v) => v / time), kind: Uint8Array.from(kind), roads, long: tree.far[site[0]]! + site[1] };
 }
 
 /** Where a drive has got to after a share of its time, and which way it heads, as metres and a unit step. */

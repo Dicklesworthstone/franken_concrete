@@ -5,12 +5,10 @@
  */
 import { MIXER } from "../../models/mixer-size";
 import { clamp } from "./stage";
-import type { meets, Net, Way } from "./fleet-net";
+import { lineOf, type meets, nearest, type Net, type Spot, TRACK, type Way } from "./fleet-net";
 
 /** Metres between two places of a rail. */
 const STEP = 2;
-/** A track of gravel to a site that no street of the map comes near, after the kinds of `fleet-net.ts`. */
-export const TRACK = 6;
 /** Metres from the middle of the street to the middle of the lane: on a freeway, a main road, a ramp, other streets, and a track. */
 const LANE = [1.83, 5.2, 0, 2.2, 2.2, 0, 0];
 /** Half the width of a freeway's carriageway, a main road, a ramp, other streets, a drive and a track, and the walk beside them, m. */
@@ -27,14 +25,6 @@ const BASE = MIXER.steerZ - REAR;
 const PAST = 13;
 /** A site farther from the street than this has a track of its own, m. */
 const APART = 60;
-
-type Spot = readonly [x: number, y: number];
-/** The place on the line from a to b that is nearest to a third, and how far it is from there. */
-const nearest = ([ax, ay]: Spot, [bx, by]: Spot, x: number, y: number): [Spot, number] => {
-  const f = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
-  const at: Spot = [ax + (bx - ax) * f, ay + (by - ay) * f];
-  return [at, Math.hypot(at[0] - x, at[1] - y)];
-};
 
 /** Where a site's lot opens onto the street, or onto the track that leads to it. The engine's routes end at the crossing nearest to it. */
 export interface Gate {
@@ -53,13 +43,6 @@ export interface Gate {
   track?: Spot;
   /** The number of that street, or -1. */
   street: number;
-}
-/** A street from one of its ends to the other. */
-function lineOf(net: Net, i: number, node: number): Spot[] {
-  const line: Spot[] = [[net.x[net.from[i]!]!, net.y[net.from[i]!]!]];
-  for (let k = net.bend[i]!; k < net.bend[i + 1]!; k += 2) line.push([net.bends[k]!, net.bends[k + 1]!]);
-  line.push([net.x[net.to[i]!]!, net.y[net.to[i]!]!]);
-  return net.from[i] === node ? line : line.reverse();
 }
 const farEnd = (net: Net, i: number, node: number) => (net.from[i] === node ? net.to[i]! : net.from[i]!);
 

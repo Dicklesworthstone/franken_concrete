@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fromGate, meets, type Net, shortest, unpack, way } from "./client/labs/fleet-net";
+import { gateway, meets, type Net, shortest, unpack, way } from "./client/labs/fleet-net";
 import { gatesOf, HALF, rail } from "./client/labs/fleet-rail";
 import { climbs, grade, type Piece, readRises } from "./client/labs/fleet-rise";
 import { YARDS } from "./client/labs/fleet-yards";
@@ -66,10 +66,11 @@ test("a truck stays on its own road where another crosses, and its road has no s
   const joints = meets(net);
   let [onBridges, checked] = [0, 0];
   town.plants.slice(0, 3).forEach((plant: any, p: number) => {
-    const tree = run(shortest(net, joints, plant[0]));
+    const [, , px, py] = plant;
+    const { starts } = gateway(net, YARDS[p]!.out.map(([a, b]) => [px + a, py + b] as const));
+    const tree = run(shortest(net, joints, starts));
     for (const home of town.homes.filter((_: unknown, i: number) => i % 97 === p)) {
-      const [, , px, py] = plant;
-      const w = fromGate(way(net, tree, plant, home), YARDS[p]!.out.map(([a, b]) => [px + a, py + b]));
+      const w = way(net, tree, starts, home);
       const [gate] = gatesOf(net, joints, [home]);
       const there = rail(w, gate!, false);
       const z = climbs(there.at, w.roads, net, rises);
