@@ -88,6 +88,27 @@ test("the answer in words has its units, its days and its money right", async ()
   expect((await read("twin bids")).columns).toContain("Per yd³");
 }, 60_000);
 
+test("a table keeps what its rows' parts share apart, and a series is drawn with every month", async () => {
+  const plain = (s: string) => s.replace(/<[^>]+>/g, "");
+  const show = (tons: string) => Number(tons).toLocaleString("en-US");
+  // Demand, kilns, imports and clinker each have their own `tons`.
+  const { run } = (await fconc("twin run --start 2008")).json.data;
+  const html = highlights({ run });
+  const years = html.slice(html.indexOf(">Years<"));
+  const cells = [...years.matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/g)].map((m) => plain(m[1]!));
+  expect(cells.slice(0, 5)).toEqual(["Months", "Demand", "Kilns", "Imports", "Clinker"]);
+  expect(cells.slice(6, 11)).toEqual(["Jan 2008 to Dec 2008", ...["demand", "kilns", "imports", "clinker"].map((k) => `${show(run.years[0][k].tons)} tons`)]);
+  // What a truck weighs stands beside what the law lets it weigh.
+  const limits = (await fconc("load limits --input fixtures/load_limits/bridge_4_axle.json")).json.data;
+  expect(plain(highlights(limits))).toMatch(/Observed lowerLimit lower.*58,55058,500/s);
+  const { nation, months } = (await fconc("twin market")).json.data;
+  const lines = [...highlights({ months, nation }).matchAll(/<figure class="spark" data-is="(.*?)"><figcaption>(.*?)<small>/g)].map((m) => [m[2], m[1]!.split("|")] as const);
+  const cement = lines.find(([name]) => name === "Cement")![1];
+  expect(cement.length).toBe(months.length);
+  expect(cement[0]).toBe(`Jan 2025: ${show(nation.cement[0])}`);
+  expect(cement.at(-1)).toEndWith(`: ${show(nation.cement.at(-1))}`);
+}, 60_000);
+
 test("each reply names the module that produced it", async () => {
   const r = await fconc("triage");
   expect(JSON.stringify(r.json.anchor)).toMatch(/"build":"[0-9a-f]{64}"/);

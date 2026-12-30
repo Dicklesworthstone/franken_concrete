@@ -3,16 +3,16 @@
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 /** Fields that identify an answer to a program. They are all in the JSON. */
 const SKIP =
-  /digest|sha256|schema|scope$|^maturity$|limitation|^permission_|provenance|^evaluation$|^supplied|^source$|writes_performed|input_status|^rule$|fixture|_domain$|authenticated|convention|^normalization$|table_evidence|^evidence$|_ref$|custody|^mode$|^records?$|population|status_basis|^unimplemented$|degraded|_cluster|policy|^limits$|nominal|^water_model$|^basis$|^units$|coefficients|^assets$|^implicit_|^max_|_template$|^section$|^effect_state$|_calibration$|^posterior|^data_identifiability|semantics$|budget_limited|_inclusive$|_basis$|^density|^minimum_dry|^available_dry|^absorption|^minimized|^kind$|^absolute_volume|^usd_per_dry|^credit$|^last_evidence_us$|^(latitude|longitude|x|y|currency|page_file)$/;
+  /digest|sha256|schema|scope$|^maturity$|limitation|^permission_|provenance|^evaluation$|^supplied|^source$|writes_performed|input_status|^rule$|fixture|_domain$|authenticated|convention|^normalization$|table_evidence|^evidence$|_ref$|custody|^mode$|^records?$|population|status_basis|^unimplemented$|degraded|_cluster|policy|^limits$|nominal|^water_model$|^basis$|^units$|coefficients|^assets$|^implicit_|^max_|_template$|^section$|^effect_state$|_calibration$|^posterior|^data_identifiability|semantics$|budget_limited|_inclusive$|_basis$|^density|^minimum_dry|^available_dry|^absorption|^minimized|^kind$|^absolute_volume|^usd_per_dry|^credit$|^last_evidence_us$|^(latitude|longitude|x|y|currency|page_file|ends)$/;
 /** What a reader came for goes above the rest. */
-const FIRST = /^(told|results|summary|best|plan|money|batch|draws|verdict|members|totals|lanes|oracle|repair|execution)$/;
+const FIRST = /^(told|run|swung|swapped|demand|results|summary|best|plan|money|batch|draws|verdict|members|totals|lanes|oracle|repair|execution)$/;
 /** What an answer rests on, for whoever checks it, is folded away under the answer. */
 const LAST = /^(sources|checks|tested|left_out|protocol|reports|at_odds|spread|aci|misses|setting|times_as_long|survey|costs|played_with|region|ground|assumed|rates|width|wander)$/;
 /** Inside an answer of your own, what you gave it stands under what it says. */
 const GIVEN = /^(lab|pour|mix|new|tested|own_pairs|costs)$/;
 /** Names that say more to a person than the field's own, first those of an answer's own parts. */
 const PARTS: Record<string, string> = { told: "Your answer", checks: "How it was checked", tested: "Tested on", at_odds: "Where the sources differ" };
-const NAMED: Record<string, string> = { yd3: "Concrete", v: "Envelope version", issued_by_fc: "Issued by FrankenConcrete", interval_95_usd: "95% interval" };
+const NAMED: Record<string, string> = { yd3: "Concrete", beside: "Compared with", really: "As counted", ytd: "Year to date", ytd_a_year_before: "Same months a year before", type_il_ytd: "Type IL, year to date", v: "Envelope version", issued_by_fc: "Issued by FrankenConcrete", interval_95_usd: "95% interval" };
 
 /** `usd_per_mwh` and its like: money, heat or weight for one of something. */
 const RATE = /(?:^|_)(usd|dollars|gj|mj|kj|kg|gal|kwh)_per_(t|yd3|mwh|lb|mol|hour)$/;
@@ -49,7 +49,7 @@ const UNITS: [RegExp, string, number?][] = [
 const PRETTY: Record<string, string> = { "kg/kg": "", ratio: "", "t_CO2/t_clinker": "t CO₂ per t", mol: "mol", tonne: "t" };
 /** Numbers that only name a thing. They have no thousands. */
 const NAME = /(^|_)(ids?|zip|county|fips|facility|code|row|seeds?|version)$/;
-const YEAR = /(^|_)(years?|editions?|from|to|of|since|through|left_out|fitted_on)$/;
+const YEAR = /(^|_)(years?|editions?|from|to|of|since|through|left_out|fitted_on|judged_on)$/;
 const SPELLED: Record<string, string> = { co2: "CO₂", o2: "O₂", cao: "CaO", mgo: "MgO", sio2: "SiO₂", al2o3: "Al₂O₃", fe2o3: "Fe₂O₃", so3: "SO₃", caco3: "CaCO₃", fc: "f′c", psi: "psi", yd3: "yd³", wcm: "w/cm", "w/cm": "w/cm", mwh: "MWh", "95": "95%" };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SMALL = new Set(["and", "of", "the", "to", "at", "if", "per", "a", "in"]);
@@ -92,6 +92,8 @@ const clock = (us: number) => (us > 1e14 && us < 4.1e15 ? moment(new Date(us / 1
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 const isFrac = (v: unknown): v is { numerator: string; denominator: string; unit?: string } => isObj(v) && [v.numerator, v.denominator].every((n) => /^-?\d+$/.test(String(n)));
+/** Money comes twice, in the ledger's smallest part and in dollars. */
+const isMoney = (v: unknown): v is { major: unknown } => isObj(v) && isFrac(v.quanta) && isFrac(v.major);
 const isNumber = (v: unknown): v is string | number => typeof v === "number" || (typeof v === "string" && /^[+-]?\d+(\.\d+)?$/.test(v));
 const long = (v: string) => v.length > 90 || /^[0-9a-f]{40,}$/.test(v) || /^[\w-]+:0{6,}/.test(v);
 
@@ -125,67 +127,145 @@ function scalar(key: string, v: unknown): string | undefined {
   return `${digits(n * times)}${sign ? ` <small>${esc(sign)}</small>` : ""}`;
 }
 
-/** An object's values as columns, one level down. */
-const flat = (o: Obj) => Object.fromEntries(Object.entries(o).flatMap(([k, v]) => (isObj(v) && !isFrac(v) ? Object.entries(v).map(([q, x]) => [q in o ? `${k}_${q}` : q, x]) : [[k, v]])));
-
-/** A part's name, at the level its place in the answer gives it. */
-const heading = (key: string, depth: number, count?: number) => `<h${depth + 2}>${(depth ? undefined : PARTS[key]) ?? words(key)}${count === undefined ? "" : `<span>${count}</span>`}</h${depth + 2}>`;
-
-function table(key: string, list: Obj[], depth: number) {
-  const rows = list.slice(0, 8).map(flat);
-  const cells = rows.map((r) => Object.fromEntries(Object.entries(r).flatMap(([k, v]) => ((s) => (s === undefined ? [] : [[k, s]]))(scalar(k, v)))) as Record<string, string>);
-  const columns = [...new Set(cells.flatMap(Object.keys))].filter((c) => cells.filter((r) => r[c]).length * 2 >= cells.length).slice(0, 6);
-  if (!columns.length) return "";
-  // Amounts stand under each other by their last digit.
-  const side = new Map(columns.map((c) => [c, !NAME.test(c) && cells.every((r) => !r[c] || /^[−$\d][\d,.]*(%| ?<small>.*)?$/.test(r[c])) ? ' class="n"' : ""]));
-  return `<section>${heading(key, depth, list.length)}<div class="sheet" tabindex="0" role="region" aria-label="${words(key)}"><table><thead><tr>${columns.map((c) => `<th scope="col"${side.get(c)}>${words(c)}</th>`).join("")}</tr></thead><tbody>${cells
-    .map((r) => `<tr>${columns.map((c) => `<td${side.get(c)}>${r[c] ?? "–"}</td>`).join("")}</tr>`)
-    .join("")}</tbody></table></div>${list.length > 8 ? `<p>and ${list.length - 8} more in the JSON</p>` : ""}</section>`;
-}
-
 /** Years or months without a gap are told by the first and the last. */
 const run = (list: unknown[]) => {
   const at = list.map((x) => (/^(19|20)\d\d(-\d\d)?$/.test(String(x)) ? (([y, m]) => (m ? y! * 12 + m : y!))(String(x).split("-").map(Number)) : NaN));
   return at.length > 2 && at.every((n, i) => !i || n === at[i - 1]! + 1);
 };
+
+/** Two years or months that stand for all between them. */
+const isSpan = (key: string, v: unknown): v is string[] => Array.isArray(v) && v.length === 2 && /^(months|years|fitted_on|judged_on)$/.test(key) && v.every((x) => /^(19|20)\d\d(-\d\d)?$/.test(String(x)));
+const ends = (key: string, v: string[]) => `${scalar(key, v[0])} to ${scalar(key, v[1])}`;
+
+/* ---------- A series as a line ---------- */
+/** What lists of one length run over, handed down from where the answer names its months or years. */
+type Axis = Map<number, string[]>;
+type Series = (string | number | null)[];
+const isSeries = (v: unknown): v is Series => Array.isArray(v) && v.length >= 12 && v.every((x) => x === null || isNumber(x)) && v.filter(isNumber).length > 5 && !run(v);
+function axisOf(o: Obj, above: Axis): Axis {
+  const axis = new Map(above);
+  for (const [k, v] of Object.entries(o))
+    if (Array.isArray(v) && v.length >= 12 && (run(v) || (/^(months|years|ends)$/.test(k) && !v.some((x) => typeof x !== "string" || isNumber(x))))) axis.set(v.length, v.map((x) => scalar("from", x) ?? ""));
+  return axis;
+}
+const over = (key: string, list: Series, axis: Axis) => axis.get(list.length) ?? (list.length === 12 && /month/.test(key) ? MONTHS : undefined);
+const plain = (html = "") => html.replace(/<[^>]+>/g, "");
+const highest = (list: Series) => list.reduce<number>((top, x, i) => (x !== null && (list[top] === null || Number(x) > Number(list[top])) ? i : top), 0);
+function curve(key: string, list: Series, axis: Axis) {
+  const known = list.filter((x) => x !== null).map(Number);
+  const [least, most] = [Math.min(...known), Math.max(...known)];
+  // It stands on zero unless that would press it flat.
+  const zero = least >= 0 && least < most * 0.8;
+  const low = zero ? 0 : least - (most - least) * 0.15;
+  const at = (x: string | number, i: number) => `${((i / (list.length - 1)) * 240).toFixed(1)} ${(53 - ((Number(x) - low) / (most - low || 1)) * 50).toFixed(1)}`;
+  let line = "";
+  list.forEach((x, i) => (line += x === null ? "" : `${i && list[i - 1] !== null ? "L" : "M"}${at(x, i)}`));
+  const when = over(key, list, axis);
+  const top = highest(list);
+  const told = `${plain(scalar(key, known[0]))} at first, ${plain(scalar(key, known.at(-1)))} at last, at most ${plain(scalar(key, list[top]))}${when ? `, ${when[0]} to ${when.at(-1)}` : ""}`;
+  return `<svg viewBox="0 0 240 56" preserveAspectRatio="none" role="img" aria-label="${esc(told)}">${zero && !list.includes(null) ? `<path class="under" d="${line}L240 53L0 53Z"/>` : ""}<path d="${line}"/></svg>`;
+}
+/** Its name, its highest point and both ends. A pointer on it reads out the point below: see the terminal's script. */
+function spark(key: string, list: Series, axis: Axis) {
+  const when = over(key, list, axis);
+  const is = list.map((x, i) => `${when ? `${when[i]}: ` : ""}${x === null ? "–" : plain(scalar(key, x))}`);
+  const end = (i: number) => `<span>${when ? `${when[i]}<br>` : ""}${list[i] === null ? "–" : scalar(key, list[i])}</span>`;
+  return `<figure class="spark" data-is="${esc(is.join("|"))}"><figcaption>${words(key)}<small>highest ${is[highest(list)]}</small></figcaption><div>${curve(key, list, axis)}<i></i></div><p>${end(0)}${end(list.length - 1)}</p></figure>`;
+}
+
+/** Objects as rows, with their parts' values as columns. A name that parts of a row share stands with its part's, and what they share stands side by side. */
+function rowsOf(list: Obj[]): Obj[] {
+  const partsOf = (o: Obj) => Object.entries(o).filter((e): e is [string, Obj] => isObj(e[1]) && !isFrac(e[1]) && !isMoney(e[1]) && !SKIP.test(e[0]));
+  const shared = new Set<string>();
+  for (const o of list) {
+    const seen = new Map(Object.entries(o).map(([k, v]) => [k, JSON.stringify(v)]));
+    for (const [, v] of partsOf(o))
+      for (const [q, x] of Object.entries(v)) {
+        if (seen.has(q) && seen.get(q) !== JSON.stringify(x)) shared.add(q);
+        seen.set(q, JSON.stringify(x));
+      }
+  }
+  return list.map((o) => {
+    const parts = new Map(partsOf(o));
+    const cells = Object.entries(o).flatMap(([k, v]): [string, unknown, number][] => {
+      if (isMoney(v)) return [[`${k}_usd`, v.major, 0]];
+      const inner = parts.get(k);
+      if (!inner) return isObj(v) && !isFrac(v) ? [] : [[k, v, 0]];
+      let round = 0;
+      return Object.entries(inner).map(([q, x]) => (shared.has(q) ? [`${k}_${q}`, x, round++] : [q, x, 0]));
+    });
+    return Object.fromEntries(cells.sort((a, b) => a[2] - b[2]));
+  });
+}
+
+/** A part's name, at the level its place in the answer gives it. */
+const heading = (key: string, depth: number, count?: number) => `<h${depth + 2}>${(depth ? undefined : PARTS[key]) ?? words(key)}${count === undefined ? "" : `<span>${count}</span>`}</h${depth + 2}>`;
+
+/** A list: numbers, months and names stand side by side, sentences under each other. */
+function names(key: string, depth: number, items: string[]) {
+  const brief = items.every((x) => plain(x).length < 45) && plain(items.join("")).length < items.length * 24;
+  const most = brief ? 60 : 12;
+  return `<section>${heading(key, depth, items.length)}<ul${brief ? ' class="nums"' : ""}>${items.slice(0, most).map((x) => `<li>${x}</li>`).join("")}</ul>${items.length > most ? `<p>and ${items.length - most} more in the JSON</p>` : ""}</section>`;
+}
+
+function table(key: string, list: Obj[], depth: number, axis: Axis) {
+  const every = rowsOf(list);
+  const rows = every.slice(0, 8);
+  const cells = rows.map((r) => Object.fromEntries(Object.entries(r).flatMap(([k, v]) => ((s) => (s === undefined ? [] : [[k, s]]))(isSeries(v) && !SKIP.test(k) ? curve(k, v, axis) : isSpan(k, v) ? ends(k, v) : scalar(k, v)))) as Record<string, string>);
+  const all = [...new Set(cells.flatMap(Object.keys))].filter((c) => cells.filter((r) => r[c]).length * 2 >= cells.length);
+  // Six columns, and a line is one of them if there is any.
+  const line = all.find((c) => cells.some((r) => r[c]?.startsWith("<svg")));
+  const columns = line && all.indexOf(line) > 5 ? [...all.slice(0, 5), line] : all.slice(0, 6);
+  const span = line && rows.map((r) => r[line]).find(isSeries);
+  const along = span && over(line, span, axis);
+  const name = (c: string) => (c === line && along ? `${/^(months|years)$/.test(c) ? "" : `${words(c)}, `}${along[0]} to ${along.at(-1)}` : words(c));
+  if (!columns.length) return "";
+  if (all.length === 1 && !line) return names(key, depth, every.flatMap((r) => scalar(all[0]!, r[all[0]!]) ?? []));
+  // Amounts stand under each other by their last digit.
+  const side = new Map(columns.map((c) => [c, !NAME.test(c) && cells.every((r) => !r[c] || /^[−$\d][\d,.]*(%| ?<small>.*)?$/.test(r[c])) ? ' class="n"' : ""]));
+  return `<section>${key === "rows" ? "" : heading(key, depth, list.length)}<div class="sheet" tabindex="0" role="region" aria-label="${words(key)}"><table><thead><tr>${columns.map((c) => `<th scope="col"${side.get(c)}>${name(c)}</th>`).join("")}</tr></thead><tbody>${cells
+    .map((r) => `<tr>${columns.map((c) => `<td${side.get(c)}>${r[c] ?? "–"}</td>`).join("")}</tr>`)
+    .join("")}</tbody></table></div>${list.length > 8 ? `<p>and ${list.length - 8} more in the JSON</p>` : ""}</section>`;
+}
+
 const span = (key: string, a: unknown, b: unknown, between = "to") => {
   const [low, high] = [scalar(key, a)!, scalar(key, b)!];
   const unit = / <small>.*$/;
   return `<div><dt>${words(key)}</dt><dd>${low.match(unit)?.[0] === high.match(unit)?.[0] ? low.replace(unit, "") : low} ${between} ${high}</dd></div>`;
 };
 
-function part(o: Obj, depth: number): string {
+function part(o: Obj, depth: number, above: Axis = new Map()): string {
+  const axis = axisOf(o, above);
   const facts: string[] = [];
+  const sparks: string[] = [];
   const blocks: string[] = [];
   const rank = ([k]: [string, unknown]) => (FIRST.test(k) ? 0 : depth === 1 && GIVEN.test(k) ? 2 : 1);
   for (const [k, v] of Object.entries(o).sort((a, b) => rank(a) - rank(b))) {
-    if (SKIP.test(k)) continue;
-    if (isObj(v) && isFrac(v.quanta) && isFrac(v.major)) {
+    // Which rows of a workbook a number was read from is for whoever checks it.
+    if (SKIP.test(k) || (k === "rows" && isObj(v))) continue;
+    if (isMoney(v)) {
       facts.push(`<div><dt>${words(k)}</dt><dd>${scalar(`${k}_usd`, v.major)}</dd></div>`);
       continue;
     }
     const s = scalar(k, v);
     if (s !== undefined) facts.push(`<div><dt>${words(k)}</dt><dd>${s}</dd></div>`);
     else if (Array.isArray(v) && v.length) {
-      if (v.every(isObj)) blocks.push(table(k, v, depth));
+      if (v.every(isObj)) blocks.push(table(k, v, depth, axis));
+      else if (isSeries(v)) sparks.push(spark(k, v, axis));
+      else if (isSpan(k, v)) facts.push(`<div><dt>${words(k)}</dt><dd>${ends(k, v)}</dd></div>`);
       else if (v.length === 2 && v.every(isNumber)) facts.push(span(k, v[0], v[1], /interval|seeds|range|of_ten|nearly/.test(k) ? "to" : "and"));
       else if (v.length === 1 && isNumber(v[0])) facts.push(`<div><dt>${words(k)}</dt><dd>${scalar(k, v[0])}</dd></div>`);
       else if (k === "command") blocks.push(`<section>${heading(k, depth)}<p><code>fconc ${esc(v.join(" "))}</code></p></section>`);
       else if (run(v)) facts.push(`<div><dt>${words(k)}</dt><dd>${scalar("from", v[0])} to ${scalar("from", v.at(-1))}</dd></div>`);
       else if (v.every((x) => typeof x === "string"))
-        blocks.push(
-          `<section>${heading(k, depth, v.length)}<ul${v.every(isNumber) ? ' class="nums"' : ""}>${v
-            .slice(0, 12)
-            .map((x) => `<li>${String(x).startsWith("fconc ") ? `<code>${esc(String(x))}</code>` : isNumber(x) || /^\d{4}-\d\d/.test(x) ? scalar(k, x) : esc(k === "fields" ? String(x) : said(String(x)))}</li>`)
-            .join("")}</ul></section>`,
-        );
+        blocks.push(names(k, depth, v.map((x) => (x.startsWith("fconc ") ? `<code>${esc(x)}</code>` : isNumber(x) || /^\d{4}-\d\d/.test(x) ? scalar(k, x)! : esc(k === "fields" ? x : said(x))))));
     } else if (isObj(v) && Object.keys(v).join() === "from,to" && isNumber(v.from) && isNumber(v.to)) facts.push(span(k, v.from, v.to));
     else if (isObj(v) && !isFrac(v) && depth < 3) {
-      const inner = part(v, depth + 1);
+      const inner = part(v, depth + 1, axis);
       if (inner) blocks.push(`<section>${heading(k, depth)}${inner}</section>`);
     }
   }
-  return `${facts.length ? `<dl>${facts.join("")}</dl>` : ""}${blocks.join("")}`;
+  return `${facts.length ? `<dl>${facts.join("")}</dl>` : ""}${sparks.length ? `<div class="sparks">${sparks.join("")}</div>` : ""}${blocks.join("")}`;
 }
 
 /** The gym counts in cents, half cubic yards and seconds since midnight, and says so in its rules. */
@@ -241,11 +321,13 @@ export const mistaken = (error: string, next?: string) =>
 export const highlights = (answer: unknown) => {
   if (!isObj(answer)) return "<p>This answer reads best as JSON.</p>";
   if (typeof answer.error === "string") return mistaken(answer.error);
-  const all = Object.entries(answered(spelled(answer)));
+  const told = answered(spelled(answer));
+  const all = Object.entries(told);
+  const axis = axisOf(told, new Map());
   // Asked something of your own, it shows that answer, and the tables behind it are a press away.
   const under = ([k, v]: [string, unknown]) => (isObj(answer.told) ? k !== "told" : typeof v === "object" && !isFrac(v) && (LAST.test(k) || (k === "rules" && isObj(v))));
-  const main = part(Object.fromEntries(all.filter((e) => !under(e))), 0);
-  const rest = part(Object.fromEntries(all.filter(under)), 0);
+  const main = part(Object.fromEntries(all.filter((e) => !under(e))), 0, axis);
+  const rest = part(Object.fromEntries(all.filter(under)), 0, axis);
   if (!main && !rest) return "<p>This answer reads best as JSON.</p>";
   return (main && rest ? `${main}<details class="rest-of"><summary>What this rests on</summary>${rest}</details>` : main || rest) + from(answer);
 };

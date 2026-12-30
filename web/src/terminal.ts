@@ -25,8 +25,8 @@ export const REAL: [label: string, figure: string, command: string][] = [
 ];
 export const FIRST = REAL[0]![2];
 
-/** Asked nothing of their own, these show the measurements that they judge by, so they open with a question. */
-const ASKED = new Set(["twin pour", "gym fleet", "mix change", "mix wait", "mix salt", "mix setting", "quality target", "quality early"]);
+/** Asked nothing, these list what they know or judge by, so they open with a question. */
+const ASKED = new Set(["twin pour", "gym fleet", "mix change", "mix wait", "mix salt", "mix setting", "quality target", "quality early", "twin run", "twin shock", "twin stock", "twin swing"]);
 /** The example that a command opens with. */
 export const opening = (v: Verb) => v.examples[ASKED.has(v.name) ? 1 : 0]!;
 

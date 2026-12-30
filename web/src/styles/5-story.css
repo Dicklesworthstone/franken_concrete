@@ -895,6 +895,83 @@
   margin: 0;
   padding: 0.4rem 1rem 1.2rem;
 }
+/* A series in an answer: a line with its highest point and both ends. */
+.sparks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.5rem;
+}
+.read dl + .sparks {
+  margin-top: 0.5rem;
+}
+.spark {
+  min-width: 0;
+  padding: 0.7rem 0.9rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: rgb(255 255 255 / 0.025);
+}
+.spark figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--soft);
+}
+.spark figcaption small {
+  font-size: inherit;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.spark div {
+  position: relative;
+  margin: 0.45rem 0 0.4rem;
+}
+.spark svg {
+  display: block;
+  width: 100%;
+  height: 3.6rem;
+}
+.read :is(.spark, td) path {
+  fill: none;
+  stroke: var(--paint);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.read :is(.spark, td) .under {
+  fill: rgb(255 210 31 / 0.09);
+  stroke: none;
+}
+.spark i {
+  position: absolute;
+  inset: 0 auto 0 var(--at, 0);
+  width: 1px;
+  background: var(--text);
+  opacity: 0;
+}
+.spark[style*="--at"] i {
+  opacity: 0.6;
+}
+.spark p {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.spark p span + span {
+  text-align: right;
+}
+.sheet td svg {
+  display: block;
+  width: 9rem;
+  height: 1.9rem;
+}
 /* Whose data an answer rests on, under it. */
 .read .from {
   margin-top: 1.8rem;

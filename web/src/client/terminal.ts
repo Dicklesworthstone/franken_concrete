@@ -32,6 +32,31 @@ export function split(text: string) {
   return args;
 }
 
+/* ---------- A line in an answer reads out the point under the pointer ---------- */
+let on: HTMLElement | undefined;
+const leave = () => {
+  if (!on) return;
+  on.querySelector("small")!.textContent = on.dataset.rest!;
+  on.style.removeProperty("--at");
+  on = undefined;
+};
+const follow = (e: PointerEvent) => {
+  const line = (e.target as Element).closest<HTMLElement>(".spark");
+  if (line !== on) leave();
+  if (!line) return;
+  const is = line.dataset.is!.split("|");
+  const box = line.querySelector("svg")!.getBoundingClientRect();
+  const i = Math.max(0, Math.min(is.length - 1, Math.round(((e.clientX - box.left) / box.width) * (is.length - 1))));
+  const small = line.querySelector("small")!;
+  line.dataset.rest ??= small.textContent!;
+  small.textContent = is[i]!;
+  line.style.setProperty("--at", `${(i / (is.length - 1)) * 100}%`);
+  on = line;
+};
+read.addEventListener("pointermove", follow);
+read.addEventListener("pointerdown", follow);
+read.addEventListener("pointerleave", leave);
+
 /* ---------- What the typed command does, and its other examples ---------- */
 const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-run]")];
 const line = $("[data-about-line]");
