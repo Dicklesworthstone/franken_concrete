@@ -1,0 +1,1530 @@
+{
+ "schema": "FMT-TWIN-STATUS-1",
+ "last_evidence_us": "1798416000000000",
+ "credit": "Federal Register, Code of Federal Regulations and Public Laws, U.S. Government Publishing Office; Internal Revenue Bulletin; Unified Agenda, Office of Information and Regulatory Affairs",
+ "first": "2002-06-14",
+ "checked": "2026-12-28",
+ "instruments": [
+  {
+   "id": "kiln-air-toxics",
+   "case": "S1",
+   "name": "EPA's limits on hazardous air pollutants from cement plants",
+   "cite": "40 CFR 63 subpart LLL",
+   "first": "2002-06-14",
+   "stages": [
+    {
+     "known": "1999-06-14",
+     "stage": "Effective",
+     "from": "1999-06-14",
+     "doc": "99-12893",
+     "quote": "EFFECTIVE DATE: June 14, 1999."
+    }
+   ],
+   "changes": [],
+   "duties": [
+    {
+     "id": "limits",
+     "asks": "limits on dust, mercury, hydrocarbons and hydrogen chloride; fconc reg binding names each with its days",
+     "who": "every cement plant with a kiln, by the age of the kiln",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "lll"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greenhouse-reports",
+   "case": "S2",
+   "name": "EPA's yearly greenhouse gas reports, for cement plants",
+   "cite": "40 CFR 98 subpart H",
+   "first": "2009-10-30",
+   "stages": [
+    {
+     "known": "2009-10-30",
+     "stage": "Final",
+     "from": "2009-10-30",
+     "doc": "E9-23315",
+     "quote": "The final rule is effective on December 29, 2009."
+    },
+    {
+     "known": "2009-10-30",
+     "stage": "Effective",
+     "from": "2009-12-29",
+     "doc": "E9-23315",
+     "quote": "The final rule is effective on December 29, 2009."
+    }
+   ],
+   "changes": [
+    {
+     "known": "2025-03-20",
+     "kind": "ReportingDeadlineMoved",
+     "about": "the report on 2024",
+     "from": "2025-03-20",
+     "until": "2025-05-31",
+     "says": "the report on 2024 is due on May 30, 2025",
+     "doc": "2025-04724",
+     "quote": "reporting year 2024 data from March 31, 2025, to May 30, 2025"
+    },
+    {
+     "known": "2026-02-27",
+     "kind": "ReportingDeadlineMoved",
+     "about": "the report on 2025",
+     "from": "2026-02-27",
+     "until": "2026-10-31",
+     "says": "the report on 2025 is due on October 30, 2026",
+     "doc": "2026-03995",
+     "quote": "reporting year 2025 from March 31, 2026 to October 30, 2026"
+    },
+    {
+     "known": "2026-10-14",
+     "kind": "ReportingDeadlineMoved",
+     "about": "the report on 2025",
+     "from": "2026-10-14",
+     "until": "2027-03-11",
+     "says": "the report on 2025 is due on March 10, 2027",
+     "doc": "2026-20982",
+     "quote": "(6) The annual GHG report for reporting year 2025 must be submitted no later than March 10, 2027."
+    }
+   ],
+   "duties": [
+    {
+     "id": "report",
+     "asks": "a report to EPA each year of the greenhouse gases of the year before",
+     "who": "every plant that makes portland cement",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "ghgrp-h"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mine-silica-2024",
+   "case": "S3",
+   "name": "MSHA's silica rule of 2024 for metal and nonmetal mines, cement plants among them",
+   "cite": "30 CFR 60 through the changes to 30 CFR 56 and 57",
+   "first": "2024-04-18",
+   "stages": [
+    {
+     "known": "2024-04-18",
+     "stage": "Final",
+     "from": "2024-04-18",
+     "doc": "2024-06920",
+     "quote": "amendments 4, 5, 8, 9, 13, 14, 17, and 18, which are effective April 8, 2026"
+    },
+    {
+     "known": "2024-04-18",
+     "stage": "Effective",
+     "from": "2026-04-08",
+     "doc": "2024-06920",
+     "quote": "amendments 4, 5, 8, 9, 13, 14, 17, and 18, which are effective April 8, 2026"
+    },
+    {
+     "known": "2026-04-06",
+     "stage": "Effective",
+     "from": "never",
+     "doc": "2026-06584",
+     "quote": "is delayed indefinitely, pending judicial review"
+    }
+   ],
+   "changes": [
+    {
+     "known": "2025-04-11",
+     "kind": "JudicialStay",
+     "about": "the days by which mines must comply",
+     "from": "2025-04-11",
+     "until": null,
+     "says": "a court of appeals has stayed the days by which mines must comply",
+     "doc": "2026-06584",
+     "quote": "On April 11, 2025, the Court issued an order staying the 2024 Silica Rule's compliance deadlines until the Court completes a substantive review of the petition."
+    },
+    {
+     "known": "2026-04-06",
+     "kind": "ComplianceDateDeferred",
+     "about": "the changes to 30 CFR 56 and 57",
+     "from": "2026-04-06",
+     "until": null,
+     "says": "the changes to 30 CFR 56 and 57 have no day any more",
+     "doc": "2026-06584",
+     "quote": "is delayed indefinitely, pending judicial review"
+    },
+    {
+     "known": "2026-11-12",
+     "kind": "EnforcementPause",
+     "about": "the rule of 2024",
+     "from": "2025-04-11",
+     "until": null,
+     "says": "MSHA does not enforce the rule of 2024 for now",
+     "doc": "2026-23048",
+     "quote": "In accordance with the judicial directive, MSHA continues to temporarily pause enforcement of the requirements in the 2024 Silica Final Rule for mine operators."
+    }
+   ],
+   "duties": [
+    {
+     "id": "new-limit",
+     "asks": "at most 50 micrograms of respirable crystalline silica in a cubic metre of air over a full shift",
+     "who": "metal and nonmetal mines, cement plants among them",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "msha-2024"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "older-limit",
+     "asks": "MSHA's older limits, which hold quartz to about 100 micrograms in a cubic metre",
+     "who": "metal and nonmetal mines, cement plants among them",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "msha-1973"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "workplace-silica",
+   "case": "S4",
+   "name": "OSHA's silica rule of 2016 for general industry",
+   "cite": "29 CFR 1910.1053",
+   "first": "2016-03-25",
+   "stages": [
+    {
+     "known": "2016-03-25",
+     "stage": "Final",
+     "from": "2016-03-25",
+     "doc": "2016-04800",
+     "quote": "The final rule is effective on June 23, 2016"
+    },
+    {
+     "known": "2016-03-25",
+     "stage": "Effective",
+     "from": "2016-06-23",
+     "doc": "2016-04800",
+     "quote": "The final rule is effective on June 23, 2016"
+    }
+   ],
+   "changes": [],
+   "duties": [
+    {
+     "id": "new-limit",
+     "asks": "at most 50 micrograms of respirable crystalline silica in a cubic metre of air as a mean of 8 hours",
+     "who": "ready-mixed concrete plants, precast plants and terminals under OSHA",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "osha-2016"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "older-limit",
+     "asks": "OSHA's older limit for quartz, a formula that hangs on how much quartz the dust holds",
+     "who": "ready-mixed concrete plants, precast plants and terminals under OSHA",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "osha-1971"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tires-as-fuel",
+   "case": "S5",
+   "name": "EPA's line between fuel and waste, for scrap tires burned in kilns",
+   "cite": "40 CFR 241",
+   "first": "2011-03-21",
+   "stages": [
+    {
+     "known": "2011-03-21",
+     "stage": "Final",
+     "from": "2011-03-21",
+     "doc": "2011-4492",
+     "quote": "This final rule is effective on May 20, 2011."
+    },
+    {
+     "known": "2011-03-21",
+     "stage": "Effective",
+     "from": "2011-05-20",
+     "doc": "2011-4492",
+     "quote": "This final rule is effective on May 20, 2011."
+    }
+   ],
+   "changes": [],
+   "duties": [
+    {
+     "id": "collected-tires",
+     "asks": "tires from an established collection program count as fuel, not as waste",
+     "who": "a kiln that burns them",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "collected-tires"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "old-piles",
+     "asks": "whole tires from an old pile count as waste until they are shredded and their wire is taken out",
+     "who": "a kiln that burns them, which then falls under the rules for waste incinerators",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "old-piles"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "concrete-standard",
+   "case": "S6",
+   "name": "ASTM C94/C94M for ready-mixed concrete, where federal law takes it up",
+   "cite": "30 CFR 250.901(a)(16)",
+   "first": "2024-07-01",
+   "stages": [
+    {
+     "known": "2024-07-01",
+     "stage": "Effective",
+     "from": "2024-07-01",
+     "doc": "CFR-2024-30-250.901",
+     "quote": "(16) ASTM Standard C 94/C 94M-07, approved January 1, 2007, Standard Specification for Ready-Mixed Concrete (as incorporated by reference in § 250.198)"
+    }
+   ],
+   "changes": [
+    {
+     "known": "2024-07-01",
+     "kind": "Edition",
+     "about": "the edition",
+     "from": "2024-07-01",
+     "until": null,
+     "says": "the edition of 2007 counts offshore (C94/C94M-07)",
+     "doc": "CFR-2024-30-250.901",
+     "quote": "(16) ASTM Standard C 94/C 94M-07, approved January 1, 2007, Standard Specification for Ready-Mixed Concrete (as incorporated by reference in § 250.198)"
+    }
+   ],
+   "duties": [
+    {
+     "id": "offshore",
+     "asks": "ready-mixed concrete as the edition of 2007 has it",
+     "who": "oil and gas platforms under a federal lease offshore",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "c94-offshore"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "on-land",
+     "asks": "ready-mixed concrete as the edition has it that the contract or the building code names",
+     "who": "concrete on land",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "c94-contract"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "new-kiln-standards",
+   "case": "S7",
+   "name": "EPA's standards for new cement kilns",
+   "cite": "40 CFR 60 subpart F",
+   "first": "2010-09-09",
+   "stages": [
+    {
+     "known": "2010-09-09",
+     "stage": "Final",
+     "from": "2010-09-09",
+     "doc": "2010-21102",
+     "quote": "These final rules are effective on November 8, 2010."
+    },
+    {
+     "known": "2010-09-09",
+     "stage": "Effective",
+     "from": "2010-11-08",
+     "doc": "2010-21102",
+     "quote": "These final rules are effective on November 8, 2010."
+    }
+   ],
+   "changes": [],
+   "duties": [
+    {
+     "id": "new-kilns",
+     "asks": "limits on dust, nitrogen oxides and sulfur dioxide; fconc reg binding names each",
+     "who": "a kiln that was begun, rebuilt or modified after June 16, 2008",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "nsps-f"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "made-in-america",
+   "case": "S8",
+   "name": "The Buy America preference for federally funded building",
+   "cite": "2 CFR 184",
+   "first": "2023-08-23",
+   "stages": [
+    {
+     "known": "2023-08-23",
+     "stage": "Final",
+     "from": "2023-08-23",
+     "doc": "2023-17724",
+     "quote": "The effective date for the revised guidance is October 23, 2023."
+    },
+    {
+     "known": "2023-08-23",
+     "stage": "Effective",
+     "from": "2023-10-23",
+     "doc": "2023-17724",
+     "quote": "The effective date for the revised guidance is October 23, 2023."
+    }
+   ],
+   "changes": [],
+   "duties": [
+    {
+     "id": "cement-and-wet-concrete",
+     "asks": "cement, sand, gravel and wet concrete must come from the United States",
+     "who": "building with federal money",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "baba",
+        "baba-cement"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "precast",
+     "asks": "precast concrete that comes to the site finished must be made in the United States, with more than 55 percent of the cost of its parts from there",
+     "who": "building with federal money, unless the agency that pays has waived it; for roads see highway-products",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "baba",
+        "baba-precast"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "highway-products",
+   "case": "S9",
+   "name": "The Buy America rule for manufactured products in federally aided roads",
+   "cite": "23 CFR 635.410",
+   "first": "2024-03-12",
+   "stages": [
+    {
+     "known": "2024-03-12",
+     "stage": "Proposed",
+     "from": "2024-03-12",
+     "doc": "2024-05182",
+     "quote": "The FHWA is proposing to discontinue its general waiver of Buy America requirements for manufactured products"
+    },
+    {
+     "known": "2025-01-14",
+     "stage": "Final",
+     "from": "2025-01-14",
+     "doc": "2024-31350",
+     "quote": "This final rule is effective March 17, 2025."
+    },
+    {
+     "known": "2025-01-14",
+     "stage": "Effective",
+     "from": "2025-03-17",
+     "doc": "2024-31350",
+     "quote": "This final rule is effective March 17, 2025."
+    }
+   ],
+   "changes": [
+    {
+     "known": "2025-01-14",
+     "kind": "Phase",
+     "about": "the final step in the United States",
+     "from": "2025-10-01",
+     "until": null,
+     "says": "contracts from October 1, 2025 on: manufactured in the United States",
+     "doc": "CFR-2025-23-635.410",
+     "quote": "(A) For projects obligated on or after October 1, 2025, the product was manufactured in the United States"
+    },
+    {
+     "known": "2025-01-14",
+     "kind": "Phase",
+     "about": "the cost of the parts",
+     "from": "2026-10-01",
+     "until": null,
+     "says": "contracts from October 1, 2026 on: more than 55 percent of the cost of the parts as well",
+     "doc": "CFR-2025-23-635.410",
+     "quote": "(B) For projects obligated on or after October 1, 2026, the product was manufactured in the United States and the cost of the components"
+    }
+   ],
+   "duties": [
+    {
+     "id": "made-here",
+     "asks": "manufactured products, precast concrete among them, are manufactured in the United States",
+     "who": "federally aided road projects whose money was committed on or after October 1, 2025",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "fhwa-assembly"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "parts",
+     "asks": "more than 55 percent of the cost of their parts is from the United States",
+     "who": "federally aided road projects whose money was committed on or after October 1, 2026",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "fhwa-parts"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "concrete-declarations",
+   "case": "S10",
+   "name": "The product rules behind environmental declarations of concrete",
+   "cite": "NSF 1112",
+   "first": "2024-03-01",
+   "stages": [
+    {
+     "known": "2024-03-01",
+     "stage": "Voluntary",
+     "from": "2024-03-01",
+     "doc": "NSF-1112-19",
+     "quote": "Extended 12 months per PCRExt 2024-103, valid through February 28, 2025"
+    }
+   ],
+   "changes": [
+    {
+     "known": "2024-03-01",
+     "kind": "Edition",
+     "about": "version 2.3",
+     "from": "2024-03-01",
+     "until": "2025-03-01",
+     "says": "version 2.3, valid through February 28, 2025",
+     "doc": "NSF-1112-19",
+     "quote": "Extended 12 months per PCRExt 2024-103, valid through February 28, 2025"
+    },
+    {
+     "known": "2026-11-28",
+     "kind": "Edition",
+     "about": "version 2.3",
+     "from": "2025-03-01",
+     "until": "2026-09-01",
+     "says": "version 2.3, said to be extended to August 31, 2026",
+     "doc": null,
+     "quote": null
+    },
+    {
+     "known": "2026-11-28",
+     "kind": "Edition",
+     "about": "version 3.0",
+     "from": "2026-06-02",
+     "until": "2031-05-01",
+     "says": "version 3.0, said to be valid to April 30, 2031",
+     "doc": null,
+     "quote": null
+    }
+   ],
+   "duties": [
+    {
+     "id": "declaration",
+     "asks": "a declaration of what a concrete gives off follows these product rules",
+     "who": "nobody by law; a buyer can ask for it in a contract",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "pcr"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "carbon-capture-credit",
+   "case": "S11",
+   "name": "The tax credit for capturing and storing carbon oxides",
+   "cite": "26 USC 45Q",
+   "first": "2021-01-15",
+   "stages": [
+    {
+     "known": "2018-02-09",
+     "stage": "Effective",
+     "from": "2018-02-09",
+     "doc": "PL-115-123",
+     "quote": "CREDIT FOR CARBON OXIDE SEQUESTRATION"
+    }
+   ],
+   "changes": [],
+   "duties": [
+    {
+     "id": "stored",
+     "asks": "a credit for each metric ton that is captured and stored for good, without raising oil or gas with it",
+     "who": "whoever captures it at a plant whose building begins before January 1, 2033, a cement plant among them",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": "reports to EPA under 40 CFR 98 subpart RR",
+       "needs": [
+        "45q",
+        "storage-rule",
+        "subpart-rr"
+       ]
+      },
+      {
+       "kind": "AlternateVerification",
+       "route": "the safe harbor of IRS Notice 2026-50",
+       "needs": [
+        "45q",
+        "irs-notice",
+        "epa-portal"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "stored-with-oil",
+     "asks": "a smaller or equal credit for each metric ton that is stored while it raises oil or gas",
+     "who": "whoever captures it at a plant whose building begins before January 1, 2033, a cement plant among them",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": "reports to EPA under 40 CFR 98 subpart RR",
+       "needs": [
+        "45q",
+        "storage-rule",
+        "subpart-rr"
+       ]
+      },
+      {
+       "kind": "AlternateVerification",
+       "route": "CSA/ANSI ISO 27916:2019, certified by an independent engineer or geologist",
+       "needs": [
+        "45q",
+        "storage-rule-iso"
+       ]
+      },
+      {
+       "kind": "AlternateVerification",
+       "route": "the safe harbor of IRS Notice 2026-50",
+       "needs": [
+        "45q",
+        "irs-notice",
+        "epa-portal"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "operating-permit",
+   "case": "S12",
+   "name": "The operating permit of a plant under title V of the Clean Air Act",
+   "cite": "40 CFR 70",
+   "first": "2024-07-01",
+   "stages": [
+    {
+     "known": "2024-07-01",
+     "stage": "Effective",
+     "from": "2024-07-01",
+     "doc": "CFR-2024-40-70.7",
+     "quote": "Permit expiration terminates the source's right to operate unless a timely and complete renewal application has been submitted"
+    }
+   ],
+   "changes": [],
+   "duties": [
+    {
+     "id": "renewal",
+     "asks": "a complete application for a new permit in time, or the right to operate ends with the old one",
+     "who": "every plant with a title V permit",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "permit-renewal"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "permit-terms",
+     "asks": "the limits and duties that are written in the plant's own permit",
+     "who": "every plant with a title V permit",
+     "paths": [
+      {
+       "kind": "IncorporatedPermitTerm",
+       "route": null,
+       "needs": [
+        "permit-renewal",
+        "permit-text"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "emergency",
+     "asks": "an emergency is a defense against a charge of having passed a limit that rests on technology",
+     "who": "every plant with a title V permit, if it kept the records that the rule asks for",
+     "paths": [
+      {
+       "kind": "Primary",
+       "route": null,
+       "needs": [
+        "emergency-defense"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "conditions": [
+  {
+   "id": "lll",
+   "what": "subpart LLL is in force for existing kilns",
+   "facts": [
+    {
+     "known": "2002-04-05",
+     "says": "met_from",
+     "value": "2002-06-14",
+     "doc": "02-8161",
+     "quote": "The compliance date for an owner or operator of an existing affected source subject to the provisions of this subpart is June 14, 2002."
+    }
+   ]
+  },
+  {
+   "id": "ghgrp-h",
+   "what": "cement plants report under subpart H",
+   "facts": [
+    {
+     "known": "2009-10-30",
+     "says": "met_from",
+     "value": "2010-01-01",
+     "doc": "E9-23315",
+     "quote": "Reporters must begin collecting data on January 1, 2010."
+    }
+   ]
+  },
+  {
+   "id": "msha-2024",
+   "what": "metal and nonmetal mines must meet the rule of 2024",
+   "facts": [
+    {
+     "known": "2024-04-18",
+     "says": "met_from",
+     "value": "2026-04-08",
+     "doc": "2024-06920",
+     "quote": "Compliance with this final rule is required April 14, 2025 for coal mine operators and April 8, 2026 for metal and nonmetal mine operators."
+    },
+    {
+     "known": "2025-04-11",
+     "says": "stayed_from",
+     "value": "2025-04-11",
+     "doc": "2026-06584",
+     "quote": "On April 11, 2025, the Court issued an order staying the 2024 Silica Rule's compliance deadlines until the Court completes a substantive review of the petition."
+    },
+    {
+     "known": "2026-11-12",
+     "says": "paused_from",
+     "value": "2025-04-11",
+     "doc": "2026-23048",
+     "quote": "In accordance with the judicial directive, MSHA continues to temporarily pause enforcement of the requirements in the 2024 Silica Final Rule for mine operators."
+    }
+   ]
+  },
+  {
+   "id": "msha-1973",
+   "what": "the older limits of 30 CFR 56.5001 and 57.5001 still stand",
+   "facts": [
+    {
+     "known": "1997-07-01",
+     "says": "met_from",
+     "value": "1997-07-01",
+     "doc": "CFR-1997-30-56.5001",
+     "quote": "the threshold limit values adopted by the American Conference of Governmental Industrial Hygienists, as set forth and explained in the 1973 edition of the Conference's publication"
+    },
+    {
+     "known": "2024-04-18",
+     "says": "met_until",
+     "value": "2026-04-08",
+     "doc": "2024-06920",
+     "quote": "Compliance with this final rule is required April 14, 2025 for coal mine operators and April 8, 2026 for metal and nonmetal mine operators."
+    },
+    {
+     "known": "2025-04-11",
+     "says": "met_until",
+     "value": "never",
+     "doc": "2026-06584",
+     "quote": "On April 11, 2025, the Court issued an order staying the 2024 Silica Rule's compliance deadlines until the Court completes a substantive review of the petition."
+    }
+   ]
+  },
+  {
+   "id": "osha-2016",
+   "what": "the duties of 29 CFR 1910.1053 have begun",
+   "facts": [
+    {
+     "known": "2016-03-25",
+     "says": "met_from",
+     "value": "2018-06-23",
+     "doc": "2016-04800",
+     "quote": "all obligations of this section commence June 23, 2018"
+    }
+   ]
+  },
+  {
+   "id": "osha-1971",
+   "what": "the older limit of 29 CFR 1910.1000 still counts",
+   "facts": [
+    {
+     "known": "1997-07-01",
+     "says": "met_from",
+     "value": "1997-07-01",
+     "doc": "CFR-1997-29-1910.1000",
+     "quote": "Silica: Crystalline 250 b 10 mg/m 3 e Quartz (Respirable)"
+    },
+    {
+     "known": "2016-03-25",
+     "says": "met_until",
+     "value": "2018-06-23",
+     "doc": "2016-04800",
+     "quote": "all obligations of this section commence June 23, 2018"
+    }
+   ]
+  },
+  {
+   "id": "collected-tires",
+   "what": "the rule names tires from established collection programs as no waste",
+   "facts": [
+    {
+     "known": "2011-03-21",
+     "says": "met_from",
+     "value": "2011-05-20",
+     "doc": "2011-4492",
+     "quote": "Whole tires removed from vehicles under established tire collection programs still meet the legitimacy criteria"
+    },
+    {
+     "known": "2013-02-07",
+     "says": "met_from",
+     "value": "2011-05-20",
+     "doc": "2012-31632",
+     "quote": "(1) Scrap tires that are not discarded and are managed under the oversight of established tire collection programs, including tires removed from vehicles"
+    }
+   ]
+  },
+  {
+   "id": "old-piles",
+   "what": "tires from old piles must be shredded and freed of wire to count as fuel",
+   "facts": [
+    {
+     "known": "2011-03-21",
+     "says": "met_from",
+     "value": "2011-05-20",
+     "doc": "2011-4492",
+     "quote": "unless they are physically shredded and undergo metals removal processing"
+    },
+    {
+     "known": "2026-03-23",
+     "says": "met_from",
+     "value": "2011-05-20",
+     "doc": "2026-05586",
+     "quote": "eliminate the need to process via shredding and dewiring, which is currently required for previously abandoned scrap tires prior to combustion as non-waste fuel"
+    }
+   ]
+  },
+  {
+   "id": "c94-offshore",
+   "what": "30 CFR 250.901 names the edition of 2007",
+   "facts": [
+    {
+     "known": "2024-07-01",
+     "says": "met_from",
+     "value": "2024-07-01",
+     "doc": "CFR-2024-30-250.901",
+     "quote": "(16) ASTM Standard C 94/C 94M-07, approved January 1, 2007, Standard Specification for Ready-Mixed Concrete (as incorporated by reference in § 250.198)"
+    }
+   ]
+  },
+  {
+   "id": "c94-contract",
+   "what": "a contract or a building code names the standard",
+   "facts": [
+    {
+     "known": "1997-07-01",
+     "says": "edition",
+     "value": "which edition the contract or the building code names",
+     "doc": null,
+     "quote": null
+    }
+   ]
+  },
+  {
+   "id": "nsps-f",
+   "what": "the standards of 2010 are in force",
+   "facts": [
+    {
+     "known": "2010-09-09",
+     "says": "met_from",
+     "value": "2010-11-08",
+     "doc": "2010-21102",
+     "quote": "These final rules are effective on November 8, 2010."
+    }
+   ]
+  },
+  {
+   "id": "baba",
+   "what": "2 CFR 184 is in force",
+   "facts": [
+    {
+     "known": "2023-08-23",
+     "says": "met_from",
+     "value": "2023-10-23",
+     "doc": "2023-17724",
+     "quote": "The effective date for the revised guidance is October 23, 2023."
+    }
+   ]
+  },
+  {
+   "id": "baba-cement",
+   "what": "the preference covers cement, aggregates and wet concrete",
+   "facts": [
+    {
+     "known": "2023-08-23",
+     "says": "outside",
+     "value": "2023-10-23",
+     "doc": "2023-17724",
+     "quote": "wet concrete should not be considered a manufactured product if not dried or set prior to reaching the work site"
+    }
+   ]
+  },
+  {
+   "id": "baba-precast",
+   "what": "the preference covers precast concrete",
+   "facts": [
+    {
+     "known": "2023-08-23",
+     "says": "met_from",
+     "value": "2023-10-23",
+     "doc": "2023-17724",
+     "quote": "A precast concrete product, which contains cement as an input, should be classified as a manufactured product, not a section 70917(c) material."
+    }
+   ]
+  },
+  {
+   "id": "fhwa-assembly",
+   "what": "the general waiver for manufactured products has ended",
+   "facts": [
+    {
+     "known": "2025-01-14",
+     "says": "met_from",
+     "value": "2025-10-01",
+     "doc": "2024-31350",
+     "quote": "the final assembly requirement will become effective for Federal-aid projects obligated on or after October 1, 2025"
+    }
+   ]
+  },
+  {
+   "id": "fhwa-parts",
+   "what": "the share of the parts counts as well",
+   "facts": [
+    {
+     "known": "2025-01-14",
+     "says": "met_from",
+     "value": "2026-10-01",
+     "doc": "2024-31350",
+     "quote": "the 55 percent requirement will subsequently become effective for Federal-aid projects obligated on or after October 1, 2026"
+    }
+   ]
+  },
+  {
+   "id": "pcr",
+   "what": "the product rules bind by themselves",
+   "facts": [
+    {
+     "known": "2024-03-01",
+     "says": "voluntary",
+     "value": "2024-03-01",
+     "doc": "NSF-1112-19",
+     "quote": "Extended 12 months per PCRExt 2024-103, valid through February 28, 2025"
+    }
+   ]
+  },
+  {
+   "id": "45q",
+   "what": "the law grants the credit",
+   "facts": [
+    {
+     "known": "2018-02-09",
+     "says": "met_from",
+     "value": "2018-02-09",
+     "doc": "PL-115-123",
+     "quote": "CREDIT FOR CARBON OXIDE SEQUESTRATION"
+    },
+    {
+     "known": "2022-08-16",
+     "says": "met_from",
+     "value": "2018-02-09",
+     "doc": "PL-117-169",
+     "quote": "the construction of which begins before January 1, 2033, and either--"
+    }
+   ]
+  },
+  {
+   "id": "storage-rule",
+   "what": "26 CFR 1.45Q-3(b) takes storage under subpart RR as safe",
+   "facts": [
+    {
+     "known": "2021-01-15",
+     "says": "met_from",
+     "value": "2021-01-13",
+     "doc": "2021-00302",
+     "quote": "These regulations are effective on January 13, 2021."
+    },
+    {
+     "known": "2024-04-01",
+     "says": "met_from",
+     "value": "2021-01-13",
+     "doc": "CFR-2024-26-1.45Q-3",
+     "quote": "in compliance with applicable requirements under 40 CFR part 98 subpart RR"
+    }
+   ]
+  },
+  {
+   "id": "storage-rule-iso",
+   "what": "26 CFR 1.45Q-3(b)(2) takes storage with oil recovery under CSA/ANSI ISO 27916:2019 as safe",
+   "facts": [
+    {
+     "known": "2021-01-15",
+     "says": "met_from",
+     "value": "2021-01-13",
+     "doc": "2021-00302",
+     "quote": "These regulations are effective on January 13, 2021."
+    },
+    {
+     "known": "2024-04-01",
+     "says": "met_from",
+     "value": "2021-01-13",
+     "doc": "CFR-2024-26-1.45Q-3",
+     "quote": "Is used as a tertiary injectant in a qualified enhanced oil or natural gas recovery project and stored in compliance with applicable requirements under 40 CFR part 98 subpart RR, or the International Organization for Standardization (ISO) standards"
+    }
+   ]
+  },
+  {
+   "id": "subpart-rr",
+   "what": "EPA takes reports of storage under 40 CFR 98 subpart RR",
+   "facts": [
+    {
+     "known": "2021-01-15",
+     "says": "met_from",
+     "value": "2021-01-13",
+     "doc": "CFR-2024-40-98.440",
+     "quote": "Geologic Sequestration of Carbon Dioxide"
+    }
+   ]
+  },
+  {
+   "id": "irs-notice",
+   "what": "IRS Notice 2026-50 applies",
+   "facts": [
+    {
+     "known": "2026-08-31",
+     "says": "met_from",
+     "value": "2025-01-01",
+     "doc": "IRB-2026-36",
+     "quote": "This notice applies to secure geological storage occurring on or after January 1, 2025"
+    }
+   ]
+  },
+  {
+   "id": "epa-portal",
+   "what": "EPA did not open its reporting system in time, and an independent engineer or geologist has certified the report",
+   "facts": [
+    {
+     "known": "2026-08-31",
+     "says": "absent",
+     "value": "whether EPA opened its reporting system by March 31 of the year after, and whether the report was certified",
+     "doc": null,
+     "quote": null
+    }
+   ]
+  },
+  {
+   "id": "permit-renewal",
+   "what": "40 CFR 70.7(c) ends the right to operate with the permit",
+   "facts": [
+    {
+     "known": "2024-07-01",
+     "says": "met_from",
+     "value": "2024-07-01",
+     "doc": "CFR-2024-40-70.7",
+     "quote": "Permit expiration terminates the source's right to operate unless a timely and complete renewal application has been submitted"
+    }
+   ]
+  },
+  {
+   "id": "permit-text",
+   "what": "the plant's permit says so",
+   "facts": [
+    {
+     "known": "1997-07-01",
+     "says": "absent",
+     "value": "the text of the plant's permit",
+     "doc": null,
+     "quote": null
+    }
+   ]
+  },
+  {
+   "id": "emergency-defense",
+   "what": "40 CFR 70.6(g) grants the defense, which a rule of 2023 had taken out",
+   "facts": [
+    {
+     "known": "2024-07-01",
+     "says": "outside",
+     "value": "2024-07-01",
+     "doc": "CFR-2024-40-70.6",
+     "quote": "79 FR 43667, July 28, 2014; 88 FR 47054, July 21, 2023"
+    },
+    {
+     "known": "2026-06-01",
+     "says": "met_from",
+     "value": "2026-06-01",
+     "doc": "2026-10875",
+     "quote": "reinstates the emergency-related affirmative defense provisions as they existed in the Code of Federal Regulations (CFR) before promulgation of the 2023 Affirmative Defense Rule"
+    }
+   ]
+  }
+ ],
+ "pending": [
+  {
+   "doc": "RIN-2060-AV00",
+   "known": "2026-11-28",
+   "stage": "Planned",
+   "instruments": [
+    "kiln-air-toxics"
+   ],
+   "says": "EPA's agenda has a proposal to change the limits in November 2026 and a final rule in January 2028",
+   "quote": "NPRM 11/00/2026 Final Rule 01/00/2028",
+   "ends": [],
+   "rewrites": [
+    "lll"
+   ],
+   "closed": null,
+   "closed_by": null
+  },
+  {
+   "doc": "2025-17923",
+   "known": "2025-09-16",
+   "stage": "Proposed",
+   "instruments": [
+    "greenhouse-reports"
+   ],
+   "says": "an end to reports from most kinds of plants, cement plants and stores of carbon dioxide among them",
+   "quote": "remove program obligations for most source categories",
+   "ends": [
+    "ghgrp-h",
+    "subpart-rr"
+   ],
+   "rewrites": [],
+   "closed": null,
+   "closed_by": null
+  },
+  {
+   "doc": "2026-23048",
+   "known": "2026-11-12",
+   "stage": "Proposed",
+   "instruments": [
+    "mine-silica-2024"
+   ],
+   "says": "changes to how mines measure, protect and record under the rule of 2024",
+   "quote": "MSHA continues to temporarily pause enforcement of the requirements in the 2024 Silica Final Rule",
+   "ends": [],
+   "rewrites": [
+    "msha-2024"
+   ],
+   "closed": null,
+   "closed_by": null
+  },
+  {
+   "doc": "2026-05586",
+   "known": "2026-03-23",
+   "stage": "Proposed",
+   "instruments": [
+    "tires-as-fuel"
+   ],
+   "says": "tires from old piles would count as fuel in cement kilns as they are",
+   "quote": "scrap tires, including previously abandoned scrap tires, that are combusted in cement kilns, as non-waste fuel",
+   "ends": [
+    "old-piles"
+   ],
+   "rewrites": [],
+   "closed": null,
+   "closed_by": null
+  },
+  {
+   "doc": "2026-23859",
+   "known": "2026-11-24",
+   "stage": "Proposed",
+   "instruments": [
+    "concrete-standard"
+   ],
+   "says": "the edition of 2024 (C94/C94M-24d) in place of the one of 2007",
+   "quote": "proposes to update the already incorporated reference of ASTM C94/C94M from the 2007 Edition to the 2024 Edition",
+   "ends": [],
+   "rewrites": [
+    "c94-offshore"
+   ],
+   "closed": null,
+   "closed_by": null
+  },
+  {
+   "doc": "2026-10817",
+   "known": "2026-05-29",
+   "stage": "Proposed",
+   "instruments": [
+    "made-in-america"
+   ],
+   "says": "a new wording of the general rules for federal grants, which keeps 2 CFR 184 and sends agencies to it",
+   "quote": "must implement the Buy America preferences set forth in 2 CFR part 184",
+   "ends": [],
+   "rewrites": [
+    "baba"
+   ],
+   "closed": null,
+   "closed_by": null
+  },
+  {
+   "doc": "2024-05182",
+   "known": "2024-03-12",
+   "stage": "Proposed",
+   "instruments": [],
+   "says": "an end to the general waiver for manufactured products",
+   "quote": "The FHWA is proposing to discontinue its general waiver of Buy America requirements for manufactured products",
+   "ends": [],
+   "rewrites": [
+    "fhwa-assembly",
+    "fhwa-parts"
+   ],
+   "closed": "2025-01-14",
+   "closed_by": "2024-31350"
+  }
+ ],
+ "documents": [
+  {
+   "id": "02-8161",
+   "printed": "2002-04-05",
+   "citation": "67 FR 16614",
+   "url": "https://www.federalregister.gov/documents/2002/04/05/02-8161/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing",
+   "sha256": "e2fc2144de02520c3ad869099d911d09c8da57cfd3f918b63645144699867082"
+  },
+  {
+   "id": "2010-21102",
+   "printed": "2010-09-09",
+   "citation": "75 FR 54970",
+   "url": "https://www.federalregister.gov/documents/2010/09/09/2010-21102/national-emission-standards-for-hazardous-air-pollutants-from-the-portland-cement-manufacturing",
+   "sha256": "5b190463ca5b6f797a2b6e3c2e54455418d44856da74f089fd2c212185b121f2"
+  },
+  {
+   "id": "2011-4492",
+   "printed": "2011-03-21",
+   "citation": "76 FR 15456",
+   "url": "https://www.federalregister.gov/documents/2011/03/21/2011-4492/identification-of-non-hazardous-secondary-materials-that-are-solid-waste",
+   "sha256": "78ae6dd625ca3fd6069558daccc656833d5e72f91e344721e6cb990c440574a9"
+  },
+  {
+   "id": "2012-31632",
+   "printed": "2013-02-07",
+   "citation": "78 FR 9112",
+   "url": "https://www.federalregister.gov/documents/2013/02/07/2012-31632/commercial-and-industrial-solid-waste-incineration-units-reconsideration-and-final-amendments",
+   "sha256": "82760fee743bd0009f3835fac40b010cf3f0f4b3d49c163347f11a813465f9df"
+  },
+  {
+   "id": "2016-04800",
+   "printed": "2016-03-25",
+   "citation": "81 FR 16286",
+   "url": "https://www.federalregister.gov/documents/2016/03/25/2016-04800/occupational-exposure-to-respirable-crystalline-silica",
+   "sha256": "b42b8f3bf965b2ecf47e12be97971bf185c476e4df665196ce5c8c811b4b541a"
+  },
+  {
+   "id": "2021-00302",
+   "printed": "2021-01-15",
+   "citation": "86 FR 4728",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2021-01-15/html/2021-00302.htm",
+   "sha256": "2ad89af00b230ad6dd63fa04682765ec321a06825ea1f9e77dac4bf4df3dd2f7"
+  },
+  {
+   "id": "2023-17724",
+   "printed": "2023-08-23",
+   "citation": "88 FR 57750",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2023-08-23/html/2023-17724.htm",
+   "sha256": "3c15d7d3c549359e5cc65d8db771e499f32ba0117037c2d9b1598124e8e34d1d"
+  },
+  {
+   "id": "2024-05182",
+   "printed": "2024-03-12",
+   "citation": "89 FR 17789",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2024-03-12/html/2024-05182.htm",
+   "sha256": "35153ac95ec48cb4d6079058e349f3dd26c35ccb8940c96131c36e8a38715e4d"
+  },
+  {
+   "id": "2024-06920",
+   "printed": "2024-04-18",
+   "citation": "89 FR 28218",
+   "url": "https://www.federalregister.gov/documents/2024/04/18/2024-06920/lowering-miners-exposure-to-respirable-crystalline-silica-and-improving-respiratory-protection",
+   "sha256": "289bedc17610595585fb2f7dcd8e02c33f4b1b4d96b52cf8b98e172a6a9d4640"
+  },
+  {
+   "id": "2024-31350",
+   "printed": "2025-01-14",
+   "citation": "90 FR 2932",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2025-01-14/html/2024-31350.htm",
+   "sha256": "b26ba26b93806b97ff51938b1240e4254ad72336c76964c0f3c0a24971d77b02"
+  },
+  {
+   "id": "2025-04724",
+   "printed": "2025-03-20",
+   "citation": "90 FR 13085",
+   "url": "https://www.federalregister.gov/documents/2025/03/20/2025-04724/extending-the-reporting-deadline-under-the-greenhouse-gas-reporting-rule-for-2024-data",
+   "sha256": "b6e5e7746d6a245c99785e40e0279d4bddc7d2c12472c7bb18db434d19d4f01a"
+  },
+  {
+   "id": "2025-17923",
+   "printed": "2025-09-16",
+   "citation": "90 FR 44591",
+   "url": "https://www.federalregister.gov/documents/2025/09/16/2025-17923/reconsideration-of-the-greenhouse-gas-reporting-program",
+   "sha256": "cef781726c4621d3bc03622d15fc7731e050c4e69d512f4c62f6942190bebaf3"
+  },
+  {
+   "id": "2026-03995",
+   "printed": "2026-02-27",
+   "citation": "91 FR 9712",
+   "url": "https://www.federalregister.gov/documents/2026/02/27/2026-03995/extending-the-reporting-deadline-under-the-greenhouse-gas-reporting-rule-for-2025",
+   "sha256": "9b28321c54b30a26012cb9353b69423cec1970623421d6c14dd340a496972216"
+  },
+  {
+   "id": "2026-05586",
+   "printed": "2026-03-23",
+   "citation": "91 FR 13804",
+   "url": "https://www.federalregister.gov/documents/2026/03/23/2026-05586/protecting-public-health-and-unleashing-american-energy-by-facilitating-scrap-tire-pile-cleanups",
+   "sha256": "a40f7a9dda74c215abfb914be570a9ecf58cb50d3f5bab0f3ed2a4ca41ea9ae0"
+  },
+  {
+   "id": "2026-06584",
+   "printed": "2026-04-06",
+   "citation": "91 FR 17143",
+   "url": "https://www.federalregister.gov/documents/2026/04/06/2026-06584/lowering-miners-exposure-to-respirable-crystalline-silica-and-improving-respiratory-protection-delay",
+   "sha256": "e243705031680027a4afb896c88e41b90c6206d0939f29b5cad24d43d1701918"
+  },
+  {
+   "id": "2026-10817",
+   "printed": "2026-05-29",
+   "citation": "91 FR 32198",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2026-05-29/html/2026-10817.htm",
+   "sha256": "3acb40ecd8192bab36e25cf6013acadb718d0f71b046582c07aaea5708eef1a3"
+  },
+  {
+   "id": "2026-10875",
+   "printed": "2026-06-01",
+   "citation": "91 FR 32357",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2026-06-01/html/2026-10875.htm",
+   "sha256": "4ea280842774bcb0beada8345f540120d284f0e78ea38ba46c048562d6e8aa5b"
+  },
+  {
+   "id": "2026-20982",
+   "printed": "2026-10-14",
+   "citation": "91 FR 65112",
+   "url": "https://www.federalregister.gov/documents/2026/10/14/2026-20982/extending-the-reporting-deadline-under-the-greenhouse-gas-reporting-rule-for-reporting-year-2025-to",
+   "sha256": "41d8ec3e6ab544f41bd8cf970f2c8e9ec5c66741d0d634e02e617d0452b6e367"
+  },
+  {
+   "id": "2026-23048",
+   "printed": "2026-11-12",
+   "citation": "91 FR 73062",
+   "url": "https://www.federalregister.gov/documents/2026/11/12/2026-23048/respirable-crystalline-silica-and-respiratory-protection",
+   "sha256": "ae3c250bc4fc5ffc0bbc339d54a0e9c3d5f50266389728981ae7f5335bc0d664"
+  },
+  {
+   "id": "2026-23859",
+   "printed": "2026-11-24",
+   "citation": "91 FR 75789",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2026-11-24/html/2026-23859.htm",
+   "sha256": "ac10b82910ee72cdc92f950445f80ad55b79120aeb7aecb8c51f26c97e80097b"
+  },
+  {
+   "id": "99-12893",
+   "printed": "1999-06-14",
+   "citation": "64 FR 31898",
+   "url": "https://www.federalregister.gov/documents/1999/06/14/99-12893/national-emission-standards-for-hazardous-air-pollutants-for-source-categories-portland-cement",
+   "sha256": "5ca5d48d315efad7fa9acbd75256a3fea3fa0f9f364c4120553d4e9f6ccef8c3"
+  },
+  {
+   "id": "CFR-1997-29-1910.1000",
+   "printed": "1997-07-01",
+   "citation": "29 CFR 1910.1000 (1997)",
+   "url": "https://www.govinfo.gov/link/cfr/29/1910?sectionnum=1000&year=1997&link-type=xml",
+   "sha256": "9c37ac95cf7fec1ec46b7e37a482d8384e239c5922218e7ba5c15b081add40bf"
+  },
+  {
+   "id": "CFR-1997-30-56.5001",
+   "printed": "1997-07-01",
+   "citation": "30 CFR 56.5001 (1997)",
+   "url": "https://www.govinfo.gov/link/cfr/30/56?sectionnum=5001&year=1997&link-type=xml",
+   "sha256": "a75090009da64a3893a38b85330717468016bc6d21877863852691cc0b2c4808"
+  },
+  {
+   "id": "CFR-2024-26-1.45Q-3",
+   "printed": "2024-04-01",
+   "citation": "26 CFR 1.45Q-3 (2024)",
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title26-vol1/xml/CFR-2024-title26-vol1-sec1-45Q-3.xml",
+   "sha256": "ed04181b52023f169e8784ffb6b6fb992eece1104bc993eb2c9cb42f7ec7a393"
+  },
+  {
+   "id": "CFR-2024-30-250.901",
+   "printed": "2024-07-01",
+   "citation": "30 CFR 250.901 (2024)",
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title30-vol2/xml/CFR-2024-title30-vol2-sec250-901.xml",
+   "sha256": "00a4cef82915f73db5dc76a1ed614178b856c25f963bc82a0eaf1363c9a1e8e1"
+  },
+  {
+   "id": "CFR-2024-40-70.6",
+   "printed": "2024-07-01",
+   "citation": "40 CFR 70.6 (2024)",
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title40-vol17/xml/CFR-2024-title40-vol17-sec70-6.xml",
+   "sha256": "6edeb559cfbc8b251a82bc8fb0038eccefe7c2b21135563509706dc66c9bec0b"
+  },
+  {
+   "id": "CFR-2024-40-70.7",
+   "printed": "2024-07-01",
+   "citation": "40 CFR 70.7 (2024)",
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title40-vol17/xml/CFR-2024-title40-vol17-sec70-7.xml",
+   "sha256": "1bdd6afc6e57b2bbe655ad22b42d579d94a8ce3cad853694b5f9eea9c364eb4c"
+  },
+  {
+   "id": "CFR-2024-40-98.440",
+   "printed": "2024-07-01",
+   "citation": "40 CFR 98.440 (2024)",
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2024-title40-vol23/xml/CFR-2024-title40-vol23-sec98-440.xml",
+   "sha256": "2d0186e7560b1332cf57dbd48bd5bffd66fd18dd12c2ce59e122290616185358"
+  },
+  {
+   "id": "CFR-2025-23-635.410",
+   "printed": "2025-04-01",
+   "citation": "23 CFR 635.410 (2025)",
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title23-vol1/xml/CFR-2025-title23-vol1-sec635-410.xml",
+   "sha256": "180931fb81f4ed875a07f37da04c8301663db07c7b8afb0d442e68c6362fb176"
+  },
+  {
+   "id": "E9-23315",
+   "printed": "2009-10-30",
+   "citation": "74 FR 56260",
+   "url": "https://www.federalregister.gov/documents/2009/10/30/E9-23315/mandatory-reporting-of-greenhouse-gases",
+   "sha256": "9c724870bd479c077eb109143dee7d3c178b365efa9cfa2878c04db464d634a3"
+  },
+  {
+   "id": "IRB-2026-36",
+   "printed": "2026-08-31",
+   "citation": "IRS Notice 2026-50, 2026-36 I.R.B. 242",
+   "url": "https://www.irs.gov/irb/2026-36_IRB",
+   "sha256": "893f3f2f401b26abc89b268e56eecdda16c3d0d65b49287d7353cc104ea8f18c"
+  },
+  {
+   "id": "NSF-1112-19",
+   "printed": "2024-03-01",
+   "citation": "NSF 1112-19 with its extension of 2024, as the National Ready Mixed Concrete Association keeps it",
+   "url": "https://nrmca.org/wp-content/uploads/NSF-1112-19-w-2024-dev-2024Ext.pdf",
+   "sha256": "d13c1be0df5c5f8e570ead97ff9dd03d6003a71c10800e3687e4a233bd212c91"
+  },
+  {
+   "id": "PL-115-123",
+   "printed": "2018-02-09",
+   "citation": "Public Law 115-123, section 41119",
+   "url": "https://www.govinfo.gov/content/pkg/PLAW-115publ123/html/PLAW-115publ123.htm",
+   "sha256": "6b50bb3a5ba4d4387bde6d66679ddf2b124753ca45f1bf80909102f48cc69c04"
+  },
+  {
+   "id": "PL-117-169",
+   "printed": "2022-08-16",
+   "citation": "Public Law 117-169, section 13104",
+   "url": "https://www.govinfo.gov/content/pkg/PLAW-117publ169/html/PLAW-117publ169.htm",
+   "sha256": "434fc6a6ce14a952520b0ea027ca5be5837782c77d197e89efc91b6c5847fbac"
+  },
+  {
+   "id": "RIN-2060-AV00",
+   "printed": "2026-12-28",
+   "citation": "Unified Agenda, RIN 2060-AV00, as the page stood on December 28, 2026",
+   "url": "https://www.reginfo.gov/public/do/eAgendaViewRule?pubId=202510&RIN=2060-AV00",
+   "sha256": "c2919ca79cd2c5d26cac909505df991b9f3fb2a651f9b100f0ff001c734a4b8e"
+  }
+ ]
+}

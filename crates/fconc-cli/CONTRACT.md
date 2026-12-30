@@ -2256,6 +2256,28 @@ and asks no server. `tools/twin/rules_table.py` builds the table from `registrie
 - `tests/reg_binding.rs` holds the command to the answers in `fixtures/twin/rules_answers.json`, which `rules_table.py
   --write` works out from the dates alone, without `status`.
 
+## How far a rule has got, and what binds because of it (BD-035)
+
+`reg status --valid D --record D [--instrument ID] [--if-final DOCUMENT --from D]` emits `FMT-REG-STATUS-OUT-1`, scope
+`FederalRules`. It reads twelve federal rules, laws and standards from `archive/twin/status.json`, compiled in, which
+`tools/twin/status_table.py` builds from `registries/regulatory_instruments.toml`. `fconc_core::instrument` works out the
+answer.
+
+- `status` has the stage, the day on which it began, the day from which that could be known, its document, and
+  `modifiers`: what moved a day or an edition and left the stage as it was.
+- Each duty has a `binding`: `binds` with its reason, the paths with their conditions, what would have to be known,
+  whether the agency enforces it, what is pending (`watch`), and the next day on which `binds` changes.
+- Nothing pending changes `binds`. `--if-final` takes one pending document for final from a day after `--record`: the
+  conditions that it would end are ended. The conditions that it would only word anew stay as they are, and `supposed`
+  says so. Such an answer has class `ModelledUncalibrated` and origin `CounterfactualInference`.
+- `source` holds the words and the document with its address and SHA-256. It is null for a change that no stored document
+  tells.
+- Refusals: 126 for one day without the other (exit 2). An unknown instrument, a document that was not pending, and days
+  out of range are usage errors (exit 2).
+- It does not say whether anybody complies, and it knows no state's rules, no permit and no contract.
+- `tests/reg_status.rs` holds the command to the answers that `tools/twin/status_table.py` works out by itself on 34
+  days, four of them suppositions. The gates `check-instruments` and `check-pending` hold the plan's cases.
+
 ## Which safety agency a workplace is under (BD-035)
 
 `reg jurisdiction --facts PATH` reads `fconc.reg.jurisdiction.v1` and emits `FMT-REG-JURISDICTION-OUT-1`, scope `Sim`.

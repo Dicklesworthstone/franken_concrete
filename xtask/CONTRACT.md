@@ -20,6 +20,8 @@ transcript of a program outside is played again on the engine, and has the times
 `check-price-replay` (GATE-MKT-02: what the plan's three loads leave over, from the bills and from the contracts alone),
 `check-process-co2` (GATE-CO2-01: the CO2 of clinker's stone by hand, by `fconc-core` and by `fconc kiln carbon`'s code),
 `check-jurisdiction` (GATE-REG-03: MSHA or OSHA by the words of their agreement of 1979),
+`check-instruments` (GATE-REG-01: twelve rules, laws and standards on three days, by what was known on two),
+`check-pending` (GATE-REG-02: nothing that is announced or proposed binds),
 `check-rec-keep` (GATE-REC-KEEP-01), and `check-all`. Outside
 `check-all` are `check-head-green`, `check-tape-ops`, `check-gym-loop` (GATE-LOOP-01),
 `check-day-rules` (GATE-DSP-INVAR-01), `check-twin-load` (GATE-TWIN-LOAD-01),

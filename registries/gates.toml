@@ -1050,6 +1050,32 @@ kill = "none: a price that can't be replayed is no price book"
 fallback = "none: the arithmetic is repaired"
 
 [[gate]]
+id = "GATE-REG-01"
+leg = "M1"
+from = "M0"
+section = "§23.9"
+commands = ["check-instruments"]
+pass_rule = "The code behind fconc reg status gives the plan's twelve cases (KA-B6-REG-01 to -12) as they were typed by hand from the documents in fixtures/regulatory/status_cases.json: the stage, the kinds of the changes and how each duty binds, on 2025-01-01, 2026-06-01 and 2026-11-28, by what was known on 2025-10-01 and on 2026-11-28. 72 answers, zero mismatches. The case of the mines' silica rule has the days as MSHA took them back in April 2026. tools/twin/test_status_table.py holds the quotes to the documents, and crates/fconc-core/tests/instrument.rs has a second reading for other days. It says nothing about whether anybody complies."
+prerequisites = ["archive/twin/status.json", "fixtures/regulatory/status_cases.json", "crates/fconc-core/src/instrument.rs", "crates/fconc-core/src/status.rs"]
+data_clock = "every change to the module, the table or the cases"
+ie_allowed = false
+kill = "none: a wrong stage is a wrong duty"
+fallback = "none: the reading is repaired"
+
+[[gate]]
+id = "GATE-REG-02"
+leg = "M1"
+from = "M0"
+section = "§23.9"
+commands = ["check-pending"]
+pass_rule = "With EPA's proposal 2025-17923 pending, the tax credit for stored carbon keeps the value Yes and shows the proposal in `watch`, on the day after the proposal and on the last day of the documents. No duty of any of the twelve instruments binds otherwise, and none has another stage, when all pending actions are taken out of the table. The proposal matters: taken for final from 2027-06-01, it leaves the credit open."
+prerequisites = ["archive/twin/status.json", "crates/fconc-core/src/instrument.rs", "crates/fconc-core/src/status.rs"]
+data_clock = "every change to the module or the table"
+ie_allowed = false
+kill = "none: a proposal that binds is an error"
+fallback = "none: the reading is repaired"
+
+[[gate]]
 id = "GATE-REG-03"
 leg = "M1"
 from = "M0"

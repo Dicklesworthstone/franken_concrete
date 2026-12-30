@@ -832,9 +832,27 @@ successful result (exit 0 or 4).
 - **GATE-REG-01** (adopts GATE-B6-REG-01). The 12 fixtures S1–S12 (KA-B6-REG-01…12) at three valid dates, plus a
   replay at two record times, give zero mismatches. S3 uses the corrected dates (MNM conforming amendments due
   2026-04-08, delayed indefinitely, FR 2026-06584). M1.
+  - *As built (2026-12-28).* `registries/regulatory_instruments.toml` tells the twelve cases, each fact with its
+    document and the words that say so, and `fconc reg status` answers for any day since June 14, 2002.
+    `fconc_core::instrument` turns the facts into the conditions and paths of `status`. `xtask check-instruments` holds
+    it to 72 answers that were typed by hand from the documents, on the three days of `b6_status_lattice.py`, as known
+    on 2025-10-01 and on 2026-11-28. A second reading in Python agrees on 34 more days and suppositions.
+  - *Where the documents say more than the sketch above.* The cement report for 2025 was first moved to October 30,
+    2026, and then to March 10, 2027. MSHA itself says that it does not enforce the rule of 2024. EPA's agenda still
+    has the proposal for cement kilns in November 2026. Offshore, C94/C94M-07 is federal law, and the Interior
+    Department proposed 24d on November 24, 2026. Precast concrete that comes to the site finished is a manufactured
+    product by the notice to 2 CFR 184, so it is under the preference, and wet concrete is not. The defense of an
+    emergency was gone from 40 CFR 70.6 in 2024 and is back since June 1, 2026.
+  - *What no stored document tells.* The versions of the concrete product rules after February 28, 2025. They stand
+    in the registry as `unverified`, and the answer shows them without a source.
 - **GATE-REG-02** (the INV-REG-3/4 test). With FR 2025-17923 pending, the §45Q fixture S11 keeps its enacted
   `binds` value and lists the proposal in `watch`. `b6_status_lattice.py` still prints S11 as Indeterminate while
   pending; that output is the pre-ruling expectation and this gate supersedes it. M1.
+  - *As built (2026-12-28).* `xtask check-pending` holds S11 on the day after the proposal and on the last day of the
+    documents. It also takes every pending action out of the table: no stage and no `binds` of any instrument changes.
+    `--if-final` shows what the proposal would do. Taken for final, it ends the reports under subpart RR. Storage
+    without oil then rests on the safe harbor of Notice 2026-50 alone, which is open (OPEN-REG-5), and storage with
+    oil keeps ISO 27916.
 - **GATE-REG-03** (jurisdiction). Fixtures: cement plant → MSHA (B.6.a); batch plant → OSHA; off-mine terminal →
   OSHA (B.6.b); ready-mix after the stockpile → OSHA (App. A); owner- or NAICS-based inference → 150. Zero
   mismatches. M1.

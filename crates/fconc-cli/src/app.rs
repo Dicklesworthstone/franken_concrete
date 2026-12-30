@@ -62,6 +62,7 @@ mod rail;
 mod readymix;
 mod register;
 mod recon;
+mod reg_status;
 mod results;
 mod route;
 mod salt;
@@ -599,6 +600,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::QualityEarly => early::early(args)?,
         Verb::RegBinding => binding::binding(args)?,
         Verb::RegJurisdiction => jurisdiction::run(args)?,
+        Verb::RegStatus => reg_status::run(args)?,
         Verb::UnitsConvert => units::convert(args)?,
         Verb::UnitsBridges => units::bridges(args)?,
         Verb::UnitsExplain => units::explain(args)?,

@@ -428,8 +428,21 @@ outside its period. An enforcement pause sets `enforcement` only. Dates in anoth
 give `missing_facts`.
 
 This toy folds each `StatusFact`'s validity into its input's date, reads a stay's scope as its period and uses
-opaque instrument references. The instrument registry, the bitemporal fact store, modifiers, obligation classes and
-`EvidenceState` are M1 work (P3C §23). It emits no refusal.
+opaque instrument references. Obligation classes and `EvidenceState` are M1 work (P3C §23). It emits no refusal.
+
+## How far a rule has got, and what binds because of it (P3C §23.3 ADR-REG-01, -02; GATE-REG-01, GATE-REG-02)
+
+`instrument::Instruments::read` takes the table of `tools/twin/status_table.py`. It refuses, with a text and no code, a
+table that names no real day, an unknown stage or a condition that is not there. `status` gives an instrument on a
+day by what was known on a day: the stage, the changes that count, what is pending, and how each duty binds by
+`status::Condition`.
+
+- What is pending never changes `binds`; it stands in `watch`. Only a `Supposed` action does, and only by ending the
+  conditions that the table says it would end.
+- A pause in enforcement stands in `paused` and leaves `binds` as it is.
+- A later word on a day replaces the earlier one from the day on which it could be known. Before an instrument's first
+  day it has no stage and every duty is `Indeterminate(MissingFacts)`.
+- It does not check the documents, says nothing about compliance, and emits no refusal.
 
 ## Whose rules on safety count at a workplace (P3C §23.3 ADR-REG-05, INV-REG-7; GATE-REG-03)
 

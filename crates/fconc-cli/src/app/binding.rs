@@ -132,7 +132,8 @@ fn instrument(name: &str) -> InstrumentRef {
     InstrumentRef(hash_bytes(name.as_bytes()))
 }
 
-fn wire(value: Tri) -> (Json, Json) {
+/// How a value of three stands in an answer, and why if it is open.
+pub(super) fn wire(value: Tri) -> (Json, Json) {
     match value {
         Tri::Yes => (Json::str("Yes"), Json::Null),
         Tri::No => (Json::str("No"), Json::Null),
@@ -140,7 +141,7 @@ fn wire(value: Tri) -> (Json, Json) {
     }
 }
 
-fn or_null(value: Option<&str>) -> Json {
+pub(super) fn or_null(value: Option<&str>) -> Json {
     value.map_or(Json::Null, Json::str)
 }
 
@@ -644,7 +645,7 @@ impl<'a> Question<'a> {
 }
 
 /// The calendar of the table, and the two days of a question, if the registry covers them.
-fn days<'a>(
+pub(super) fn days<'a>(
     table: &Json,
     valid: Option<&'a str>,
     record: Option<&'a str>,

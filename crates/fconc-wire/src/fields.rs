@@ -5089,4 +5089,50 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ("agreement", "The agreement's date, OSHA's page of it, and the digest of the page as it was read."),
         ],
     ),
+    (
+        &["FMT-REG-STATUS-OUT-1"],
+        &[
+            ("checked", "The last day on which the documents were looked through. --record goes no further."),
+            (
+                "supposed",
+                "Null, or with --if-final the proposal that is taken for final from the day `from`. `ends` are the conditions that it would end; the answer is worked out without them. `rewords` are those that it would word anew. What the new words would ask is not worked out, so the answer stays as it is there.",
+            ),
+            (
+                "told_from",
+                "The first day about which the table tells of this instrument. Before it `stage` is null and every duty is open.",
+            ),
+            (
+                "status",
+                "`stage` is the one that began last on or before `valid`, by what was known on `record`, and `since` the day on which it began: Planned, Proposed, Final (published, its day not come), Effective, Withdrawn, Superseded, Repealed, Vacated or Voluntary. `recorded` is the day from which that could be known. A stage alone does not say what binds; `binding` does.",
+            ),
+            (
+                "modifiers",
+                "What moved a day or an edition and left the stage as it is: PendingAction (with its own `stage`, Planned or Proposed), ComplianceDateDeferred, JudicialStay, EnforcementPause, ReportingDeadlineMoved, Phase or Edition. It counts from the day `from` to the day before `until`. If `source` is null, no document could be stored.",
+            ),
+            (
+                "binding",
+                "How a duty binds on `valid`, by what was known on `record`. `binds` is Yes, No or Indeterminate with its `reason`: missing_facts, or edition if it hangs on which edition a contract names. No path that holds gives No. `needs` says what would have to be known.",
+            ),
+            (
+                "paths",
+                "The ways in which the duty can hold. One is enough, and a path holds if all its `conditions` do. `kind` is Primary, AlternateVerification or IncorporatedPermitTerm, and `route` what the path runs through where there are several. A condition's `source` is the last document about it that was out.",
+            ),
+            (
+                "enforcement, paused_by",
+                "Paused if the agency had said that it is not enforcing the rule, with its words. That changes nothing about `binds`.",
+            ),
+            (
+                "watch",
+                "Actions that were announced or proposed and not finished on `record`. They bind nobody and change nothing in `binds`. `would_end` and `would_reword` are the conditions of this duty that they aim at; --if-final shows what the first would do.",
+            ),
+            (
+                "next",
+                "The next day after `valid` on which `binds` is another, by what was known on `record`; null if none was known.",
+            ),
+            (
+                "source, quote, document",
+                "The document that says so and its words. `sha256` is the digest of the text as it was read.",
+            ),
+        ],
+    ),
 ];

@@ -739,6 +739,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "input_digest", "msha", "osha", "open", "places", "valid", "record", "silica", "agreement",
             "credit", "limitation",
         ],
+        "FMT-REG-STATUS-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "checked", "valid", "record", "supposed", "instruments", "limitation",
+        ],
         "FMT-REG-BINDING-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "checked", "site", "valid", "record", "kiln_begun",
             "kiln_modified", "burns_waste", "rules", "ahead", "watch", "reports", "reach", "limitation",

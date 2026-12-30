@@ -55,6 +55,8 @@ pub mod hos;
 /// Identity evidence scoring: the plan's one normative formula, per facet, with clusters and contradictions.
 pub mod identity;
 pub mod ids;
+/// How far a federal rule, a law or a standard had got on a day, and what binds because of it (plan §23.3, ADR-REG-01).
+pub mod instrument;
 /// Whether MSHA or OSHA looks after safety at a workplace, by their agreement of 1979 (plan §23.3, ADR-REG-05).
 pub mod jurisdiction;
 pub mod kernel;

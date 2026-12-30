@@ -42,6 +42,8 @@
 //! `check-think-time` (GATE-TIME-01, a kept transcript played again), `check-price-replay` (GATE-MKT-02, what the plan's three loads leave over),
 //! `check-process-co2` (GATE-CO2-01, the CO2 of clinker's stone, worked out three ways),
 //! `check-jurisdiction` (GATE-REG-03, MSHA or OSHA by their agreement of 1979),
+//! `check-instruments` (GATE-REG-01, twelve rules, laws and standards on three days, by what was known on two),
+//! `check-pending` (GATE-REG-02, nothing pending binds),
 //! `check-rec-keep` (GATE-REC-KEEP-01, the records kept from whole runs) and `check-all`.
 //! Nine checks are not part of `check-all`:
 //! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
@@ -79,7 +81,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-heat|check-twin-kiln|check-twin-rmx|check-tape-settle|check-solve|check-think-time|check-price-replay|check-process-co2|check-jurisdiction|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-certificates|check-seal-live|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-heat|check-twin-kiln|check-twin-rmx|check-tape-settle|check-solve|check-think-time|check-price-replay|check-process-co2|check-jurisdiction|check-instruments|check-pending|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-certificates|check-seal-live|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -221,6 +223,8 @@ fn run() -> Result<i32, String> {
         "check-price-replay" => &["check-price-replay"],
         "check-process-co2" => &["check-process-co2"],
         "check-jurisdiction" => &["check-jurisdiction"],
+        "check-instruments" => &["check-instruments"],
+        "check-pending" => &["check-pending"],
         "check-twin-rmx" => &["check-twin-rmx"],
         "check-tape-settle" => &["check-tape-settle"],
         "check-solve" => &["check-solve"],
@@ -308,6 +312,8 @@ fn run() -> Result<i32, String> {
             "check-price-replay",
             "check-process-co2",
             "check-jurisdiction",
+            "check-instruments",
+            "check-pending",
             "check-twin-rmx",
             "check-tape-settle",
             "check-solve",
@@ -464,6 +470,8 @@ fn run() -> Result<i32, String> {
             "check-price-replay" => "GATE-MKT-02",
             "check-process-co2" => "GATE-CO2-01",
             "check-jurisdiction" => "GATE-REG-03",
+            "check-instruments" => "GATE-REG-01",
+            "check-pending" => "GATE-REG-02",
             "check-gym-loop" => "GATE-LOOP-01",
             "check-day-rules" => "GATE-DSP-INVAR-01",
             "check-twin-load" => "GATE-TWIN-LOAD-01",
@@ -1297,6 +1305,26 @@ fn run() -> Result<i32, String> {
                     inputs.push(input(&root, &root.join("crates/fconc-wire/src").join(p))?);
                 }
                 check_price_replay(&texts[0], &texts[1], &texts[2])
+            }
+            ("check-instruments", _) => {
+                use xtask::status_gate::{CASES, SOURCES, TABLE, check_instruments};
+                let (table, cases) = (input(&root, &root.join(TABLE))?, input(&root, &root.join(CASES))?);
+                let run = check_instruments(&String::from_utf8_lossy(&table.1), &String::from_utf8_lossy(&cases.1));
+                inputs.extend([table, cases]);
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                run
+            }
+            ("check-pending", _) => {
+                use xtask::status_gate::{SOURCES, TABLE, check_pending};
+                let table = input(&root, &root.join(TABLE))?;
+                let run = check_pending(&String::from_utf8_lossy(&table.1));
+                inputs.push(table);
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                run
             }
             ("check-jurisdiction", _) => {
                 use xtask::jurisdiction_gate::{PAGE, SOURCES, TABLE, check_jurisdiction};

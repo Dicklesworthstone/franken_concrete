@@ -122,6 +122,7 @@ Each line leads to a section with commands that you can copy. `fconc robot-docs 
 | [Grind when power is cheap](#choose-the-hours-for-grinding) | `mill hours` |
 | [Avoid the charge for the month's highest load](#avoid-the-charge-for-the-highest-load) | `mill bill` |
 | [See which federal rules bind a plant](#see-which-federal-rules-bind-a-plant) | `reg binding` |
+| [Follow a rule from proposal to repeal](#follow-a-rule-from-proposal-to-repeal) | `reg status` |
 | [Tell which safety agency a workplace is under](#tell-which-safety-agency-a-workplace-is-under) | `reg jurisdiction` |
 | [See what inspectors found](#see-what-inspectors-found-at-a-cement-plant) | `twin air` |
 | [See how real kilns stop and start](#see-how-a-kiln-really-stops-and-starts) | `twin stops` |
@@ -2339,6 +2340,44 @@ planned in 2012 could not know that, and `--record` keeps it out of the answer.
 The rules were written down from the Federal Register first and then compared with the yearly printed editions of the
 Code of Federal Regulations. `python3 -I tools/twin/rules_table.py --check` rebuilds the table, and `python3 -I
 tools/twin/test_rules_table.py` repeats the comparison. The registry is `registries/regulatory_status.toml`.
+
+## Follow a rule from proposal to repeal
+
+A rule can be published and not yet in force, in force and stayed by a court, or stayed and about to be changed. Its
+stage alone does not tell what counts. `reg status` follows twelve federal rules, laws and standards that touch cement
+and concrete. For any day it tells how far each had got, what was pending, and what binds because of it:
+
+```sh
+fconc reg status --instrument mine-silica-2024 --valid 2026-12-28 --record 2026-12-28
+fconc reg status --instrument carbon-capture-credit --valid 2027-06-01 --record 2026-12-28 --if-final 2025-17923 --from 2027-06-01
+fconc reg status --valid 2026-12-28 --record 2026-12-28
+```
+
+The last one shows all twelve. Some of them on December 28, 2026:
+
+| | Stage | What moved it, or may | What binds |
+|---|---|---|---|
+| The mines' silica rule of 2024, for cement plants too | final, its day taken back | stayed by a court, not enforced, changes proposed | the older limit |
+| EPA's yearly greenhouse gas report | in force | its end is proposed; the report on 2025 is due March 10, 2027 | the report |
+| Scrap tires burned in kilns | in force | old piles may count as fuel as they are | collected tires are fuel, old piles only when shredded |
+| ASTM C94 for concrete on offshore platforms | in force | the edition of 2024 is proposed | the edition of 2007 |
+| Buy America, federally funded building | in force | a new wording of the rules around it | precast concrete, but not cement or wet concrete |
+| The tax credit for storing carbon dioxide | in force | EPA may end the reports that it rests on | the credit |
+
+- **A proposal binds nobody.** It stands under `watch`, with the condition that it would end.
+- **You can ask what a proposal would do.** The second command takes EPA's plan to end its greenhouse gas reports for
+  final from June 1, 2027. Whoever stores carbon dioxide without raising oil then has only the tax office's safe harbor
+  left, and nobody knows yet whether EPA will open the reporting system that it needs. Storage that raises oil keeps
+  another way, an ISO standard. The answer is marked as a supposition.
+- **A later document can change the answer for an earlier day.** In early April 2025 the mines' new silica limit was to
+  bind from April 8, 2026. A court and MSHA have changed that since, and `--record` shows either state of knowledge.
+- **It says what would have to be known.** Which edition of ASTM C94 counts on land hangs on the contract or the
+  building code, so that answer is `Indeterminate`.
+- **Every fact has its document,** with the words and a digest. One has none: the later versions of the rules behind
+  concrete's environmental declarations could not be stored, and their `source` is null.
+
+It says what documents say, never whether a plant complies, and it is no legal advice. The registry is
+`registries/regulatory_instruments.toml`; `python3 -I tools/twin/status_table.py --check` rebuilds the table from it.
 
 ## Tell which safety agency a workplace is under
 
