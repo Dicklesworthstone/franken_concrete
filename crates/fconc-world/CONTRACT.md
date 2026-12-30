@@ -252,6 +252,20 @@ running or standing, and every set of charges paid in the month it keeps what th
 - It refuses nothing. It panics for a minute that the record does not have, and if a kiln has no place in the starts.
 - It does not know what a crew would do when stock runs low: the plan stays as it is.
 
+## The CO2 of a cement plant's kilns (plan §24, BD-035)
+
+`kiln_carbon::work_out` does the sums of 40 CFR 98 subparts H and C for one kiln and one year. `Rule::read` takes the
+rule's numbers from `archive/twin/carbon.json`, and `Rule::factor` is equations H-3 and H-4 alone.
+
+- Inputs: exact fractions. Tons are short tons, percentages are parts of one, heat is in millions of Btu. A number that
+  nobody measured is None and counts as the rule says.
+- Outputs: tonnes of CO2, methane and nitrous oxide, each apart, with the biogenic part of the CO2 beside it.
+- Invariants: nothing is rounded. All CO2 is that of the stone and that of the fuels; the biogenic part is in both the
+  worked-out and the measured sum, and is taken off once.
+- It refuses with 172 what does not fit into 128 bits after reduction. It does not check that parts are at most one or
+  that the months are all there; the command does.
+- It does not say whether a plant meets the rule, and it turns no gas into another.
+
 ## The year of a cement plant (plan §44.55, BD-142)
 
 `kiln_year::Plant::year` plays one year of one or more kilns, a clinker store, mills, cement silos and sales, day by day,

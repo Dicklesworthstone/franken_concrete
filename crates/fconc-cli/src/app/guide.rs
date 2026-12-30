@@ -107,6 +107,8 @@ const FILES: &[(&str, &str)] = compiled![
     "fixtures/hos/driver_clocks_short_haul.json",
     "fixtures/kiln/ash.json",
     "fixtures/kiln/line.json",
+    "fixtures/kiln_carbon/average_dry_kiln.json",
+    "fixtures/kiln_carbon/two_kilns.json",
     "fixtures/kiln_stock/before_the_season.json",
     "fixtures/kiln_stock/in_the_overhaul.json",
     "fixtures/kiln_stock/one_of_two_stands.json",

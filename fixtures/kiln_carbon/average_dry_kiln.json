@@ -1,0 +1,37 @@
+{
+  "schema": "fconc.kiln.carbon.v1",
+  "year": "2025",
+  "cement_short_tons": "1100000",
+  "kilns": [
+    {
+      "name": "average",
+      "clinker": [
+        {"month": "01", "short_tons": "83334", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "02", "short_tons": "83334", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "03", "short_tons": "83334", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "04", "short_tons": "83334", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "05", "short_tons": "83333", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "06", "short_tons": "83333", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "07", "short_tons": "83333", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "08", "short_tons": "83333", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "09", "short_tons": "83333", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "10", "short_tons": "83333", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "11", "short_tons": "83333", "cao_pct": "65.0", "mgo_pct": "2.0"},
+        {"month": "12", "short_tons": "83333", "cao_pct": "65.0", "mgo_pct": "2.0"}
+      ],
+      "dust_not_returned": [],
+      "raw_materials": [
+        {"name": "kiln feed", "dry_short_tons": "1550000"}
+      ],
+      "fuels": [
+        {"fuel": "Bituminous", "unit": "short tons", "amount": "53728"},
+        {"fuel": "Petroleum Coke", "unit": "short tons", "amount": "20164"},
+        {"fuel": "Distillate Fuel Oil No. 2", "unit": "gallons", "amount": "74713"},
+        {"fuel": "Natural gas", "unit": "scf", "amount": "1058264097"},
+        {"fuel": "Tires", "unit": "short tons", "amount": "6646"},
+        {"fuel": "Municipal Solid Waste", "unit": "short tons", "amount": "16450"},
+        {"fuel": "Used Oil", "unit": "gallons", "amount": "1872586"}
+      ]
+    }
+  ]
+}

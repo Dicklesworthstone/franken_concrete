@@ -7944,6 +7944,19 @@ After a 158: `["fconc capital abatement --plan <id>"]`. After a 152: `["fconc su
 
 - **GATE-CO2-01** (adopts GATE-B6-CO2-01). KA-B6-CO2-01 (0.5266), -02 (0.5321) and -03 (525 kg/t) reproduce within
   1e-4 t/t; KAT-CON-24 reproduces 435,750 t. M1.
+  - *As built (2026-12-28).* `xtask check-process-co2` works the first two factors out three ways: in whole numbers,
+    by
+    `fconc-core`'s Eq. H-3 and by the code behind `fconc kiln carbon`, whose two ratios its table read from the text
+    of
+    the rule. All three must agree exactly, also after each oxide of either clinker was changed by a point, and the
+    plan's printed values must lie within the tolerance. The 525 kg and the 435,750 t go through the function that
+    also
+    turns a fuel's heat into its CO₂. The command does a year of a plant's own kilns by Eqs. H-1 to H-5 and the fuel
+    equations of subpart C. It names what nobody measured and what one point of that is worth, keeps biogenic CO₂
+    apart, and sets a measured stack beside the sums as a difference, never as a plug. It tells species masses only
+    and
+    does not say that a plant meets the rule. The cement factor it prints is a plant's own ledger, not a product's
+    intensity.
 - **GATE-EPD-01.** On planted `ProductToProduct` pairs (cross-PCR, industry-average vs product-specific, different
   strength age, different boundary) `compare` returns 141 in every case; PX-CON-14 is refused in 20/20 seeds. M2.
 - **GATE-EPD-02** (purpose; GPR R10). The pass rule is zero mismatches:

@@ -1,0 +1,71 @@
+{
+  "schema": "fconc.kiln.carbon.v1",
+  "year": "2025",
+  "cement_short_tons": "1712000",
+  "kilns": [
+    {
+      "name": "north",
+      "measured_co2_t": "812450.5",
+      "clinker": [
+        {"month": "01", "short_tons": "91200", "cao_pct": "65.12", "mgo_pct": "2.1"},
+        {"month": "02", "short_tons": "84350.5", "cao_pct": "65.3", "mgo_pct": "2.0"},
+        {"month": "03", "short_tons": "92100", "cao_pct": "64.95", "mgo_pct": "2.2"},
+        {"month": "04", "short_tons": "47800", "cao_pct": "65.05", "mgo_pct": "2.1"},
+        {"month": "05", "short_tons": "93400", "cao_pct": "65.21", "mgo_pct": "2.0"},
+        {"month": "06", "short_tons": "90750", "cao_pct": "65.4", "mgo_pct": "2.0"},
+        {"month": "07", "short_tons": "94100", "cao_pct": "65.33", "mgo_pct": "2.1"},
+        {"month": "08", "short_tons": "93850", "cao_pct": "65.18", "mgo_pct": "2.1"},
+        {"month": "09", "short_tons": "90600", "cao_pct": "65.02", "mgo_pct": "2.2"},
+        {"month": "10", "short_tons": "92700", "cao_pct": "64.88", "mgo_pct": "2.3"},
+        {"month": "11", "short_tons": "89900", "cao_pct": "65.07", "mgo_pct": "2.2"},
+        {"month": "12", "short_tons": "92300", "cao_pct": "65.15", "mgo_pct": "2.1"}
+      ],
+      "dust_not_returned": [],
+      "raw_materials": [
+        {"name": "kiln feed", "dry_short_tons": "1642000"}
+      ],
+      "fuels": [
+        {"fuel": "Petroleum Coke", "unit": "short tons", "amount": "61400", "mmbtu_per_unit": "29.1"},
+        {"fuel": "Natural gas", "unit": "mmbtu", "amount": "1523000"},
+        {"fuel": "Tires", "unit": "short tons", "amount": "15100"}
+      ]
+    },
+    {
+      "name": "south",
+      "rated_mmbtu_per_hour": "360",
+      "clinker": [
+        {"month": "01", "short_tons": "0"},
+        {"month": "02", "short_tons": "31200", "cao_pct": "64.7", "uncalcined_cao_pct": "1.9", "mgo_pct": "1.35", "uncalcined_mgo_pct": "0.12"},
+        {"month": "03", "short_tons": "61050", "cao_pct": "64.55", "uncalcined_cao_pct": "2.05", "mgo_pct": "1.4", "uncalcined_mgo_pct": "0.15"},
+        {"month": "04", "short_tons": "59800", "cao_pct": "64.62", "uncalcined_cao_pct": "2", "mgo_pct": "1.38", "uncalcined_mgo_pct": "0.14"},
+        {"month": "05", "short_tons": "60900", "cao_pct": "64.8", "uncalcined_cao_pct": "1.85", "mgo_pct": "1.33", "uncalcined_mgo_pct": "0.12"},
+        {"month": "06", "short_tons": "58700", "cao_pct": "64.71", "uncalcined_cao_pct": "1.95", "mgo_pct": "1.36", "uncalcined_mgo_pct": "0.13"},
+        {"month": "07", "short_tons": "60400", "cao_pct": "64.66", "uncalcined_cao_pct": "2.1", "mgo_pct": "1.41", "uncalcined_mgo_pct": "0.15"},
+        {"month": "08", "short_tons": "61300", "cao_pct": "64.59", "uncalcined_cao_pct": "2.02", "mgo_pct": "1.39", "uncalcined_mgo_pct": "0.14"},
+        {"month": "09", "short_tons": "57950", "cao_pct": "64.74", "uncalcined_cao_pct": "1.88", "mgo_pct": "1.34", "uncalcined_mgo_pct": "0.12"},
+        {"month": "10", "short_tons": "60100", "cao_pct": "64.68", "uncalcined_cao_pct": "1.97", "mgo_pct": "1.37", "uncalcined_mgo_pct": "0.13"},
+        {"month": "11", "short_tons": "58600", "cao_pct": "64.63", "uncalcined_cao_pct": "2.04", "mgo_pct": "1.4", "uncalcined_mgo_pct": "0.14"},
+        {"month": "12", "short_tons": "0"}
+      ],
+      "dust_not_returned": [
+        {"quarter": "1", "short_tons": "2150", "cao_pct": "44.1", "uncalcined_cao_pct": "31.5", "mgo_pct": "1.1"},
+        {"quarter": "2", "short_tons": "4300", "cao_pct": "43.6", "uncalcined_cao_pct": "30.8", "mgo_pct": "1.05"},
+        {"quarter": "3", "short_tons": "4420", "cao_pct": "45", "uncalcined_cao_pct": "32.2", "mgo_pct": "1.12"},
+        {"quarter": "4", "short_tons": "0"}
+      ],
+      "raw_materials": [
+        {"name": "limestone", "dry_short_tons": "768000", "organic_carbon_pct": "0.14"},
+        {"name": "clay", "dry_short_tons": "71500", "organic_carbon_pct": "0.62"},
+        {"name": "fly ash", "dry_short_tons": "39800", "organic_carbon_pct": "3.4"},
+        {"name": "iron ore", "dry_short_tons": "9100"}
+      ],
+      "fuels": [
+        {"fuel": "Bituminous", "unit": "short tons", "amount": "55900", "mmbtu_per_unit": "24.1", "carbon_pct": "64.5"},
+        {"fuel": "Petroleum Coke", "unit": "short tons", "amount": "10750", "mmbtu_per_unit": "29.4"},
+        {"fuel": "Natural gas", "unit": "scf", "amount": "262000000"},
+        {"fuel": "Wood and Wood Residuals (dry basis)", "unit": "short tons", "amount": "10300"},
+        {"fuel": "Tires", "unit": "short tons", "amount": "4800"}
+      ]
+    }
+  ]
+}

@@ -2147,6 +2147,32 @@ mill on the compiled prices of `archive/twin/power.json` and emits `FMT-MILL-YEA
 - `tests/kiln_stock.rs` holds it to `crates/fconc-world/reference/kiln_stock.py` on the three examples and on two plants
   that were never tried. `tools/twin/test_kiln_stock.py` tries the misses of sales on years that they do not come from.
 
+## The CO2 of a plant's kilns by EPA's rule (BD-035)
+
+`kiln carbon --input PATH` reads `fconc.kiln.carbon.v1` and emits `FMT-KILN-CARBON-OUT-1`, scope `Sim`. The sums are
+`fconc_world::kiln_carbon`; the table compiled in is `archive/twin/carbon.json`. It writes and sends nothing.
+
+- The file has the `year` (2023 to 2026, the years for which the table's edition of 40 CFR 98 holds), the plant's
+  `cement_short_tons` or none, and 1 to 10 kilns. A kiln has its clinker for each of the twelve months with total and
+  uncalcined CaO and MgO, its dust that did not go back for each quarter or `[]`, 1 to 50 raw materials, and its fuels.
+  It may have `rated_mmbtu_per_hour` and `measured_co2_t`, the year's CO2 by an instrument in its stack. All numbers
+  are strings; what was not measured is left out or null.
+- `kilns` has equation by equation what each kiln gave off. A fuel's `way` says what its CO2 was worked out from: its
+  measured carbon, the heat of a bill, its measured heat, or the rule's heat. `still_wanted` says what 98.33(b) wants
+  beyond that, and is null if nobody told the size of the kiln.
+- `plant.co2_t` adds the measured CO2 where there is one and the worked-out CO2 elsewhere, always without the biogenic
+  part. `assumed` has a row for each number that the rule lets a plant take unmeasured, and the tons of CO2 that one
+  point of it would change.
+- `among_plants` has EPA's quarters of the US plants that measured their stacks in 2019. `report` has the numbers of
+  98.86(a) if every kiln is measured, otherwise those of 98.86(b).
+- Sums are exact fractions. Each printed number is rounded once, a half away from zero.
+- Refusals: 175 for a number that is not a string or not canonical, 172 for one that does not fit (exit 3). Everything
+  else is a usage error (exit 2) that names the field; an unreadable file exits 5.
+- `limitation` is always there: it is no report to EPA and no word on whether a plant meets a rule, no mass is turned
+  into CO2-equivalents, and `co2_per_t_cement` is not the footprint of a product.
+- `tests/kiln_carbon.rs` holds it to `crates/fconc-world/reference/kiln_carbon.py` on the two examples and on six plants
+  that were never tried. `tools/twin/test_carbon_table.py` holds that program to sums by hand and the table to the rule.
+
 ## When a kiln should have its overhaul (BD-142)
 
 `kiln year --input PATH` reads `fconc.kiln.year.v1` and emits `FMT-KILN-YEAR-OUT-1`, scope `Sim`. The days are

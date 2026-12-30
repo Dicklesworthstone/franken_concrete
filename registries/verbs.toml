@@ -942,6 +942,39 @@ release_contract = "None: a supplied scenario with public coal averages"
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "KilnCarbon"
+name = "kiln carbon"
+cluster = "kiln"
+summary = "Work out a year's CO2 of a cement plant's kilns from its own records as EPA's greenhouse gas rule does: stone, dust, organic carbon and each fuel, beside what the stack measured and beside other plants, with what is still to be measured."
+input_schema = "FMT-KILN-CARBON-IN-1"
+output_schema = "FMT-KILN-CARBON-OUT-1"
+output_type = "crate::output::JsonDocument"
+arguments = ["--input PATH (regular UTF-8 fconc.kiln.carbon.v1 JSON, at most 4 MiB)"]
+examples = ["fconc kiln carbon --input fixtures/kiln_carbon/average_dry_kiln.json", "fconc kiln carbon --input fixtures/kiln_carbon/two_kilns.json"]
+mistakes = ["Giving metric tons: the rule and the file count clinker, dust, raw materials and coal in short tons, and only measured_co2_t in metric tons.", "Giving a fuel's lower heating value; the rule's numbers are for the higher one.", "Counting dust that went back into the kiln in dust_not_returned.", "Reading co2_per_t_cement as the footprint of a cement: electricity, quarry and transport are not in it.", "Comparing co2_t with a stack's total: biogenic CO2 is in the stack and not in co2_t."]
+next_action = "robot-docs schema FMT-KILN-CARBON-OUT-1"
+refusals = ["172", "175"]
+exits = ["0", "2", "3", "5"]
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "The year of the records"
+id_discovery = "file-local names; the fuels stand in the answer to a wrong one"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from supplied bytes and a compiled table"
+dry_run = "always read-only"
+confirm_digest_required = false
+release_contract = "None: a calculation from your own records; nothing is reported to anybody"
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "KilnLine"
 name = "kiln line"
 cluster = "kiln"

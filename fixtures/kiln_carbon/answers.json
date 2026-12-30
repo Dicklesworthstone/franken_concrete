@@ -1,0 +1,521 @@
+{
+ "average_dry_kiln.json": {
+  "year": "2025",
+  "plant": {
+   "clinker_t": "907029",
+   "cement_t": "997732",
+   "co2_t": "775417.5",
+   "measured_kilns": "0",
+   "stone_co2_t": "492931.2",
+   "fuel_co2_t": "282486.3",
+   "biogenic_co2_t": "12746.8",
+   "ch4_t": "29.63",
+   "n2o_t": "4.245",
+   "stone_pct": "63.6",
+   "co2_per_t_clinker": "0.855",
+   "co2_per_t_cement": "0.777",
+   "clinker_pct_of_cement": "90.9",
+   "one_point_less_clinker_t": "8529.6"
+  },
+  "among_plants": {
+   "year": "2019",
+   "per_t_clinker": {
+    "lowest_quarter_under": "0.787",
+    "middle": "0.838",
+    "highest_quarter_over": "0.934",
+    "yours": "0.855",
+    "yours_is": "between the middle and the highest quarter"
+   },
+   "per_t_cement": {
+    "lowest_quarter_under": "0.722",
+    "middle": "0.776",
+    "highest_quarter_over": "0.886",
+    "yours": "0.777",
+    "yours_is": "between the middle and the highest quarter"
+   }
+  },
+  "kilns": [
+   {
+    "name": "average",
+    "clinker_t": "907029",
+    "clinker_factor": "0.5321",
+    "clinker_co2_t": "482621.3",
+    "dust_co2_t": "0.0",
+    "dust_factors": [],
+    "organic_co2_t": "10309.9",
+    "stone_co2_t": "492931.2",
+    "fuels": [
+     {
+      "fuel": "Bituminous",
+      "way": "the rule's heat",
+      "heat_mmbtu": "1339439",
+      "heat_pct": "36.7",
+      "co2_t": "124942.9",
+      "biogenic_co2_t": "0.0",
+      "ch4_t": "14.73",
+      "n2o_t": "2.143",
+      "still_wanted": null
+     },
+     {
+      "fuel": "Petroleum Coke",
+      "way": "the rule's heat",
+      "heat_mmbtu": "604920",
+      "heat_pct": "16.6",
+      "co2_t": "61949.9",
+      "biogenic_co2_t": "0.0",
+      "ch4_t": "1.81",
+      "n2o_t": "0.363",
+      "still_wanted": null
+     },
+     {
+      "fuel": "Distillate Fuel Oil No. 2",
+      "way": "the rule's heat",
+      "heat_mmbtu": "10310",
+      "heat_pct": "0.3",
+      "co2_t": "762.6",
+      "biogenic_co2_t": "0.0",
+      "ch4_t": "0.03",
+      "n2o_t": "0.006",
+      "still_wanted": null
+     },
+     {
+      "fuel": "Natural gas",
+      "way": "the rule's heat",
+      "heat_mmbtu": "1085779",
+      "heat_pct": "29.8",
+      "co2_t": "57611.4",
+      "biogenic_co2_t": "0.0",
+      "ch4_t": "1.09",
+      "n2o_t": "0.109",
+      "still_wanted": null
+     },
+     {
+      "fuel": "Tires",
+      "way": "the rule's heat",
+      "heat_mmbtu": "186088",
+      "heat_pct": "5.1",
+      "co2_t": "15998.0",
+      "biogenic_co2_t": "3839.5",
+      "ch4_t": "5.95",
+      "n2o_t": "0.782",
+      "still_wanted": null
+     },
+     {
+      "fuel": "Municipal Solid Waste",
+      "way": "the rule's heat",
+      "heat_mmbtu": "163678",
+      "heat_pct": "4.5",
+      "co2_t": "14845.5",
+      "biogenic_co2_t": "8907.3",
+      "ch4_t": "5.24",
+      "n2o_t": "0.687",
+      "still_wanted": null
+     },
+     {
+      "fuel": "Used Oil",
+      "way": "the rule's heat",
+      "heat_mmbtu": "258417",
+      "heat_pct": "7.1",
+      "co2_t": "19122.8",
+      "biogenic_co2_t": "0.0",
+      "ch4_t": "0.78",
+      "n2o_t": "0.155",
+      "still_wanted": null
+     }
+    ],
+    "fuel_co2_t": "282486.3",
+    "biogenic_co2_t": "12746.8",
+    "worked_out_co2_t": "788164.3",
+    "measured_co2_t": null,
+    "measured_less_worked_out_t": null,
+    "measured_less_worked_out_pct": null,
+    "heat_mmbtu_per_short_ton": "3.65"
+   }
+  ],
+  "assumed": [
+   {
+    "kiln": "average",
+    "what": "uncalcined CaO in the clinker",
+    "taken_as_pct": "0.0",
+    "one_point_co2_t": "-7120.2"
+   },
+   {
+    "kiln": "average",
+    "what": "uncalcined MgO in the clinker",
+    "taken_as_pct": "0.0",
+    "one_point_co2_t": "-9904.8"
+   },
+   {
+    "kiln": "average",
+    "what": "organic carbon in kiln feed",
+    "taken_as_pct": "0.2",
+    "one_point_co2_t": "51549.5"
+   }
+  ],
+  "report": [
+   {
+    "paragraph": "98.86(b)(3)",
+    "what": "cement production, short tons",
+    "value": "1100000.00"
+   },
+   {
+    "paragraph": "98.86(b)(4)",
+    "what": "number of kilns",
+    "value": "1"
+   },
+   {
+    "paragraph": "98.86(b)(4)",
+    "what": "number of operating kilns",
+    "value": "1"
+   },
+   {
+    "paragraph": "98.86(b)(16)",
+    "what": "clinker production, metric tons",
+    "value": "907029.48"
+   },
+   {
+    "paragraph": "98.86(b)(17)",
+    "what": "clinker's factor, by tons, t of CO2 a t",
+    "value": "0.53209"
+   },
+   {
+    "paragraph": "98.86(b)(18)",
+    "what": "dust's factor, by tons, t of CO2 a t",
+    "value": null
+   },
+   {
+    "paragraph": "98.86(b)(19)",
+    "what": "mean total CaO in the clinker, weight fraction",
+    "value": "0.65000"
+   },
+   {
+    "paragraph": "98.86(b)(20)",
+    "what": "mean non-calcined CaO in the clinker, weight fraction",
+    "value": "0.00000"
+   },
+   {
+    "paragraph": "98.86(b)(21)",
+    "what": "mean total MgO in the clinker, weight fraction",
+    "value": "0.02000"
+   },
+   {
+    "paragraph": "98.86(b)(22)",
+    "what": "mean non-calcined MgO in the clinker, weight fraction",
+    "value": "0.00000"
+   },
+   {
+    "paragraph": "98.86(b)(23)",
+    "what": "mean total CaO in the dust not returned, weight fraction",
+    "value": null
+   },
+   {
+    "paragraph": "98.86(b)(24)",
+    "what": "mean non-calcined CaO in the dust not returned, weight fraction",
+    "value": null
+   },
+   {
+    "paragraph": "98.86(b)(25)",
+    "what": "mean total MgO in the dust not returned, weight fraction",
+    "value": null
+   },
+   {
+    "paragraph": "98.86(b)(26)",
+    "what": "mean non-calcined MgO in the dust not returned, weight fraction",
+    "value": null
+   },
+   {
+    "paragraph": "98.86(b)(27)",
+    "what": "dust not returned, short tons",
+    "value": "0.00"
+   },
+   {
+    "paragraph": "98.86(b)(28)",
+    "what": "raw materials, dry short tons",
+    "value": "1550000.00"
+   }
+  ]
+ },
+ "two_kilns.json": {
+  "year": "2025",
+  "plant": {
+   "clinker_t": "1472155",
+   "cement_t": "1552834",
+   "co2_t": "1251567.5",
+   "measured_kilns": "1",
+   "stone_co2_t": "793560.2",
+   "fuel_co2_t": "467131.3",
+   "biogenic_co2_t": "28384.7",
+   "ch4_t": "42.05",
+   "n2o_t": "6.585",
+   "stone_pct": "63.4",
+   "co2_per_t_clinker": "0.850",
+   "co2_per_t_cement": "0.806",
+   "clinker_pct_of_cement": "94.8",
+   "one_point_less_clinker_t": "13201.6"
+  },
+  "among_plants": {
+   "year": "2019",
+   "per_t_clinker": {
+    "lowest_quarter_under": "0.787",
+    "middle": "0.838",
+    "highest_quarter_over": "0.934",
+    "yours": "0.850",
+    "yours_is": "between the middle and the highest quarter"
+   },
+   "per_t_cement": {
+    "lowest_quarter_under": "0.722",
+    "middle": "0.776",
+    "highest_quarter_over": "0.886",
+    "yours": "0.806",
+    "yours_is": "between the middle and the highest quarter"
+   }
+  },
+  "kilns": [
+   {
+    "name": "north",
+    "clinker_t": "955148",
+    "clinker_factor": "0.5345",
+    "clinker_co2_t": "510514.2",
+    "dust_co2_t": "0.0",
+    "dust_factors": [],
+    "organic_co2_t": "10921.8",
+    "stone_co2_t": "521436.1",
+    "fuels": [
+     {
+      "fuel": "Petroleum Coke",
+      "way": "measured heat",
+      "heat_mmbtu": "1786740",
+      "heat_pct": "47.9",
+      "co2_t": "182980.0",
+      "biogenic_co2_t": "0.0",
+      "ch4_t": "5.36",
+      "n2o_t": "1.072",
+      "still_wanted": "nothing"
+     },
+     {
+      "fuel": "Natural gas",
+      "way": "heat of a bill",
+      "heat_mmbtu": "1523000",
+      "heat_pct": "40.8",
+      "co2_t": "80810.4",
+      "biogenic_co2_t": "0.0",
+      "ch4_t": "1.52",
+      "n2o_t": "0.152",
+      "still_wanted": "nothing"
+     },
+     {
+      "fuel": "Tires",
+      "way": "the rule's heat",
+      "heat_mmbtu": "422800",
+      "heat_pct": "11.3",
+      "co2_t": "36348.1",
+      "biogenic_co2_t": "8723.5",
+      "ch4_t": "13.53",
+      "n2o_t": "1.776",
+      "still_wanted": "nothing"
+     }
+    ],
+    "fuel_co2_t": "291415.0",
+    "biogenic_co2_t": "8723.5",
+    "worked_out_co2_t": "821574.6",
+    "measured_co2_t": "812450.5",
+    "measured_less_worked_out_t": "-9124.1",
+    "measured_less_worked_out_pct": "-1.1",
+    "heat_mmbtu_per_short_ton": "3.54"
+   },
+   {
+    "name": "south",
+    "clinker_t": "517007",
+    "clinker_factor": "0.5056",
+    "clinker_co2_t": "261408.2",
+    "dust_co2_t": "1104.8",
+    "dust_factors": [
+     "0.1109",
+     "0.1119",
+     "0.1127",
+     null
+    ],
+    "organic_co2_t": "9611.2",
+    "stone_co2_t": "272124.2",
+    "fuels": [
+     {
+      "fuel": "Bituminous",
+      "way": "measured carbon",
+      "heat_mmbtu": "1347190",
+      "heat_pct": "60.0",
+      "co2_t": "120305.2",
+      "biogenic_co2_t": "0.0",
+      "ch4_t": "14.82",
+      "n2o_t": "2.156",
+      "still_wanted": "nothing"
+     },
+     {
+      "fuel": "Petroleum Coke",
+      "way": "measured heat",
+      "heat_mmbtu": "316050",
+      "heat_pct": "14.1",
+      "co2_t": "32366.7",
+      "biogenic_co2_t": "0.0",
+      "ch4_t": "0.95",
+      "n2o_t": "0.190",
+      "still_wanted": "its measured carbon"
+     },
+     {
+      "fuel": "Natural gas",
+      "way": "the rule's heat",
+      "heat_mmbtu": "268812",
+      "heat_pct": "12.0",
+      "co2_t": "14263.2",
+      "biogenic_co2_t": "0.0",
+      "ch4_t": "0.27",
+      "n2o_t": "0.027",
+      "still_wanted": "its measured heat"
+     },
+     {
+      "fuel": "Wood and Wood Residuals (dry basis)",
+      "way": "the rule's heat",
+      "heat_mmbtu": "180044",
+      "heat_pct": "8.0",
+      "co2_t": "16888.1",
+      "biogenic_co2_t": "16888.1",
+      "ch4_t": "1.30",
+      "n2o_t": "0.648",
+      "still_wanted": "nothing"
+     },
+     {
+      "fuel": "Tires",
+      "way": "the rule's heat",
+      "heat_mmbtu": "134400",
+      "heat_pct": "6.0",
+      "co2_t": "11554.4",
+      "biogenic_co2_t": "2773.0",
+      "ch4_t": "4.30",
+      "n2o_t": "0.564",
+      "still_wanted": "nothing"
+     }
+    ],
+    "fuel_co2_t": "175716.3",
+    "biogenic_co2_t": "19661.2",
+    "worked_out_co2_t": "467501.7",
+    "measured_co2_t": null,
+    "measured_less_worked_out_t": null,
+    "measured_less_worked_out_pct": null,
+    "heat_mmbtu_per_short_ton": "3.94"
+   }
+  ],
+  "assumed": [
+   {
+    "kiln": "north",
+    "what": "uncalcined CaO in the clinker",
+    "taken_as_pct": "0.0",
+    "one_point_co2_t": "-7497.9"
+   },
+   {
+    "kiln": "north",
+    "what": "uncalcined MgO in the clinker",
+    "taken_as_pct": "0.0",
+    "one_point_co2_t": "-10430.2"
+   },
+   {
+    "kiln": "north",
+    "what": "organic carbon in kiln feed",
+    "taken_as_pct": "0.2",
+    "one_point_co2_t": "54609.2"
+   },
+   {
+    "kiln": "south",
+    "what": "uncalcined MgO in the dust",
+    "taken_as_pct": "0.0",
+    "one_point_co2_t": "-107.7"
+   },
+   {
+    "kiln": "south",
+    "what": "organic carbon in iron ore",
+    "taken_as_pct": "0.2",
+    "one_point_co2_t": "302.6"
+   }
+  ],
+  "report": [
+   {
+    "paragraph": "98.86(b)(3)",
+    "what": "cement production, short tons",
+    "value": "1712000.00"
+   },
+   {
+    "paragraph": "98.86(b)(4)",
+    "what": "number of kilns",
+    "value": "2"
+   },
+   {
+    "paragraph": "98.86(b)(4)",
+    "what": "number of operating kilns",
+    "value": "2"
+   },
+   {
+    "paragraph": "98.86(b)(16)",
+    "what": "clinker production, metric tons",
+    "value": "1472154.65"
+   },
+   {
+    "paragraph": "98.86(b)(17)",
+    "what": "clinker's factor, by tons, t of CO2 a t",
+    "value": "0.52435"
+   },
+   {
+    "paragraph": "98.86(b)(18)",
+    "what": "dust's factor, by tons, t of CO2 a t",
+    "value": "0.11205"
+   },
+   {
+    "paragraph": "98.86(b)(19)",
+    "what": "mean total CaO in the clinker, weight fraction",
+    "value": "0.64925"
+   },
+   {
+    "paragraph": "98.86(b)(20)",
+    "what": "mean non-calcined CaO in the clinker, weight fraction",
+    "value": "0.00898"
+   },
+   {
+    "paragraph": "98.86(b)(21)",
+    "what": "mean total MgO in the clinker, weight fraction",
+    "value": "0.01779"
+   },
+   {
+    "paragraph": "98.86(b)(22)",
+    "what": "mean non-calcined MgO in the clinker, weight fraction",
+    "value": "0.00061"
+   },
+   {
+    "paragraph": "98.86(b)(23)",
+    "what": "mean total CaO in the dust not returned, weight fraction",
+    "value": "0.44233"
+   },
+   {
+    "paragraph": "98.86(b)(24)",
+    "what": "mean non-calcined CaO in the dust not returned, weight fraction",
+    "value": "0.31500"
+   },
+   {
+    "paragraph": "98.86(b)(25)",
+    "what": "mean total MgO in the dust not returned, weight fraction",
+    "value": "0.01090"
+   },
+   {
+    "paragraph": "98.86(b)(26)",
+    "what": "mean non-calcined MgO in the dust not returned, weight fraction",
+    "value": "0.00000"
+   },
+   {
+    "paragraph": "98.86(b)(27)",
+    "what": "dust not returned, short tons",
+    "value": "10870.00"
+   },
+   {
+    "paragraph": "98.86(b)(28)",
+    "what": "raw materials, dry short tons",
+    "value": "2530400.00"
+   }
+  ]
+ }
+}

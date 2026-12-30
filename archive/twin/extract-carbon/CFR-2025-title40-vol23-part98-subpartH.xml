@@ -1,0 +1,496 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xsl" href="cfr.xsl"?>
+<CFRGRANULE xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="CFRMergedXML.xsd">
+    <FDSYS>
+        <CFRTITLE>40</CFRTITLE>
+        <CFRTITLETEXT>Protection of Environment</CFRTITLETEXT>
+        <VOL>23</VOL>
+        <DATE>2025-07-01</DATE>
+        <COVERONLY>false</COVERONLY>
+        <ORIGINALDATE>2025-07-01</ORIGINALDATE>
+        <TITLE>Cement Production</TITLE>
+        <ANCESTORS>
+            <PARENT HEADING="Title 40" SEQ="3">Protection of Environment</PARENT>
+            <PARENT HEADING="CHAPTER I" SEQ="2">ENVIRONMENTAL PROTECTION AGENCY (CONTINUED)</PARENT>
+            <PARENT HEADING="SUBCHAPTER C" SEQ="1">AIR PROGRAMS (CONTINUED)</PARENT>
+            <PARENT HEADING="PART 98" SEQ="0">MANDATORY GREENHOUSE GAS REPORTING</PARENT>
+        </ANCESTORS>
+    </FDSYS>
+    <SUBPART>
+        <HD SOURCE="HED">Subpart H—Cement Production</HD>
+        <SECTION>
+            <SECTNO>§ 98.80</SECTNO>
+            <SUBJECT>Definition of the source category.</SUBJECT>
+            <P>The cement production source category consists of each kiln and each in-line kiln/raw mill at any portland cement manufacturing facility including alkali bypasses, and includes kilns and in-line kiln/raw mills that burn hazardous waste.</P>
+        </SECTION>
+        <SECTION>
+            <SECTNO>§ 98.81</SECTNO>
+            <SUBJECT>Reporting threshold.</SUBJECT>
+            <P>You must report GHG emissions under this subpart if your facility contains a cement production process and the facility meets the requirements of either § 98.2(a)(1) or (2).</P>
+        </SECTION>
+        <SECTION>
+            <SECTNO>§ 98.82</SECTNO>
+            <SUBJECT>GHGs to report.</SUBJECT>
+            <P>You must report:</P>
+            <P>
+                (a) CO
+                <E T="52">2</E>
+                 process emissions from calcination in each kiln.
+            </P>
+            <P>
+                (b) CO
+                <E T="52">2</E>
+                 combustion emissions from each kiln.
+            </P>
+            <P>
+                (c) CH
+                <E T="52">4</E>
+                 and N
+                <E T="52">2</E>
+                O combustion emissions from each kiln. You must calculate and report these emissions under subpart C of this part (General Stationary Fuel Combustion Sources) by following the requirements of subpart C.
+            </P>
+            <P>
+                (d) CO
+                <E T="52">2</E>
+                , CH
+                <E T="52">4</E>
+                , and N
+                <E T="52">2</E>
+                O emissions from each stationary combustion unit other than kilns. You must report these emissions under subpart C of this part (General Stationary Fuel Combustion Sources) by following the requirements of subpart C.
+            </P>
+        </SECTION>
+        <SECTION>
+            <SECTNO>§ 98.83</SECTNO>
+            <SUBJECT>Calculating GHG emissions.</SUBJECT>
+            <P>
+                You must calculate and report the annual process CO
+                <E T="52">2</E>
+                 emissions from each kiln using the procedure in paragraphs (a) and (b) of this section.
+            </P>
+            <P>
+                (a) For each cement kiln that meets the conditions specified in § 98.33(b)(4)(ii) or (b)(4)(iii), you must calculate and report under this subpart the combined process and combustion CO
+                <E T="52">2</E>
+                 emissions by operating and maintaining a CEMS to measure CO
+                <E T="52">2</E>
+                 emissions according to the Tier 4 Calculation Methodology specified in § 98.33(a)(4) and all associated requirements for Tier 4 in subpart C of this part (General Stationary Fuel Combustion Sources).
+            </P>
+            <P>
+                (b) For each kiln that is not subject to the requirements in paragraph (a) of this section, calculate and report the process and combustion CO
+                <E T="52">2</E>
+                 emissions from the kiln by using the procedure in either paragraph (c) or (d) of this section.
+            </P>
+            <P>
+                (c) Calculate and report under this subpart the combined process and combustion CO
+                <E T="52">2</E>
+                 emissions by operating and maintaining a CEMS to measure CO
+                <E T="52">2</E>
+                 emissions according to the Tier 4 Calculation Methodology specified in § 98.33(a)(4) and all associated requirements for Tier 4 in subpart C of this part (General Stationary Fuel Combustion Sources).
+            </P>
+            <P>
+                (d) Calculate and report process and combustion CO
+                <E T="52">2</E>
+                 emissions separately using the procedures specified in paragraphs (d)(1) through (d)(4) of this section.
+            </P>
+            <P>
+                (1) Calculate CO
+                <E T="52">2</E>
+                 process emissions from all kilns at the facility using equation H-1 to this section:
+            </P>
+            <GPH SPAN="2" DEEP="15">
+                <GID>ER25AP24.007</GID>
+            </GPH>
+            <EXTRACT>
+                <FP SOURCE="FP-2">Where:</FP>
+                <FP SOURCE="FP-2">
+                    CO
+                    <E T="52">2 CMF</E>
+                     = Annual process emissions of CO
+                    <E T="52">2</E>
+                     from cement manufacturing, metric tons.
+                </FP>
+                <FP SOURCE="FP-2">
+                    CO
+                    <E T="52">2 Cli,m</E>
+                     = Total annual emissions of CO
+                    <E T="52">2</E>
+                     from clinker production from kiln m, metric tons.
+                </FP>
+                <FP SOURCE="FP-2">
+                    CO
+                    <E T="52">2 rm,m</E>
+                     = Total annual emissions of CO
+                    <E T="52">2</E>
+                     from raw materials from kiln m, metric tons.
+                </FP>
+                <FP SOURCE="FP-2">k = Total number of kilns at a cement manufacturing facility.</FP>
+            </EXTRACT>
+            <P>
+                (2) 
+                <E T="03">CO</E>
+                <E T="52">2</E>
+                 
+                <E T="03">emissions from clinker production.</E>
+                 Calculate CO
+                <E T="52">2</E>
+                 emissions from each kiln using Equations H-2 through H-5 of this section.
+            </P>
+            <MATH SPAN="2" DEEP="27">
+                <PRTPAGE P="674"/>
+                <MID>ER30OC09.041</MID>
+            </MATH>
+            <EXTRACT>
+                <FP>Where:</FP>
+                <FP SOURCE="FP-2">
+                    Cli,
+                    <E T="52">j</E>
+                     = Quantity of clinker produced in month j from kiln m, tons.
+                </FP>
+                <FP SOURCE="FP-2">
+                    EF
+                    <E T="52">Cli,j</E>
+                     = Kiln specific clinker emission factor for month j for kiln m, metric tons CO
+                    <E T="52">2</E>
+                    /metric ton clinker computed as specified in Equation H-3 of this section.
+                </FP>
+                <FP SOURCE="FP-2">
+                    CKD,
+                    <E T="52">i</E>
+                     = Cement kiln dust (CKD) not recycled to the kiln in quarter i from kiln m, tons.
+                </FP>
+                <FP SOURCE="FP-2">
+                    EF
+                    <E T="52">CKD,i</E>
+                     = Kiln specific CKD emission factor for quarter i from kiln m, metric tons CO
+                    <E T="52">2</E>
+                    /metric ton CKD computed as specified in Equation H-4 of this section.
+                </FP>
+                <FP SOURCE="FP-2">p = Number of months for clinker calculation, 12.</FP>
+                <FP SOURCE="FP-2">r = Number of quarters for CKD calculation, 4.</FP>
+                <FP SOURCE="FP-2">2000/2205 = Conversion factor to convert tons to metric tons.</FP>
+            </EXTRACT>
+            <P>
+                (i) 
+                <E T="03">Kiln-Specific Clinker Emission Factor.</E>
+                 (A) Calculate the kiln-specific clinker emission factor using Equation H-3 of this section.
+            </P>
+            <MATH SPAN="2" DEEP="21">
+                <MID>ER30OC09.042</MID>
+            </MATH>
+            <EXTRACT>
+                <FP>Where:</FP>
+                <FP SOURCE="FP-2">
+                    Cli
+                    <E T="52">CaO</E>
+                     = Monthly total CaO content of Clinker, wt-fraction.
+                </FP>
+                <FP SOURCE="FP-2">
+                    Cli
+                    <E T="52">ncCaO</E>
+                     = Monthly non-calcined CaO content of Clinker, wt-fraction.
+                </FP>
+                <FP SOURCE="FP-2">
+                    MR
+                    <E T="52">CaO</E>
+                     = Molecular-weight Ratio of CO
+                    <E T="52">2</E>
+                    /CaO = 0.785.
+                </FP>
+                <FP SOURCE="FP-2">
+                    Cli
+                    <E T="52">MgO</E>
+                     = Monthly total MgO content of Clinker, wt-fraction.
+                </FP>
+                <FP SOURCE="FP-2">
+                    Cli
+                    <E T="52">ncMgO</E>
+                     = Monthly non-calcined MgO content of Clinker, wt-fraction.
+                </FP>
+                <FP SOURCE="FP-2">
+                    MR
+                    <E T="52">MgO</E>
+                     = Molecular-weight Ratio of CO
+                    <E T="52">2</E>
+                    /MgO = 1.092.
+                </FP>
+            </EXTRACT>
+            <P>
+                (B) Non-calcined CaO is CaO that remains in the clinker in the form of CaCO
+                <E T="52">3</E>
+                 and CaO in the clinker that entered the kiln as a non-carbonate species. Non-calcined MgO is MgO that remains in the clinker in the form of MgCO
+                <E T="52">3</E>
+                 and MgO in the clinker that entered the kiln as a non-carbonate species.
+            </P>
+            <P>
+                (ii) 
+                <E T="03">Kiln-Specific CKD Emission Factor.</E>
+                 (A) Calculate the kiln-specific CKD emission factor for CKD not recycled to the kiln using Equation H-4 of this section.
+            </P>
+            <MATH SPAN="2" DEEP="12">
+                <MID>ER30OC09.043</MID>
+            </MATH>
+            <EXTRACT>
+                <FP>Where:</FP>
+                <FP SOURCE="FP-2">
+                    CKD
+                    <E T="52">CaO</E>
+                     = Quarterly total CaO content of CKD not recycled to the kiln, wt-fraction.
+                </FP>
+                <FP SOURCE="FP-2">
+                    CKD
+                    <E T="52">ncCaO</E>
+                     = Quarterly non-calcined CaO content of CKD not recycled to the kiln, wt-fraction.
+                </FP>
+                <FP SOURCE="FP-2">
+                    MR
+                    <E T="52">CaO</E>
+                     = Molecular-weight Ratio of CO
+                    <E T="52">2</E>
+                    /CaO = 0.785.
+                </FP>
+                <FP SOURCE="FP-2">
+                    CKD
+                    <E T="52">MgO</E>
+                     = Quarterly total MgO content of CKD not recycled to the kiln, wt-fraction.
+                </FP>
+                <FP SOURCE="FP-2">
+                    CKD
+                    <E T="52">ncMgO</E>
+                     = Quarterly non-calcined MgO content of CKD not recycled to the kiln, wt-fraction.
+                </FP>
+                <FP SOURCE="FP-2">
+                    MR
+                    <E T="52">MgO</E>
+                     = Molecular-weight Ratio of CO
+                    <E T="52">2</E>
+                    /MgO = 1.092.
+                </FP>
+            </EXTRACT>
+            <P>
+                (B) Non-calcined CaO is CaO that remains in the CKD in the form of CaCO
+                <E T="52">3</E>
+                 and CaO in the CKD that entered the kiln as a non-carbonate species. Non-calcined MgO is MgO that remains in the CKD in the form of MgCO
+                <E T="52">3</E>
+                 and MgO in the CKD that entered the kiln as a non-carbonate species.
+            </P>
+            <P>
+                (3) 
+                <E T="03">CO</E>
+                <E T="54">2</E>
+                <E T="03"> emissions from raw materials from each kiln.</E>
+                 Calculate CO
+                <E T="52">2</E>
+                 emissions from raw materials using equation H-5 to this section:
+            </P>
+            <GPH SPAN="2" DEEP="19">
+                <PRTPAGE P="675"/>
+                <GID>ER25AP24.008</GID>
+            </GPH>
+            <EXTRACT>
+                <FP SOURCE="FP-2">Where:</FP>
+                <FP SOURCE="FP-2">rm = The amount of raw material i consumed annually from kiln m, tons/yr (dry basis) or the amount of raw kiln feed consumed annually from kiln m, tons/yr (dry basis).</FP>
+                <FP SOURCE="FP-2">
+                    CO
+                    <E T="52">2,rm,m</E>
+                     = Annual CO
+                    <E T="52">2</E>
+                     emissions from raw materials from kiln m.
+                </FP>
+                <FP SOURCE="FP-2">
+                    TOC
+                    <E T="52">rm</E>
+                     = Organic carbon content of raw material i from kiln m or organic carbon content of combined raw kiln feed (dry basis) from kiln m, as determined in § 98.84(c) or using a default factor of 0.2 percent of total raw material weight.
+                </FP>
+                <FP SOURCE="FP-2">M = Number of raw materials or 1 if calculating emissions based on combined raw kiln feed.</FP>
+                <FP SOURCE="FP-2">
+                    44/12 = Ratio of molecular weights, CO
+                    <E T="52">2</E>
+                     to carbon.
+                </FP>
+                <FP SOURCE="FP-2">2000/2205 = Conversion factor to convert tons to metric tons.</FP>
+            </EXTRACT>
+            <P>
+                (4) Calculate and report under subpart C of this part (General Stationary Fuel Combustion Sources) the combustion CO
+                <E T="52">2</E>
+                 emissions from the kiln according to the applicable requirements in subpart C.
+            </P>
+            <CITA>[74 FR 56374, Oct. 30, 2009, as amended at 75 FR 66461, Oct. 28, 2010; 89 FR 31905, Apr. 25, 2024]</CITA>
+        </SECTION>
+        <SECTION>
+            <SECTNO>§ 98.84</SECTNO>
+            <SUBJECT>Monitoring and QA/QC requirements.</SUBJECT>
+            <P>(a) You must determine the weight fraction of total CaO and total MgO in CKD not recycled to the kiln from each kiln using ASTM C114-09, Standard Test Methods for Chemical Analysis of Hydraulic Cement (incoporated by reference, see § 98.7). The monitoring must be conducted quarterly for each kiln from a CKD sample drawn either as CKD is exiting the kiln or from bulk CKD storage.</P>
+            <P>(b) You must determine the weight fraction of total CaO and total MgO in clinker from each kiln using ASTM C114-09 Standard Test Methods for Chemical Analysis of Hydraulic Cement (incorporated by reference, see § 98.7). The monitoring must be conducted monthly for each kiln from a monthly clinker sample drawn from bulk clinker storage if storage is dedicated to the specific kiln, or from a monthly arithmetic average of daily clinker samples drawn from the clinker conveying systems exiting each kiln.</P>
+            <P>(c) The total organic carbon content (dry basis) of raw materials must be determined annually using ASTM C114-09 Standard Test Methods for Chemical Analysis of Hydraulic Cement (incorporated by reference, see § 98.7) or a similar industry standard practice or method approved for total organic carbon determination in raw mineral materials. The analysis must be conducted either on sample material drawn from bulk raw kiln feed storage or on sample material drawn from bulk raw material storage for each category of raw material (i.e., limestone, sand, shale, iron oxide, and alumina). Facilities that opt to use the default total organic carbon factor provided in § 98.83(d)(3), are not required to monitor for TOC.</P>
+            <P>(d) The quantity of clinker produced monthly by each kiln must be determined by direct weight measurement of clinker using the same plant techniques used for accounting purposes, such as reconciling weigh hopper or belt weigh feeder measurements against inventory measurements. As an alternative, facilities may also determine clinker production by direct measurement of raw kiln feed and application of a kiln-specific feed-to-clinker factor. Facilities that opt to use a feed-to-clinker factor must verify the accuracy of this factor on a monthly basis.</P>
+            <P>(e) The quantity of CKD not recycled to the kiln generated by each kiln must be determined quarterly using the same plant techniques used for accounting purposes, such as direct weight measurement using weigh hoppers, truck weigh scales, or belt weigh feeders.</P>
+            <P>
+                (f) The annual quantity of raw kiln feed or annual quantity of each category of raw materials consumed by the facility (e.g., limestone, sand, shale, iron oxide, and alumina) must be determined monthly by direct weight 
+                <PRTPAGE P="676"/>
+                measurement using the same plant instruments used for accounting purposes, such as weigh hoppers, truck weigh scales, or belt weigh feeders.
+            </P>
+            <P>
+                (g) The monthly non-calcined CaO and MgO that remains in the clinker in the form of CaCO
+                <E T="52">3</E>
+                 or that enters the kiln as a non-carbonate species may be assumed to be a default value of 0.0 or may be determined monthly by careful chemical analysis of feed material and clinker material from each kiln using well documented analytical and calculational methods or the appropriate industry standard practice.
+            </P>
+            <P>
+                (h) The quarterly non-calcined CaO and MgO that remains in the CKD in the form of CaCO
+                <E T="52">3</E>
+                 or that enters the kiln as a non-carbonate species may be assumed to be a default value of 0.0 or may be determined quarterly by careful chemical analysis of feed material and CKD material from each kiln using well documented analytical and calculational methods or the appropriate industry standard practice.
+            </P>
+            <CITA>[74 FR 56374, Oct. 30, 2009, as amended at 75 FR 66461, Oct. 28, 2010]</CITA>
+        </SECTION>
+        <SECTION>
+            <SECTNO>§ 98.85</SECTNO>
+            <SUBJECT>Procedures for estimating missing data.</SUBJECT>
+            <P>A complete record of all measured parameters used in the GHG emissions calculations in § 98.83 is required. Therefore, whenever a quality-assured value of a required parameter is unavailable, a substitute data value for the missing parameter shall be used in the calculations. The owner or operator must document and keep records of the procedures used for all such estimates.</P>
+            <P>
+                (a) If the CEMS approach is used to determine combined process and combustion CO
+                <E T="52">2</E>
+                 emissions, the missing data procedures in § 98.35 apply.
+            </P>
+            <P>
+                (b) For CO
+                <E T="52">2</E>
+                 process emissions from cement manufacturing facilities calculated according to § 98.83(d), if data on the carbonate content (of clinker or CKD), noncalcined content (of clinker or CKD) or the annual organic carbon content of raw materials are missing, facilities must undertake a new analysis.
+            </P>
+            <P>(c) For each missing value of monthly clinker production the substitute data value must be the best available estimate of the monthly clinker production based on information used for accounting purposes, or use the maximum tons per day capacity of the system and the number of days per month.</P>
+            <P>(d) For each missing value of monthly raw material consumption the substitute data value must be the best available estimate of the monthly raw material consumption based on information used for accounting purposes (such as purchase records), or use the maximum tons per day raw material throughput of the kiln and the number of days per month.</P>
+        </SECTION>
+        <SECTION>
+            <SECTNO>§ 98.86</SECTNO>
+            <SUBJECT>Data reporting requirements.</SUBJECT>
+            <P>In addition to the information required by § 98.3(c), each annual report must contain the information specified in paragraphs (a) and (b) of this section, as appropriate.</P>
+            <P>
+                (a) If a CEMS is used to measure CO
+                <E T="52">2</E>
+                 emissions, then you must report under this subpart the relevant information required by § 98.36(e)(2)(vi) and the information listed in this paragraph(a):
+            </P>
+            <P>(1) Monthly clinker production from each kiln at the facility.</P>
+            <P>(2) Annual facility cement production.</P>
+            <P>(3) Number of kilns and number of operating kilns.</P>
+            <P>(4) Annual arithmetic average of total CaO content of clinker at the facility, wt-fraction.</P>
+            <P>(5) Annual arithmetic average of non-calcined CaO content of clinker at the facility, wt-fraction.</P>
+            <P>(6) Annual arithmetic average of total MgO content of clinker at the facility, wt-fraction.</P>
+            <P>(7) Annual arithmetic average of non-calcined MgO content of clinker at the facility, wt-fraction.</P>
+            <P>(8) Annual facility CKD not recycled to the kiln(s), tons.</P>
+            <P>
+                (b) If a CEMS is not used to measure CO
+                <E T="52">2</E>
+                 emissions, then you must report the information listed in this paragraph (b) for each kiln:
+            </P>
+            <P>(1) Kiln identification number.</P>
+            <P>(2) [Reserved]</P>
+            <P>(3) Annual cement production at the facility.</P>
+            <P>(4) Number of kilns and number of operating kilns.</P>
+            <P>
+                (5)-(6) [Reserved]
+                <PRTPAGE P="677"/>
+            </P>
+            <P>(7) Method used to determine non-calcined CaO and non-calcined MgO in clinker.</P>
+            <P>(8) [Reserved]</P>
+            <P>(9) Method used to determine non-calcined CaO and non-calcined MgO in CKD.</P>
+            <P>(10) [Reserved]</P>
+            <P>
+                (11) Quarterly kiln-specific CKD CO
+                <E T="52">2</E>
+                 emission factors for each kiln (metric tons CO
+                <E T="52">2</E>
+                /metric ton CKD produced).
+            </P>
+            <P>(12) [Reserved]</P>
+            <P>(13) Name of raw kiln feed or raw material.</P>
+            <P>(14) Number of times missing data procedures were used to determine the following information:</P>
+            <P>(i) Clinker production (number of months).</P>
+            <P>(ii) Carbonate contents of clinker (number of months).</P>
+            <P>(iii) Non-calcined content of clinker (number of months).</P>
+            <P>(iv) CKD not recycled to kiln (number of quarters).</P>
+            <P>(v) Non-calcined content of CKD (number of quarters)</P>
+            <P>(vi) Organic carbon contents of raw materials (number of times).</P>
+            <P>(vii) Raw material consumption (number of months).</P>
+            <P>(15) Method used to determine the monthly clinker production from each kiln.</P>
+            <P>(16) Annual clinker production (metric tons).</P>
+            <P>
+                (17) Annual average clinker CO
+                <E T="52">2</E>
+                 emission factor for the facility, averaged across all kilns (metric tons CO
+                <E T="52">2</E>
+                /metric ton clinker produced).
+            </P>
+            <P>
+                (18) Annual average CKD CO
+                <E T="52">2</E>
+                 emission factor for the facility, averaged across all kilns (metric tons CO
+                <E T="52">2</E>
+                /metric ton CKD produced).
+            </P>
+            <P>(19) Annual arithmetic average of total CaO content of clinker at the facility, wt-fraction.</P>
+            <P>(20) Annual arithmetic average of non-calcined CaO content of clinker at the facility, wt-fraction.</P>
+            <P>(21) Annual arithmetic average of total MgO content of clinker at the facility, wt-fraction.</P>
+            <P>(22) Annual arithmetic average of non-calcined MgO content of clinker at the facility, wt-fraction.</P>
+            <P>(23) Annual arithmetic average of total CaO content of CKD not recycled to the kiln(s) at the facility, wt-fraction.</P>
+            <P>(24) Annual arithmetic average of non-calcined CaO content of CKD not recycled to the kiln(s) at the facility, wt-fraction.</P>
+            <P>(25) Annual arithmetic average of total MgO content of CKD not recycled to the kiln(s) at the facility, wt-fraction.</P>
+            <P>(26) Annual arithmetic average of non-calcined MgO content of CKD not recycled to the kiln(s) at the facility, wt-fraction.</P>
+            <P>(27) Annual facility CKD not recycled to the kiln(s), tons.</P>
+            <P>(28) The amount of raw kiln feed consumed annually at the facility, tons (dry basis).</P>
+            <CITA>[74 FR 56374, Oct. 30, 2009, as amended at 75 FR 66461, Oct. 28, 2010; 78 FR 71953, Nov. 29, 2013; 79 FR 63785, Oct. 24, 2014; 89 FR 31905, Apr. 25, 2024]</CITA>
+        </SECTION>
+        <SECTION>
+            <SECTNO>§ 98.87</SECTNO>
+            <SUBJECT>Records that must be retained.</SUBJECT>
+            <P>
+                (a) If a CEMS is used to measure CO
+                <E T="52">2</E>
+                 emissions, then in addition to the records required by § 98.3(g), you must retain under this subpart the records required for the Tier 4 Calculation Methodology in § 98.37.
+            </P>
+            <P>
+                (b) If a CEMS is not used to measure CO
+                <E T="52">2</E>
+                 emissions, then in addition to the records required by § 98.3(g), you must retain the records specified in this paragraph (b) for each portland cement manufacturing facility.
+            </P>
+            <P>
+                (1) Documentation of monthly calculated kiln-specific clinker CO
+                <E T="52">2</E>
+                 emission factor.
+            </P>
+            <P>
+                (2) Documentation of quarterly calculated kiln-specific CKD CO
+                <E T="52">2</E>
+                 emission factor.
+            </P>
+            <P>(3) Measurements, records and calculations used to determine reported parameters.</P>
+            <P>
+                (c) 
+                <E T="03">Verification software records.</E>
+                 You must keep a record of the file generated by the verification software specified in § 98.5(b) for the applicable data specified in paragraphs (c)(1) through (17) of this section. Retention of this file satisfies the recordkeeping requirement for the data in paragraphs (c)(1) through (17) of this section.
+            </P>
+            <P>
+                (1) Identify per kiln per month if clinker is measured directly, or is calculated from raw feed (Equation H-2 of § 98.83 and the method in § 98.84(d)).
+                <PRTPAGE P="678"/>
+            </P>
+            <P>(2) Quantity of raw kiln feed in month from kiln (tons) (Equation H-2 and the method in § 98.84(d)).</P>
+            <P>(3) Kiln-specific factor per kiln per month (ton clinker per ton raw feed) (Equation H-2 and the method in § 98.84(d)).</P>
+            <P>(4) Quantity of clinker produced in month from kiln (tons) (Equation H-2 and the method in § 98.84(d)).</P>
+            <P>(5) Cement kiln dust (CKD) not recycled to the kiln in quarter from kiln (tons) (Equation H-2 and the method in § 98.84(d)).</P>
+            <P>(6) Monthly total CaO content of clinker per kiln (weight fraction) (Equation H-3 of § 98.83).</P>
+            <P>(7) Monthly non-calcined CaO content of clinker per kiln (weight fraction) (Equation H-3).</P>
+            <P>(8) Monthly total MgO content of clinker per kiln (weight fraction) (Equation H-3).</P>
+            <P>(9) Monthly non-calcined MgO content of clinker per kiln (weight fraction) (Equation H-3).</P>
+            <P>(10) Quarterly total CaO content of cement kiln dust not recycled to each kiln (weight fraction) (Equation H-4 of § 98.83).</P>
+            <P>(11) Quarterly non-calcined CaO content of cement kiln dust not recycled to each kiln (weight fraction) (Equation H-4).</P>
+            <P>(12) Quarterly total MgO content of cement kiln dust not recycled to each kiln (weight fraction) (Equation H-4).</P>
+            <P>(13) Quarterly non-calcined MgO content of cement kiln dust not recycled to each kiln (weight fraction) (Equation H-4).</P>
+            <P>(14) The amount of each raw material consumed annually per kiln (tons/yr (dry basis)) (Equation H-5 of § 98.83).</P>
+            <P>(15) The amount of each raw kiln feed consumed annually per kiln (tons/yr (dry basis)) (Equation H-5).</P>
+            <P>(16) Organic carbon content of each raw material per kiln, as determined in § 98.84(c). Default value is 0.002 weight fraction (Equation H-5).</P>
+            <P>(17) Organic carbon content of combined raw kiln feed per kiln, as determined in § 98.84(c). Default value is 0.002 weight fraction (Equation H-5).</P>
+            <CITA>[75 FR 66461, Oct. 28, 2010, as amended at 79 FR 63785, Oct. 24, 2014]</CITA>
+        </SECTION>
+        <SECTION>
+            <SECTNO>§ 98.88</SECTNO>
+            <SUBJECT>Definitions.</SUBJECT>
+            <P>All terms used in this subpart have the same meaning given in the Clean Air Act and subpart A of this part.</P>
+        </SECTION>
+    </SUBPART>
+</CFRGRANULE>

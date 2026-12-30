@@ -1,0 +1,127 @@
+{
+ "schema": "twin-carbon/1",
+ "last_evidence_us": "1798495630000000",
+ "credit": "U.S. Environmental Protection Agency, 40 CFR 98 (2025) and U.S. Cement Industry Carbon Intensities (2019), EPA 430-F-21-004",
+ "sources": {
+  "CFR-40-98-H": {
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title40-vol23/xml/CFR-2025-title40-vol23-part98-subpartH.xml",
+   "sha256": "11ab5a6e3d3fd455ff45d457ae7ffaa3be2cc2464fac5530ee36dc293a834119",
+   "captured_at": "2026-12-28T22:06:26+00:00",
+   "files": {
+    "archive/twin/extract-carbon/CFR-2025-title40-vol23-part98-subpartH.xml": "11ab5a6e3d3fd455ff45d457ae7ffaa3be2cc2464fac5530ee36dc293a834119"
+   }
+  },
+  "CFR-40-98-C": {
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title40-vol23/xml/CFR-2025-title40-vol23-part98-subpartC.xml",
+   "sha256": "adf91eb71ccbba974b21b72cf5aa498ca13f162034aee40ae61fd989f7eb3114",
+   "captured_at": "2026-12-28T22:06:48+00:00",
+   "files": {
+    "archive/twin/extract-carbon/CFR-2025-title40-vol23-part98-subpartC.xml": "adf91eb71ccbba974b21b72cf5aa498ca13f162034aee40ae61fd989f7eb3114"
+   }
+  },
+  "EPA-CEMENT-2019": {
+   "url": "https://www.epa.gov/system/files/documents/2021-10/cement-carbon-intensities-fact-sheet.pdf",
+   "sha256": "cb805c346ab32b5eea9e56501cd81c9d480b5b37d8dc98579c9422e2931e8652",
+   "captured_at": "2026-12-28T22:07:10+00:00",
+   "files": {
+    "archive/twin/extract-carbon/cement-carbon-intensities-fact-sheet.txt": "f9bafc04ccda76fe7c02fa5f2d075641702a3763726832dbe3a436b777d8d54d"
+   }
+  }
+ },
+ "rule": {
+  "edition": "2025-07-01",
+  "years": ["2023", "2026"],
+  "lime_ratio": "0.785",
+  "magnesia_ratio": "1.092",
+  "short_to_metric": "2000/2205",
+  "organic_carbon_pct": "0.2",
+  "carbon_to_co2": "44/12",
+  "uncalcined_pct": "0.0",
+  "solid_fuel_to_metric": "0.91",
+  "large_mmbtu_per_hour": "250",
+  "small_fuel_pct": "10",
+  "tires_pct": "10",
+  "municipal_biogenic": "0.60",
+  "tires_biogenic": "0.24",
+  "words": {
+   "lime_ratio": "MR CaO = Molecular-weight Ratio of CO 2 /CaO = 0.785.",
+   "magnesia_ratio": "MR MgO = Molecular-weight Ratio of CO 2 /MgO = 1.092.",
+   "short_to_metric": "2000/2205 = Conversion factor to convert tons to metric tons.",
+   "organic_carbon_pct": "using a default factor of 0.2 percent of total raw material weight.",
+   "carbon_to_co2": "44/12 = Ratio of molecular weights, CO 2 to carbon.",
+   "uncalcined_pct": "may be assumed to be a default value of 0.0 or may be determined monthly",
+   "solid_fuel_to_metric": "0.91 = Conversion factor from short tons to metric tons.",
+   "large_mmbtu_per_hour": "Shall be used for a unit with a maximum rated heat input capacity greater than 250 mmBtu/hr that combusts any type of fuel listed in Table C-1",
+   "small_fuel_pct": "The fuel provides less than 10 percent of the annual heat input to the unit",
+   "tires_pct": "provided that no more than 10 percent of the unit's annual heat input is derived from those fuels, combined.",
+   "municipal_biogenic": "For MSW, use a default factor of 0.60 and for tires, use",
+   "tires_biogenic": "for tires, use a default factor of 0.24."
+  }
+ },
+ "fuels": [
+  {"name": "Anthracite", "under": "Coal and coke", "unit": "short tons", "mmbtu_per_unit": "25.09", "kg_co2_per_mmbtu": "103.69", "kg_ch4_per_mmbtu": "0.011", "kg_n2o_per_mmbtu": "0.0016", "biogenic_pct": "0"},
+  {"name": "Bituminous", "under": "Coal and coke", "unit": "short tons", "mmbtu_per_unit": "24.93", "kg_co2_per_mmbtu": "93.28", "kg_ch4_per_mmbtu": "0.011", "kg_n2o_per_mmbtu": "0.0016", "biogenic_pct": "0"},
+  {"name": "Subbituminous", "under": "Coal and coke", "unit": "short tons", "mmbtu_per_unit": "17.25", "kg_co2_per_mmbtu": "97.17", "kg_ch4_per_mmbtu": "0.011", "kg_n2o_per_mmbtu": "0.0016", "biogenic_pct": "0"},
+  {"name": "Lignite", "under": "Coal and coke", "unit": "short tons", "mmbtu_per_unit": "14.21", "kg_co2_per_mmbtu": "97.72", "kg_ch4_per_mmbtu": "0.011", "kg_n2o_per_mmbtu": "0.0016", "biogenic_pct": "0"},
+  {"name": "Coal Coke", "under": "Coal and coke", "unit": "short tons", "mmbtu_per_unit": "24.8", "kg_co2_per_mmbtu": "113.67", "kg_ch4_per_mmbtu": "0.011", "kg_n2o_per_mmbtu": "0.0016", "biogenic_pct": "0"},
+  {"name": "Mixed (Commercial sector)", "under": "Coal and coke", "unit": "short tons", "mmbtu_per_unit": "21.39", "kg_co2_per_mmbtu": "94.27", "kg_ch4_per_mmbtu": "0.011", "kg_n2o_per_mmbtu": "0.0016", "biogenic_pct": "0"},
+  {"name": "Mixed (Industrial coking)", "under": "Coal and coke", "unit": "short tons", "mmbtu_per_unit": "26.28", "kg_co2_per_mmbtu": "93.9", "kg_ch4_per_mmbtu": "0.011", "kg_n2o_per_mmbtu": "0.0016", "biogenic_pct": "0"},
+  {"name": "Mixed (Industrial sector)", "under": "Coal and coke", "unit": "short tons", "mmbtu_per_unit": "22.35", "kg_co2_per_mmbtu": "94.67", "kg_ch4_per_mmbtu": "0.011", "kg_n2o_per_mmbtu": "0.0016", "biogenic_pct": "0"},
+  {"name": "Mixed (Electric Power sector)", "under": "Coal and coke", "unit": "short tons", "mmbtu_per_unit": "19.73", "kg_co2_per_mmbtu": "95.52", "kg_ch4_per_mmbtu": "0.011", "kg_n2o_per_mmbtu": "0.0016", "biogenic_pct": "0"},
+  {"name": "Natural gas", "under": "Natural gas", "unit": "scf", "mmbtu_per_unit": "0.001026", "kg_co2_per_mmbtu": "53.06", "kg_ch4_per_mmbtu": "0.001", "kg_n2o_per_mmbtu": "0.0001", "biogenic_pct": "0"},
+  {"name": "Distillate Fuel Oil No. 1", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.139", "kg_co2_per_mmbtu": "73.25", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Distillate Fuel Oil No. 2", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.138", "kg_co2_per_mmbtu": "73.96", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Distillate Fuel Oil No. 4", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.146", "kg_co2_per_mmbtu": "75.04", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Residual Fuel Oil No. 5", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.14", "kg_co2_per_mmbtu": "72.93", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Residual Fuel Oil No. 6", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.15", "kg_co2_per_mmbtu": "75.1", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Used Oil", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.138", "kg_co2_per_mmbtu": "74", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Kerosene", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.135", "kg_co2_per_mmbtu": "75.2", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Liquefied petroleum gases (LPG)", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.092", "kg_co2_per_mmbtu": "61.71", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Propane", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.091", "kg_co2_per_mmbtu": "62.87", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Propylene", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.091", "kg_co2_per_mmbtu": "67.77", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Ethane", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.068", "kg_co2_per_mmbtu": "59.6", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Ethanol", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.084", "kg_co2_per_mmbtu": "68.44", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Ethylene", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.058", "kg_co2_per_mmbtu": "65.96", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Isobutane", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.099", "kg_co2_per_mmbtu": "64.94", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Isobutylene", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.103", "kg_co2_per_mmbtu": "68.86", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Butane", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.103", "kg_co2_per_mmbtu": "64.77", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Butylene", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.105", "kg_co2_per_mmbtu": "68.72", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Naphtha (<401 deg F)", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.125", "kg_co2_per_mmbtu": "68.02", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Natural Gasoline", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.11", "kg_co2_per_mmbtu": "66.88", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Other Oil (>401 deg F)", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.139", "kg_co2_per_mmbtu": "76.22", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Pentanes Plus", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.11", "kg_co2_per_mmbtu": "70.02", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Petrochemical Feedstocks", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.125", "kg_co2_per_mmbtu": "71.02", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Special Naphtha", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.125", "kg_co2_per_mmbtu": "72.34", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Unfinished Oils", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.139", "kg_co2_per_mmbtu": "74.54", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Heavy Gas Oils", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.148", "kg_co2_per_mmbtu": "74.92", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Lubricants", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.144", "kg_co2_per_mmbtu": "74.27", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Motor Gasoline", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.125", "kg_co2_per_mmbtu": "70.22", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Aviation Gasoline", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.12", "kg_co2_per_mmbtu": "69.25", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Kerosene-Type Jet Fuel", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.135", "kg_co2_per_mmbtu": "72.22", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Asphalt and Road Oil", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.158", "kg_co2_per_mmbtu": "75.36", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Crude Oil", "under": "Petroleum products—liquid", "unit": "gallons", "mmbtu_per_unit": "0.138", "kg_co2_per_mmbtu": "74.54", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Petroleum Coke", "under": "Petroleum products—solid", "unit": "short tons", "mmbtu_per_unit": "30", "kg_co2_per_mmbtu": "102.41", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Propane Gas", "under": "Petroleum products—gaseous", "unit": "scf", "mmbtu_per_unit": "0.002516", "kg_co2_per_mmbtu": "61.46", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Municipal Solid Waste", "under": "Other fuels—solid", "unit": "short tons", "mmbtu_per_unit": "9.95", "kg_co2_per_mmbtu": "90.7", "kg_ch4_per_mmbtu": "0.032", "kg_n2o_per_mmbtu": "0.0042", "biogenic_pct": "60"},
+  {"name": "Tires", "under": "Other fuels—solid", "unit": "short tons", "mmbtu_per_unit": "28", "kg_co2_per_mmbtu": "85.97", "kg_ch4_per_mmbtu": "0.032", "kg_n2o_per_mmbtu": "0.0042", "biogenic_pct": "24"},
+  {"name": "Plastics", "under": "Other fuels—solid", "unit": "short tons", "mmbtu_per_unit": "38", "kg_co2_per_mmbtu": "75", "kg_ch4_per_mmbtu": "0.032", "kg_n2o_per_mmbtu": "0.0042", "biogenic_pct": "0"},
+  {"name": "Blast Furnace Gas", "under": "Other fuels—gaseous", "unit": "scf", "mmbtu_per_unit": "0.000092", "kg_co2_per_mmbtu": "274.32", "kg_ch4_per_mmbtu": "0.000022", "kg_n2o_per_mmbtu": "0.0001", "biogenic_pct": "0"},
+  {"name": "Coke Oven Gas", "under": "Other fuels—gaseous", "unit": "scf", "mmbtu_per_unit": "0.000599", "kg_co2_per_mmbtu": "46.85", "kg_ch4_per_mmbtu": "0.00048", "kg_n2o_per_mmbtu": "0.0001", "biogenic_pct": "0"},
+  {"name": "Fuel Gas", "under": "Other fuels—gaseous", "unit": "scf", "mmbtu_per_unit": "0.001388", "kg_co2_per_mmbtu": "59", "kg_ch4_per_mmbtu": "0.003", "kg_n2o_per_mmbtu": "0.0006", "biogenic_pct": "0"},
+  {"name": "Wood and Wood Residuals (dry basis)", "under": "Biomass fuels—solid", "unit": "short tons", "mmbtu_per_unit": "17.48", "kg_co2_per_mmbtu": "93.8", "kg_ch4_per_mmbtu": "0.0072", "kg_n2o_per_mmbtu": "0.0036", "biogenic_pct": "100"},
+  {"name": "Agricultural Byproducts", "under": "Biomass fuels—solid", "unit": "short tons", "mmbtu_per_unit": "8.25", "kg_co2_per_mmbtu": "118.17", "kg_ch4_per_mmbtu": "0.032", "kg_n2o_per_mmbtu": "0.0042", "biogenic_pct": "100"},
+  {"name": "Peat", "under": "Biomass fuels—solid", "unit": "short tons", "mmbtu_per_unit": "8", "kg_co2_per_mmbtu": "111.84", "kg_ch4_per_mmbtu": "0.032", "kg_n2o_per_mmbtu": "0.0042", "biogenic_pct": "100"},
+  {"name": "Solid Byproducts", "under": "Biomass fuels—solid", "unit": "short tons", "mmbtu_per_unit": "10.39", "kg_co2_per_mmbtu": "105.51", "kg_ch4_per_mmbtu": "0.032", "kg_n2o_per_mmbtu": "0.0042", "biogenic_pct": "100"},
+  {"name": "Landfill Gas", "under": "Biomass fuels—gaseous", "unit": "scf", "mmbtu_per_unit": "0.000485", "kg_co2_per_mmbtu": "52.07", "kg_ch4_per_mmbtu": "0.0032", "kg_n2o_per_mmbtu": "0.00063", "biogenic_pct": "100"},
+  {"name": "Other Biomass Gases", "under": "Biomass fuels—gaseous", "unit": "scf", "mmbtu_per_unit": "0.000655", "kg_co2_per_mmbtu": "52.07", "kg_ch4_per_mmbtu": "0.0032", "kg_n2o_per_mmbtu": "0.00063", "biogenic_pct": "100"},
+  {"name": "Ethanol (biomass)", "under": "Biomass Fuels—Liquid", "unit": "gallons", "mmbtu_per_unit": "0.084", "kg_co2_per_mmbtu": "68.44", "kg_ch4_per_mmbtu": "0.0011", "kg_n2o_per_mmbtu": "0.00011", "biogenic_pct": "100"},
+  {"name": "Biodiesel (100%)", "under": "Biomass Fuels—Liquid", "unit": "gallons", "mmbtu_per_unit": "0.128", "kg_co2_per_mmbtu": "73.84", "kg_ch4_per_mmbtu": "0.0011", "kg_n2o_per_mmbtu": "0.00011", "biogenic_pct": "100"},
+  {"name": "Rendered Animal Fat", "under": "Biomass Fuels—Liquid", "unit": "gallons", "mmbtu_per_unit": "0.125", "kg_co2_per_mmbtu": "71.06", "kg_ch4_per_mmbtu": "0.0011", "kg_n2o_per_mmbtu": "0.00011", "biogenic_pct": "100"},
+  {"name": "Vegetable Oil", "under": "Biomass Fuels—Liquid", "unit": "gallons", "mmbtu_per_unit": "0.12", "kg_co2_per_mmbtu": "81.55", "kg_ch4_per_mmbtu": "0.0011", "kg_n2o_per_mmbtu": "0.00011", "biogenic_pct": "100"}
+ ],
+ "plants": {
+  "year": "2019",
+  "clinker": ["0.787", "0.838", "0.934"],
+  "cement": ["0.722", "0.776", "0.886"]
+ }
+}

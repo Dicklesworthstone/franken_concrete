@@ -18,6 +18,7 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-tape-settle` (GATE-TAPE-SETTLE-01), `check-solve` (GATE-SOLVE-01), `check-think-time` (GATE-TIME-01: a kept
 transcript of a program outside is played again on the engine, and has the times that the reference gave it),
 `check-price-replay` (GATE-MKT-02: what the plan's three loads leave over, from the bills and from the contracts alone),
+`check-process-co2` (GATE-CO2-01: the CO2 of clinker's stone by hand, by `fconc-core` and by `fconc kiln carbon`'s code),
 `check-rec-keep` (GATE-REC-KEEP-01), and `check-all`. Outside
 `check-all` are `check-head-green`, `check-tape-ops`, `check-gym-loop` (GATE-LOOP-01),
 `check-day-rules` (GATE-DSP-INVAR-01), `check-twin-load` (GATE-TWIN-LOAD-01),

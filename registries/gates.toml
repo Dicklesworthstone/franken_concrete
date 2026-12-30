@@ -1050,6 +1050,19 @@ kill = "none: a price that can't be replayed is no price book"
 fallback = "none: the arithmetic is repaired"
 
 [[gate]]
+id = "GATE-CO2-01"
+leg = "M1"
+from = "M0"
+section = "§24.9"
+commands = ["check-process-co2"]
+pass_rule = "The CO2 of clinker's stone comes out alike in three ways: in whole numbers in the gate, by fconc-core's ClinkerChemistry, and by the code behind fconc kiln carbon with the ratios that its table read from the text of 40 CFR 98. That holds exactly for KA-B6-CO2-01 and -02 and for eight more analyses, each with one oxide changed by a point, and the first two lie within 0.0001 t/t of the plan's 0.5266 and 0.5321. 2,205 short tons of each clinker are 2,000 t and give 2,000 times the factor. 525 kg a tonne is 0.525 t/t (KA-B6-CO2-03), and 830,000 t of clinker at 525 kg give 435,750 t of CO2 (KAT-CON-24), which is within 0.0001 of 0.4358 t for each tonne of 1,000,000 t of cement"
+prerequisites = ["archive/twin/carbon.json", "crates/fconc-core/src/kiln.rs", "crates/fconc-world/src/kiln_carbon.rs"]
+data_clock = "every change to the two sources or to the table"
+ie_allowed = false
+kill = "none: a sum that nobody can repeat is no ledger"
+fallback = "none: the arithmetic is repaired"
+
+[[gate]]
 id = "GATE-LOOP-01"
 leg = "M1"
 from = "M0"

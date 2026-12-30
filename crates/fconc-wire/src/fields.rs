@@ -4987,4 +4987,58 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ("limitation", "What is assumed, and what the answer does not show."),
         ],
     ),
+    (
+        &["FMT-KILN-CARBON-IN-1"],
+        &[
+            (
+                "numbers",
+                "All in quotes. Tons and amounts have at most 2 decimals, percentages at most 3, `mmbtu_per_unit` at most 6. A number without quotes is refused (175), and an unknown field is an error (exit 2). Tons in the file are short tons of 2,000 pounds, as in the rule, but for `measured_co2_t`, which is in metric tons.",
+            ),
+            (
+                "schema, year",
+                "`schema` is `fconc.kiln.carbon.v1`. `year` is the year of the records, from 2023 to 2026; the numbers of the rule are those of its edition of July 2025.",
+            ),
+            (
+                "cement_short_tons",
+                "The cement that the plant made in the year. It may be left out; then nothing is told for a ton of cement.",
+            ),
+            (
+                "kilns",
+                "1 to 10 kilns. `name` is yours to choose. `clinker` has a row for each `month` from `01` to `12` with its `short_tons`, and `cao_pct` and `mgo_pct`, the lime and magnesia in it; a month without clinker has `short_tons` 0. `uncalcined_cao_pct` and `uncalcined_mgo_pct` are the parts of these that gave off no CO2 in the kiln, because the raw materials brought them in without it or because they are still carbonate. `dust_not_returned` has the same for each `quarter` from `1` to `4`: kiln dust that left the plant or was buried. Dust that goes back into the kiln does not count. If all of it goes back, give `[]`. `raw_materials` has the `dry_short_tons` of the year for each, by a `name` of yours, and its `organic_carbon_pct`. `rated_mmbtu_per_hour` is the heat that the kiln can burn in an hour by its rating; with it the answer says which fuels need a measurement. `measured_co2_t` is the CO2 that instruments in the stack measured in the year, from stone and fuels together and with the biogenic part.",
+            ),
+            (
+                "fuels",
+                "In each kiln, and it may be left out; then only the CO2 of the stone is told. `fuel` is a name of the rule's table C-1, such as `Bituminous`, `Petroleum Coke`, `Natural gas` or `Tires`; a wrong one is answered with all 59. `unit` is the table's: `short tons`, `gallons` or `scf`, cubic feet at 68 °F; or `mmbtu` if a bill tells the heat. `amount` is that of the year. `mmbtu_per_unit` is the fuel's measured heat, the higher heating value, and `carbon_pct` the measured carbon of a fuel in short tons, both for the fuel as it was weighed. Without them the rule's own numbers are taken. `biogenic_pct` is the part of the fuel's CO2 that comes from plants; without it the rule's, 24 for tires, 60 for municipal waste, 100 for biomass, 0 for all others.",
+            ),
+        ],
+    ),
+    (
+        &["FMT-KILN-CARBON-OUT-1"],
+        &[
+            (
+                "plant",
+                "The year of all kilns together, in metric tons. `co2_t` is what counts: for each kiln the CO2 that was worked out, or the measured CO2 where the file gives it (`measured_kilns` says for how many), less the biogenic part. `stone_co2_t` is the worked-out CO2 of the raw materials, `fuel_co2_t` that of the fuels without `biogenic_co2_t`. `ch4_t` and `n2o_t` are methane and nitrous oxide as such, not turned into CO2. `stone_pct` is the stone's part of `co2_t`. `one_point_less_clinker_t` is the CO2 that the same cement would have saved with one percentage point less clinker in it, if another material without CO2 of its own took its place. What the file does not tell is null. If a kiln is measured and its fuels are not told, nobody can take the biogenic part off, and `co2_t` still holds it.",
+            ),
+            (
+                "among_plants",
+                "`yours` beside the plants that measured their stacks in `year`, as EPA published them, in tons of CO2 a ton without the biogenic part: a quarter of the plants lay under `lowest_quarter_under`, half under `middle`, a quarter over `highest_quarter_over`.",
+            ),
+            (
+                "kilns",
+                "Each kiln. `clinker_factor` is the CO2 of its stone in a ton of clinker, in the mean of the year, `dust_factors` the same for the dust of each quarter, null if there was none. `organic_co2_t` comes from organic carbon in the raw materials. `worked_out_co2_t` is stone and fuels with the biogenic part, so that it can stand beside `measured_co2_t`; `measured_less_worked_out_t` and `_pct` say how far apart they are. If that is much, look for a wrong weight, analysis or instrument; the program does not say which one is right. `heat_mmbtu_per_short_ton` is the heat for a short ton of clinker.",
+            ),
+            (
+                "fuels",
+                "In each kiln. `way` says how the fuel's CO2 was found: `measured carbon`, `measured heat`, `heat of a bill` or `the rule's heat`. `heat_pct` is its part of the kiln's heat. `still_wanted` is what the rule wants measured for a kiln without instruments in the stack: `its measured carbon`, `its measured heat` or `nothing`. A kiln rated for more than 250 million Btu an hour needs it for each fossil fuel that gives a tenth or more of the heat. Null if `rated_mmbtu_per_hour` is not given.",
+            ),
+            (
+                "assumed",
+                "What the file leaves out and the rule lets a plant assume: that all lime and magnesia came from carbonate, and 0.2% organic carbon in raw materials. `one_point_co2_t` is what `worked_out_co2_t` would change by if the true number were one percentage point higher. The largest one is the analysis most worth paying for.",
+            ),
+            (
+                "report",
+                "The numbers that 40 CFR 98.86 asks for and that the file can give, in the rule's units, each with its paragraph: those of (b), or of (a) if every kiln has instruments in its stack. The rule asks for more than stands here, such as methods and missing data. Means are those of months or quarters, whatever their tons, as the rule wants them.",
+            ),
+        ],
+    ),
 ];

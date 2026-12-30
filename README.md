@@ -118,6 +118,7 @@ Each line leads to a section with commands that you can copy. `fconc robot-docs 
 | [Work out the fuel of a whole kiln line](#work-out-what-a-kiln-line-burns) | `kiln line` |
 | [Choose the weeks of the overhaul](#choose-when-the-kiln-has-its-overhaul) | `kiln year` |
 | [See whether the stock lasts](#see-whether-the-stock-lasts-from-today-on) | `kiln stock` |
+| [Work out the CO2 of the kilns](#work-out-the-co2-of-a-plants-kilns) | `kiln carbon` |
 | [Grind when power is cheap](#choose-the-hours-for-grinding) | `mill hours` |
 | [Avoid the charge for the month's highest load](#avoid-the-charge-for-the-highest-load) | `mill bill` |
 | [See which federal rules bind a plant](#see-which-federal-rules-bind-a-plant) | `reg binding` |
@@ -2149,6 +2150,55 @@ overhaul is planned for 5 April.
 
 `crates/fconc-world/reference/kiln_stock.py` works the command out a second time, and `tools/twin/test_kiln_stock.py`
 tries the misses on years that they do not come from.
+
+## Work out the CO2 of a plant's kilns
+
+A US cement plant that reports its greenhouse gases works them out by a federal rule, 40 CFR 98. `kiln carbon` does
+these sums from a year of the plant's own records: clinker and its lime month by month, dust, raw materials and fuels.
+
+```sh
+fconc kiln carbon --input fixtures/kiln_carbon/average_dry_kiln.json
+fconc kiln carbon --input fixtures/kiln_carbon/two_kilns.json
+fconc robot-docs kiln carbon
+```
+
+The first file is a kiln that makes 907,029 tons of clinker a year. It burns what US dry kilns burned for a ton in
+2023, by the count of the U.S. Geological Survey. What its clinker is made of and how much raw material it takes are
+assumed. The answer is in metric tons:
+
+| CO2 | Tons |
+|---|---|
+| from the raw materials, nearly all limestone | 492,931 |
+| from the fuels | 282,486 |
+| together | 775,418 |
+| for each ton of clinker | 0.855 |
+| for each ton of cement | 0.777 |
+
+- **The stone gives off 63.6% of it**, and no other fuel changes that. One point less clinker in the cement saves
+  8,530 tons.
+- **How that compares.** EPA has published what plants gave off that measured their stacks in 2019. For a ton of clinker
+  a quarter of them stayed under 0.787, half under 0.838, and a quarter went over 0.934.
+- **What the plant did not measure** stands in `assumed`, with what one point of it changes. The rule lets a plant take
+  0.2% for the organic carbon in its raw materials. One point more adds 51,550 tons. One point of lime that never was
+  limestone, which the rule lets a plant leave out, takes 7,120 tons away.
+- **The CO2 of biomass is told apart**, 12,747 tons here. It comes from 24% of the CO2 of the tires and 60% of that of
+  the municipal waste, as the rule has it.
+
+The second file is an invented plant with two kilns:
+
+- The CO2 of the north kiln was measured in its stack: 812,451 tons, 1.1% less than the sums give. The measured number
+  is the one that counts, and a large gap between the two would say that one of them is wrong.
+- The south kiln has no such instrument, and by its rated heat the rule counts it as large. For some fuels the rule
+  then wants more than its own tables, and `still_wanted` names what is missing: the measured carbon of the petroleum
+  coke and the measured heat of the gas.
+- `report` lists the numbers that the rule asks for and that these records can give, each with its paragraph.
+
+Methane and nitrous oxide are told as their own masses, and nothing is turned into CO2-equivalents. Power, the quarry
+and all transport are left out, so 0.777 is not the footprint of a product. Nobody has checked the records, and the
+answer is no report to EPA: it does not say that a plant meets the rule, which also tells how to sample and weigh.
+
+`python3 -I tools/twin/carbon_table.py --check` reads the rule's numbers out of its text again.
+`crates/fconc-world/reference/kiln_carbon.py` works the command out a second time.
 
 ## Choose the hours for grinding
 
