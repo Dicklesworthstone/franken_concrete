@@ -5,7 +5,7 @@
  * ONLY=mixer,country builds a front page with nothing but those panels on it, for working on one (see `look.ts`).
  */
 import { made, STAMP } from "./art/tree-stamp";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { constants as fs, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import { CARDS } from "./cards";
@@ -30,12 +30,20 @@ import { FIRST, needsDisk, opening, REAL, terminal } from "./terminal";
 const root = resolve(import.meta.dir, "..");
 // OUT_DIR lets two builds run side by side without clearing each other's output.
 const out = resolve(root, process.env.OUT_DIR ?? "out");
+// LIKE names an older build. What hasn't changed since is cloned from it, which on a Mac's disk takes no room.
+const like = process.env.LIKE && resolve(root, process.env.LIKE);
+if (like === out) throw Error("LIKE and OUT_DIR are the same folder, and a build empties its own first.");
 rmSync(out, { recursive: true, force: true });
 const sums: Sums = new Map();
+const bytes = { written: 0, cloned: 0 };
 function emit(path: string, data: string | Uint8Array) {
   const dest = join(out, path);
   mkdirSync(dirname(dest), { recursive: true });
-  writeFileSync(dest, data);
+  const had = like && join(like, path);
+  const same = had && existsSync(had) && readFileSync(had).equals(Buffer.from(data as Uint8Array));
+  if (same) copyFileSync(had, dest, fs.COPYFILE_FICLONE);
+  else writeFileSync(dest, data);
+  bytes[same ? "cloned" : "written"] += Buffer.byteLength(data);
   sums.set(relative(out, dest), sum(data));
 }
 const hash = (data: string | Uint8Array) => sum(data).slice(0, 10);
@@ -509,3 +517,4 @@ emit("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
 emit("_headers", ["/a/*", "/fonts/*", "/engine/*"].map((p) => `${p}\n  Cache-Control: public, max-age=31536000, immutable\n`).join("") + "/llms.txt\n  Content-Type: text/plain; charset=utf-8\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n");
 keep(out, sums);
 console.log(`Built ${paths.length + 1} pages into ${out}: ${names.length} figures drawn by ${wasmPath}, ${machineNames.length} machines.`);
+if (like) console.log(`${(bytes.written / 1e6).toFixed(1)} MB are new, ${(bytes.cloned / 1e6).toFixed(1)} MB cloned from ${like}.`);

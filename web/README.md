@@ -29,7 +29,7 @@ bun engine/build.ts --from <new folder>     # back in web/: shrinks the module a
 
 Build again whenever `crates/` or `registries/` changes. The site offers only the commands the compiled engine knows, so a new one appears by itself after that. The counts on the page (commands, refusals, tests, lines, forecasts) are read from the repository at build time. The numbers written into sentences are checked by `src/copy.test.ts`.
 
-`PART="WebKit figures" bun run smoke` runs only the parts whose names begin that way, so that several can run side by side, and `TELL=1` names each part as it starts and ends. A page with every scene on it holds 4 to 6 GB on a large Mac, so the test opens at most six in Chrome and WebKit and two in Firefox. `OUT_DIR` sends a build to another folder, and the check, the smoke test and `publish.ts` take it from there, so what goes online is what was tested. `ONLY=bridges,cubic` builds a front page with just those panels on it.
+`PART="WebKit figures" bun run smoke` runs only the parts whose names begin that way, so that several can run side by side, and `TELL=1` names each part as it starts and ends. A page with every scene on it holds 4 to 6 GB on a large Mac, so the test opens at most six in Chrome and WebKit and two in Firefox. `OUT_DIR` sends a build to another folder, and the check, the smoke test and `publish.ts` take it from there, so what goes online is what was tested. `ONLY=bridges,cubic` builds a front page with just those panels on it. `LIKE` names an older build, and every file that hasn't changed since is cloned from it, which on a Mac's disk takes no room.
 
 ## Where things are
 
