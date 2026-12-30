@@ -106,7 +106,7 @@ export function* smithfielding(o: { detail?: "full" | "light"; water?: boolean; 
     if (f.thin) add(f.thin, thin, `lacing ${q + 1}`);
     yield;
   }
-  const ends = new Fab(true, full ? 1 << 17 : 1 << 12);
+  const ends = new Fab(true, full ? 1 << 17 : 1 << 16);
   ends.thin = full ? new Fab(true, 1 << 13) : null;
   const paves = new Fab(true, 1 << 14);
   const rock = new Fab(true, full ? 1 << 16 : 1 << 11);
@@ -115,12 +115,12 @@ export function* smithfielding(o: { detail?: "full" | "light"; water?: boolean; 
     const [a, b] = side < 0 ? [from, -SPAN - JOINT] : [SPAN + JOINT, to];
     if (o.banks) carryOn(ends, rock, g, side, side < 0 ? o.banks.south : o.banks.north, o.banks.ground);
     yield;
+    // The plain bridge has these too: the camera leaves through one, and the river shows both.
+    drawPortal(ends, globes, g, side * SPAN, side);
     if (full) {
-      drawPortal(ends, globes, g, side * SPAN, side);
       drawApproach(ends, g, side);
       drawRails(ends, g, a, b);
     } else {
-      plainPortal(ends, g, side * SPAN);
       plainFloor(ends, g, a, b);
     }
     drawPaving(paves, g, a, b);
@@ -250,17 +250,6 @@ function plainFloor(f: Fab, g: ReturnType<typeof grips>, a: number, b: number) {
     }
     for (const z of [-EDGE + 0.12, EDGE - 0.12]) for (const h of [0.35, 1.25]) f.beam(at(x0, h, z), at(x1, h, z), 0.06, 0.09);
   }
-}
-/** The same gateway in plain blocks. */
-function plainPortal(f: Fab, g: ReturnType<typeof grips>, x: number) {
-  g.still(f);
-  f.rivets(null).paint(COAT.portal, { rust: 0.2 });
-  const y = roadAt(x);
-  for (const z of S.lines) {
-    f.block(x - 0.55, x + 0.55, y, y + 9.8, z - 0.55, z + 0.55);
-    f.turned([[0.5, 0], [0.36, 1.4], [0.1, 3.4], [0, 4.3]], [x, y + 9.8, z], [0, 1, 0], 6);
-  }
-  for (const p of [0, 1]) f.block(x - 0.4, x + 0.4, y + 7.3, y + 9.7, S.lines[p]!, S.lines[p + 1]!, { bottom: true });
 }
 function block(f: Fab, x: number, hx: number, hz: number, y0: number, y1: number) {
   f.rivets(null).paint(STONE, { rust: 0.5, dust: 0.3 });
