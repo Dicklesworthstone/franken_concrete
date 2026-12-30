@@ -55,7 +55,18 @@ const follow = (e: PointerEvent) => {
 };
 read.addEventListener("pointermove", follow);
 read.addEventListener("pointerdown", follow);
-read.addEventListener("pointerleave", leave);
+// A finger that lifts leaves too, and has only then read it.
+read.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && leave());
+
+/* ---------- All rows of a long table ---------- */
+read.addEventListener("click", (e) => {
+  const all = (e.target as Element).closest(".every");
+  const sheet = all?.previousElementSibling as HTMLElement | undefined;
+  if (!sheet) return;
+  for (const row of sheet.querySelectorAll<HTMLElement>("tr[hidden]")) row.hidden = false;
+  sheet.focus({ preventScroll: true });
+  all!.remove();
+});
 
 /* ---------- What the typed command does, and its other examples ---------- */
 const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-run]")];

@@ -895,6 +895,31 @@
   margin: 0;
   padding: 0.4rem 1rem 1.2rem;
 }
+/* How a long table decided, and its other rows. */
+.read .decided {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+.read .decided b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.every {
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--line-2);
+  border-radius: 99px;
+  font: 600 0.82rem var(--sans);
+  color: var(--text);
+  background: rgb(255 255 255 / 0.04);
+  cursor: pointer;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.every:hover {
+  border-color: var(--line-3);
+  background: rgb(255 255 255 / 0.08);
+}
 /* A series in an answer: a line with its highest point and both ends. */
 .sparks {
   display: grid;
@@ -906,6 +931,7 @@
 }
 .spark {
   min-width: 0;
+  touch-action: pan-y pinch-zoom;
   padding: 0.7rem 0.9rem 0.65rem;
   border: 1px solid var(--line);
   border-radius: 0.8rem;
