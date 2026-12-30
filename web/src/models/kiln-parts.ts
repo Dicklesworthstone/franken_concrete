@@ -149,11 +149,12 @@ export function floor(parent: THREE.Object3D, w: number, d: number, x: number, y
   return box(parent, mat, w, t, d, x, y - t / 2, z, { r: 0 });
 }
 /** Handrail to code: 42 in high with a knee rail, posts at most 1.8 m apart, and a toe board. */
-export function handrail(parent: THREE.Object3D, points: V3[], o: { closed?: boolean; toe?: boolean; seg?: number; mat?: THREE.Material } = {}) {
+/** With `near` it is drawn on a phone as well, for the camera comes close. */
+export function handrail(parent: THREE.Object3D, points: V3[], o: { closed?: boolean; toe?: boolean; seg?: number; mat?: THREE.Material; near?: boolean } = {}) {
   const list = o.closed ? [...points, points[0]!] : points;
-  const [m, seg] = [o.mat ?? railing, o.seg ?? 5];
+  const [m, seg] = [o.mat ?? railing, isCoarse() ? 3 : (o.seg ?? 5)];
   const up = (p: V3, h: number) => v3(p.x, p.y + h, p.z);
-  if (isCoarse()) return;
+  if (isCoarse() && !o.near) return;
   for (let i = 0; i + 1 < list.length; i++) {
     const [a, b] = [list[i]!, list[i + 1]!];
     bar(parent, m, up(a, 1.067), up(b, 1.067), 0.022, seg);
@@ -173,17 +174,17 @@ export function handrail(parent: THREE.Object3D, points: V3[], o: { closed?: boo
   }
 }
 /** A flight of grating treads between channel stringers with a rail on both sides. */
-export function flight(parent: THREE.Object3D, a: V3, b: V3, width = 0.9, o: { rails?: boolean; seg?: number } = {}) {
+export function flight(parent: THREE.Object3D, a: V3, b: V3, width = 0.9, o: { rails?: boolean; seg?: number; near?: boolean } = {}) {
   const run = Math.hypot(b.x - a.x, b.z - a.z);
   const rise = b.y - a.y;
   const g = node(parent, a.x, a.y, a.z, { ry: Math.atan2(b.x - a.x, b.z - a.z) });
   const n = Math.round(rise / 0.19);
-  if (isCoarse()) return void bar(g, frame, v3(0, 0, 0), v3(0, rise, run), width / 2, 4);
+  if (isCoarse() && !o.near) return void bar(g, frame, v3(0, 0, 0), v3(0, rise, run), width / 2, 4);
   for (const s of [-1, 1]) {
     const x = (s * width) / 2;
     hbeam(g, frame, v3(x, -0.09, 0), v3(x, rise - 0.09, run), 0.2, 0.06);
     if (o.rails === false) continue;
-    handrail(g, [v3(x, 0, 0), v3(x, rise, run)], { toe: false, seg: o.seg });
+    handrail(g, [v3(x, 0, 0), v3(x, rise, run)], { toe: false, seg: o.seg, near: o.near });
   }
   for (let i = 1; i < n; i++) box(g, floorMesh, width - 0.06, 0.03, 0.26, 0, (rise * i) / n - 0.015, (run * i) / n, { r: 0 });
 }

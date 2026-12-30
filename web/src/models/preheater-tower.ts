@@ -135,22 +135,29 @@ export function makeTower(passers: Passer[]): THREE.Group {
   }
   stairs(g);
   elevator(g);
+  for (const p of towerLamps()) {
+    const post = p.z + Math.sign(p.z) * 0.18;
+    bar(g, mats.galv(), v3(p.x, p.y - 2.67, post), v3(p.x, p.y + 0.03, post), 0.03, light ? 3 : 5);
+    box(g, mats.white(), 0.7, 0.09, 0.16, p.x, p.y + 0.05, p.z, { r: 0 });
+  }
   if (light) return g;
-  // Risers for water, compressed air and coal beside a column, with a cable ladder and lamps on every floor.
+  // Risers for water, compressed air and coal beside a column, with a cable ladder.
   const high = floors.at(-1)! - 1;
   const cx = X[1] + 0.95;
   for (const [i, r] of [0.11, 0.08, 0.057, 0.16].entries()) cyl(g, i === 3 ? mats.dark() : mats.galv(), r, high, cx + i * 0.42, high / 2, z1 + 0.35, { seg: 10 });
   for (const s of [-0.3, 0.3]) box(g, mats.galv(), 0.03, high, 0.1, X[1] - 1.15 + s, high / 2, z1 + 0.35, { r: 0 });
   for (let y = 0.6; y < high; y += 1.2) box(g, mats.galv(), 0.6, 0.03, 0.03, X[1] - 1.15, y, z1 + 0.35, { r: 0 });
   for (const s of [-0.18, -0.06, 0.07, 0.19]) cyl(g, mats.black(), 0.045, high, X[1] - 1.15 + s, high / 2, z1 + 0.4, { seg: 5 });
-  for (const y of floors) {
-    for (const x of [X[0] + 3.5, X[1] + 5.5, X[2] - 1.2]) {
-      bar(g, mats.galv(), v3(x, y, z1 + 0.9), v3(x, y + 2.7, z1 + 0.9), 0.03, 5);
-      box(g, mats.white(), 0.7, 0.09, 0.16, x, y + 2.72, z1 + 0.72, { r: 0 });
-    }
-  }
   return g;
 }
+
+/** Where the lamps of every floor are: on posts at the rails, on the near side and the far one. */
+export const towerLamps = (): V3[] => {
+  const { x: X, z: Z, floors } = TOWER;
+  const row = (first: number, y: number, z: number) => [first, X[1] + 5.5, X[2] - 1.2].map((x) => v3(x, y + 2.67, z));
+  // On the near side the rail opens at the stairs, and the first one stands beside them.
+  return floors.flatMap((y) => [...row(STAIR.x1 + 0.8, y, Z[2] + 0.72), ...row(X[0] + 3.5, y, Z[0] - 0.72)]);
+};
 
 /** The stair tower, on the near side at the uphill end. */
 export const STAIR = { x0: -59.6, x1: -54.2, z0: 16.75, z1: 18.85 } as const;

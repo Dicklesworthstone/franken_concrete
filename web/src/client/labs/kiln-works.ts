@@ -6,16 +6,18 @@
 import * as THREE from "three";
 import { smoothstep, v3, type V3 } from "../../models/kit";
 import { carsInSteps, type Parked } from "../../models/cars";
+import { COOLER } from "../../models/cooler-dims";
 import { coarse, fromAfar, settling } from "../../models/kiln-parts";
+import { railLamps } from "../../models/kiln-support";
+import { towerLamps } from "../../models/preheater-tower";
 import { litRooms } from "../../models/lit-rooms";
 import { lowSunInSteps } from "../../models/low-sun";
 import { Noise3 } from "../../models/maths";
-import { TOWER } from "../../models/tower-dims";
 import { landInSteps, road, roadInSteps, sunless, tracks } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
 import { shadeOf } from "../../models/under";
 import { MADE } from "../../models/under-works";
-import { DEPARTMENTS, LOADING, MASTS, pole, WEAR } from "../../models/works";
+import { deckLamp, DEPARTMENTS, LOADING, MASTS, pole, WEAR } from "../../models/works";
 import type { Lit } from "../../models/works-parts";
 import { makeConvoy } from "../../models/works-tanker";
 import { hayfield } from "./hayfield";
@@ -105,6 +107,9 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
       low.push([pole(g, p.x, height(p.x, p.z), p.z, Math.atan2(-d.z, d.x)), 19]);
     }
     for (const [x, z, ry] of [[-10, -73.5, Math.PI], [-70, -73, Math.PI], [104, -73.5, Math.PI], [-148, 6, -1.6], [30, -20, 0.6], [112, 20, -0.4]] as const) low.push([pole(g, x, 0, z, ry), 17]);
+    // Over the decks of the kiln's piers and its drive, and along the far side of the floor that the burner stands on.
+    for (const p of railLamps()) lit.lamps.push(deckLamp(g, p.x, p.y, p.z, Math.PI));
+    for (const x of [44.5, 50.5, 56.5]) lit.lamps.push(deckLamp(g, x, COOLER.floor.y, COOLER.floor.z0 + 0.07));
   });
   await breathe();
   group.add(await slowly(settling(g, WEAR)));
@@ -208,11 +213,8 @@ export async function makeWorks(light: boolean, sunward: V3, breathe: () => Prom
 
   /* ---------- Where lamps hang ---------- */
   const { lamps, beacons } = lit;
-  const { x, z, floors } = TOWER;
-  for (const y of floors) for (const a of x) for (const b of [z[0], z[2]]) lamps.push(v3(a + 1, y + 3.4, b));
-  for (let i = 0; i < 9; i++) lamps.push(v3(43 + i * 3.4, 12.6, i % 2 ? 7 : -6));
-  for (const [a, b] of [[-25.3, 5], [2.5, 6], [31.5, 6], [-4, 9]] as const) lamps.push(v3(a, 14.4 - a * 0.035, b));
-  // Those on walls are among `lit.lamps` already.
+  lamps.push(...towerLamps());
+  // Those on walls and decks are among `lit.lamps` already.
   for (const [p, reach] of low) if (reach > 10) lamps.push(p);
   return { group, lamps, beacons, low, drive };
 }

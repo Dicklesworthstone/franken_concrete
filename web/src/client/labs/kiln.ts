@@ -74,9 +74,10 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
 
   /* ---------- People ---------- */
   const people: [x: number, y: number, z: number, yaw: number, pose: PoseName, vest: string][] = [
-    [44.2, COOLER.floor.y, 4.2, -1.9, "ease", "#e2e64a"],
-    [45.3, COOLER.floor.y, 4.9, -2.3, "ease", "#ff7a2a"],
-    [24, 0, 13, 2.8, "ease", "#e2e64a"],
+    // Beside the burner's rails, where the floor is sawn off.
+    [45.2, COOLER.floor.y, 1.14, -1.9, "ease", "#e2e64a"],
+    [46.3, COOLER.floor.y, 1.22, -2.3, "ease", "#ff7a2a"],
+    [24, -0.05, 13, 2.8, "ease", "#e2e64a"],
   ];
   for (const [i, [x, y, z, yaw, pose, vest]] of people.entries()) {
     const p = makeStanding({ who: ([4, 5, 0] as const)[i] ?? 0, pose, vest, detail: r.detail }).group;

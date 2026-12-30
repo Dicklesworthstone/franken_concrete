@@ -377,10 +377,10 @@ function burnerFloor(g: THREE.Object3D, open: boolean) {
       if (tall > 0.03) box(g, frame, 0.2, tall, 0.2, p.x, F.y + tall / 2, s * 0.75, { r: 0 });
     }
   }
-  if (light) return;
   const e = 0.07;
   if (!open) handrail(g, [v3(F.x0 + e, F.y, 4.0), v3(F.x0 + e, F.y, F.z1 - e), v3(F.x1 - 1.3, F.y, F.z1 - e)]);
-  handrail(g, [v3(F.x1 - e, F.y, F.z1 - e), v3(F.x1 - e, F.y, F.z0 + e), v3(F.x0 + e, F.y, F.z0 + e), v3(F.x0 + e, F.y, -4.0)]);
+  handrail(g, [v3(F.x1 - e, F.y, F.z1 - e), v3(F.x1 - e, F.y, F.z0 + e), v3(F.x0 + e, F.y, F.z0 + e), v3(F.x0 + e, F.y, -4.0)], { near: true });
+  if (light) return;
   // Panel with the flame camera's screen.
   box(g, machine, 0.7, 1.9, 1.5, F.x0 + 1.2, F.y + 0.95, -4.9, { r: 0.02 });
   box(g, mats.black(), 0.02, 0.5, 0.7, F.x0 + 1.56, F.y + 1.35, -4.9, { r: 0 });

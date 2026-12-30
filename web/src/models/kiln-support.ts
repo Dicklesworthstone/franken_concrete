@@ -203,10 +203,15 @@ export function makeStands(o: StandOptions): THREE.Group {
   return g;
 }
 
+/** From the kiln frame to the line's own, on the plane through the axis. */
+const at = (x: number, y: number) => v3(lineX(x) + y * Math.sin(TILT), axisY(x) + y * Math.cos(TILT), 0);
+/** Half the length and half the width of the deck round a pier's top, and the middle of its floor. */
+const DECK = { w: 3.0, d: 5.15 } as const;
+const deckOf = (ring: number) => at(ring, PIER_TOP + 0.34).add(v3(0, -0.42, 0));
+
 /** Concrete piers, footings, decks, ladders and stairs, in the line's own frame with the ground at y = 0. */
 export function makePiers(o: StandOptions): THREE.Group {
   const g = new THREE.Group();
-  const at = (x: number, y: number) => v3(lineX(x) + y * Math.sin(TILT), axisY(x) + y * Math.cos(TILT), 0);
   const block = (x0: number, x1: number, top: number, z0: number, z1: number, base = 0) => {
     const [a, b] = [at(x0, top), at(x1, top)];
     const lift = 2.4;
@@ -231,9 +236,9 @@ export function makePiers(o: StandOptions): THREE.Group {
     }
     box(g, concrete, 6.4, 0.9, 10.6, lineX(x), 0.1, 0, { r: 0.04 });
     // Deck round the pier top, carried on brackets.
-    const c = at(x, top + 0.34);
-    const [w, d] = [3.0, 5.15];
-    const y = c.y - 0.42;
+    const c = deckOf(x);
+    const { w, d } = DECK;
+    const { y } = c;
     for (const s of [-1, 1]) {
       // The drive deck takes the uphill part of the middle pier's near side.
       const cutOff = i === 1 && s > 0 ? 1.45 : 0;
@@ -246,10 +251,9 @@ export function makePiers(o: StandOptions): THREE.Group {
         bar(g, frame, v3(q.x, y - 1.0, s * 4.05), v3(q.x, y - 0.18, s * (d - 0.1)), 0.035, 6);
       }
     }
-    if (o.light) continue;
     const e = 0.03;
-    handrail(g, [v3(c.x - w + e, y, -d + e), v3(c.x + w - e, y, -d + e), v3(c.x + w - e, y, d - e), v3(c.x - w + (i === 1 ? 1.5 : 1.2), y, d - e)]);
-    handrail(g, [v3(c.x - w + e, y, i === 1 ? -3.7 : d - e), v3(c.x - w + e, y, -d + e)]);
+    handrail(g, [v3(c.x - w + e, y, -d + e), v3(c.x + w - e, y, -d + e), v3(c.x + w - e, y, d - e), v3(c.x - w + (i === 1 ? 1.5 : 1.2), y, d - e)], { near: true });
+    handrail(g, [v3(c.x - w + e, y, i === 1 ? -3.7 : d - e), v3(c.x - w + e, y, -d + e)], { near: true });
     if (i !== 1) cagedLadder(g, c.x - w + 0.6, 0, y, d + 0.02, 0);
   }
   if (o.short === undefined) {
@@ -270,7 +274,6 @@ export function makePiers(o: StandOptions): THREE.Group {
 /** The deck that carries the drive, beside the middle pier. */
 export function makeDriveDeck(light: boolean): THREE.Group {
   const g = new THREE.Group();
-  const at = (x: number, y: number) => v3(lineX(x) + y * Math.sin(TILT), axisY(x) + y * Math.cos(TILT), 0);
   const top = DECK_Y;
   const slab = (x0: number, x1: number, z0: number, z1: number) => {
     const [a, b] = [at(x0, top), at(x1, top)];
@@ -284,20 +287,24 @@ export function makeDriveDeck(light: boolean): THREE.Group {
     box(g, concrete, 0.7, y, 0.7, x, y / 2, z, { r: 0.03 });
     box(g, concrete, 1.9, 0.7, 1.9, x, 0.1, z, { r: 0.03 });
   }
-  if (!light) {
-    const e = 0.08;
-    const [ya, yb] = [a.y, b.y];
-    handrail(g, [v3(a.x + 1.3, ya - 1.3 * Math.tan(TILT), 5.4 - e), v3(b.x - e, yb, 5.4 - e)]);
-    handrail(g, [v3(a.x + e, ya, 5.4 - e), v3(a.x + e, ya, 0.75 + e), v3(p.x, p.y, 0.75 + e)]);
-    // Stairs up from the yard in two flights, with a landing.
-    const mid = ya / 2;
-    const z = 6.0;
-    flight(g, v3(a.x + 11.2, 0, z), v3(a.x + 6.2, mid, z), 0.9);
-    floor(g, 1.3, 1.0, a.x + 5.55, mid, z);
-    flight(g, v3(a.x + 4.9, mid, z), v3(a.x + 0.75, ya, z), 0.9);
-    for (const x of [a.x + 6.1, a.x + 5.0]) for (const s of [-0.42, 0.42]) hbeam(g, frame, v3(x, 0, z + s), v3(x, mid - 0.05, z + s), 0.14, 0.14, v3(1, 0, 0));
-  }
+  const e = 0.08;
+  const near = { near: true };
+  handrail(g, [v3(a.x + 1.3, a.y - 1.3 * Math.tan(TILT), 5.4 - e), v3(b.x - e, b.y, 5.4 - e)], near);
+  handrail(g, [v3(a.x + e, a.y, 5.4 - e), v3(a.x + e, a.y, 0.75 + e), v3(p.x, p.y, 0.75 + e)], near);
+  // Stairs up from the yard in two flights, with a landing.
+  const mid = a.y / 2;
+  const z = 6.0;
+  flight(g, v3(a.x + 11.2, 0, z), v3(a.x + 6.2, mid, z), 0.9, near);
+  floor(g, 1.3, 1.0, a.x + 5.55, mid, z);
+  flight(g, v3(a.x + 4.9, mid, z), v3(a.x + 0.75, a.y, z), 0.9, near);
+  for (const x of [a.x + 6.1, a.x + 5.0]) for (const s of [-0.42, 0.42]) hbeam(g, frame, v3(x, 0, z + s), v3(x, mid - 0.05, z + s), 0.14, 0.14, v3(1, 0, 0));
   return g;
 }
 /** Top of the drive deck in the kiln frame. */
 export const DECK_Y = -3.68;
+
+/** Where lamps are clamped to the near railings: at a corner of each pier's deck, away from the ladders and the hood, and of the drive's. */
+export const railLamps = () => [
+  ...KILN.rings.map((ring, i) => deckOf(ring).add(v3(i === 2 ? -1.7 : DECK.w - 0.1, 0, DECK.d - 0.03))),
+  at(26.4, DECK_Y).add(v3(0.08, 0, 5.32)),
+];

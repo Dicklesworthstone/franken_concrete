@@ -211,24 +211,24 @@ export function makeDriveStand(light: boolean): THREE.Group {
   const [ro, ri, hw, t] = [3.34, 2.72, 0.46, 0.008];
   const from = 172 * RAD;
   const span = 244 * RAD;
-  add(g, guard, revolve([[ri, x - hw], [ro, x - hw], [ro, x + hw], [ri, x + hw], [ri, x + hw - t], [ro - t, x + hw - t], [ro - t, x - hw + t], [ri, x - hw + t], [ri, x - hw]], light ? 32 : 90, from, span));
-  if (!light) {
-    for (let k = 0; k <= 12; k++) {
-      const a = from + (span * k) / 12;
-      const joint = k % 4 === 0;
-      const s = spoke(g, a, x, 0);
-      for (const e of [-1, 1]) {
-        box(s, guard, joint ? 0.06 : 0.045, ro - ri + 0.02, joint ? 0.02 : 0.008, e * (hw + 0.024), (ro + ri) / 2, 0, { r: 0 });
-        if (joint) for (let q = 0; q < 4; q++) bolt(s, e * (hw + 0.028), ri + 0.08 + q * 0.16, 0.012, "z", 0.014);
-      }
-      box(s, guard, 2 * hw + 0.09, 0.05, joint ? 0.02 : 0.008, 0, ro + 0.02, 0, { r: 0 });
+  // It is large and in the middle of the picture, and a phone would leave a third of the pieces asked for.
+  const AROUND = light ? 140 : 90;
+  add(g, guard, revolve([[ri, x - hw], [ro, x - hw], [ro, x + hw], [ri, x + hw], [ri, x + hw - t], [ro - t, x + hw - t], [ro - t, x - hw + t], [ri, x - hw + t], [ri, x - hw]], AROUND, from, span));
+  for (let k = 0; k <= 12; k++) {
+    const a = from + (span * k) / 12;
+    const joint = k % 4 === 0;
+    const s = spoke(g, a, x, 0);
+    for (const e of [-1, 1]) {
+      box(s, guard, joint ? 0.06 : 0.045, ro - ri + 0.02, joint ? 0.02 : 0.008, e * (hw + 0.024), (ro + ri) / 2, 0, { r: 0 });
+      if (joint && !light) for (let q = 0; q < 4; q++) bolt(s, e * (hw + 0.028), ri + 0.08 + q * 0.16, 0.012, "z", 0.014);
     }
-    for (const e of [-1, 1]) add(g, guard, revolve([[ri, x + e * hw - 0.02], [ri + 0.03, x + e * hw - 0.02], [ri + 0.03, x + e * hw + 0.02], [ri, x + e * hw + 0.02], [ri, x + e * hw - 0.02]], 90, from, span));
-    // Legs down to the deck.
-    for (const [a, s] of [[186, 1], [222, -1]] as const) {
-      const [py, pz] = [ro * Math.cos(a * RAD), ro * Math.sin(a * RAD)];
-      for (const e of [-1, 1]) box(g, guard, 0.1, Math.max(0.1, py - DECK_Y), 0.1, x + e * hw, (py + DECK_Y) / 2, pz + s * 0.02, { r: 0.006 });
-    }
+    box(s, guard, 2 * hw + 0.09, 0.05, joint ? 0.02 : 0.008, 0, ro + 0.02, 0, { r: 0 });
+  }
+  for (const e of [-1, 1]) add(g, guard, revolve([[ri, x + e * hw - 0.02], [ri + 0.03, x + e * hw - 0.02], [ri + 0.03, x + e * hw + 0.02], [ri, x + e * hw + 0.02], [ri, x + e * hw - 0.02]], AROUND, from, span));
+  // Legs down to the deck.
+  for (const [a, s] of [[186, 1], [222, -1]] as const) {
+    const [py, pz] = [ro * Math.cos(a * RAD), ro * Math.sin(a * RAD)];
+    for (const e of [-1, 1]) box(g, guard, 0.1, Math.max(0.1, py - DECK_Y), 0.1, x + e * hw, (py + DECK_Y) / 2, pz + s * 0.02, { r: 0.006 });
   }
   return g;
 }

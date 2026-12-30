@@ -440,6 +440,17 @@ export function pole(g: THREE.Object3D, x: number, y: number, z: number, ry = 0,
   return v3(0, h + 0.08, 2.3).applyAxisAngle(v3(0, 1, 0), ry).add(v3(x, y, z));
 }
 
+/** A lamp on a pipe that is clamped to a deck's railing, three metres over the floor and leaning in over it towards `ry`. Returns where its light is. */
+export function deckLamp(g: THREE.Object3D, x: number, y: number, z: number, ry = 0): V3 {
+  const p = node(g, x, y, z, { ry });
+  bar(p, wire, v3(0, 0.1, 0), v3(0, 2.7, 0), 0.032, 6);
+  bar(p, wire, v3(0, 2.68, 0), v3(0, 3.06, 0.5), 0.03, 6);
+  for (const h of [0.5, 1.05]) box(p, dark, 0.13, 0.08, 0.13, 0, h, 0, { r: 0 });
+  const head = node(p, 0, 3.05, 0.6, { rx: -0.44 });
+  turn(head, dark, [[0, 0.3], [0.1, 0.29], [0.14, 0.14], [0.15, 0.02], [0.24, -0.06], [0.22, -0.07]], 0, 0, 0, { seg: 10 });
+  return v3(0, 2.98, 0.56).applyAxisAngle(v3(0, 1, 0), ry).add(v3(x, y, z));
+}
+
 /** Everything round the line, a department at a time. */
 export const DEPARTMENTS: ((g: THREE.Object3D, lit: Lit, height: Height) => void)[] = [rawMill, gasPath, stores, clinker, finishMill, cement, coal, control, power, pipes];
 export const WEAR = { mudTop: 2, mudBottom: 0, mud: 0.4, dust: 0.9 };
