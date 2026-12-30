@@ -53,7 +53,7 @@ export function start(root: HTMLElement, spec: Figure) {
       stale = false;
       const s = { ...state };
       let ms = 0;
-      let code = 0;
+      let code = undefined as number | undefined;
       try {
         const timed = (to: Ask): Ask => async (args, files) => {
           const r = await to(args, files);
@@ -71,8 +71,9 @@ export function start(root: HTMLElement, spec: Figure) {
         if (say.innerHTML !== sentence) say.innerHTML = sentence;
         shot = spec.shot(s, data);
         command.innerHTML = wrapped(shot.args);
-        // An answer that the figure had already keeps the line that came with it.
-        if (ms) {
+        // An answer that the figure had already keeps the line that came with it. The time doesn't tell the two apart: Firefox
+        // counts whole milliseconds, and a small question takes less than one.
+        if (code !== undefined) {
           exit.textContent = `exit ${code} · ran here in ${Math.max(1, Math.round(ms))} ms`;
           exit.dataset.exit = String(code);
         }
