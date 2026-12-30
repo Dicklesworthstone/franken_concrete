@@ -331,10 +331,14 @@ interface Square {
   foot(x: number, y: number): number;
   deck: Graded["deck"];
   rise: THREE.IUniform<number>;
-  /** Its trees, the mesh of their cards, and which of these the grove stands in for. */
+  /** Its trees, the mesh of their cards once that is made, and which of these the grove stands in for. */
   cards: Card[];
-  woods: THREE.Mesh;
+  woods?: THREE.Mesh;
+  plant(book: Book): THREE.Mesh;
   out: Set<number>;
+  /** How far the trees have grown since they came, 0 to 1, and how much of their height they have. */
+  grown: number;
+  tall: THREE.IUniform<number>;
   /** How far it has come in, 0 to 1. */
   shown: number;
   uIn: THREE.IUniform<number>;
@@ -479,7 +483,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     return Math.hypot(at[0] - x, at[1] - y) < Math.hypot(...slab) / 2 + 9 + room || from(x, y, [gate.x, gate.y], at) < 13 + room || (gate.track !== undefined && from(x, y, gate.track, gate.rest[0]!) < 5 + room);
   };
 
-  function* build(i: number, j: number, bytes: Uint8Array, picture: THREE.Texture, dots: ImageData | undefined, trees: Book): Generator<void, Square> {
+  function* build(i: number, j: number, bytes: Uint8Array, picture: THREE.Texture, dots: ImageData | undefined): Generator<void, Square> {
     const [west, south] = [town.x + i * SIDE, town.y + j * SIDE];
     const inside = (x: number, y: number) => x > west - 80 && x < west + SIDE + 80 && y > south - 80 && y < south + SIDE + 80;
     const own_ = yards_.filter((o) => Math.abs(o.x - west - 500) < 800 && Math.abs(o.y - south - 500) < 800);
@@ -1125,10 +1129,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       for (const o of [stone, bridges[0]]) if (o) o.customDepthMaterial = uIn.value < 1 ? thin : undefined;
     };
     cast();
-    const rise = { value: 0 };
-    const woods = trees.plant(cards, rise);
-    woods.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(SIDE / 2, heights[(n * n) >> 1]!, -SIDE / 2), SIDE * 0.76);
-    woods.frustumCulled = true;
+    const tall = { value: 0.001 };
     const parts = [ground, ...strips, stone, ...bridges];
     parts.forEach((o, k) => {
       o.receiveShadow = true;
@@ -1137,7 +1138,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     });
     blocks.computeBoundingSphere();
     if (bridges.length) bearing.computeBoundingSphere();
-    const square = new THREE.Group().add(...parts, woods);
+    const square = new THREE.Group().add(...parts);
     square.position.set(west, 0, -south);
     /* What grass finds there. */
     const stands = (x: number, y: number) => full[Math.floor(clamp(y / 4, 0, 249)) * 250 + Math.floor(clamp(x / 4, 0, 249))] === 1;
@@ -1168,18 +1169,26 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       soil,
       foot,
       deck: graded.deck,
-      rise,
+      rise: { value: 0 },
       cards,
-      woods,
+      plant(book) {
+        const woods = book.plant(cards, tall);
+        woods.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(SIDE / 2, heights[(n * n) >> 1]!, -SIDE / 2), SIDE * 0.76);
+        woods.frustumCulled = true;
+        return (this.woods = woods);
+      },
       out: new Set(),
+      grown: 0,
+      tall,
       shown: 0,
       uIn,
       cast,
       dispose() {
         thin.dispose();
-        for (const g of [floor, roads, decks, bearing, blocks, woods.geometry]) g.dispose();
-        for (const o of [...parts, woods]) (o.material as THREE.Material).dispose();
-        woods.customDepthMaterial?.dispose();
+        const { woods } = this;
+        for (const g of [floor, roads, decks, bearing, blocks, woods?.geometry]) g?.dispose();
+        for (const o of [...parts, woods]) (o?.material as THREE.Material | undefined)?.dispose();
+        woods?.customDepthMaterial?.dispose();
         picture.dispose();
       },
     };
@@ -1190,11 +1199,36 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
   let wanted = new Set<string>();
   /** Goes up when all of them are let go of. What was on its way then has come for nothing. */
   let age = 0;
-  let [turn, sorted]: [Promise<unknown>, Promise<unknown> | undefined] = [Promise.resolve(), undefined];
+  let sorted: Promise<unknown> | undefined;
+  /** The pictures of the trees. They take a second or two to draw the first time, and no street waits for them. */
+  let pages: Book | undefined;
+  void book().then((b) => (pages = b));
+  /** Where the truck is. */
+  let here: readonly [number, number] = [0, 0];
+  /** The squares that have come and are to be built: one after another, or two would fight over the time between pictures. */
+  const jobs: { i: number; j: number; run(): Promise<void> }[] = [];
+  let building = false;
+  const work = async () => {
+    if (building) return;
+    building = true;
+    const far = ({ i, j }: { i: number; j: number }) => Math.max(Math.abs(town.x + (i + 0.5) * SIDE - here[0]), Math.abs(town.y + (j + 0.5) * SIDE - here[1]));
+    // The one under the truck comes first, wherever that has got to.
+    while (jobs.length) await jobs.splice(jobs.reduce((best, job, k) => (far(job) < far(jobs[best]!) ? k : best), 0), 1)[0]!.run();
+    building = false;
+  };
+  /** Trees that come later than their square grow on it all the same. */
+  const wood = async (q: Square) => {
+    const woods = q.plant(await book());
+    await prepare(woods);
+    // By now the truck may be somewhere else.
+    if (!q.group.parent) return q.dispose();
+    q.group.add(woods);
+    ride.onUp?.();
+  };
   const fetched = async (name: string, born: number) => {
     const [i, j] = name.split("-").map(Number) as [number, number];
     sorted ??= Promise.all([slowly(sort()), bring(STREETS.rises, async (r) => readRises(new Uint8Array(await r.arrayBuffer()))).catch((): Rises => new Map())]).then(([map, rises]) => ([through, heights_] = [map, rises]));
-    const [bytes, trees] = await Promise.all([bring(`${STREETS.folder}/${name}.bin`, async (r) => new Uint8Array(await r.arrayBuffer())), book(), sorted]);
+    const [bytes] = await Promise.all([bring(`${STREETS.folder}/${name}.bin`, async (r) => new Uint8Array(await r.arrayBuffer())), sorted]);
     // The photograph comes first, after the four lengths.
     let [p, sizes] = [0, [] as number[]];
     while (sizes.length < 4) {
@@ -1221,15 +1255,17 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     picture.generateMipmaps = false;
     picture.minFilter = THREE.LinearFilter;
     picture.needsUpdate = true;
-    // One after another, so that two don't fight over the time between pictures.
-    const mine = turn.then(async () => {
+    const made = async () => {
       if (!wanted.has(name) || born !== age) return undefined;
-      const square = await slowly(build(i, j, bytes, picture, dots, trees));
+      const square = await slowly(build(i, j, bytes, picture, dots));
+      if (pages) square.group.add(square.plant(pages));
       await prepare(square.group);
       return square;
+    };
+    return new Promise<Square | undefined>((done, failed) => {
+      jobs.push({ i, j, run: () => made().then(done, failed) });
+      void work();
     });
-    turn = mine.catch(() => {});
-    return mine;
   };
   const drop = (name: string) => {
     const s = squares.get(name);
@@ -1285,7 +1321,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     for (const q of squares.values()) {
       if (typeof q !== "object") continue;
       const [sx, sz] = [q.group.position.x, q.group.position.z];
-      const ripe = ride.shown === 1 && q.rise.value === 1;
+      if (!q.woods) continue;
+      const ripe = ride.shown === 1 && q.tall.value === 1;
       const clear = ex > sx - last && ex < sx + SIDE + last && ez < sz + last && ez > sz - SIDE - last;
       if (!ripe || !clear) {
         for (const i of q.out) planted.hide(q.woods, i, false);
@@ -1304,7 +1341,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
           in_ = grove!.put(t.kind, light || d > LEAVES.mid ? "far" : "mid", matrix, tintOf(i, tint), t.height);
         }
         if (in_ === was) return;
-        planted!.hide(q.woods, i, in_);
+        planted!.hide(q.woods!, i, in_);
         if (in_) q.out.add(i);
         else q.out.delete(i);
       });
@@ -1331,13 +1368,13 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       }
       const round = (reach: number) => {
         const out = new Set<string>();
-        // The square under the truck comes first.
         for (const a of [0, -reach, reach]) for (const b of [0, -reach, reach]) {
           const [i, j] = [Math.floor((x + a - town.x) / SIDE), Math.floor((y + b - town.y) / SIDE)];
           if (there(i, j)) out.add(`${i}-${j}`);
         }
         return out;
       };
+      here = [x, y];
       wanted = round(NEAR);
       const kept = round(FAR);
       for (const name of [...squares.keys()]) if (!kept.has(name) && squares.get(name) !== "coming") drop(name);
@@ -1352,6 +1389,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
             squares.set(name, s);
             if (!wanted.has(name)) return drop(name);
             group.add(s.group);
+            if (!s.woods) wood(s).catch((e) => console.warn(`Trees of square ${name}: ${e}`));
             ride.onUp?.();
           },
           (e) => {
@@ -1387,6 +1425,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
         q.shown = Math.min(1, q.shown + s * 1.4);
         q.uIn.value = q.shown * ride.shown;
         q.rise.value = Math.max(0.001, 1 - (1 - q.uIn.value) ** 3);
+        if (q.woods?.parent) q.grown = Math.min(1, q.grown + s * 1.4);
+        q.tall.value = Math.max(0.001, 1 - (1 - q.grown * ride.shown) ** 3);
         q.cast();
       }
       all.visible = ride.shown > 0;
