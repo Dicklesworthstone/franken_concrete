@@ -53,12 +53,16 @@ export function keepSeat() {
       return;
     }
   };
-  const back = () => {
+  /** How far the seat has come away from the reader's line, where there is one. */
+  const strayed = () => {
     const seat = seats.find((s) => s.el.getClientRects().length);
     if (!seat) return;
     const box = boxOf(seat.el);
-    const off = box.top + box.height * seat.part - line();
-    if (Math.abs(off) <= (lost ? 2 : innerHeight * most)) return;
+    return box.top + box.height * seat.part - line();
+  };
+  const back = () => {
+    const off = strayed();
+    if (off === undefined || Math.abs(off) <= (lost ? 2 : innerHeight * most)) return;
     lost = true;
     scrollBy({ top: off, behavior: "instant" });
   };
@@ -68,10 +72,8 @@ export function keepSeat() {
    * else, and far from the seat, it was the reader who moved.
    */
   const moved = () => {
-    const seat = seats.find((s) => s.el.getClientRects().length);
-    if (!seat) return false;
-    const box = boxOf(seat.el);
-    if (Math.abs(box.top + box.height * seat.part - line()) < innerHeight * 1.5) return false;
+    const off = strayed();
+    if (off === undefined || Math.abs(off) < innerHeight * 1.5) return false;
     return [down, Math.min(down, tall() - innerHeight), (down * tall()) / long].every((y) => Math.abs(scrollY - y) > innerHeight);
   };
   const settled = () => {
@@ -98,6 +100,9 @@ export function keepSeat() {
       // While the window is changing, it is the browser that scrolls, not the reader. Safari does so before it says that
       // the width is another.
       if (rest || innerWidth !== width) return;
+      // Something grew above, and the browser made up for it: the page is further down, and the reader sees what they saw.
+      const off = strayed();
+      if (off !== undefined && Math.abs(off) < 1) return void ([down, long] = [scrollY, tall()]);
       seats = [];
       clearTimeout(still);
       still = window.setTimeout(sit, 150);

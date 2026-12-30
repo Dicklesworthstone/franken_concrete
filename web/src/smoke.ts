@@ -1360,6 +1360,29 @@ async function ways(browser: Browser, name: string) {
         return Math.round(scrollY);
       });
       expect(jumped === 0, `${name}: a new width at ${wide} takes a reader who has just gone to the top back down ${jumped}px`);
+      // What gets its height above the reader moves the page too, and the browser makes up for it by itself. That was not the
+      // reader: when it has another height at the next width, they still get their place back.
+      const strayed = await turned.page.evaluate(async () => {
+        const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+        const agents = document.querySelector("#agents")!;
+        const top = () => agents.getBoundingClientRect().top;
+        agents.scrollIntoView({ block: "start", behavior: "instant" });
+        await wait(900);
+        const was = top();
+        const more = document.createElement("div");
+        more.style.height = "1700px";
+        agents.previousElementSibling!.before(more);
+        await wait(80);
+        const y = scrollY;
+        document.documentElement.style.overflowAnchor = "none";
+        more.remove();
+        scrollTo({ top: y, behavior: "instant" });
+        Object.defineProperty(window, "innerWidth", { configurable: true, value: innerWidth - 100 });
+        dispatchEvent(new Event("resize"));
+        await wait(900);
+        return Math.round(top() - was);
+      });
+      expect(Math.abs(strayed) < most, `${name}: at ${wide} the reader is ${strayed}px from their place when something above grew and shrank`);
       await turned.done();
     }),
   );
