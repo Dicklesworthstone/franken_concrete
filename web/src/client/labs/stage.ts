@@ -124,6 +124,8 @@ export interface Room {
   go(look: Look | (() => Look), jump?: boolean, ms?: number): void;
   /** How far the last glide has come, 0 to 1, for what has to change along with it. */
   gliding(): number;
+  /** How far the camera is from what it looks at in the picture that is being made. A step of `always` is told before it's drawn. */
+  distance(): number;
   pins(list: Pin[]): void;
   /** Calls `step(0..1)` over some milliseconds. A second motion under the same name replaces the first. */
   move(name: string, ms: number, step: (t: number) => void): void;
@@ -636,12 +638,13 @@ export function room(stage: Stage, o: RoomOptions): Room {
   const loops: ((s: number) => void)[] = [];
   /** When the first picture was drawn, which shows the scene as the still picture before it did. */
   let born = 0;
+  const distance = () => look.distance * (layout.frame?.[2] ?? 1) * zoomed;
   const frame = (now: number) => {
     if (follow && !moves.has("look")) look = follow();
     const sway = still || !mouse ? 0 : Math.sin((now - born) / 9000) * (o.sway ?? 3);
     const [a, e] = [THREE.MathUtils.degToRad(look.turn + turned + sway), THREE.MathUtils.degToRad(clamp(look.rise + raised, ...(o.rise ?? [12, 80])))];
     const set = layout.frame;
-    const d = look.distance * (set?.[2] ?? 1) * zoomed;
+    const d = distance();
     camera.position.set(look.at.x + Math.sin(a) * Math.cos(e) * d, look.at.y + Math.sin(e) * d, look.at.z + Math.cos(a) * Math.cos(e) * d);
     camera.lookAt(look.at);
     camera.near = d / 40;
@@ -1026,6 +1029,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     detail,
     strained: () => sharp < 0.6 && usual > 1 / 36,
     still,
+    distance,
     gliding: () => (moves.has("look") ? smooth(clamp((performance.now() - glideFrom) / glideFor)) : 1),
     go(wanted, jump, ms = 1500) {
       const from = { ...look, at: look.at.clone() };

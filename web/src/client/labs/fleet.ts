@@ -397,12 +397,17 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     if (!scene || !bars) return;
     const { look } = scene;
     // Sizes follow the camera, and glide when it goes from one look to another.
-    const from = drawnAt || LOOKS[look].from * (r.narrow() ? 1.4 : 1);
     const want = LOOKS[look];
+    const there = want.from * (r.narrow() ? 1.4 : 1);
+    const from = drawnAt || there;
     const k = look === "city" ? (from / want.from) ** 0.72 : Math.max(1, from / TRUE[look]) ** 0.72;
     const soft = size.truck && s ? 1 - Math.exp(-s * 4.5) : 1;
-    size.truck = size.truck ? size.truck * ((want.truck * k) / size.truck) ** soft : want.truck * k;
-    size.place = size.place ? size.place * ((want.place * k) / size.place) ** soft : want.place * k;
+    // The camera flies in faster than they glide. On the way nothing looks larger than it does there, or the camera would end up
+    // inside a truck. And nothing is ever smaller than it is.
+    const most = look === "city" ? Infinity : Math.max(1, from / there);
+    const glide = (was: number, to: number) => clamp(was ? was * (Math.max(1, to) / was) ** soft : to, 1, most);
+    size.truck = glide(size.truck, want.truck * k);
+    size.place = glide(size.place, want.place * k);
     truth = look === "truck" ? smooth(clamp((2.6 - size.truck) / 1.5)) : 0;
     land.from(from);
     const sky = sunAt(new Date(Date.UTC(2026, 9, 15, 5) + second * 1000), 29.45, -98.5);
@@ -905,7 +910,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       if (minute !== told || !playing) tell({ at: (told = minute) + 0.5, play: playing });
     }
     steer(s);
-    drawnAt = r.camera.near * 40;
+    drawnAt = r.distance();
     visit(s);
     follow(s);
     sprung(playing ? s * LOOKS[scene.look].pace : s);
