@@ -42,6 +42,7 @@ import aimPanel from "./panels/aim";
 import earlyPanel from "./panels/early";
 import billsPanel from "./panels/bills";
 import dollarPanel from "./panels/dollar";
+import bindsPanel from "./panels/binds";
 import co2Panel from "./panels/co2";
 import leftoverPanel from "./panels/leftover";
 import ownersPanel from "./panels/owners";
@@ -113,6 +114,7 @@ const rests = knows.has("kiln year");
 /** Whether it can play a cement plant’s stock from today on yet. */
 const lasts = knows.has("kiln stock");
 const counts = knows.has("kiln carbon");
+const binds = knows.has("reg status");
 /** Whether it can tell who had which plant yet. */
 const owned = knows.has("twin owners");
 /** Whether it knows the docks yet. */
@@ -822,7 +824,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: proof.label,
       title: proof.headline,
       lede: "The mix and raw mix solvers return a proof with every optimum. A separate checker goes over it in exact arithmetic and rejects anything that doesn’t add up.",
-      jumps: [["check", "Tamper with an answer"], ["silo", "Count the silo"], ["evidence", "What a guess can become"], ["refuse", "Every refusal"], ["agents", "An agent’s session"], ["map", `All ${verbs.length} commands`]],
+      jumps: [["check", "Tamper with an answer"], ["silo", "Count the silo"], binds && ["binds", "Which rules apply"], ["evidence", "What a guess can become"], ["refuse", "Every refusal"], ["agents", "An agent’s session"], ["map", `All ${verbs.length} commands`]],
       sections: [
         {
           id: "check",
@@ -845,6 +847,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
           to: tryIt("ledger audit"),
           body: siloPanel(),
         },
+        binds &&
+          {
+            id: "binds",
+            verb: "reg status",
+            title: "Know which federal rules apply, *on any day you pick*.",
+            text: "Courts stay a rule, agencies move its dates, and last year’s checklist is wrong. The engine follows twelve rules, laws and standards of this trade to the documents behind them. Go back a year, and it answers with what was known by then.",
+            to: tryIt("reg status"),
+            body: bindsPanel(),
+          },
         {
           id: "evidence",
           verb: "evidence derive",

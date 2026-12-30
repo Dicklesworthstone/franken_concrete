@@ -1,0 +1,168 @@
+/* Rules as strips on a calendar, with the day that the reader chose, and a card on one of them. */
+.bound {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 1.6rem 2.2rem;
+}
+.calendar > p,
+.calendar button {
+  display: grid;
+  grid-template-columns: minmax(0, 13.5rem) minmax(0, 1fr) 4.2rem;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+}
+.calendar > p {
+  margin: 0 0 0.3rem;
+  padding: 0 0.6rem;
+  font: 500 0.74rem / 1.4 var(--mono);
+  color: var(--muted);
+}
+.calendar > p i {
+  position: relative;
+  height: 1.1rem;
+  font-style: normal;
+}
+.calendar > p b {
+  position: absolute;
+  font-weight: 500;
+}
+.calendar > p span:last-child {
+  text-align: right;
+}
+.calendar ol {
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+.calendar button {
+  min-height: 2.35rem;
+  padding: 0.2rem 0.6rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--soft);
+  font: 500 0.88rem / 1.25 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.calendar button:hover {
+  background: rgb(255 255 255 / 4%);
+}
+.calendar button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+}
+.calendar button i {
+  position: relative;
+  align-self: stretch;
+  /* A line at the start of every year. */
+  background: repeating-linear-gradient(90deg, var(--line-2) 0 1px, transparent 1px 25%);
+}
+.calendar button u {
+  position: absolute;
+  inset: 0.62rem auto;
+  min-width: 2px;
+  border-radius: 3px;
+}
+.calendar .yes {
+  background: var(--c);
+}
+.calendar .open {
+  background: repeating-linear-gradient(115deg, #66717f 0 3px, transparent 3px 7px);
+}
+.calendar .untold {
+  height: 1px;
+  margin-top: 0.33rem;
+  background: repeating-linear-gradient(90deg, #66717f 0 3px, transparent 3px 6px);
+}
+.calendar button s {
+  position: absolute;
+  top: -0.2rem;
+  bottom: -0.2rem;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+}
+.calendar button em {
+  font: 500 0.78rem / 1.3 var(--mono);
+  text-align: right;
+}
+.calendar .key .line {
+  width: 2px;
+  background: #fff;
+}
+.calendar .key .untold {
+  margin-top: 0;
+}
+.rule-card {
+  padding-left: 1.6rem;
+  border-left: 1px solid var(--line-2);
+}
+.rule-card h4 {
+  margin: 0.4rem 0 0.5rem;
+  font: 600 1.05rem / 1.35 var(--sans);
+  text-wrap: balance;
+}
+.rule-card > p:not(.micro) {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.rule-card dl {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1.1rem 0 0;
+}
+.rule-card dt {
+  font: 500 0.74rem / 1.4 var(--mono);
+  color: var(--muted);
+}
+.rule-card dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.9rem;
+}
+.rule-card small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+@media (max-width: 62rem) {
+  .bound {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rule-card {
+    padding: 1.1rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--line-2);
+  }
+}
+@media (max-width: 40rem) {
+  .calendar > p span:first-child {
+    display: none;
+  }
+  .calendar > p,
+  .calendar button {
+    grid-template-columns: minmax(0, 1fr) 4.2rem;
+    gap: 0.15rem 0.6rem;
+  }
+  .calendar > p i {
+    grid-column: 1 / -1;
+  }
+  .calendar > p span:last-child {
+    display: none;
+  }
+  .calendar button {
+    min-height: 3.1rem;
+  }
+  .calendar button i {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 1.1rem;
+  }
+  .calendar button u {
+    inset: 0.25rem auto;
+  }
+}

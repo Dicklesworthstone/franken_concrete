@@ -1,6 +1,6 @@
 /** Holds the numbers written into the page's sentences to what the engine answers, and the opening's trucks to the road. */
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { LENGTH, place } from "./client/routes";
 import { run } from "./client/wasi";
@@ -64,6 +64,7 @@ import wait from "./figures/wait";
 import stops from "./figures/stops";
 import dollar from "./figures/dollar";
 import leftover from "./figures/leftover";
+import binds, { RULES, dayOf as asKnownOn } from "./figures/binds";
 import co2, { BEFORE } from "./figures/co2";
 import { args as co2Args, files as co2Files } from "./scenarios/co2";
 import { site, stateName } from "./names";
@@ -81,6 +82,22 @@ records.load = async (name) => (name as string) === "haul" ? asCompiled("archive
 
 const wasm = readFileSync(resolve(import.meta.dir, "../engine/dist/fconc.wasm"));
 const module = await WebAssembly.compile(wasm);
+test("no two figures begin their styles with the same class", () => {
+  // Several figures stand on one page, and `.co2` once meant the fuel's drawing and the plant's.
+  const dir = join(import.meta.dir, "styles");
+  const by = new Map<string, Set<string>>();
+  for (const file of readdirSync(dir).filter((f) => /^5-(?!story)/.test(f))) {
+    const css = readFileSync(join(dir, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, list] of css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g))
+      for (const one of list!.split(/,(?![^(]*\))/)) {
+        const name = one.trim().match(/^(?::is\()?[.#]([\w-]+)/)?.[1];
+        if (name) by.set(name, (by.get(name) ?? new Set()).add(file));
+      }
+  }
+  expect(by.size).toBeGreaterThan(40);
+  expect([...by].filter(([, files]) => files.size > 1).map(([name, files]) => `${name}: ${[...files].join(", ")}`)).toEqual([]);
+});
+
 test("names from the federal files read as people write them", () => {
   for (const [name, state, said] of [
     ["LAFARGE NORTH AMERICA, INC. - BISMARK TERMINAL", "ND", "Lafarge North America, Bismarck Terminal, ND"],
@@ -1250,6 +1267,34 @@ test("a plant's CO2 reads as the recorded answer does, and its parts make up the
   const { stone, solid, gas, rest } = d.parts;
   expect(Math.abs(stone + solid + gas + rest - d.cement)).toBeLessThan(1);
 });
+
+test.skipIf(!knows.has("reg status"))("the rules on the calendar turn on the days when the engine's answers do, and each reads well", async () => {
+  says("The engine follows twelve rules, laws and standards of this trade");
+  const first = await binds.run(ask, binds.state);
+  expect(first.now.instruments).toHaveLength(12);
+  expect(binds.say(binds.state, first)).toBe("<b>Buy America for cement and wet concrete does not apply on December 28, 2026.</b> It says: “wet concrete should not be considered a manufactured product if not dried or set prior to reaching the work site.”");
+  const cement = { ...binds.state, who: "cement" as const };
+  expect(binds.say(cement, await binds.run(ask, cement))).toBe("<b>The silica limit of 50 micrograms does not apply on December 28, 2026.</b> A court of appeals has stayed the days by which mines must comply.");
+  const stands = (a: (typeof first)["now"]) => a.instruments.map((i) => `${a.valid < i.told_from} ${i.duties.map((d) => d.binding.binds)}`).join("; ");
+  for (const known of [2, 23]) {
+    const { days } = await binds.run(ask, { ...binds.state, known });
+    expect(days.length).toBeGreaterThan(5);
+    // Nothing changes between two days that are drawn: the last day before each still stands as the one it follows.
+    for (const [i, day] of days.slice(1).entries()) {
+      const eve = new Date(Date.parse(day.valid) - 86_400_000).toISOString().slice(0, 10);
+      const a = (await ask(["reg", "status", "--valid", eve, "--record", asKnownOn(known)])).data;
+      expect(stands(a), `${eve}, as known on ${asKnownOn(known)}`).toBe(stands(days[i]!));
+    }
+  }
+  for (const who of ["cement", "concrete"] as const)
+    for (const known of [0, 3, 8, 14, 23])
+      for (const ended of who === "cement" && known > 8 ? [false, true] : [false])
+        for (const [rule] of RULES[who]) {
+          const s = { who, known, ended, rule };
+          const d = await binds.run(ask, s);
+          expect(`${binds.say(s, d)}${binds.view(s, d)}`, JSON.stringify(s)).not.toMatch(/NaN|undefined|null|Invalid/);
+        }
+}, 120_000);
 
 test.skipIf(!knows.has("kiln carbon"))("less heat, more gas and less clinker each bring a plant's CO2 down, and the parts always make up the whole", async () => {
   for (const [key, values] of [["gas", [0, 50, 100]], ["heat", [6, 3.65, 2.75]], ["clinker", [95, 91, 60]]] as const) {
