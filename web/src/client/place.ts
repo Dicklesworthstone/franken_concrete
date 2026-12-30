@@ -8,7 +8,7 @@ const KEY = `place:${location.pathname}`;
 /** A script among them has no box: its top is always 0, and as the last one it would be taken for where the reader is. */
 const sections = () => [...document.querySelectorAll<HTMLElement>("main > :not(script), .sec")];
 
-addEventListener("pagehide", () => {
+const keep = () => {
   const list = sections();
   // The last one that starts above the middle of the screen: the innermost where one holds another.
   const i = list.findLastIndex((el) => el.getBoundingClientRect().top <= innerHeight / 2);
@@ -18,6 +18,17 @@ addEventListener("pagehide", () => {
   } catch {
     // Without storage the browser's own way has to do.
   }
+};
+// When one page fades into the next, Chrome has already laid the old one out differently by the time it is hidden, a few
+// hundred pixels shorter. Its swap comes before that. Browsers without one, and tabs that are closed, only hide the page.
+let swapped = false;
+addEventListener("pageswap", () => {
+  keep();
+  swapped = true;
+});
+addEventListener("pagehide", () => {
+  if (!swapped) keep();
+  swapped = false;
 });
 
 /** Goes back to that place, if this visit is a return to one. Says whether it was. */

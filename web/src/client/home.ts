@@ -25,13 +25,17 @@ if (!comeBack() && named) {
     const late = [...document.querySelectorAll(LATE)];
     const at = late.findIndex((s) => s.contains(target) || target.contains(s) || target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING);
     if (at >= 0) for (const s of late.slice(Math.max(0, at - 1), at + 2)) layOut(s);
-    // Older Safaris don't keep a reader's place when something above it grows, so there all of that is done beforehand.
-    if (!CSS.supports("overflow-anchor", "auto"))
+    const above = () => {
       for (const s of late) if (target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING) layOut(s);
-    let [held, placed] = [true, false];
+    };
+    // Older Safaris don't keep a reader's place when something above it grows, so there all of that is done beforehand.
+    if (!CSS.supports("overflow-anchor", "auto")) above();
+    const tall = () => document.documentElement.scrollHeight;
+    /** How tall the page was when it was last put in its place. */
+    let [held, long] = [true, -1];
     const pin = () => {
-      placed = true;
       target.scrollIntoView({ block: "start", behavior: "instant" });
+      long = tall();
     };
     const grown = new ResizeObserver(pin);
     const release = () => {
@@ -39,9 +43,16 @@ if (!comeBack() && named) {
       grown.disconnect();
     };
     // Whoever touches the page at once starts from the right place all the same. Later the page must not move under a
-    // press: its release would come down on something else, and the click would be lost.
+    // press: its release would come down on something else, and the click would be lost. Nobody holds the place from then on,
+    // and Chrome loses it one time in five while the sections above get their height, so they all get it now.
     const touched = () => {
-      if (held && !placed) pin();
+      if (!held) return;
+      // It may have grown a moment ago, and would only be put back in its place with the next frame.
+      const there = tall() === long;
+      const top = target.getBoundingClientRect().top;
+      above();
+      if (there) scrollBy({ top: target.getBoundingClientRect().top - top, behavior: "instant" });
+      else pin();
       release();
     };
     for (const kind of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(kind, touched, { once: true, passive: true });

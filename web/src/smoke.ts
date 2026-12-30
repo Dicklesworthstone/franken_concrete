@@ -1088,8 +1088,8 @@ async function hasty(browser: Browser, name: string) {
     }],
   ] as const) {
     await turn(page, path);
-    await page.waitForSelector(`#fig-${id} :is(select, button)`, { state: "attached" });
-    if (id === "evidence") await page.waitForSelector("#fig-evidence select", { state: "attached" });
+    // Buttons are there from the start, and a list comes when its section is laid out.
+    await page.waitForSelector(`#fig-${id} ${id === "dependence" ? "button" : "select"}`, { state: "attached" });
     const was = await page.locator(`#fig-${id} [data-say]`).textContent();
     await page.evaluate(set);
     expect(await page.evaluate((id) => document.querySelector<HTMLElement>(`#fig-${id}`)!.dataset.ready === undefined, id), `${name}: ${id} listened already, so this checked nothing`);
@@ -1300,9 +1300,10 @@ async function ways(browser: Browser, name: string) {
     }),
   );
   // A press never moves the page, or its release would come down on something else and the click would be lost.
-  // With its first frame the page has gone to its section. Before that a touch is what takes it there, so the clock won't do.
+  // While its sections get their height a touch is what takes the page to its place, so this waits until they all have it.
   const pressed = () =>
-    addEventListener("DOMContentLoaded", () =>
+    addEventListener("DOMContentLoaded", function wait() {
+      if (document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)")) return void setTimeout(wait, 50);
       requestAnimationFrame(() =>
         requestAnimationFrame(() =>
           setTimeout(() => {
@@ -1310,10 +1311,10 @@ async function ways(browser: Browser, name: string) {
             const was = scrollY;
             dispatchEvent(new Event("pointerdown"));
             document.documentElement.dataset.pressed = String(Math.round(scrollY - was));
-          }, 400),
+          }, 100),
         ),
-      ),
-    );
+      );
+    });
   await Promise.all(
     [DESK, PHONE].map(async (size) => {
       const wide = size.viewport!.width;
@@ -1413,10 +1414,15 @@ async function ways(browser: Browser, name: string) {
   await phone.page.waitForURL(/\/kiln\/$/);
   expect(/cheapest rock/.test((await phone.page.locator("h1").textContent()) ?? ""), `${name}: the menu doesn’t lead to the kiln`);
   // From there on to the next chapter, and back to where the reader was.
-  await phone.page.locator("#onward .ahead").first().click();
+  const foot = phone.page.locator("#onward .ahead").first();
+  const stands = () => foot.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await phone.page.waitForFunction(() => !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)"));
+  await foot.scrollIntoViewIfNeeded();
+  const stood = await stands();
+  await foot.click();
   await phone.page.waitForURL(/\/market\/$/);
   await phone.page.goBack({ waitUntil: "load" });
-  await phone.page.waitForFunction(() => document.querySelector("#onward")!.getBoundingClientRect().top < innerHeight).catch(() => faults.push(`${name}: going back doesn’t return to the foot of the chapter`));
+  await phone.page.waitForFunction((was) => Math.abs(document.querySelector("#onward .ahead")!.getBoundingClientRect().top - was) < 40, stood, { timeout: 10_000 }).catch(async () => faults.push(`${name}: the way on from the chapter stood at ${stood} px, and at ${await stands()} after going back to it`));
   await phone.done();
 }
 
