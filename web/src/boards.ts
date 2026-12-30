@@ -128,12 +128,15 @@ export function questions(broken: Played) {
   const cards: Card[] = [
     ["Dispatcher", "dispatch", "The plant goes down at 07:14 for an hour. What do I lose?", `${summary(broken)} That costs $${Math.round(broken.cost).toLocaleString("en-US")} under the example contract.`, "dispatch economics", "#simulate"],
     ...(stills.has("trucks") ? [["Fleet owner", "dispatch", "How many trucks should we own?", brief("trucks"), "gym fleet", "#trucks"] as Card] : []),
+    ...(stills.has("leftover") ? [["Owner", "dispatch", "Does a small load pay for its truck?", brief("leftover"), "recon margin", "#leftover"] as Card] : []),
     ["Driver", "load", "The load came out stiff. Can it still take water?", brief("hose"), "load adjust", "#water"],
     ["Quality manager", "strength", "If our tests scattered less, how much cement could come out?", say("margin"), "mix compare", "#margin"],
     ...(stills.has("heat") ? [["Bridge engineer", "strength", "How hot will the middle of this footing get?", brief("heat"), "twin pour", "#heat"] as Card] : []),
     ["Kiln chemist", "kiln", "What is the cheapest raw mix that holds on every assay?", say("rawmix"), "rawmix solve", "#rawmix"],
+    ...(stills.has("co2") ? [["Plant manager", "kiln", "How much CO₂ comes with a tonne of our cement?", brief("co2"), "kiln carbon", "#co2"] as Card] : []),
     ["Estimator", "market", "Should I hold the plant for a job we might not win?", say("reserve"), "market reserve", "#reserve"],
     ["Market analyst", "market", "How much clinker did one Missouri plant really make?", say("country"), "twin bounds", "#country"],
+    ...(stills.has("binds") ? [["Contracts office", "proof", "Does Buy America cover ready-mix?", brief("binds"), "reg status", "#binds"] as Card] : []),
     ["Agent builder", "proof", "What will my agent be told when the answer is no?", `<b>One of ${refusals.length} numbered refusals,</b> with what broke and the next step.`, "refusal explain", "#refuse"],
   ];
   return `<ul class="asks">${cards.map(([who, chapter, ask, answer, name, to]) => `<li class="reveal" data-chapter="${chapter}"><a href="${to}"><p class="micro tint">${who}</p><h3>${ask}</h3><p class="answer">${answer}</p><code>fconc ${name}</code>${icon("right")}</a></li>`).join("")}</ul>`;

@@ -65,7 +65,7 @@ export const CARDS: Record<"home" | "dispatch" | "load" | "strength" | "kiln" | 
     chapter: "dispatch",
     kick: "Terminal",
     head: ["Ask it", "something", "*real.*"],
-    facts: [`${verbs.length} commands`, "Real records loaded", `${fetched()} MB engine`],
+    facts: [`${verbs.length} commands`, "Real records", `${fetched()} MB engine`],
     alt: "A terminal window showing the cheapest cubic yard at Missouri prices, with the words: Ask it something real.",
   },
 };
