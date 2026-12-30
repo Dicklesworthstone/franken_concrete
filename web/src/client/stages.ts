@@ -256,13 +256,14 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   }
   canvas.addEventListener("dblclick", () => send({ home: true }));
 
+  // Before it takes its turn: a scene whose scripts are late must not hold up those that have theirs.
+  if (worker) await scripts;
   // In Firefox each has a thread of its own.
   if (!page.alone) {
     await turn(stage);
     void opened.catch(() => {}).then(built);
   }
   if (worker) {
-    await scripts;
     const away = canvas.transferControlToOffscreen();
     worker.postMessage({ open: name, canvas: away, port: far }, [away, far]);
   } else {

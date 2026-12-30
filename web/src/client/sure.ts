@@ -26,7 +26,7 @@ const here = new Map<string, Promise<unknown>>();
 export const cached = (scripts: readonly string[]): Promise<unknown> =>
   Promise.all(
     scripts.map((path) => {
-      if (!here.has(path)) here.set(path, bring(path, (r) => r.arrayBuffer()).catch(() => void here.delete(path)));
+      if (!here.has(path)) here.set(path, bring(path, async (r) => void (await r.arrayBuffer())).catch(() => void here.delete(path)));
       return here.get(path);
     }),
   );
