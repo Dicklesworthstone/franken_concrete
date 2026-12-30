@@ -274,6 +274,23 @@ async function reach(page: Page, id: string) {
   await page.waitForFunction((i) => !document.querySelector(`#fig-${i}`)!.closest(".sec:not(.laid)"), id);
   await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
 }
+/** The words of a label that the scene's edge or the bar cuts through. One of those fades, which takes a moment. */
+async function sliced(page: Page, id: string) {
+  const find = (id: string) => {
+    const stage = document.querySelector(`#${id} .stage3`)!.getBoundingClientRect();
+    const top = Math.max(stage.top, document.querySelector("header.top")!.getBoundingClientRect().bottom);
+    const cut = [...document.querySelectorAll<HTMLElement>(`#${id} .pins > *`)].find((l) => {
+      const r = l.getBoundingClientRect();
+      return +getComputedStyle(l).opacity > 0.5 && ((r.bottom > stage.bottom + 1.5 && r.top < stage.bottom) || (r.top < top - 1.5 && r.bottom > top));
+    });
+    return cut?.textContent ?? "";
+  };
+  for (let tries = 0; tries < 10; tries++) {
+    if (!(await page.evaluate(find, id))) return "";
+    await page.waitForTimeout(150);
+  }
+  return page.evaluate(find, id);
+}
 /** Until a figure answers its controls. One that never does says where it was all that time. */
 async function listens(page: Page, id: string) {
   await page.waitForSelector(`#fig-${id}[data-ready]`).catch(async (error) => {
@@ -526,6 +543,30 @@ async function labs(browser: Browser, name: string) {
     await page.waitForFunction(() => document.querySelectorAll("#fig-ownday .by-truck .g-row").length === 15, undefined, { timeout: 30_000 }).catch(() => faults.push(`${name} ownday: 15 trucks don’t have 15 rows`));
     await page.locator('#fig-ownday input[data-key="trucks"]').evaluate((el) => (((el as HTMLInputElement).value = "12"), el.dispatchEvent(new Event("input", { bubbles: true }))));
     await tells("With 12 trucks, crews wait 7.2 hours a day in all.");
+  }
+  // Down with a truck its label stays over it. It used to get its place five times a second, and trailed behind in between.
+  {
+    await reach(page, "fleet");
+    await page.waitForSelector("#fig-fleet .stage3.live", { timeout: 20_000 }).catch(() => {});
+    await page.locator('#fig-fleet .desk [data-value="truck"]').click();
+    const [seen, leap, gone] = await page.evaluate(async () => {
+      const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const label = () => [...document.querySelectorAll<HTMLElement>("#fig-fleet .pins > *")].find((l) => /^Truck/.test(l.textContent!) && l.style.opacity === "1");
+      for (let tries = 0; tries < 60 && !label(); tries++) await rest(100);
+      await rest(4000);
+      let [seen, leap, gone, was] = [0, 0, 0, undefined as number[] | undefined];
+      for (const from = performance.now(); performance.now() - from < 2500; ) {
+        await new Promise(requestAnimationFrame);
+        const at = label()?.style.transform.match(/-?[\d.]+(?=px)/g)?.slice(0, 2).map(Number);
+        if (at) seen++;
+        else gone++;
+        if (at && was) leap = Math.max(leap, Math.hypot(at[0]! - was[0]!, at[1]! - was[1]!));
+        was = at;
+      }
+      return [seen, leap, gone] as const;
+    });
+    if (!seen && !(await page.locator("#fig-fleet .stage3.live").count())) notes.push(`${name} fleet: the scene did not start, so no truck was followed`);
+    else expect(seen && !gone && leap < 25, `${name} fleet: a truck's label leaps by ${leap.toFixed(0)} px, and is away in ${gone} of ${seen + gone} pictures`);
   }
   // Lifting the booster holds the truck, and says what it may carry without.
   await reach(page, "bridge");
@@ -823,6 +864,8 @@ async function follows(browser: Browser, name: string, on: string, viewport: { w
         expect(Math.abs(off) < 12, `${name} ${id}: the scene stands ${off.toFixed(0)} px off what should be in sight of it`);
         expect(!under, `${name} ${id}: a control is hidden under the scene`);
         expect(apart, `${name} ${id}: the answer lies on the controls on ${on}`);
+        const words = await sliced(page, id);
+        expect(!words, `${name} ${id}: the scene cuts through its label “${words}” on ${on}`);
         expect(wide < 2.02, `${name} ${id}: at ${wide.toFixed(2)} times its height the scene is wider than its still picture on ${on}`);
       }
     }
