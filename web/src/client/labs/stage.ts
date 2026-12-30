@@ -646,6 +646,11 @@ export function room(stage: Stage, o: RoomOptions): Room {
   let bound = 1;
   const [near, far] = o.zoom ?? [0.4, 1.5];
   const moves = new Map<string, { from: number; ms: number; step: (t: number) => void }>();
+  /**
+   * What moves goes by the stage's own time, in milliseconds. That goes on with each picture and never far at once: after
+   * a picture that came late a flight goes on from where it was, and doesn't leap to where it would have been.
+   */
+  let passed = 0;
   const loops: ((s: number) => void)[] = [];
   /** When the first picture was drawn, which shows the scene as the still picture before it did. */
   let born = 0;
@@ -779,7 +784,12 @@ export function room(stage: Stage, o: RoomOptions): Room {
   const draw = (now: number) => {
     raf = 0;
     // A scene on its way to the card keeps its last picture. Drawn now, all that is missing would go within this one.
-    if (!ready || !seen || !width || asleep || !sent) return void (last = 0);
+    if (!ready || !seen || !width || asleep || !sent) {
+      // What is on its way while nobody can see it has arrived by the next picture.
+      for (const m of moves.values()) m.from = -Infinity;
+      glideFrom = -Infinity;
+      return void (last = 0);
+    }
     if (behind()) return void ((stuck = true), poke());
     const from = performance.now();
     const s = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
@@ -804,9 +814,10 @@ export function room(stage: Stage, o: RoomOptions): Room {
       } else if (counted > patience && (usual < 1 / 50 || !heavy) && sharp < 1) [sharp, counted, tried] = [Math.min(1, sharp / 0.78), 0, true];
     }
     stuck = false;
+    passed += last ? Math.min(70, now - last) : 16;
     last = now;
     for (const [name, m] of moves) {
-      const t = clamp((now - m.from) / m.ms);
+      const t = clamp((passed - m.from) / m.ms);
       m.step(t);
       if (t === 1 && moves.get(name) === m) moves.delete(name);
     }
@@ -950,7 +961,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     if (still || !ready || !seen) {
       moves.delete(name);
       step(1);
-    } else moves.set(name, { from: performance.now(), ms, step });
+    } else moves.set(name, { from: passed, ms, step });
     poke();
   };
 
@@ -1069,7 +1080,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     strained: () => sharp < 0.6 && usual > 1 / 36,
     still,
     distance,
-    gliding: () => (moves.has("look") ? smooth(clamp((performance.now() - glideFrom) / glideFor)) : 1),
+    gliding: () => (moves.has("look") ? smooth(clamp((passed - glideFrom) / glideFor)) : 1),
     go(wanted, jump, ms = 1500) {
       const from = copied(look);
       const [t0, r0, z0] = [turned, raised, zoomed];
@@ -1090,7 +1101,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       // Nor can it come down from a whole city to one truck by even steps: the last one would be the longest by far.
       const steep = Math.abs(Math.log(first.distance / from.distance)) > Math.log(30);
       if (high) ms = Math.max(ms, Math.min(3200, 340 * flight(from.distance, first.distance, from.at.distanceTo(first.at)).long));
-      [glideFrom, glideFor] = [performance.now(), ms];
+      [glideFrom, glideFor] = [passed, ms];
       move("look", ms, (t) => {
         const k = smooth(t);
         aim = () => {
