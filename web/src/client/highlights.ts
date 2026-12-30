@@ -74,7 +74,7 @@ const words = (key: string) =>
     .split(/[_\s-]+/)
     .map((w, i) => proper(w, i) ?? (/^(id|scm|w|cm|lsf|sm|am|usd|loi|epa|eia|aci|astm|msha|usgs|us|utc|osha|pv)$/i.test(w) ? w.toUpperCase() : i && !SMALL.has(w) ? w.toLowerCase() : i ? w : w[0]?.toUpperCase() + w.slice(1)))
     .join(" ");
-const said = (v: string) => (/^[a-z]+(_[a-z]+)+$/.test(v) ? v.replaceAll("_", " ") : /^[A-Z][a-z]+([A-Z][a-z0-9]+)+$/.test(v) ? v.replace(/([a-z0-9])([A-Z])/g, (_, a, b) => `${a} ${b.toLowerCase()}`) : v).replace(/\byd3\b/g, "yd³");
+const said = (v: string) => (/^[a-z]+(_[a-z]+|_\d+_days)+$/.test(v) ? v.replaceAll("_", " ") : /^[A-Z][a-z]+([A-Z][a-z0-9]+)+$/.test(v) ? v.replace(/([a-z0-9])([A-Z])/g, (_, a, b) => `${a} ${b.toLowerCase()}`) : v).replace(/\byd3\b/g, "yd³");
 const digits = (v: number) => {
   const a = Math.abs(v);
   return v.toLocaleString("en-US", { maximumFractionDigits: a >= 1000 ? 0 : a >= 100 ? 1 : a >= 1 ? 2 : 4 }).replace("-", "−");
@@ -113,7 +113,7 @@ function scalar(key: string, v: unknown): string | undefined {
   let unit = "";
   if (isFrac(v)) {
     n = Number(v.numerator) / Number(v.denominator);
-    unit = v.unit ? (PRETTY[v.unit] ?? v.unit) : "";
+    unit = v.unit ? (PRETTY[v.unit] ?? said(v.unit)) : "";
   } else if (isNumber(v)) n = Number(v);
   else if (typeof v === "string") {
     const date = v.match(/^(\d{4})-(\d\d)(-(\d\d)(T\d\d:\d\d(:\d\d)?(\.\d+)?Z)?)?$/);
