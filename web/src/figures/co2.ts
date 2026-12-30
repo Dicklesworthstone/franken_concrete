@@ -75,7 +75,7 @@ export default figure<State, Data>({
     const bar = PARTS.filter(([k]) => d.parts[k] > 0.5).map(([k]) => `<i class="${k}" style="width:${at(d.parts[k])}"></i>`);
     const list = PARTS.map(([k, name]) => `<li class="${k}"><i></i>${name}<b>${fmt(d.parts[k])} kg</b></li>`);
     const { low, middle, high } = d.among;
-    return `<div class="co2"><p class="micro">kg of CO₂ for a tonne of cement</p>
+    return `<div class="byrule"><p class="micro">kg of CO₂ for a tonne of cement</p>
 <div class="scale" style="--now:${at(d.cement)}"><p class="ours"><span class="bar">${bar.join("")}</span><b>${fmt(d.cement)}</b></p>
 <p class="filed${asFiled(s) ? " same" : ""}" aria-hidden="true"><span style="width:${at(BEFORE)}"></span><em style="left:${at(BEFORE)}">on file</em></p>
 <p class="others"><span style="left:${at(low)};width:${at(high - low)}"></span><i style="left:${at(middle)}"></i></p>
