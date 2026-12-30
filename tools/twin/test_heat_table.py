@@ -32,7 +32,8 @@ def a_copy():
     """The worker and its kept solutions in a folder of their own, where a test may spoil them."""
     with tempfile.TemporaryDirectory(prefix="fconc-heat-") as where:
         root = Path(where).resolve()
-        for path in [*ht.of_the_worker(), ht.WORKER / "CONTRACT.md", *ht.KEPT.iterdir()]:
+        for path in [*ht.of_the_worker(), ht.WORKER / "CONTRACT.md", *ht.KEPT.iterdir(),
+                     ht.WORKER / "reference/section2d.py"]:
             to = root / path.relative_to(ht.ROOT)
             to.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, to)
@@ -173,6 +174,9 @@ class Refused(unittest.TestCase):
     def test_a_worker_that_has_changed_since_its_solutions(self):
         self.refuses("workers/fsim/src/section.rs", "0.88", "0.90", "did not make the solutions.*section.rs")
         self.refuses("workers/fsim/cases/austin-column-8.json", "cement", "Cement", "did not make the solutions")
+
+    def test_a_model_that_has_changed_since_its_inputs_were_moved(self):
+        self.refuses("workers/fsim/reference/section2d.py", "eps=0.88", "eps=0.90", "another workers.*section2d.py")
 
     def test_a_new_file_of_the_worker(self):
         with a_copy() as root:

@@ -18,6 +18,8 @@ over from what the worker printed. `CONTRACT.md` prints the same errors, and `--
 - `reaches` is the hour at which a place has the strength, once by the computed and once by the measured temperature.
   Both read that concrete's cylinder tests at the equivalent age: the hours at 22.8 C that would have done as much for
   the strength. The two hours therefore differ only by the temperatures. Neither says what a core would have shown.
+- `what_moves_it` comes from tools/twin/heat_moves.py: what a tenth more and a tenth less of each input does to the
+  computed centre of a column. It is refused when the model or a case has changed since.
 - A kiln's shell is compared over each stretch for which a temperature was published. The lining of `kiln-elizabeth`
   was fitted to its own shell, ten metres at a time. `kiln-mugher` got that lining; nothing was fitted to Mugher.
 """
@@ -248,6 +250,15 @@ def kiln(name, case, solved):
     }
 
 
+def moves():
+    """What each input does to the computed columns, if it was worked out from this model and these cases."""
+    kept = json.loads((KEPT / "moves.json").read_text(encoding="utf-8"))
+    changed = sorted(name for name, digest in kept["made_from"].items() if sha256(ROOT / name) != digest)
+    if changed:
+        raise Refusal(f"moves.json was made with another {changed[0]}: run tools/twin/heat_moves.py --write")
+    return kept["columns"]
+
+
 def of_the_worker():
     """Every file that decides what the worker computes, and what its tests ask. The two texts are not among them."""
     folders = [WORKER, *(WORKER / name for name in ("src", "tests", "cases", "reference"))]
@@ -274,7 +285,9 @@ def build():
     outcomes = [line.split() for line in (KEPT / "tests.txt").read_text(encoding="utf-8").splitlines()]
     case = lambda name: json.loads((WORKER / f"cases/{name}.json").read_text(encoding="utf-8"))
     contract = (WORKER / "CONTRACT.md").read_text(encoding="utf-8")
-    cases = [column(name, case(name), solved[f"{name}.json"], contract) for name in COLUMNS]
+    moved = moves()
+    cases = [column(name, case(name), solved[f"{name}.json"], contract) | {"what_moves_it": moved[name]}
+             for name in COLUMNS]
     cases += [kiln(name, case(name), solved[f"{name}-solid.json"]) for name in KILNS]
     return {
         "schema": "fconc.twin-heat.v1", "last_evidence_us": made["taken_us"], "credit": CREDIT,
@@ -313,7 +326,7 @@ def take(folder, commit, now_us):
 def encode(table):
     """The table's bytes: one line for each thermometer and row, so that a change can be read."""
     text = json.dumps(table, ensure_ascii=False, separators=(",", ":"))
-    return re.sub(r'(?<=[\[,])(?=\{"(?:id|name|from_m|at_m)":)', "\n", text).encode() + b"\n"
+    return re.sub(r'(?<=[\[,])(?=\{"(?:id|name|from_m|at_m|input)":)', "\n", text).encode() + b"\n"
 
 
 def main():

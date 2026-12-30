@@ -16790,6 +16790,14 @@ connects something the plan already promises, or keeps evidence that cannot be c
   before the run was 9. One thing is certain: without any loss of heat, the library values would bring column 8 to
   140.2 °F at the very end, and its centre was at 143.6 after 39 hours. So the fault is not in the cooling. This
   concrete gave off more heat than the values say, or needed less of it for a degree.
+- **Which input decides** (2026-12-29). Each of 13 inputs was changed alone in the numpy model, by a tenth, or by 5 °F
+  for
+  the temperatures of concrete and air. A tenth more heat in the cement, more of it that reacts or more pounds of it
+  warm the centre's peak by 6.5 to 7.8 °F in both columns. 5 °F at placing move it by 4.8 to 5.2, a tenth of the
+  aggregate's heat capacity by 3.6 to 4.4, and conductivity, wind and sunlight by 1.1 at most. This agrees with the
+  point above: 17 to 20 °F are missing, and only the heat of the cement, which came from a formula, could hold so
+  much.
+  `tools/twin/heat_moves.py` keeps the rows, and `twin heat --case` shows them as `what_moves_it`. Nothing was fitted.
 - **In the command line.** `fconc twin heat` lists the columns, and the kilns of §44.24, with how far off each is;
   with
   `--case` it shows each thermometer hour by hour. FrankenSim stays outside of the workspace. `tools/fsim_job.py`

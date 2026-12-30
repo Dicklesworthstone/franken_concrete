@@ -4890,6 +4890,10 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
                 "Hours after placing at which that place has 1,000, 2,000 and 3,000 psi, once by the computed and once by the measured temperature. Both read the cylinders of the same concrete at the equivalent age, which counts an hour in warm concrete as more than one. No core was tested, so neither is proof of a strength. Null: not within the record.",
             ),
             (
+                "what_moves_it[]",
+                "With `--case` of a column only: the model solved again with one input changed and all others as they were. `by` is 10%, or 5 °F for a temperature. `centre_peak_f` and `widest_difference_f` are what more of it and less of it do to the computed peak of the centre and to its widest lead over another thermometer, in °F. The first rows are what to measure before a thick pour. These runs are of the second program, which agrees with FrankenSim within half a degree; nothing was fitted to a thermometer.",
+            ),
+            (
                 "shell[]",
                 "With `--case` only, from the end where the clinker leaves: each stretch whose temperature was published. `counts` is false where the measurement can't be used, such as at the cooled nose ring; these stay out of `far_off`.",
             ),

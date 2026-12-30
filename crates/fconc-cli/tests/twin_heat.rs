@@ -73,6 +73,14 @@ fn a_column_shows_each_thermometer_beside_what_was_computed_there() {
     assert_eq!(text(field(field(centre, "computed_peak"), "f")), "123.7");
     let off = field(&cases[0], "far_off");
     assert_eq!((text(field(off, "centre_peak_f")), text(field(off, "widest_difference_f"))), ("-19.9", "-20.5"));
+    // The heat in the cement decides the centre: a tenth more of it warms the peak by 7 F, a tenth more wind not at all.
+    let moves = items(field(&cases[0], "what_moves_it"));
+    let up = |input: &str| {
+        let row = moves.iter().find(|row| text(field(row, "input")) == input).unwrap();
+        text(&items(field(row, "centre_peak_f"))[0]).parse::<f64>().unwrap()
+    };
+    assert_eq!(moves.len(), 13);
+    assert!(up("heat of a pound of cement and fly ash") > 7.0 && up("wind").abs() < 0.5);
 }
 
 #[test]
@@ -82,6 +90,7 @@ fn a_kiln_says_whether_its_lining_was_fitted_to_the_shell_it_is_shown_beside() {
         let case = &items(field(field(&response, "data"), "cases"))[0];
         assert_eq!(field(case, "fitted_to_its_own_shell"), &Json::Bool(fitted));
         assert_eq!(text(field(case, "lining_from")), "kiln-elizabeth");
+        assert!(case.get("what_moves_it").is_none(), "only the columns were solved with other inputs");
         assert_eq!(items(field(case, "shell")).len(), stretches);
         assert_eq!(items(field(case, "inside")).len(), 30);
     }

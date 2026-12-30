@@ -2504,6 +2504,11 @@ fconc twin heat --case kiln-mugher
   Both errors are on the unsafe side, so do not pass a limit on temperature or on that difference with these figures.
   ConcreteWorks, the program that Texas uses, is as far off with the same inputs. For a pour of your own ask
   `twin pour`, which reckons from 60 measured pours and says how far off it may be.
+- **What decides the centre is the heat in the cement.** `what_moves_it` solves each column again with one input a tenth
+  higher or lower. A tenth more heat in each pound of cement and fly ash warms the peak of column 8 by 7.3 °F, and a
+  tenth more pounds by 6.5. Placing the concrete 5 °F cooler takes 4.8 °F off the peak. A tenth more wind or sunlight,
+  or concrete that conducts heat a tenth better, moves it by 1 °F or less. So before a thick pour have the heat of your
+  own cement measured. The solver took it from a formula, and no other single input comes near the 20 °F that are missing.
 - **Strength comes earlier than computed.** By its real temperature the concrete 9 inches inside column 8's south face
   was at 3,000 psi after 24.7 hours, by the computed one after 33.9. At one corner of column 9 it was 1.4 hours
   later. Both hours read the cylinders of that concrete at its equivalent age. No core was tested.

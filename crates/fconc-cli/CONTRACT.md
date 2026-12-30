@@ -1611,6 +1611,9 @@ file and solves nothing. `workers/fsim`, a program apart, solves four cases with
   so minus is too cold: in °F for the columns, in °C for the kilns.
 - `reaches` holds the hour of 1,000, 2,000 and 3,000 psi by the computed and by the measured temperature, both read from
   the cylinders at the equivalent age. Null: not within the record.
+- `what_moves_it`, in the record of a column, has a row for each of 13 inputs: what a tenth more and a tenth less of it,
+  or 5 °F more and less, do to the computed peak of the centre and to its widest lead over another thermometer.
+  `tools/twin/heat_moves.py` works them out with the numpy model, and the table refuses rows of another model or case.
 - `fitted_to_its_own_shell` is true for the kiln whose lining was fitted to the shell it is shown beside.
 - An unknown id and any other argument are usage errors (exit 2); the message names the command that lists the ids.
 - `limitation` states what the cases can't say: nothing about another pour or kiln, no cracking, no core, and nothing on
