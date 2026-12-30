@@ -8,6 +8,7 @@ import { join, resolve } from "node:path";
 import { highlights } from "./client/highlights";
 import { run } from "./client/wasi";
 import { fixtures, outside, verbs } from "./data";
+import { opening } from "./terminal";
 
 const dist = resolve(import.meta.dir, "../engine/dist");
 const wasm = readFileSync(join(dist, "fconc.wasm"));
@@ -45,6 +46,47 @@ test.each([...new Set(verbs.map((v) => v.cluster))])("every documented example o
   }
   expect(bad).toEqual([]);
 }, 180_000);
+
+test("a command that can be asked something opens with an answer of its own", async () => {
+  const bad: string[] = [];
+  for (const v of verbs) {
+    if (outside(opening(v)) || v.name === "mill bill") continue;
+    const { json } = await fconc(opening(v).replace(/^fconc\s*/, ""));
+    if (json.data && json.data.told === null) bad.push(opening(v));
+  }
+  expect(bad).toEqual([]);
+}, 180_000);
+
+test("the answer in words has its units, its days and its money right", async () => {
+  /** What stands beside a name, and the cells under one. */
+  const read = async (line: string) => {
+    const html = highlights((await fconc(line)).json.data);
+    const plain = (s: string) => s.replace(/<[^>]+>/g, "");
+    return {
+      html,
+      fact: (name: string) => [...html.matchAll(/<dt>(.*?)<\/dt><dd>(.*?)<\/dd>/g)].filter((m) => m[1] === name).map((m) => plain(m[2]!)),
+      columns: [...html.matchAll(/<th [^>]*>(.*?)<\/th>/g)].map((m) => m[1]),
+    };
+  };
+  // The gym counts in cents, half cubic yards and seconds since midnight.
+  const day = await read("gym play --seed 3 --dispatcher nearest");
+  expect([day.fact("Opens"), day.fact("Closes"), day.fact("Truck holds"), day.fact("Price"), day.fact("Cold joint")]).toEqual([["5:30"], ["20:00"], ["8.5 yd³"], ["$185 per yd³"], ["$2,500"]]);
+  const money = (s: string) => Number(s.replace("−", "-").replace(/[$,]/g, ""));
+  const parts = ["Sales", "Materials", "Trucks", "Overtime", "Crew waiting", "Cold joints", "Dumping", "Short"].map((n) => money(day.fact(n)[0]!));
+  expect(parts.reduce((a, b) => a + b)).toBeCloseTo(money(day.fact("Total")[0]!), 2);
+  // Heat for a tonne is no tonnes, a margin of error no money, and a count of Class C ashes no temperature.
+  expect((await read("kiln ash --input fixtures/kiln/ash.json")).fact("Heat")).toEqual(["4.4 GJ per t"]);
+  const stock = await read("kiln stock --input fixtures/kiln_stock/before_the_season.json");
+  expect(stock.fact("Today")).toEqual(["Feb 8, 2027"]);
+  // The answer to the question comes first, and whose data it rests on comes last, with links that lead there.
+  const early = await read("quality early --age-days 7 --psi 2800 --made-month 6 --fc-psi 4000");
+  expect(early.html.startsWith("<section><h2>Your answer")).toBe(true);
+  expect(early.fact("Made month")).toEqual(["June"]);
+  const docks = await read("twin docks --state FL");
+  expect(docks.html).toMatch(/<footer class="from">.*href="https:\/\/coast\.noaa\.gov.*Read up to [A-Z][a-z]{2} \d+, 20\d\d\.<\/p><\/footer>$/);
+  expect(docks.html).not.toMatch(/<dd>[\d,]+ days/);
+  expect((await read("twin bids")).columns).toContain("Per yd³");
+}, 60_000);
 
 test("each reply names the module that produced it", async () => {
   const r = await fconc("triage");

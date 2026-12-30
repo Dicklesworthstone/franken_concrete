@@ -6,7 +6,7 @@ import { mark } from "./layout";
 import { escape, icon, stills } from "./parts";
 import type { Played } from "./scenarios/day";
 import type { Turn } from "./tables";
-import { needsDisk } from "./terminal";
+import { needsDisk, opening } from "./terminal";
 
 const verb = (name: string) => {
   const v = verbs.find((v) => v.name === name);
@@ -14,7 +14,8 @@ const verb = (name: string) => {
   return v;
 };
 /** The terminal, with a command's worked example already typed. */
-export const tryIt = (name: string, example = 0) => `/terminal/#run=${encodeURIComponent(verb(name).examples[example]!.replace(/^fconc ?/, ""))}`;
+export const tryIt = (name: string, example?: number) =>
+  `/terminal/#run=${encodeURIComponent((example === undefined ? opening(verb(name)) : verb(name).examples[example]!).replace(/^fconc ?/, ""))}`;
 
 /* ---------- Every command, where the work happens ---------- */
 const STATIONS: [name: string, chapter: string, what: string, art: string, verbs: string[]][] = [

@@ -3089,6 +3089,12 @@ a.cmd:hover {
     padding-block: 0.7rem;
   }
 }
+/* A keyboard on the screen has no arrow up. */
+@media (hover: none) {
+  .hint .keys {
+    display: none;
+  }
+}
 @media (max-width: 640px) {
   .term form {
     display: grid;

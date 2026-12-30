@@ -5,7 +5,7 @@ import { BOARD, tryIt } from "./boards";
 import { run } from "./client/wasi";
 import { engine, engineDir, fixtures, refusals, verbs } from "./data";
 import { origin, repo } from "./layout";
-import { needsDisk } from "./terminal";
+import { needsDisk, opening } from "./terminal";
 
 const wasm = readFileSync(join(engineDir, "fconc.wasm"));
 const sha256 = new Bun.CryptoHasher("sha256").update(wasm).digest("hex");
@@ -38,7 +38,7 @@ export function llms() {
     const files = inputs(v.examples).slice(0, 2);
     return [
       `- **${v.name}**: ${v.about}`,
-      `  - Example: \`${v.examples[0]}\`${needsDisk(v) ? "" : ` ([run it in a browser](${origin}${tryIt(v.name)}))`}`,
+      `  - Example: \`${opening(v)}\`${needsDisk(v) ? "" : ` ([run it in a browser](${origin}${tryIt(v.name)}))`}`,
       ...(files.length ? [`  - Input to copy: ${files.map((f) => `[${f.split("/").at(-1)}](${raw(f)})`).join(", ")}`] : []),
     ].join("\n");
   };

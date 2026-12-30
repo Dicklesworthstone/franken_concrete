@@ -25,7 +25,7 @@ import { calm, play } from "./scenarios/day";
 import { keep, sum, type Sums } from "./sums";
 import { bills } from "./scenarios/tariff";
 import { losses, worked, type Worked } from "./tables";
-import { FIRST, needsDisk, REAL, terminal } from "./terminal";
+import { FIRST, needsDisk, opening, REAL, terminal } from "./terminal";
 
 const root = resolve(import.meta.dir, "..");
 // OUT_DIR lets two builds run side by side without clearing each other's output.
@@ -210,7 +210,7 @@ const forward = `<script>{const to=${JSON.stringify(left)}[location.hash.slice(1
 const lookup = (code: string) => `/terminal/#run=${encodeURIComponent(`refusal explain ${code}`)}`;
 const found: Found[] = [
   ...sections,
-  ...verbs.map((v): Found => ["Command", v.name, v.about, needsDisk(v) ? "/terminal/" : `/terminal/#run=${encodeURIComponent(v.examples[0]!.replace(/^fconc ?/, ""))}`]),
+  ...verbs.map((v): Found => ["Command", v.name, v.about, needsDisk(v) ? "/terminal/" : `/terminal/#run=${encodeURIComponent(opening(v).replace(/^fconc ?/, ""))}`]),
   ...refusals.map((r): Found => ["Refusal", `${r.code.slice(-3)} ${r.name}`, r.meaning || "Next: " + r.fix.replaceAll("`", ""), lookup(r.code.slice(-3))]),
 ];
 /** The hours of each station that can be picked, in one folder that is renamed when any of them changes. */
