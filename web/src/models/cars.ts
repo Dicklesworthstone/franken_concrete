@@ -13,9 +13,11 @@
  */
 import * as THREE from "three";
 import { bakingFree, bar, box, cyl, mats, node, paint, rng, sphere, v3 } from "./kit";
+import { silhouette, type Shadows } from "./gather";
 import { clamp01, lerp } from "./maths";
 import { TAU, copies, welding, type Detail } from "./pump-parts";
 import { alu, bright, chassis, turn } from "./running";
+import { type Copies, Sieve } from "./sieve";
 import { atOnce } from "./slowly";
 import { shadesOf, shadeUnder } from "./under";
 
@@ -691,14 +693,61 @@ export interface Cars {
   /** Gives car `i` another color. */
   paint(i: number, color: string): void;
 }
-/** Many cars, in one draw call for each kind's paint, trim and wheels, and one for its glass where they stand near. */
-export const makeCars = (list: readonly Parked[], sight: Sight): Cars => atOnce(carsInSteps(list, sight));
+/** The cars of one kind, and the meshes that draw them. */
+interface Lot {
+  sieve: Sieve;
+  /** The soft shades under them reach further, so they are in view longer. */
+  under: Sieve;
+  painted: Copies[];
+  /** What goes where the body goes, and what a wheel turns. */
+  bodies: Copies[];
+  wheels: Copies[];
+}
+interface Slot {
+  car: Parked;
+  color: THREE.Color;
+  /** Which one of its kind it is. */
+  at: number;
+  lot?: Lot;
+  x: number;
+  z: number;
+  yaw: number;
+  turned: number;
+  steer: number;
+}
+const shapes = new Map<CarKind, THREE.BufferGeometry>();
+/** A car as its shadow shows it: the coarsest body on wheels that point ahead. */
+function* plainShape(kind: CarKind): Generator<void, THREE.BufferGeometry> {
+  const made = shapes.get(kind);
+  if (made) return made;
+  const { axles, half, tyre } = SHAPES[kind];
+  const all = new THREE.Group().add(...body(kind, "far"));
+  yield;
+  for (const side of [1, -1])
+    for (const z of axles) {
+      const w = wheel(kind, "far");
+      w.position.set(side * (half - tyre.w / 2 - 0.022), tyre.r - 0.008, z);
+      if (side < 0) w.rotation.y = Math.PI;
+      all.add(w);
+    }
+  all.traverse((o) => void (o instanceof THREE.Mesh && (o.castShadow = !o.userData.noShadow)));
+  const shape = yield* silhouette(all);
+  shapes.set(kind, shape);
+  return shape;
+}
+/** Round a point this high over the road a ball this large holds any car, and a larger one the shade under it too, m. */
+export const [WAIST, REACH, SHADED] = [1, 3.6, 7.6];
+/**
+ * Many cars, in one draw call for each kind's paint, trim and wheels, and one for its glass where they stand near. The
+ * graphics card is only given those in view. A plain body of each kind throws the shadows, unless the cars stand near.
+ */
+export const makeCars = (list: readonly Parked[], sight: Sight, shadows?: Shadows): Cars => atOnce(carsInSteps(list, sight, shadows));
 /** The same in short steps. */
-export function* carsInSteps(list: readonly Parked[], sight: Sight): Generator<void, Cars> {
+export function* carsInSteps(list: readonly Parked[], sight: Sight, shadows: Shadows = sight === "near" ? "own" : "plain"): Generator<void, Cars> {
   const group = new THREE.Group();
   lacquer ??= new THREE.MeshPhysicalMaterial({ name: "lacquer", roughness: 0.32, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 });
   const random = rng(19);
-  const slots = list.map((car) => ({ car, color: car.color ?? PAINTS[Math.floor(random() * PAINTS.length)]!, x: NaN, z: 0, yaw: 0, turned: 0, steer: 0, put: (_: THREE.Matrix4) => {}, paint: (_: string) => {}, spin: (_k: number, _: THREE.Matrix4) => {} }));
+  const slots: Slot[] = list.map((car) => ({ car, color: new THREE.Color(car.color ?? PAINTS[Math.floor(random() * PAINTS.length)]!), at: 0, x: NaN, z: 0, yaw: 0, turned: 0, steer: 0 }));
   for (const kind of ["sedan", "wagon", "pickup", "van"] as const) {
     const mine = slots.filter((s) => s.car.kind === kind);
     if (!mine.length) continue;
@@ -710,37 +759,39 @@ export function* carsInSteps(list: readonly Parked[], sight: Sight): Generator<v
       m.geometry.deleteAttribute("uv");
       m.geometry.deleteAttribute("wear");
     }
-    const first = group.children.length;
-    const paintOver = copies(group, shell, mine.length);
-    const painted = group.children.slice(first) as THREE.InstancedMesh[];
-    const rest = copies(group, yield* welding(DETAIL[sight], trim, DUST), mine.length);
-    const rubber = copies(group, yield* welding(DETAIL[sight], wheel(kind, sight), { mudTop: 5, mudBottom: -1, mud: 0.2, dust: 0.2 }), mine.length * 4);
+    const crowd = new THREE.Group();
+    group.add(crowd);
+    const sieve = new Sieve(crowd, mine.length);
+    const take = (part: THREE.Group, each = 1) => {
+      const first = crowd.children.length;
+      copies(crowd, part, mine.length * each);
+      return (crowd.children.slice(first) as THREE.InstancedMesh[]).map((m) => {
+        if (shadows !== "own") m.castShadow = false;
+        return sieve.take(m, each);
+      });
+    };
+    const painted = take(shell);
+    const rest = take(yield* welding(DETAIL[sight], trim, DUST));
+    const wheels = take(yield* welding(DETAIL[sight], wheel(kind, sight), { mudTop: 5, mudBottom: -1, mud: 0.2, dust: 0.2 }), 4);
     const shade = shadesOf(shadeUnder(kind), mine.length);
-    group.add(shade);
-    mine.forEach((s, i) => {
-      s.paint = (color) => {
-        for (const m of painted) {
-          m.setColorAt(i, new THREE.Color(color));
-          m.instanceColor!.needsUpdate = true;
-        }
-      };
-      s.paint(s.color);
-      s.put = (m) => {
-        paintOver(i, m);
-        rest(i, m);
-        shade.setMatrixAt(i, m);
-        shade.instanceMatrix.needsUpdate = true;
-      };
-      s.spin = (k, m) => rubber(i * 4 + k, m);
-    });
+    const shades = new THREE.Group().add(shade);
+    group.add(shades);
+    const under = new Sieve(shades, mine.length);
+    const lot: Lot = { sieve, under, painted, bodies: [...painted, ...rest, under.take(shade)], wheels };
+    if (shadows === "plain") {
+      yield;
+      lot.bodies.push(sieve.shade(yield* plainShape(kind)));
+    }
+    mine.forEach((s, i) => ([s.lot, s.at] = [lot, i]));
+    yield;
   }
-  for (const m of group.children) m.frustumCulled = false;
 
   const [at, hub] = [new THREE.Matrix4(), new THREE.Matrix4()];
   const turning = new THREE.Euler(0, 0, 0, "YXZ");
   const lean = new THREE.Euler(0, 0, 0, "YXZ");
   const move = (i: number, x: number, z: number, yaw: number, y = 0, climb = 0) => {
     const s = slots[i]!;
+    const { sieve, under, bodies, wheels } = s.lot!;
     const { axles, half, tyre } = SHAPES[s.car.kind];
     const gone = (x - s.x) * Math.sin(yaw) + (z - s.z) * Math.cos(yaw);
     // A car that jumps has been taken back to the start of its road.
@@ -753,16 +804,30 @@ export function* carsInSteps(list: readonly Parked[], sight: Sight): Generator<v
     }
     [s.x, s.z, s.yaw] = [x, z, yaw];
     at.makeRotationFromEuler(lean.set(-climb, yaw, 0)).setPosition(x, y, z);
-    s.put(at);
+    sieve.ball(s.at, x, y + WAIST, z, REACH);
+    under.ball(s.at, x, y + WAIST, z, SHADED);
+    for (const b of bodies) b.put(s.at, at);
     for (let k = 0; k < 4; k++) {
       const [left, front] = [k % 2 === 0, k > 1];
       turning.set(left ? s.turned : -s.turned, (left ? 0 : Math.PI) + (front ? s.steer : 0), 0);
       hub.makeRotationFromEuler(turning).setPosition((left ? 1 : -1) * (half - tyre.w / 2 - 0.022), tyre.r - 0.008, axles[front ? 1 : 0]);
-      s.spin(k, hub.premultiply(at));
+      hub.premultiply(at);
+      for (const w of wheels) w.put(s.at * 4 + k, hub);
     }
   };
-  slots.forEach((s, i) => move(i, s.car.x, s.car.z, s.car.yaw));
-  return { group, move, paint: (i, color) => slots[i]!.paint(color) };
+  const paint = (s: Slot) => s.lot!.painted.forEach((p) => p.paint(s.at, s.color));
+  slots.forEach((s, i) => {
+    move(i, s.car.x, s.car.z, s.car.yaw);
+    paint(s);
+  });
+  return {
+    group,
+    move,
+    paint(i, color) {
+      slots[i]!.color.set(color);
+      paint(slots[i]!);
+    },
+  };
 }
 
 /** For src/studio.ts: one kind alone, or all four in a row. `street` and `far` show the plainer ones. */

@@ -3,7 +3,7 @@
  * become one mesh, also across machines. `fuse.ts` goes further, for views from afar.
  */
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { still } from "./still";
 
 export interface Restless {
@@ -91,13 +91,61 @@ export function* gathering(root: THREE.Object3D, { moving, bending }: Restless):
   }
 }
 
-const SHADOW = new THREE.MeshBasicMaterial({ name: "shadows", colorWrite: false, depthWrite: false });
+export const copiesOf = (o: THREE.Mesh) => (o instanceof THREE.InstancedMesh ? o.count : 1);
+/** Where copy `k` of a mesh stands. */
+export const copyAt = (o: THREE.Mesh, k: number, into: THREE.Matrix4) => {
+  if (o instanceof THREE.InstancedMesh) o.getMatrixAt(k, into);
+  else into.identity();
+  return into;
+};
+/** Everything that throws a shadow in a model, as one shape without any paint. */
+export function* silhouette(root: THREE.Object3D): Generator<void, THREE.BufferGeometry> {
+  root.updateMatrixWorld(true);
+  const pieces: THREE.BufferGeometry[] = [];
+  const meshes: THREE.Mesh[] = [];
+  root.traverseVisible((o) => void (o instanceof THREE.Mesh && o.castShadow && meshes.push(o)));
+  const own = new THREE.Matrix4();
+  for (const o of meshes) {
+    const bare = new THREE.BufferGeometry().setAttribute("position", o.geometry.getAttribute("position")).setIndex(o.geometry.index);
+    // Points that only differed in their paint or the way they face are one here.
+    const one = mergeVertices(bare, 1e-5);
+    for (let k = 0; k < copiesOf(o); k++) pieces.push(one.clone().applyMatrix4(copyAt(o, k, own).premultiply(o.matrixWorld)));
+    yield;
+  }
+  return mergeGeometries(pieces);
+}
+
+/** What throws shadows is drawn from the side away from the sun, so what is open to both sides has to say so. */
+const SHADOWS = [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide].map((side) => new THREE.MeshBasicMaterial({ name: "shadows", colorWrite: false, depthWrite: false, side }));
+const shadowOf = (like?: THREE.Material | THREE.Material[]) => SHADOWS.find((s) => s.side === ([like].flat()[0]?.side ?? THREE.FrontSide))!;
 const nothing = () => {};
 let range = Infinity;
 /** Leaves a mesh out of the picture, where it costs nothing, and keeps its shadow. Its own `skin` brings it back. */
 export function shadowOnly(mesh: THREE.Mesh, skin?: THREE.Material | THREE.Material[]) {
-  mesh.material = skin ?? SHADOW;
+  mesh.material = skin ?? shadowOf(mesh.material);
   // Only the picture calls these two. The renderer skips a mesh with less than nothing to draw.
   mesh.onBeforeRender = skin ? nothing : (_r, _s, _c, g) => ([range, g.drawRange.count] = [g.drawRange.count, -1]);
   mesh.onAfterRender = skin ? nothing : (_r, _s, _c, g) => (g.drawRange.count = range);
+}
+
+/** Who throws the shadow of a detailed model: its own parts, a plain body in their place, or nobody. */
+export type Shadows = "own" | "plain" | "none";
+/** Lets `plain`, one shape in the model's own space, throw its shadow while the model is too far off for anybody to tell. */
+export function understudy(model: THREE.Object3D, plain: THREE.BufferGeometry): (who: Shadows) => void {
+  const own: THREE.Object3D[] = [];
+  model.traverse((o) => void (o.castShadow && own.push(o)));
+  const stand = new THREE.Mesh(plain);
+  stand.name = "shadows";
+  stand.userData.noShadow = true;
+  shadowOnly(stand);
+  stand.castShadow = true;
+  stand.visible = false;
+  model.add(stand);
+  let now: Shadows = "own";
+  return (who) => {
+    if (who === now) return;
+    now = who;
+    stand.visible = who === "plain";
+    for (const o of own) o.castShadow = who === "own";
+  };
 }

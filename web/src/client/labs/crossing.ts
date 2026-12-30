@@ -9,6 +9,7 @@ import { pounds } from "../../machines/mixer";
 import { cityBridges, POOL, UNRATED } from "../../models/bridge";
 import { smithfielding } from "../../models/bridge-hero";
 import { SPAN } from "../../models/bridge-smithfield";
+import { silhouette, understudy, type Shadows } from "../../models/gather";
 import type { Weather } from "../../models/light";
 import { MIXER, mixerParts, type Mixer, type MixerPose } from "../../models/mixer";
 import { slowly } from "../../models/slowly";
@@ -143,8 +144,12 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   };
   const live = crossing(hero, seen);
   const mixers: Mixer[] = [];
+  /** From across the river a dot of the shadows is as wide as anything a plain body leaves out. */
+  const plain = await slowly(silhouette((await slowly(mixerParts({ detail: "near", pose: { lights: true } }))).group));
+  const throwers: ((who: Shadows) => void)[] = [];
   for (const look of TRUCKS) {
     const m = await slowly(mixerParts({ ...look, detail: light ? "near" : "middle", pose: { lights: true } }));
+    throwers.push(understudy(m.group, plain));
     frame.add(m.group);
     mixers.push(m);
   }
@@ -225,6 +230,9 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     box[1] = mix(boxed[1]!, to[1], k);
     frame.localToWorld(eyed.set(box[0]!, 12, 0));
     air.shadowAt(eyed.x, eyed.y, eyed.z, box[1]!, 26, 0.12);
+    // On a phone the trucks are specks from there, and their shadows less than that.
+    const who = light && shown === "bridge" ? "none" : box[1]! > 85 ? "plain" : "own";
+    for (const by of throwers) by(who);
   };
 
   /* ---------- Labels ---------- */
@@ -291,13 +299,9 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   });
 
   const lacing = frame.children.filter((o) => o.name.startsWith("lacing"));
-  /** On a phone the trucks are specks from across the river, and their shadows less than that. */
-  const specks: THREE.Object3D[] = [];
-  if (light) for (const m of mixers) m.group.traverse((o) => void (o.castShadow && specks.push(o)));
   const place = (view: View, jump: boolean) => {
     // From across the river the shadows of its bars are finer than a dot.
     for (const o of lacing) o.castShadow = view === "truck" || view === "walk";
-    for (const o of specks) o.castShadow = view !== "bridge";
     shadow.autoUpdate = !light || view !== "bridge";
     shadow.needsUpdate = true;
     [boxed[0], boxed[1]] = [box[0]!, box[1]!];

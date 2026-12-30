@@ -834,7 +834,7 @@ export async function place(o: {
   fill("71-east-to-35-north", gap * 1.3, 19);
   fill("35-south-to-71-east", gap * 1.3, 19);
   const parked: Parked[] = runs.map((_, i) => ({ kind: KIND[(i * 5) % 8]!, x: 0, z: 0, yaw: 0, color: PAINTS[Math.floor(((i * 0.618034) % 1) * PAINTS.length)]! }));
-  const cars: Cars = await slowly(carsInSteps(parked, "far"));
+  const cars: Cars = await slowly(carsInSteps(parked, "far", light ? "none" : "plain"));
   // Whoever comes near the camera changes over to one of a few finer models.
   const seats: CarKind[] = light ? [] : (["sedan", "sedan", "sedan", "wagon", "wagon", "pickup", "pickup", "van"] as const).flatMap((k) => [k, k, k]);
   const finer: Cars | undefined = seats.length ? await slowly(carsInSteps(seats.map((kind) => ({ kind, x: 0, z: 0, yaw: 0 })), "street")) : undefined;
@@ -843,9 +843,6 @@ export async function place(o: {
   const seatOf = new Map<number, number>();
   const AWAY = -900;
   seats.forEach((_, k) => finer!.move(k, 0, 0, 0, AWAY));
-  if (light) cars.group.traverse((c) => void (c.castShadow = false));
-  // Their shells throw the shadow. What hangs on them is finer than its dots.
-  for (const c of [cars, finer]) c?.group.traverse((m) => void (((m as THREE.Mesh).material as THREE.Material | undefined)?.name !== "lacquer" && (m.castShadow = false)));
   group.add(cars.group);
   const put = (eye?: THREE.Vector3) =>
     runs.forEach((r, i) => {

@@ -11,6 +11,7 @@ import * as THREE from "three";
 import { rng } from "../../models/kit";
 import { clamp01, Noise3 } from "../../models/maths";
 import { tracks, type Tracks } from "../../models/scenery";
+import { sifted } from "../../models/sieve";
 import { awayFrom } from "./hinterland";
 
 type XZ = readonly [x: number, z: number];
@@ -178,7 +179,7 @@ export function* hayfield(o: { outline: readonly XZ[]; way: number; height(x: nu
       mesh.setColorAt(i, tint.setScalar(0.9 + 0.2 * r()));
     });
     mesh.name = name;
-    group.add(mesh);
+    group.add(sifted(mesh));
   };
   stand(bale(!light), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), bales, "bales");
   if (!light) {

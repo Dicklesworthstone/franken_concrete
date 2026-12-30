@@ -12,7 +12,7 @@
  * Metres, y up. A tree stands on its group's origin.
  */
 import * as THREE from "three";
-import { culled } from "./culled";
+import { culled, Watch } from "./culled";
 import { breeze, type Wind } from "./breeze";
 import { v3 } from "./kit";
 import { clamp01, lerp, Noise3, rng, smoothstep } from "./maths";
@@ -1472,7 +1472,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     const deep = lerp(0.84, 1.12, r()) * (o.share ?? 1);
     const warm = (r() - 0.5) * 0.16;
     const tint = new THREE.Color().setRGB(deep * (1 + warm), deep, deep * (1 - warm));
-    return { p, matrix, tint, variant: Math.floor(r() * variants), height: p.height ?? s.height, wide, lod: o.lod ?? ("far" as Lod), at: v3(p.x, (p.y ?? 0) + (s.height * k) / 2, p.z), round: Math.hypot((s.height * k) / 2, s.crown * wide) + 1, shown: true, sway: [0, 0] as [number, number], slot: 0, set: undefined as Batch | undefined };
+    return { p, matrix, tint, variant: Math.floor(r() * variants), height: p.height ?? s.height, wide, lod: o.lod ?? ("far" as Lod), at: v3(p.x, (p.y ?? 0) + (s.height * k) / 2, p.z), round: Math.hypot((s.height * k) / 2, s.crown * wide) + 1, shown: true, lit: true, sway: [0, 0] as [number, number], slot: 0, set: undefined as Batch | undefined };
   });
   interface Batch {
     wood: THREE.InstancedMesh;
@@ -1483,6 +1483,8 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     skin?: Leaves;
     sway: THREE.InstancedBufferAttribute;
     n: number;
+    /** How many of them, from the first on, throw a shadow where one can be seen. */
+    lit: number;
   }
   const batches = new Map<string, Batch>();
   const batch = (species: Species, variant: number, lod: Lod): Batch => {
@@ -1521,8 +1523,13 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
         return s;
       };
       smoothed(leaf);
-      b = { wood: mesh(g.wood, l.wood, l.woodDepth), leaf: mesh(g.leaf, leaf.lit, leaf.depth), skins: () => (tone ? leaf : smoothed(l.bare(twigs!))), sway, n: 0 };
+      b = { wood: mesh(g.wood, l.wood, l.woodDepth), leaf: mesh(g.leaf, leaf.lit, leaf.depth), skins: () => (tone ? leaf : smoothed(l.bare(twigs!))), sway, n: 0, lit: 0 };
       batches.set(id, b);
+      const own = b;
+      for (const m of [b.wood, b.leaf]) {
+        m.onBeforeShadow = () => void (m.count === own.n && (m.count = own.lit));
+        m.onAfterShadow = () => void (m.count === own.lit && (m.count = own.n));
+      }
     }
     return b;
   };
@@ -1532,21 +1539,22 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     if (n) a.addUpdateRange(0, n * a.itemSize);
     a.needsUpdate = n > 0;
   };
-  let drawn = 0;
+  let [drawn, thrown] = [0, 0];
   const [white, stem] = [new THREE.Color(1, 1, 1), new THREE.Color()];
   let tone: THREE.Color | null = white;
   let asked: THREE.Color | null | undefined;
   const own = new THREE.Color();
   const arrange = () => {
-    for (const b of batches.values()) b.n = 0;
-    drawn = 0;
-    for (const t of trees) {
-      t.set = undefined;
-      if (!t.shown) continue;
+    for (const b of batches.values()) b.n = b.lit = 0;
+    drawn = thrown = 0;
+    for (const t of trees) t.set = undefined;
+    // Those that throw a shadow come first.
+    for (const t of [...trees.filter((t) => t.lit), ...trees.filter((t) => !t.lit && t.shown)]) {
       drawn++;
       const b = batch(t.p.species, t.variant, t.lod);
       t.set = b;
       t.slot = b.n++;
+      if (t.lit) [b.lit, thrown] = [b.n, thrown + 1];
       b.wood.setMatrixAt(t.slot, t.matrix);
       b.leaf.setMatrixAt(t.slot, t.matrix);
       b.leaf.setColorAt(t.slot, tone && tone !== white ? own.copy(white).lerp(tone, 0.55 + 0.45 * Math.abs(Math.sin(t.at.x * 7.1 + t.at.z * 3.3))).multiply(t.tint) : t.tint);
@@ -1569,35 +1577,28 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
   };
   arrange();
   /* Leaves out the trees that neither the camera sees nor the sun throws a shadow of where one can be seen. */
-  const inside = (f: THREE.Frustum, at: THREE.Vector3, round: number) => {
-    for (const p of f.planes) if (p.distanceToPoint(at) < -round) return false;
-    return true;
-  };
-  const [views, rays, m4, from] = [[new THREE.Frustum()], new THREE.Frustum(), new THREE.Matrix4(), v3()];
+  const watch = new Watch();
   const need = new Uint8Array(trees.length);
   culled.set(group, (eyes, sun) => {
-    // Everything is worked out in the group's own space, which may be another one than the scene's.
-    while (views.length < eyes.length) views.push(new THREE.Frustum());
-    views.length = eyes.length;
-    eyes.forEach((eye, i) => views[i]!.setFromProjectionMatrix(m4.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse).multiply(group.matrixWorld)));
-    const throws = !!sun && (batches.values().next().value?.wood.castShadow ?? false);
-    if (throws) rays.setFromProjectionMatrix(m4.multiplyMatrices(sun.shadow.camera.projectionMatrix, sun.shadow.camera.matrixWorldInverse).multiply(group.matrixWorld));
-    from.setFromMatrixPosition(eyes[0]!.matrixWorld).applyMatrix4(m4.copy(group.matrixWorld).invert());
+    const casts = batches.values().next().value?.wood.castShadow ?? false;
+    watch.aim(group, eyes, casts ? sun : undefined);
+    // Where the scene has a sun of its own nobody knows how far its shadows reach: every tree in view throws one.
+    const blind = casts && !sun;
     let missing = false;
-    let wanted = 0;
-    const seen = (t: (typeof trees)[number], more: number, late: number) => {
-      for (const v of views) if (inside(v, t.at, t.round + more)) return true;
-      return throws && inside(rays, t.at, t.round + late);
-    };
+    let [wanted, throwing] = [0, 0];
     trees.forEach((t, i) => {
       // A little more than is in view, so that a turning camera does not ask again for every frame.
-      const near = seen(t, 5 + 0.05 * t.at.distanceTo(from), 5);
-      need[i] = near ? 1 : 0;
+      const inView = () => watch.seen(t.at, t.round + 5 + 0.05 * t.at.distanceTo(watch.from));
+      const lit = blind ? inView() : watch.lit(t.at, t.round + 5);
+      const near = lit || (!blind && inView());
+      need[i] = lit ? 2 : near ? 1 : 0;
       if (near) wanted++;
-      if (near && !t.shown && !missing) missing = seen(t, 0, 0);
+      if (lit) throwing++;
+      if (near && !missing) missing = (!t.shown && watch.seen(t.at, t.round)) || (!t.lit && watch.lit(t.at, t.round));
     });
-    if (!missing && drawn - wanted < Math.max(24, drawn * 0.3)) return;
-    trees.forEach((t, i) => (t.shown = need[i] === 1));
+    const spare = (now: number, want: number) => now - want >= Math.max(24, now * 0.3);
+    if (!missing && !spare(drawn, wanted) && !spare(thrown, throwing)) return;
+    trees.forEach((t, i) => ([t.shown, t.lit] = [need[i]! > 0, need[i] === 2]));
     arrange();
   });
   const forest: Forest = {

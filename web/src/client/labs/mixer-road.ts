@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { bakeFree, bar, box, cyl, mats, paint, rng, v3 } from "../../models/kit";
 import { meadow, stalks, underfoot, type Herb, type Patch } from "../../models/meadow";
 import { gloom, land, landInSteps, road, type Tracks } from "../../models/scenery";
+import { sifted } from "../../models/sieve";
 import { slowly } from "../../models/slowly";
 import { shadeInSteps } from "../../models/tree-shade";
 import { makeForest, prepareTrees, SPECIES, type ForestOptions, type Placement, type Species } from "../../models/trees";
@@ -195,7 +196,7 @@ export async function makeDrive(light: boolean, sunward: THREE.Vector3, paved?: 
     });
     mesh.name = "bales";
     mesh.receiveShadow = true;
-    country.add(mesh);
+    if (rolls.length) country.add(sifted(mesh));
   }
   const ground = await slowly(landInSteps({
     kind: "grass",
