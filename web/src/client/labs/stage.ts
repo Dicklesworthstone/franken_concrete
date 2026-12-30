@@ -58,7 +58,8 @@ export interface RoomOptions {
   zoom?: [number, number];
 }
 export interface Pin {
-  at: THREE.Vector3;
+  /** Something that moves is asked for its place with every picture, or its label would trail behind it. */
+  at: THREE.Vector3 | (() => THREE.Vector3);
   html: string;
   cls?: string;
 }
@@ -608,7 +609,7 @@ interface Label {
   sized: boolean;
   /** The same words give or take the digits take the same room. */
   form: string;
-  at: THREE.Vector3;
+  at: Pin["at"];
   w: number;
   h: number;
   side: boolean;
@@ -630,6 +631,8 @@ export function room(stage: Stage, o: RoomOptions): Room {
   let look: Look = { at: V(0, 0, 0), distance: 100, turn: 0, rise: 30 };
   /** What the camera follows once it has glided there. */
   let follow: (() => Look) | undefined;
+  /** On the way there it is aimed once more just before the picture. By then what it follows has moved on. */
+  let aim = () => {};
   let [turned, raised, zoomed] = [0, 0, 1];
   /** Where `zoomed` is on its way to, while a turn of the wheel glides. */
   let bound = 1;
@@ -640,7 +643,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
   let born = 0;
   const distance = () => look.distance * (layout.frame?.[2] ?? 1) * zoomed;
   const frame = (now: number) => {
-    if (follow && !moves.has("look")) look = follow();
+    if (follow) moves.has("look") ? aim() : (look = follow());
     const sway = still || !mouse ? 0 : Math.sin((now - born) / 9000) * (o.sway ?? 3);
     const [a, e] = [THREE.MathUtils.degToRad(look.turn + turned + sway), THREE.MathUtils.degToRad(clamp(look.rise + raised, ...(o.rise ?? [12, 80])))];
     const set = layout.frame;
@@ -671,7 +674,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       moved = true;
     };
     list.forEach((p, i) => {
-      spot.copy(p.at).project(camera);
+      spot.copy(typeof p.at === "function" ? p.at() : p.at).project(camera);
       const over = (spot.x * 0.5 + 0.5) * width;
       // One without room over its place moves in from the edge, for as long as its place is in the picture.
       const x = p.side ? over - p.w / 2 - 12 : over > 0 && over < width ? clamp(over, p.w / 2 + 6, width - p.w / 2 - 6) : over;
@@ -1047,23 +1050,28 @@ export function room(stage: Stage, o: RoomOptions): Room {
       from.turn -= 360 * Math.round((from.turn - first.turn) / 360);
       // To race there along the ground would only be a flicker.
       const high = far > 8;
+      // Nor can it come down from a whole city to one truck by even steps: the last one would be the longest by far.
+      const steep = Math.abs(Math.log(first.distance / from.distance)) > Math.log(30);
       if (high) ms = Math.max(ms, Math.min(3200, 340 * flight(from.distance, first.distance, from.at.distanceTo(first.at)).long));
       [glideFrom, glideFor] = [performance.now(), ms];
       move("look", ms, (t) => {
         const k = smooth(t);
-        const next = ask();
-        const [over, distance] = high
-          ? flight(from.distance, next.distance, Math.max(1e-3, from.at.distanceTo(next.at))).at(k)
-          : // A long way off, it rises on the way over.
-            [k, mix(from.distance, next.distance, k) * (1 + Math.sin(k * Math.PI) * Math.min(0.5, far * 0.35))];
-        look = {
-          at: from.at.clone().lerp(next.at, over),
-          distance,
-          turn: mix(from.turn, next.turn, k),
-          rise: mix(from.rise, next.rise, k),
+        aim = () => {
+          const next = ask();
+          const [over, distance] = high || steep
+            ? flight(from.distance, next.distance, Math.max(1e-3, from.at.distanceTo(next.at))).at(k)
+            : // A long way off, it rises on the way over.
+              [k, mix(from.distance, next.distance, k) * (1 + Math.sin(k * Math.PI) * Math.min(0.5, far * 0.35))];
+          look = {
+            at: from.at.clone().lerp(next.at, over),
+            distance,
+            turn: mix(from.turn, next.turn, k),
+            rise: mix(from.rise, next.rise, k),
+          };
+          // From high up it looks further down, on the way and not at what lies beyond it.
+          if (high) look.rise = mix(look.rise, Math.max(look.rise, 50), smooth(clamp(Math.log(distance / mix(from.distance, next.distance, k)) / 4)));
         };
-        // From high up it looks further down, on the way and not at what lies beyond it.
-        if (high) look.rise = mix(look.rise, Math.max(look.rise, 50), smooth(clamp(Math.log(distance / mix(from.distance, next.distance, k)) / 4)));
+        aim();
         turned = mix(t0, 0, k);
         raised = mix(r0, 0, k);
         zoomed = mix(z0, 1, k);

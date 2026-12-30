@@ -281,10 +281,12 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   };
 
   /* ---------- Labels ---------- */
+  const above = V(0, 0, 0);
+  const lifted = V(0, 1.2, 0);
   const label = () => {
     const tip: Pin = { at: spots.tip, html: `<b>Boom tip</b>${bounce === undefined ? "" : `<i>bounces ${(bounce / INCH).toFixed(1)} in</i>`}` };
     // Two falls: the hook carries twice the pull in the rope.
-    const hook: Pin = { at: spots.hook.clone().add(V(0, 1.2, 0)), html: `<b>${state.load === "bucket" ? "Bucket" : "Rebar"}</b>${c ? `<i>${(Math.round((c.pull * 2) / POUND / 50) * 50).toLocaleString("en-US")} lb</i>` : ""}`, cls: "go" };
+    const hook: Pin = { at: () => above.copy(spots.hook).add(lifted), html: `<b>${state.load === "bucket" ? "Bucket" : "Rebar"}</b>${c ? `<i>${(Math.round((c.pull * 2) / POUND / 50) * 50).toLocaleString("en-US")} lb</i>` : ""}`, cls: "go" };
     const lists: Record<View, Pin[]> = {
       site: [tip, hook, { at: spots.deck, html: `<b>Deck</b><i>${Math.round(poured * DECK_YARDS)} of ${Math.round(DECK_YARDS)} yd</i>`, cls: "go" }],
       deck: [tip],

@@ -227,11 +227,13 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   };
 
   /* ---------- Labels ---------- */
+  const above = V(0, 0, 0);
   const pins = () => {
     const now = live.now();
     const list: Pin[] = [];
     const g = subject.ride.now;
-    if (subject.on && state.view !== "truss") list.push({ at: spot().clone().add(V(0, state.view === "bridge" ? 5 : 2.6, 0)), html: `<b>${state.yards} cu yd</b><i>${pounds(g ? g.loads.reduce((a, b) => a + b, 0) : weigh(state.yards))}</i>`, cls: "go" });
+    const rise = V(0, state.view === "bridge" ? 5 : 2.6, 0);
+    if (subject.on && state.view !== "truss") list.push({ at: () => above.copy(spot()).add(rise), html: `<b>${state.yards} cu yd</b><i>${pounds(g ? g.loads.reduce((a, b) => a + b, 0) : weigh(state.yards))}</i>`, cls: "go" });
     const side = Math.sign(subject.place.x) || 1;
     if (now && (state.view === "bridge" || state.view === "truss")) {
       list.push({ at: world((side * SPAN) / 2, 7, state.view === "truss" ? -10.8 : 10.8), html: `<b>Midspan</b><i>${inches(now.sag)} in down</i>` });

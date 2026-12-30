@@ -556,17 +556,19 @@ export default async function (stage: Stage): Promise<Lab> {
 
   /* ---------- Labels ---------- */
   const names: Record<Site, string> = { tower: sites.tower.name, footing: sites.footing.name, slab: sites.slab.name };
+  const above = V(0, 0, 0);
   const labels = () => {
     if (!shot) return;
     const list: Pin[] = [];
     const yds = placed();
-    fleetNow.forEach(({ at: p }, i) => {
+    fleetNow.forEach((t, i) => {
+      const p = t.at;
       const watched = shot!.kind === "all" || shot!.truck === i || (shot!.kind === "plant" && (p.doing === "loading" || p.doing === "queue")) || (shot!.kind === "site" && p.trip?.pour === shot!.site);
       if (!watched || p.doing === "parked") return;
       const batched = p.trip?.actual.batch;
       const age = batched != null && p.yards > 0.05 && p.doing !== "loading" ? `<i>${Math.floor(minute - batched)} min</i>` : "";
       const load = p.yards > 0.05 ? `<span>${p.yards.toFixed(p.doing === "loading" || p.doing === "pouring" ? 1 : 0)} yd³</span>` : "";
-      list.push({ at: V(p.x, 4.4, p.z), html: `<b>Truck ${i + 1}</b>${p.note ? `<em>${p.note}</em>` : `${load}${age}`}`, cls: p.note ? "no" : "go" });
+      list.push({ at: () => above.set(t.at.x, 4.4, t.at.z), html: `<b>Truck ${i + 1}</b>${p.note ? `<em>${p.note}</em>` : `${load}${age}`}`, cls: p.note ? "no" : "go" });
     });
     const sign = (s: Site, at: THREE.Vector3) => list.push({ at, html: `<b>${names[s]}</b><i>${Math.round(yds[s])}/${ordered(s)} yd³</i>`, cls: yds[s] > ordered(s) - 0.01 ? "go" : "" });
     if (shot.kind === "all" || shot.site === "tower") sign("tower", V(TOWER_AT.x, 17, TOWER_AT.z));
