@@ -1094,6 +1094,7 @@ async function lost(browser: Browser, name: string, path: string) {
  */
 async function tired(browser: Browser, name: string) {
   if (given && name === "Firefox") return void notes.push(`${name}: a slow graphics card can only be tried on a built folder`);
+  await refused(browser, name);
   if (name === "Firefox") await late(browser, name);
   const context = await browser.newContext(DESK);
   const page = await context.newPage();
@@ -1177,6 +1178,27 @@ async function late(browser: Browser, name: string) {
   const first = Math.max(...(await Promise.all(page.workers().map((w) => w.evaluate(() => Number((self as any).first ?? 0)).catch(() => 0)))));
   expect(shown && first, `${name} late: the kiln ${shown ? "showed without a picture" : "never showed"}`);
   if (shown && first) expect(shown - first > 3900, `${name} late: the still picture went ${((shown - first) / 1000).toFixed(1)} s after the first picture was asked for, and the card needed 4`);
+  await context.close();
+}
+/**
+ * A graphics card that is only just starting refuses the drawing worker at first, and has a context for it a moment later. It
+ * asks again. One that gave up would leave the drawing to the page, which then stutters, or to nobody.
+ */
+async function refused(browser: Browser, name: string) {
+  const context = await browser.newContext({ ...DESK, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => faults.push(`${name} refused: ${e.message}`));
+  const line = `if (self.asked === undefined) {
+    self.asked = 0;
+    const ask = OffscreenCanvas.prototype.getContext;
+    OffscreenCanvas.prototype.getContext = function (kind, ...more) { return kind.startsWith("webgl") && self.asked++ < 3 ? null : ask.call(this, kind, ...more); };
+  }\n`;
+  await drawFirst(page, line);
+  await page.goto(`${base}/kiln/`, { waitUntil: "load" });
+  await page.locator("#fig-kiln [data-stage3]").evaluate((stage) => stage.scrollIntoView({ block: "center", behavior: "instant" }));
+  const live = await page.waitForSelector("#fig-kiln [data-stage3].live", { timeout: 60_000 }).then(() => true, () => false);
+  const drawers = page.workers().filter((w) => w.url().includes("/drawer-")).length;
+  expect(live && drawers, `${name} refused: the graphics card said no at first, and then the kiln ${live ? "was drawn by the page itself" : "never came up"}`);
   await context.close();
 }
 /** What a reader sets before a figure is listening counts as soon as it is. */
