@@ -1,6 +1,7 @@
 //! Two hours of a mill on a tariff, worked out by hand (plan §44.56, BD-143). `crates/fconc-cli/tests/mill_bill.rs` has
 //! whole years.
 
+use fconc_core::kernel::{By, KernelCtl, Never, Stopped, WorkBudget};
 use fconc_world::mill_bill::{Hour, Mean, Mill, ONE, Period, Rule, work_out};
 
 /// It has to run half of the time, and its silo holds 12 hours of its output, or 1,200. A start costs $2. It breaks once
@@ -11,7 +12,7 @@ const TARIFF: [Period; 1] = [Period { energy: 100_000, month: 500_000 }];
 
 fn year(months: &[u8], rule: Rule) -> Mean {
     let hours: Vec<Hour> = months.iter().map(|&month| Hour { period: 0, month }).collect();
-    work_out(&MILL, &hours, &TARIFF, rule, &[]).0
+    work_out(&MILL, &hours, &TARIFF, rule, &[], &KernelCtl::free()).unwrap().0
 }
 
 fn mean(cost: i64, starts: i64, hours: i64, months: i64) -> Mean {
@@ -40,10 +41,15 @@ fn a_month_is_paid_once() {
 #[test]
 fn the_silo_says_when_to_run() {
     let hours = [Hour { period: 0, month: 1 }; 2];
-    let (_, found) = work_out(&MILL, &hours, &TARIFF, Rule::Best, &[(0, 0), (0, 1), (1, 0), (1, 1)]);
+    let asked = [(0, 0), (0, 1), (1, 0), (1, 1)];
+    let (_, found) = work_out(&MILL, &hours, &TARIFF, Rule::Best, &asked, &KernelCtl::free()).unwrap();
     assert_eq!(found, [vec![(0, 0)], vec![(0, 1)], vec![], vec![(0, 0)]]);
     // Whoever may never run lacks the second hour's half too.
     let empty = Mill { days: 1, share: 50, ..MILL };
-    let never = work_out(&empty, &[hours[0]; 13], &TARIFF, Rule::NeverIn(0), &[]).0;
-    assert_eq!((never.cost, never.short), (500_000, ONE / 2));
+    let never = |ctl: &KernelCtl| work_out(&empty, &[hours[0]; 13], &TARIFF, Rule::NeverIn(0), &[], ctl);
+    let (told, _) = never(&KernelCtl::new(WorkBudget::steps(13), &Never)).unwrap();
+    assert_eq!((told.cost, told.short), (500_000, ONE / 2));
+    // Thirteen hours are thirteen steps. With fewer there is no answer.
+    let stopped = never(&KernelCtl::new(WorkBudget::steps(12), &Never));
+    assert_eq!(stopped.unwrap_err(), Stopped { done: 12, by: By::Budget });
 }

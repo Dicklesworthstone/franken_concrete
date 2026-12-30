@@ -1,0 +1,45 @@
+{
+ "commit": "33c03db090c0cfb6c05379b6d24e866f79558250",
+ "taken_us": "1798509224639952",
+ "pins": {
+  "frankensim": "8bf7fbe3e5cb24a54f1fd9a01fa92a5da32e0f7d",
+  "asupersync": "5454994594df23ad4addaad6ca018392a0d12546"
+ },
+ "rustc": "rustc 1.99.0-nightly (3659db0d3 2026-07-05)",
+ "program_sha256": "22c19ff9095a13d8f2a6c33d84c98768655d1205a1cb3da07b3676952429f9f8",
+ "files": {
+  "workers/fsim/Cargo.lock": "4715eeaed43babac19390d31ae46380c3905aab3b86a651ed9c6f50e4d499114",
+  "workers/fsim/Cargo.toml": "ec31fc42e7f935589e00fef06415eb21b3eca077f2be6bbda58a368dc37f9a7f",
+  "workers/fsim/cases/austin-column-8.json": "283b0462732d663b1cf5d7c58a8da721ba03eb03e2b6cfa408e9e1c773978d90",
+  "workers/fsim/cases/austin-column-9.json": "abcde4bd74b0f9180cb6dc9a83d33e2e30efacfb40065b7bdcdba6c4cd984bca",
+  "workers/fsim/cases/kiln-elizabeth.json": "c23d401ad47e0eb67598c7a5e9edd5182e6b3d12de49440c118a6a3d93f4c08a",
+  "workers/fsim/cases/kiln-mugher.json": "06cea8e4c144d53ce3da30b904d8bfda680916a18b824bc9ff8ef20ecdb5f8ce",
+  "workers/fsim/reference/austin-column-8-lod1.json": "a16ac05c04c87b5e6118c0688708725dc55815e1a01c0507377ed37109d457ed",
+  "workers/fsim/reference/austin-column-9-lod1.json": "b36bda919723d5b256b87b847f6f445ac943e57ab70d5cd68d466d53fd2de584",
+  "workers/fsim/reference/kiln-elizabeth.json": "a11581d556fe5e546c77b005b904b5ff6c7aa61bd19fc315321350471f0f43e3",
+  "workers/fsim/reference/kiln-mugher.json": "7d550374e94543bbc20fa9cd6a812d5c3c62c939f5407339d7f2552466010170",
+  "workers/fsim/rust-toolchain.toml": "5378fbec4a3d26aba540b6948dfa27e52d449503d533478f3931a39aa76641c5",
+  "workers/fsim/src/blocks.rs": "a92c5c7b2443ac598837eb2983a0201e0995a43adc662eb3e3b608d34b4f407d",
+  "workers/fsim/src/case.rs": "b31ae3fe4faef086d68bdafa89bd0345910bfb6be3ca87ee77454351ce23fa43",
+  "workers/fsim/src/heat.rs": "d8531230fe00ff1a298c1e66fe4f4e7878f13f5bd2da4ee79629d3449347cb6e",
+  "workers/fsim/src/hydration.rs": "b63f89028a4531467f68676b97525db5f4e0796609cdd701fa783437d58312bc",
+  "workers/fsim/src/kiln.rs": "6e2f4167de74aeeec9c7c1665859b695d45cdb94433da0be7ad63e51a48fd248",
+  "workers/fsim/src/kiln_case.rs": "ea0df417864a987555b24d89a72466dbeca809e8b6a164399c0865575f69b542",
+  "workers/fsim/src/kiln_cmd.rs": "68018d50f07de37b9a37bb1bb9a24699022e0421017d1ed008400c1317d1327a",
+  "workers/fsim/src/lib.rs": "d2fc43bb03f9a8b4ddace89e4fb574454b2f7fc55c8b26bf8cbbf91d815fa5cc",
+  "workers/fsim/src/lining.rs": "4d30fdb7e81a917e69487d8a376c580132490b4f89ca83e3916b1eea1c90cfea",
+  "workers/fsim/src/main.rs": "01b2462b920bd3eaca08a14a56e6ea21048973efe34d5e097a2396c84eadf957",
+  "workers/fsim/src/section.rs": "1e5d31f9458a8b83b8d90c6b15da74a51a19443e8b7d24d5f5082efe8e21b0bb",
+  "workers/fsim/src/weather.rs": "069667d140d9b28528457cc46858bb61653a4eae38e5e44f0d3cd3a35c29ebe4",
+  "workers/fsim/tests/austin.rs": "bc39344c83854e22b8746bfd7c3d0bc0ac3cc800147635b51b318dba80d29f02",
+  "workers/fsim/tests/kiln.rs": "867b276bf5dfa67a13544c00fc43ba9493749245130f3feef7ea8e37d19f9879",
+  "workers/fsim/tests/physics.rs": "cc494ee155c92541f8cecb68d49eaee26a738e7bb4e2d35c8e36703bee6f05c2"
+ },
+ "results": {
+  "austin-column-8.json": "4dd1f56128d24c74e93995996c759e50435bd90d06fc9e441969c0ce48c228fa",
+  "austin-column-9.json": "d2f999f36b9266154a412eef0ac75203e6b3443f9ce913f5490321a23bf97b5f",
+  "kiln-elizabeth-solid.json": "4adbae63ef4ef949ff86b0e6f205af4c0cf08c5d25986bc7878f2a2309f9a0f8",
+  "kiln-mugher-solid.json": "5ddebd4cac03b38ab640bd430c5953e01353fe869a4596e8d3dcf238bd00e564",
+  "tests.txt": "f757f6fd7d4fb91c87b07166af8c505013194dc09ca18be46a2e63fffa0d369d"
+ }
+}

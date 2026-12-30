@@ -542,15 +542,15 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ],
         "FMT-KILN-STOCK-OUT-1" => &[
             "scope", "input_digest", "credit", "today", "until", "runs_percent", "plays", "plan", "without_overhaul",
-            "starts", "offered", "one_plant", "played_with", "region", "limitation",
+            "starts", "moves", "offered", "one_plant", "played_with", "region", "limitation",
         ],
         "FMT-KILN-YEAR-IN-1" => &[
             "schema", "kiln", "overhaul", "clinker_store", "mills", "cement_silos", "sales",
         ],
         "FMT-KILN-YEAR-OUT-1" => &[
             "scope", "input_digest", "credit", "runs_percent", "kiln_makes_tons", "sales_need_tons", "best", "yours",
-            "nearly_as_good", "without_overhaul_short_tons", "stores", "one_plant", "starts", "played_with", "region",
-            "limitation",
+            "nearly_as_good", "without_overhaul_short_tons", "stores", "one_plant", "starts", "ways", "played_with",
+            "region", "limitation",
         ],
         "FMT-KILN-LINE-IN-1" => &["schema", "heat_basis", "like", "line", "changes"],
         "FMT-KILN-LINE-OUT-1" => &[
@@ -688,6 +688,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "months", "credit", "sources", "county_tons", "without", "tons", "haul_tm",
             "haul_tm_with_all", "mean_km", "within", "origins", "states", "counties", "checks", "limitation",
         ],
+        "FMT-TWIN-HEAT-OUT-1" => &["scope", "last_evidence_us", "credit", "made_with", "cases", "limitation"],
         "FMT-TWIN-SHOCK-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "months", "demand", "loss", "origins", "checks",
             "limitation",

@@ -2450,7 +2450,8 @@ Public-data entity-resolution refusals stay in 250–279 (P5B).
   reduction order, transcendental implementations and subnormal handling change results and branches, and passing
   random x86 and ARM fixtures is evidence, not proof.
 - **ADR-LEDGER-05. The MMR root is anchored externally at a registered cadence** (§10 witness kinds); verification
-  against a stale anchor exits 6 (225).
+  against a stale anchor exits 6 (225). The cadence is 31 days: the forecast tape grows once a month, and a stamp
+  costs one request. The owner may set another number (`fconc_ledger::anchor::CADENCE_DAYS`).
 - **ADR-LEDGER-06 (new, GPR A20; IR-23). Publishing is crash-consistent, root last, and restore is verified.** A
   commit runs:
   1. **Stage.** CAS chunks and Merkle interior nodes are written to `staging/` and each is flushed (`fsync`).
@@ -2642,9 +2643,9 @@ pub enum CalendarRef { Site(PlantId) /* its registered SiteCivilTime for the int
   both. Open in FX-RESTORE-01: a second host, a key restored from its sealed backup, and the FA frontier.
 - **Built: anchors.** `fconc ledger anchor --store <path>` prints the checkpoint as one line and an
   RFC 3161 request for it. With `--anchor` and `--token`, that line and the authority's answer, it tells whether the
-  cell still begins with those entries (239 if not) and, against a time and a number of days that the caller gives,
-  whether the anchor is too old (225). DigiCert is the one witness (§10), and it is no Git anchor. Open: no cadence is
-  registered, so no default refuses, and nothing sends a request by itself.
+  cell still begins with those entries (239 if not) and, against a time that the caller gives, whether the anchor is
+  older than 31 days or than the number in `--within` (225). DigiCert is the one witness (§10), and it is no Git
+  anchor. Nothing sends a request by itself.
 - **Built: the rebuild in `fconc-verify`.** `fconc-verify ledger PATH` and `fconc-verify backup FILE` read a store or
   a
   backup with code written from the format in `fconc-ledger`'s contract. It shares BLAKE3 and the type of a checkpoint
@@ -11566,6 +11567,17 @@ pub struct ClosureRow {
 }
 ```
 
+**Built** (`fconc_core::kernel`): `KernelCtl` holds the budget and the cancellation. The other three fields are not in
+it:
+a kernel takes its seed and its hour as arguments, and the numeric class stands on the certificate. A step is an hour
+of
+a mill's year, one play of a kiln's year, one day with one dispatcher, or a pivot of the exact solver: some thousand
+events at most. The shell of the command line answers it from a clock, with the registry's
+`default_timeout_s` or the option `--timeout-s`, for the six commands that play many days or years. A kernel that is
+stopped gives nothing, so that no answer depends on a machine's speed. Only the solver shows its incumbent (§31.6),
+and the
+command line gives that one a budget of pivots and no clock. `fconcd` will answer the probe with `Cx::checkpoint()`.
+
 **Region tree in `fconcd`** (DESIGN; capability rows illustrative, exact entry points confirmed at M0 against
 `Cx`, `restrict`, `checkpoint`, `scope_with_budget` and `open_child_region`, E113):
 - `ProcessRegion` → `CompanyRegion{company}` (rest-for-one supervision).
@@ -16204,6 +16216,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
   `tools/readme_examples.py` runs each on the built binaries and looks for every number its section states in what the
   commands print. It is a step of `head_green.py`. It says how many of those numbers it would notice if they were one
   unit off.
+  It also fails when the index at the top of the README does not lead to every section, in order.
 - **Tests.** The doctor test runs against a live sealer process, the release test on real files, and the recovery test
   on a store with a torn journal and loose files.
 
@@ -16691,6 +16704,27 @@ connects something the plan already promises, or keeps evidence that cannot be c
   whole field every six hours, the heat account, the digest of the case and the FrankenSim revision. Strength is
   read between the ages at which cylinders were broken and is unknown outside them. The 3-D view and the gym read
   this file.
+- **What came out** (2026-12-28, its first runs on FrankenSim). The centres are 17 and 18 °F too cold in the mean and
+  20 and 17 °F at their peaks. The centre ran ahead of the corner by 81 and 89 °F and was computed to do so by 60 and
+  69. ConcreteWorks, on the same inputs, is within 3 °F of it at the centre. The two programs share the equations and
+  the inputs, so the fault lies in those and not in the solving. Concrete 9 inches inside a face of column 8 was at
+  3,000 psi after 24.7 hours by its real temperature and after 33.9 by the computed one.
+- **Heat numbers from other pours were tried and not taken** (2026-12-28). The rule of §44.39, by its fit on Iowa's 36
+  pours alone, gives a mix 115% of the published heat and 125% of the speed. With these two and nothing else changed
+  the
+  numpy model gets both columns better: 4.9 instead of 6.9 °F (rms, mean over the thermometers) for column 8 and 12.7
+  instead of 14.2 for column 9. But the centres stay 10.4 and 12.9 °F too cold in the mean, and the limit written down
+  before the run was 9. One thing is certain: without any loss of heat, the library values would bring column 8 to
+  140.2 °F at the very end, and its centre was at 143.6 after 39 hours. So the fault is not in the cooling. This
+  concrete gave off more heat than the values say, or needed less of it for a degree.
+- **In the command line.** `fconc twin heat` lists the columns, and the kilns of §44.24, with how far off each is;
+  with
+  `--case` it shows each thermometer hour by hour. FrankenSim stays outside of the workspace. `tools/fsim_job.py`
+  builds
+  and tests the worker on a build machine, and `tools/twin/heat_table.py` keeps the solutions with the digest of every
+  file of the worker. When one of these files changes, the table no longer builds until the job has run again. It
+  works
+  out the errors from the solutions and the measured series with a program of its own.
 - **Limits.** One mix family, one city, one autumn and one winter week. Sunlight is averaged over the compass, and
   the insulated insets of the faces are left out. Nothing here is consumed, so GATE-FC-FSIM-RECONV is not touched.
 - **GATE-TWIN-HEAT-01 (M1).** Both exact answers within 0.1 K. Heat released equals heat stored plus heat lost to
@@ -16728,6 +16762,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   brick is therefore fitted to the shell, and the report says so. A fit is not a test: the test is Mugher's profile
   computed with Elizabeth's lining, and the heat balance of each plant. Nor can a shell show which way the bed moves:
   with the same lining, a kiln whose gas and bed flow the same way has a shell within 13 °C of the right one.
+- **In the command line.** The command of §44.23 shows both kilns as well: the shell beside each published stretch,
+  gas,
+  bed, brick and shell along the length, and the heat account. It says of each kiln whether the lining was fitted to
+  the shell it is shown beside. Mugher's shell is 82 °C too cold in the mean on FrankenSim too.
 - **GATE-TWIN-KILN-01 (M1).** Heat in equals heat out to 0.1%. The residence time follows the published formula it
   cites. The error against each published shell temperature is printed. Two streams of constant heat capacity cool as
   the exact counterflow formula says. FX-TWIN-KILN-01: a kiln without its brick misses the published shell by more
@@ -18234,12 +18272,24 @@ stands for weeks, and the plant lives on its stores (§14.1 plans it as a campai
   in a row. In the example 55,866 tons are then short at the best start and 96,397 from 5 April, but the better week
   and
   twice the store save within an eighth of what they saved before. A decision is told better than a shortage.
-- **What it does not claim.** No plant's stock or output is told, and none was held against the command. The kiln is
-  one old kiln, and how far one plant's sales miss is only bracketed. Bought clinker, ships, a second kiln, prices,
-  frost and the free weeks of a repair crew are left out. A year repeats itself; the way from today's stock is played
-  in §44.57.
+- **Several kilns** (2026-12-28). USGS counts 124 kilns at 93 plants for 2019, and the command knew only one. Now a
+  file may give 2 to 5, each with its own overhaul and its own place in the record of stops. `ways` tells the best
+  weeks
+  together, in turn, evenly spread and each for itself, and what the caller's dates give. A plant with two kilns and
+  little storage is 30,863 tons short a year with Florida's season if both stand together in the best week, 16,038 if
+  they stand half a year apart, and 38,187 with dates in January and February. With Michigan's season these two dates
+  are as good as any, 61,012, and half a year apart is the worst, 93,309. For the two plants of the older examples,
+  with more storage, together or in turn differs by less than a thousand tons.
+- **The search for several kilns is not complete.** It moves one kiln at a time, from two beginnings. Where all pairs
+  of
+  weeks were tried, for three plants, it came within 12 tons of the best pair.
+- **What it does not claim.** No plant's stock or output is told, and none was held against the command. The stops are
+  those of one old kiln, and how far one plant's sales miss is only bracketed. That several kilns stop each for itself
+  is assumed. Bought clinker, ships, prices, frost, the free weeks of a repair crew and what a second visit of it
+  costs
+  are left out. A year repeats itself; the way from today's stock is played in §44.57.
 - **How it is held.** `crates/fconc-world/reference/kiln_year.py` works it out with other code, and a year done by
-  hand comes out of both. `crates/fconc-cli/tests/kiln_year.rs` requires equal answers for the two examples and for a
+  hand comes out of both. `crates/fconc-cli/tests/kiln_year.rs` requires equal answers for the four examples and for a
   plant that was never tried.
 
 ### 44.56 What a mill costs on a tariff (BD-143)
@@ -18322,14 +18372,19 @@ when.
   the stops of the kiln at Glens Falls (§44.33) it runs short in 224 plays instead of 206. So the misses of one plant
   (§44.55) are played as well: 326 plays run short, with 18,162 tons in the mean instead of 5,420. The first plant is
   99,630 tons short with its overhaul as planned and 64,591 with one from 15 February.
+- **Several kilns** (2026-12-28). A file may give 2 to 5, each with what it does now and with the day of its own
+  overhaul.
+  `moves` moves one kiln's overhaul from week to week while the others keep to the plan. A plant with two kilns and
+  Florida's season, one of them in its overhaul until 21 February, is 23,541 tons short if the other follows at once,
+  16,250 if it begins on 5 April, and about 8,000 from August on. Whether a kiln's brick lasts so long is not told.
 - **What it does not claim.** `plays_short` is a count and is not called a chance: how far one plant's sales miss is
-  only
-  bracketed, and the kiln is one old kiln. A late overhaul looks good within the 365 days, because its gap comes after
-  them; the stock on the last day stands beside it, and no best week is named. The plan stays as it is when stock runs
-  low. Ships that come late, other grinding of bought clinker, a second kiln and prices are left out.
+  only bracketed, and the stops are those of one old kiln, which several kilns are assumed to have each for itself. A
+  late overhaul looks good within the 365 days, because its gap comes after them; the stock on the last day stands
+  beside it, and no best week is named. The plan stays as it is when stock runs low. Ships that come late, other
+  grinding of bought clinker and prices are left out.
 - **How it is held.** `crates/fconc-world/reference/kiln_stock.py` works it out with other code, and days done by hand
-  come out of both. `crates/fconc-cli/tests/kiln_stock.rs` requires equal answers for the two examples and for a plant
-  that was never tried.
+  come out of both. `crates/fconc-cli/tests/kiln_stock.rs` requires equal answers for the three examples and for two
+  plants that were never tried.
 
 ### 44.58 Where cement comes ashore (BD-145)
 

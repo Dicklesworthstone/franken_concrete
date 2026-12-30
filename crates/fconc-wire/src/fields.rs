@@ -3221,7 +3221,7 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
             (
                 "--as-of, --within",
-                "`--as-of` is the time now, in UTC, by your word; with it the answer has `age_days`. `--within` is the number of days that an anchor may be old: 30 refuses one signed more than 30 times 24 hours before `--as-of` (225, exit 6). No number is prescribed. It is the age of the time stamp: the old line, signed once more, counts as new, so look at `held.entries_since` too.",
+                "`--as-of` is the time now, in UTC, by your word; with it the answer has `age_days`. `--within` is the number of days that an anchor may be old: 30 refuses one signed more than 30 times 24 hours before `--as-of` (225, exit 6). Without it 31 days count, the registered cadence. It is the age of the time stamp: the old line, signed once more, counts as new, so look at `held.entries_since` too.",
             ),
             (
                 "239_here",
@@ -3280,7 +3280,7 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
             (
                 "held",
-                "The anchor that you gave: its `digest`, its `checkpoint`, and `signed_by`, the latest time at which the authority can have signed it. These entries existed by then. `entries_since`: how many came later; the anchor says nothing about them. `age_days`: whole days until `--as-of`, null without it.",
+                "The anchor that you gave: its `digest`, its `checkpoint`, and `signed_by`, the latest time at which the authority can have signed it. These entries existed by then. `entries_since`: how many came later; the anchor says nothing about them. `age_days`: whole days until `--as-of`; `within_days`: how many are allowed. Both are null without `--as-of`.",
             ),
             (
                 "anchor",
@@ -4587,15 +4587,15 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
         &[
             (
                 "numbers",
-                "All in quotes. The two `tons_per_day` and `runs_percent` have at most one decimal, `clinker_per_ton` at most three, all others none. A number without quotes is refused (175), and an unknown field is an error (exit 2). Tons may be short or metric, as long as all of them are the same.",
+                "All in quotes. Tons per day and `runs_percent` have at most one decimal, `clinker_per_ton` at most three, all others none. A number without quotes is refused (175), and an unknown field is an error (exit 2). Tons may be short or metric, as long as all of them are the same.",
             ),
             (
                 "schema, kiln",
-                "`schema` is `fconc.kiln.year.v1`. `tons_per_day` is the clinker that the kiln makes on a day without a stop. `runs_percent` is the part of the time that it runs outside of its overhaul, from 50 to 99. Without it the kiln runs as the one in the record did, 88.4%; with it all of that kiln's stops are made longer or shorter alike.",
+                "`schema` is `fconc.kiln.year.v1`. `tons_per_day` is the clinker that the kiln makes on a day without a stop. A plant with 2 to 5 kilns gives `tons_per_day_each` instead, a list with one number for each. `runs_percent` is the part of the time that it runs outside of its overhaul, from 50 to 99. Without it the kiln runs as the one in the record did, 88.4%; with it all of that kiln's stops are made longer or shorter alike.",
             ),
             (
                 "overhaul",
-                "`days` is how long the yearly overhaul takes, with heating up. `starts` is the date that you have in mind, a month and a day such as `02-16`; it may be left out.",
+                "`days` is how long the yearly overhaul takes, with heating up. `starts` is the date that you have in mind, a month and a day such as `02-16`; it may be left out. Several kilns begin on it together, unless you give `starts_each`, a list with a date for each kiln in the order of `tons_per_day_each`.",
             ),
             (
                 "clinker_store, cement_silos",
@@ -4638,7 +4638,14 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
                 "one_plant",
                 "The same `without_overhaul_short_tons` and `stores`, at the same two starts, with sales that miss by more; the row with your own store tells how `best` and `yours` do. The answers above let your sales miss as all plants of a region together did. One plant misses by more, so each year here also has a year of a single plant: what its kilns made against its region, from its reports to EPA. That has the kilns' own trouble in it and so is more than sales miss by. Your plant should lie between the two. In the examples much more is short, but a better week and a larger store save about as much.",
             ),
-            ("starts", "Every week of the year as the start."),
+            (
+                "starts",
+                "Every week of the year as the start. Several kilns all stand together here, as in all answers above.",
+            ),
+            (
+                "ways",
+                "Only with several kilns, else null: where their overhauls could lie, with a date for each kiln in the order of your file. `together` is the best week for all at once, `in turn` the best for one right after the other, `spread evenly` the best with equal gaps over the year, and `each at its best` lets each kiln go to its own week, from the best of the other ways on, until no single move helps. `yours` has the dates of your file. `one_plant_short_tons` is what would be short with the larger misses of `one_plant`. The kilns stop each for itself, which is assumed, and nothing is said of crews or costs.",
+            ),
             (
                 "played_with",
                 "What the years are made of. The kiln's stops are those of a real kiln, between `from` and `to`; its own `overhauls`, a date and days each, are not among them. Each played year begins at another place in that record. The plan of sales misses, month by month, as one of `years_of_sales` did: what a region sold in a year, against the year before. `years_of_plants` counts the years of single plants behind `one_plant`.",
@@ -4721,11 +4728,11 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
             (
                 "kiln",
-                "`tons_per_day` is the clinker of a day without a stop, not the mean of a year. `runs_percent`, 50 to 99, is the share of the time that it runs outside its overhaul; without it the kiln stops as often as the one in the record. `now` is `runs` or `stands`; leave it out if you do not know or if the overhaul goes on.",
+                "`tons_per_day` is the clinker of a day without a stop, not the mean of a year. `runs_percent`, 50 to 99, is the share of the time that it runs outside its overhaul; without it the kiln stops as often as the one in the record. `now` is `runs` or `stands`; leave it out if you do not know or if the overhaul goes on. A plant with 2 to 5 kilns gives `tons_per_day_each` and `now_each` instead, lists with a place for each kiln; null in `now_each` where you do not know.",
             ),
             (
                 "overhaul",
-                "`days`, 1 to 120, and the day on which it `starts`: one of the 365, or an earlier one if it still goes on. Leave `overhaul` out if none is planned.",
+                "`days`, 1 to 120, and the day on which it `starts`: one of the 365, or an earlier one if it still goes on. Leave `overhaul` out if none is planned. With several kilns `starts_each` has a day for each, or null for one that has none in these days.",
             ),
             (
                 "clinker_store, cement_silos",
@@ -4767,16 +4774,20 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
                 "The overhaul from today on or from a week later, two weeks later and so on, as long as it ends within the days. Empty if it goes on already. `left_tons` is the stock at the end of the last day, in the median: a late overhaul can look good here only because its gap comes after these days.",
             ),
             (
+                "moves[]",
+                "Only for a plant with several kilns, and then instead of `starts`: for each `kiln`, by its place in your list, the rows of `starts` with only its overhaul moved and the others as planned. Empty for a kiln that is in its overhaul or has none.",
+            ),
+            (
                 "offered",
                 "Null without `clinker_offered`. `arrivals[]` is the plan with that clinker as one more delivery, today or on every seventh day after. `saves_tons` is by how much less cement is short than in `plan`, in the mean; `no_room_tons` then has what found no place, and `left_tons` is the stock at the end of the last day, in the median. `nearly_as_good` names the days that save at least nine tenths of the most: among them price and freight may decide. It is empty if no day saves anything.",
             ),
             (
                 "one_plant",
-                "`plan`, `without_overhaul`, `starts` and `offered` once more, with sales that miss by more. The first answers let your sales miss as all plants of a region together did. One plant misses by more, so each play here also has two years in a row of a single plant: what its kilns made against its region, from its reports to EPA. That has the kilns' own trouble in it and so is more than sales miss by. Your plant should lie between the two answers.",
+                "`plan`, `without_overhaul`, `starts`, `moves` and `offered` once more, with sales that miss by more. The first answers let your sales miss as all plants of a region together did. One plant misses by more, so each play here also has two years in a row of a single plant: what its kilns made against its region, from its reports to EPA. That has the kilns' own trouble in it and so is more than sales miss by. Your plant should lie between the two answers.",
             ),
             (
                 "played_with",
-                "The kiln whose stops these are, and from when to when. Each play begins at another minute of that record, one in which the kiln did what yours does `now`.",
+                "The kiln whose stops these are, and from when to when. Each play begins at another minute of that record, one in which the kiln did what yours does `now`. Of several kilns each has a minute of its own.",
             ),
             ("region", "Only with `like`: the years that gave the season, and when kilns there make the least."),
         ],
@@ -4825,6 +4836,66 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             (
                 "districts[]",
                 "Customs counts what comes from abroad by district and not by dock. `imported_t` is cement and clinker in metric tons over every port and border crossing of the district, by month and by country (those with 1,000 t or more). Set `imported_by_month_t` beside `cement_ships_by_month` to see how much of it the sure ships can be; customs may count a ship in the month after it came. `silos_hold` adds up the docks in this table whose silos the Corps tells, in short tons.",
+            ),
+        ],
+    ),
+    (
+        &["FMT-TWIN-HEAT-IN-1"],
+        &[(
+            "--case",
+            "One of the four ids that the command lists: `austin-column-8`, `austin-column-9`, `kiln-elizabeth`, `kiln-mugher`. Without it each case is a short row.",
+        )],
+    ),
+    (
+        &["FMT-TWIN-HEAT-OUT-1"],
+        &[
+            (
+                "made_with",
+                "What solved the cases: the commit of FrankenSim (`frankensim`) and of this project's solver on it (`worker_commit`), its compiler, and how many of the solver's own tests ran and passed. The solver is a program apart, in `workers/fsim`.",
+            ),
+            (
+                "cases[]",
+                "`kind` is `column`, a bridge column with thermometers cast into it, or `kiln`, a cement kiln whose steel shell was measured. `source` and `read_from` say where the measurements are printed, `caveats` what is wrong with them. `tetrahedra`: into how many pieces the concrete or the kiln's lining was cut.",
+            ),
+            (
+                "far_off, of a column",
+                "Computed less measured, in °F: minus means computed too cold. `centre_mean_f` over all hours, `centre_peak_f` at each one's warmest hour; `widest_difference_f` is the error of the difference between centre and corner, from which concrete cracks. `least_rms_f` and `most_rms_f` over the thermometers, as root mean square. `hours_late_to_3000_psi_at_most`: at the worst place the concrete was so many hours earlier at 3,000 psi than computed, and `hours_early_to_3000_psi_at_most` later. The last two compare the centre with ConcreteWorks, the program that Texas uses, on the same inputs.",
+            ),
+            (
+                "far_off, of a kiln",
+                "Computed less measured, in °C, over the stretches of shell that count: `shell_mean_c`, and `shell_rms_c` as root mean square. `measured_shell_varies_by_c` is how far the measured stretches themselves lie from their mean; a computation that is further off than that says less than the mean would.",
+            ),
+            (
+                "widest_difference",
+                "By how much the centre was warmer, at most, than the thermometer that fell furthest behind it in the same hour, computed and measured, in °F, each with its hour after placing.",
+            ),
+            (
+                "thermometers[]",
+                "With `--case` only. `name` is the thermometer and the side it was on. `C` sat in the centre, `F8` 8 inches behind the middle of a wide face, `D9` 9 inches from that face on the line to a corner. `computed_f` and `measured_f` have one value for each whole hour after placing, over the `hours` that the thermometer worked, so the lists of two thermometers can differ in length.",
+            ),
+            (
+                "thermometers[].reaches[]",
+                "Hours after placing at which that place has 1,000, 2,000 and 3,000 psi, once by the computed and once by the measured temperature. Both read the cylinders of the same concrete at the equivalent age, which counts an hour in warm concrete as more than one. No core was tested, so neither is proof of a strength. Null: not within the record.",
+            ),
+            (
+                "shell[]",
+                "With `--case` only, from the end where the clinker leaves: each stretch whose temperature was published. `counts` is false where the measurement can't be used, such as at the cooled nose ring; these stay out of `far_off`.",
+            ),
+            (
+                "inside[]",
+                "Gas, bed, inner wall and shell every 2 m or so along the kiln, in °C. Nobody measured the first three, and another set of them could give the same shell.",
+            ),
+            (
+                "lining_from, fitted_to_its_own_shell",
+                "Nobody published how much brick and coating the kilns had. Its resistance was fitted to the shell of `kiln-elizabeth`, ten metres at a time. If `fitted_to_its_own_shell` is true, the small error is no test. `kiln-mugher` is the test: it was computed with the other kiln's lining.",
+            ),
+            (
+                "heat_kj_per_kg_clinker, fuel_heat_unexplained_percent",
+                "Heat that comes in with fuel, air, meal and dust, and goes out with gas and clinker and through the shell. The two sides are equal. For that, the share of the fuel's heat in `fuel_heat_unexplained_percent` had to be left out: the plant's printed figures give it nowhere to go.",
+            ),
+            (
+                "residence_minutes, turns_a_minute",
+                "How long the material stays in the kiln, by the published formula 1.77 √A · L / (S · D · N) with the angle of repose and the slope in degrees.",
             ),
         ],
     ),

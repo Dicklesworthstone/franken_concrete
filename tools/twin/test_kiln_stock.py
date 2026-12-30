@@ -21,7 +21,7 @@ STOPS = [(1000, 500), (2000, 100)]
 
 def play(clinker, start, bought=()):
     """60 days with 6 t of cement in stock: (short, first day, without room), and the stock on three days."""
-    short, first, over, stock = x.course(PLANT, clinker, 6000, dict(bought), [1_100_000] * 60, [1000] * 60, start)
+    short, first, over, stock = x.course(PLANT, clinker, 6000, dict(bought), [[1_100_000] * 60], [1000] * 60, [start])
     return (short, first, over), [stock[day] for day in (4, 24, 59)]
 
 
@@ -39,6 +39,11 @@ class Days(unittest.TestCase):
         self.assertEqual(play(2_000_000, -20), ((2000, 8, 0), [3000, 1500, 5000]))
         self.assertEqual(play(2_000_000, -30)[0][0], 0)
 
+    def test_one_of_two_kilns_stands(self):
+        def short(*starts):
+            return x.course(PLANT, 2_000_000, 6000, {}, [[550_000] * 60] * 2, [1000] * 60, starts)[0]
+        self.assertEqual([short(-20, None), short(-20, 10), short(-20, 30), short(-20, -20)], [0, 10_000, 8000, 2000])
+
     def test_the_kiln_goes_on_as_it_is_now(self):
         self.assertEqual(x.rest_of(STOPS, "runs", 1500), [(1500, 100), (1000, 500), (2000, 100)])
         self.assertEqual(x.minutes(x.rest_of(STOPS, "runs", 1500), 0, 2), [1440, 1060])
@@ -49,8 +54,9 @@ class Days(unittest.TestCase):
 
 class Answers(unittest.TestCase):
     def test_a_kept_answer_is_of_this_program(self):
-        # The other takes a minute: `python3 crates/fconc-world/reference/kiln_stock.py --check` does both.
-        self.assertEqual([row["file"] for row in ANSWERS], ["before_the_season.json", "in_the_overhaul.json"])
+        # The others take minutes: `python3 crates/fconc-world/reference/kiln_stock.py --check` does all three.
+        names = ["before_the_season.json", "in_the_overhaul.json", "one_of_two_stands.json"]
+        self.assertEqual([row["file"] for row in ANSWERS], names)
         file = json.loads((x.EXAMPLES / ANSWERS[1]["file"]).read_text(encoding="utf-8"))
         self.assertEqual(x.supplied(file, TABLE), ANSWERS[1]["data"])
 
@@ -59,6 +65,13 @@ class Answers(unittest.TestCase):
         plan = x.supplied(file | {"clinker_bought": []}, TABLE)["plan"]
         self.assertEqual((plan["plays_short"], plan["half_short_by"]), ("946", "2027-06-30"))
         self.assertEqual(ANSWERS[1]["data"]["plan"]["plays_short"], "206")
+
+    def test_a_kept_answer_for_two_kilns_is_of_this_program(self):
+        # Without its overhauls, which is one of the answers that the example keeps.
+        file = json.loads((x.EXAMPLES / ANSWERS[2]["file"]).read_text(encoding="utf-8"))
+        file.pop("overhaul")
+        plan, kept = x.supplied(file, TABLE)["plan"], ANSWERS[2]["data"]["without_overhaul"]
+        self.assertEqual({key: plan[key] for key in kept}, kept)
 
     def test_the_stock_and_the_plays_that_ran_short_fit_together(self):
         for row in ANSWERS:

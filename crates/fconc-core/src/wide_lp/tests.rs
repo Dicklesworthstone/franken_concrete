@@ -1,9 +1,11 @@
 //! The arithmetic against `i128`, the solver against `solver::lp` at every budget, and answers worked out in Python.
 use super::*;
 use crate::gaterec::json::Json;
+use crate::kernel::CancelProbe;
 use crate::solver::lp::Row;
 use crate::solver::lp::rawmix::outer::LotBox;
 use crate::solver::lp::rawmix::{Band, Lot, Member};
+use std::cell::Cell;
 
 /// A small generator with a fixed start, so that every run sees the same cases.
 struct Draw(u64);
@@ -173,6 +175,38 @@ fn both_solvers_walk_the_same_way() {
     assert_eq!(seen[..3].iter().sum::<usize>(), 3_000, "a program did not end within 40 pivots");
     assert!(seen.iter().all(|count| *count > 200), "{seen:?}");
     assert!(spoiled[0] > 1_500 && spoiled[1] > 50, "{spoiled:?}");
+}
+
+/// Says stop before the pivot after so many.
+struct After(Cell<u32>);
+
+impl CancelProbe for After {
+    fn should_stop(&self) -> bool {
+        let left = self.0.get();
+        self.0.set(left.saturating_sub(1));
+        left == 0
+    }
+}
+
+/// Whoever stops the solver gets the point that a budget of as many pivots gives, or the same refusal.
+#[test]
+fn a_stop_from_outside_is_like_the_end_of_the_budget() {
+    let mut draw = Draw(23);
+    let mut seen = [0usize; 3];
+    for _ in 0..400 {
+        let program = small_program(&mut draw);
+        for most in 0..8 {
+            let probe = After(Cell::new(most));
+            let told = solve_long(&program, &KernelCtl::new(WorkBudget::UNLIMITED, &probe));
+            seen[match &told {
+                Ok(SolveOutcome::Complete(_)) => 0,
+                Ok(SolveOutcome::Budget(_)) => 1,
+                Err(_) => 2,
+            }] += 1;
+            assert_eq!(told, solve_long(&program, &pivots(most)), "{most} pivots of {program:?}");
+        }
+    }
+    assert!(seen.iter().all(|count| *count > 50), "{seen:?}");
 }
 
 fn number(value: &Json) -> R {

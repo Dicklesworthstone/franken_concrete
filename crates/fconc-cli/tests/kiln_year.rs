@@ -48,7 +48,7 @@ fn tons(value: &Json) -> i64 {
 /// Every field that the reference gives, in the command's answer.
 fn same(answer: &Json, expected: &Json, name: &str) {
     let Json::Obj(fields) = expected else { panic!("an object") };
-    assert_eq!(fields.len(), 10, "{name}");
+    assert_eq!(fields.len(), 11, "{name}");
     for (key, value) in fields {
         assert_eq!(at(answer, &["data", key]), value, "{key} of {name}");
     }
@@ -57,7 +57,7 @@ fn same(answer: &Json, expected: &Json, name: &str) {
 #[test]
 fn the_examples_get_the_answers_of_the_reference() {
     let answers = Json::parse(ANSWERS).unwrap();
-    assert_eq!(rows(&answers).len(), 2);
+    assert_eq!(rows(&answers).len(), 4);
     for answer in rows(&answers) {
         let name = text(at(answer, &["file"]));
         same(&said(&fixture(name), 0), at(answer, &["data"]), name);
@@ -111,6 +111,34 @@ fn the_date_matters_in_a_cold_region_and_not_in_a_warm_one() {
     assert_eq!(at(&warm, &["data", "region"]), &Json::Null);
 }
 
+/// One plant with two kilns, sold once with the season of Florida and once with Michigan's.
+#[test]
+fn where_two_overhauls_belong_depends_on_the_season() {
+    let ways = |name: &str| -> Vec<(String, i64, i64)> {
+        let answer = said(&fixture(name), 0);
+        let ways = rows(at(&answer, &["data", "ways"]));
+        assert!(ways.iter().all(|way| rows(at(way, &["starts"])).len() == 2));
+        // `together` is the best of the weeks in which both stand.
+        assert_eq!(at(&ways[0], &["short_tons"]), at(&answer, &["data", "best", "short_tons"]));
+        let short = |way: &Json, key: &str| tons(at(way, &[key]));
+        let told = ways.iter().map(|way| {
+            (text(at(way, &["way"])).to_string(), short(way, "short_tons"), short(way, "one_plant_short_tons"))
+        });
+        told.collect()
+    };
+    let (florida, michigan) = (ways("two_kilns_florida.json"), ways("two_kilns_michigan.json"));
+    for told in [&florida, &michigan] {
+        let names: Vec<&str> = told.iter().map(|way| way.0.as_str()).collect();
+        assert_eq!(names, ["together", "in turn", "spread evenly", "each at its best", "yours"]);
+        assert_eq!(told.iter().map(|way| way.1).min(), Some(told[3].1), "{told:?}");
+    }
+    assert!(florida[2].1 < florida[0].1, "spread evenly beats together where the season is weak: {florida:?}");
+    let worst = michigan[..4].iter().max_by_key(|way| way.1).unwrap();
+    assert_eq!(worst.0, "spread evenly", "{michigan:?}");
+    // With one plant's larger misses the same ways are good.
+    assert!(florida[2].2 < florida[0].2 && michigan[2].2 > michigan[0].2, "{florida:?} {michigan:?}");
+}
+
 #[test]
 fn it_says_what_is_real_in_its_years() {
     let cold = said(&fixture("cold_region.json"), 0);
@@ -139,6 +167,28 @@ fn wrong_files_are_refused_in_plain_words() {
         let said = said(&saved(case, &wrong), exit).encode();
         assert!(said.contains(why), "{case}: {said}");
     }
+    let two = std::fs::read_to_string(fixture("two_kilns_florida.json")).unwrap();
+    for (case, from, to, exit, why) in [
+        ("one", "[\"1600\", \"1400\"]", "[\"3000\"]", 2, "takes 2 to 5 kilns, not 1"),
+        ("three-dates", "\"02-05\"]", "\"02-05\", \"03-05\"]", 2, "a date for each kiln in tons_per_day_each, not 3"),
+        ("two-ways", "\"starts_each\"", "\"starts\": \"01-08\", \"starts_each\"", 2, "either starts or starts_each"),
+        (
+            "sum",
+            "\"tons_per_day_each\"",
+            "\"tons_per_day\": \"3000\", \"tons_per_day_each\"",
+            2,
+            "either tons_per_day or",
+        ),
+        ("no-date", "\"02-05\"", "\"02-30\"", 2, "a month and a day"),
+        ("bare-each", "\"1400\"]", "1400]", 3, "exact decimal string"),
+    ] {
+        let wrong = two.replacen(from, to, 1);
+        assert_ne!(wrong, two, "{case}");
+        let said = said(&saved(case, &wrong), exit).encode();
+        assert!(said.contains(why), "{case}: {said}");
+    }
+    let one_date = COLD.replacen("\"starts\": \"04-05\"", "\"starts_each\": [\"04-05\"]", 1);
+    assert!(said(&saved("one-date", &one_date), 2).encode().contains("a date for each kiln in tons_per_day_each"));
     let eleven = WARM.replacen("\"79000\", ", "", 1);
     assert!(said(&saved("eleven", &eleven), 2).encode().contains("12 numbers, January first, not 11"));
     let share = WARM.replacen("\"93.5\"", "\"100\"", 1);

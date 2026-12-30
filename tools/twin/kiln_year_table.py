@@ -24,6 +24,7 @@
 """
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import datetime
 from fractions import Fraction
 import hashlib
@@ -38,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TABLE, ANSWERS = ROOT / "archive/twin/kiln_year.json", ROOT / "fixtures/twin/kiln_year_answers.json"
 STOPS, STOCK = ROOT / "archive/twin/stops.json", ROOT / "archive/twin/stock.json"
 PLANTS = ROOT / "archive/twin/plants.json"
-EXAMPLES = ("cold_region.json", "warm_region.json")
+EXAMPLES = ("cold_region.json", "warm_region.json", "two_kilns_florida.json", "two_kilns_michigan.json")
 OVERHAUL_HOURS = 14 * 24
 BEFORE_THE_SLUMP = 2008
 MOST = 1.5      # a plant whose year changes by more was shut, restarted or rebuilt, which it knew beforehand
@@ -266,11 +267,15 @@ def reference():
     return module
 
 
+def answer(name):
+    file = json.loads((ROOT / "fixtures/kiln_year" / name).read_bytes())
+    return json.dumps({"file": name, "data": reference().supplied(file, json.loads(TABLE.read_bytes()))})
+
+
 def answers():
-    module, table = reference(), json.loads(TABLE.read_bytes())
-    rows = [{"file": name, "data": module.supplied(json.loads((ROOT / "fixtures/kiln_year" / name).read_bytes()), table)}
-            for name in EXAMPLES]
-    return ("[\n" + ",\n".join(json.dumps(row) for row in rows) + "\n]\n").encode()
+    """The plants with two kilns take some minutes each, so all are worked out side by side."""
+    with ProcessPoolExecutor(len(EXAMPLES)) as pool:
+        return ("[\n" + ",\n".join(pool.map(answer, EXAMPLES)) + "\n]\n").encode()
 
 
 def main():

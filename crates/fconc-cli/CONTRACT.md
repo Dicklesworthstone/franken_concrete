@@ -307,8 +307,9 @@ requires the exact independently retained cell, sequence, last-entry digest and 
 `ledger anchor --store PATH` prints the checkpoint as the line that a time stamp authority is to sign, with its
 SHA-256 and the RFC 3161 request for it; a cell without entries is a usage error. With `--anchor FILE --token FILE` it
 first checks that the answer in the token file is DigiCert's for exactly that line (else 222/exit 8), then that the
-store still begins with the entries behind it (else 239/exit 8), then its age (225/exit 6), and only the last needs
-`--as-of` and `--within`. Entries added since do not matter, and `entries_since` counts them. It writes nothing, uses
+store still begins with the entries behind it (else 239/exit 8), then its age (225/exit 6). Only the last needs
+`--as-of`; it may be 31 days, the registered cadence, or the number in `--within`, and `held.within_days` tells
+which. Entries added since do not matter, and `entries_since` counts them. It writes nothing, uses
 no network and reads no clock. An anchor file that is no JSON or has a key twice refuses 175/exit 3; JSON in another
 form than the program writes is a usage error.
 
@@ -1558,6 +1559,26 @@ lines of EPA's facility registry and from Tennessee's list of approved cement so
 - `limitation` states what the table can't say: that a state has no other terminals, that a `reported` terminal still
   runs, and any tonnage, capacity or supplying plant.
 
+## The table of solved heat (BD-109, BD-111)
+
+`twin heat [--case ID]` selects from `archive/twin/heat.json`, compiled in, and emits `FMT-TWIN-HEAT-OUT-1`. It reads no
+file and solves nothing. `workers/fsim`, a program apart, solves four cases with FrankenSim's `fs-conduction`, and
+`tools/twin/heat_table.py` sets its solutions beside the published measurements.
+
+- The scope is `SolvedBesideMeasured`. The envelope says `ModelledUncalibrated` from `ObservedPublic` inputs, dates the
+  answer by `last_evidence_us` (when the solutions were made) and is never decision grade. `made_with` names the commits
+  of FrankenSim and of the worker, the compiler, and how many of the worker's tests ran and passed.
+- Without `--case` each case is a short row with `far_off`; with it the whole record. Errors are computed less measured,
+  so minus is too cold: in °F for the columns, in °C for the kilns.
+- `reaches` holds the hour of 1,000, 2,000 and 3,000 psi by the computed and by the measured temperature, both read from
+  the cylinders at the equivalent age. Null: not within the record.
+- `fitted_to_its_own_shell` is true for the kiln whose lining was fitted to the shell it is shown beside.
+- An unknown id and any other argument are usage errors (exit 2); the message names the command that lists the ids.
+- `limitation` states what the cases can't say: nothing about another pour or kiln, no cracking, no core, and nothing on
+  fuel or emissions.
+- `tests/twin_heat.rs` holds the command to the table, `tools/twin/test_heat_table.py` the table to the solutions, and
+  `xtask check-twin-heat` and `check-twin-kiln` the solutions to their pass rules.
+
 ## The table of docks (BD-145)
 
 `twin docks [--state XX | --id ID]` selects from `archive/twin/docks.json`, compiled in, and emits
@@ -2075,35 +2096,39 @@ mill on the compiled prices of `archive/twin/power.json` and emits `FMT-MILL-YEA
 `kiln stock --input PATH` reads `fconc.kiln.stock.v1` and emits `FMT-KILN-STOCK-OUT-1`, scope `Sim`. The days are
 `fconc_world::kiln_stock`; the table compiled in is that of `kiln year`. It writes and sends nothing.
 
-- The file has `today` (2000-01-01 to 2099-12-31), the kiln, the mills and the sales as for `kiln year`, whether the
-  kiln `now` `runs` or `stands`, an `overhaul` by its first day and its `days`, both stores with `holds_tons` and
-  `has_tons`, and at most 60 rows of `clinker_bought`. `clinker_offered` has the `tons` of one more shipload without a
+- The file has `today` (2000-01-01 to 2099-12-31), the kiln or the 2 to 5 kilns, the mills and the sales as for
+  `kiln year`, whether the kiln `now` `runs` or `stands` (`now_each` for several, null where that is not known), an
+  `overhaul` by its `days` and its first day (`starts_each` for several kilns, null for one without), both stores with `holds_tons`
+  and `has_tons`, and at most 60 rows of `clinker_bought`. `clinker_offered` has the `tons` of one more shipload without a
   day, 1 to 5,000,000, and may be left out. All numbers are strings.
 - 365 days are played 1,000 times. A play's kiln goes on from a minute of its record in which it did the same as now,
   each such minute being equally likely. Its sales miss the plan as a region's did in two years that follow each other:
   the first for the rest of this calendar year, the second for the next.
 - `plan` is the file as it is, `without_overhaul` the same without one. `starts` has an overhaul from each week on that
   ends within the days, and nothing if it is under way. All meet the same plays.
+- `moves` is null for one kiln. For several it has such rows for each kiln, with the others' overhauls as planned, and
+  `starts` is empty. Each kiln goes on from a minute of its own.
 - `offered` is `plan` with the offered clinker as one more delivery, today and on every seventh day after: 53 rows.
   `saves_tons` is `plan.short_tons` less the row's. `nearly_as_good` names the days that save at least nine tenths of the
   most, and none if no day saves anything. It is null without `clinker_offered`.
-- `one_plant` has all four once more: each play's sales also miss by two years in a row of one plant against its region
+- `one_plant` has all five once more: each play's sales also miss by two years in a row of one plant against its region
   (`plants` in the table). It is meant as the upper end, as the first answer is the lower one.
 - `plan.stock` tells the stock at the end of each month: a tenth of the plays have less than `one_in_ten_tons`.
 - Refusals: 175 for a number that is not a string or not canonical, 172 for one that does not fit (exit 3). Everything
   else is a usage error (exit 2) that names the field; an unreadable file exits 5.
 - `limitation` is always there. The count of plays that ran short is not called a chance, and no plant has been held
   against the command.
-- `tests/kiln_stock.rs` holds it to `crates/fconc-world/reference/kiln_stock.py` on the two examples and on a plant that
-  was never tried. `tools/twin/test_kiln_stock.py` tries the misses of sales on years that they do not come from.
+- `tests/kiln_stock.rs` holds it to `crates/fconc-world/reference/kiln_stock.py` on the three examples and on two plants
+  that were never tried. `tools/twin/test_kiln_stock.py` tries the misses of sales on years that they do not come from.
 
 ## When a kiln should have its overhaul (BD-142)
 
 `kiln year --input PATH` reads `fconc.kiln.year.v1` and emits `FMT-KILN-YEAR-OUT-1`, scope `Sim`. The days are
 `fconc_world::kiln_year`; the table compiled in is `archive/twin/kiln_year.json`. It writes and sends nothing.
 
-- The file has the kiln (`tons_per_day`, 1 to 20,000; `runs_percent`, 50 to 99, may be left out), the overhaul
-  (`days`, 1 to 120; `starts`, `MM-DD` of a year without a leap day, may be left out), the clinker store and the
+- The file has the kiln (`tons_per_day`, 1 to 20,000, or `tons_per_day_each`, a list of 2 to 5 such numbers;
+  `runs_percent`, 50 to 99, may be left out), the overhaul (`days`, 1 to 120, for each kiln; `starts`, `MM-DD` of a year
+  without a leap day, or `starts_each`, a date for each kiln; both may be left out), the clinker store and the
   cement silos (`holds_tons`, 1 to 5,000,000), the mills (`tons_per_day`, 1 to 50,000; `clinker_per_ton`, 0.3 to 1)
   and the sales: twelve `months`, or `like`, one of 18 regions, with `year_tons`. All numbers are strings.
 - 200 years are played with each of 52 starts, a week apart, and with the start in the file. All starts meet the same
@@ -2112,12 +2137,29 @@ mill on the compiled prices of `archive/twin/power.json` and emits `FMT-MILL-YEA
   `nearly_as_good` has the starts within half a percent of the year's sales. `stores` plays half, once, twice and
   three times the clinker store with `best` and with the file's start. `one_plant` does so with sales that also miss as
   the output of single plants missed their region's (`plants` in the table).
+- `ways` is null for one kiln. For several it has the best weeks for their overhauls together, in turn, evenly spread and
+  each for itself, and the file's dates. In all other answers they stand together. Each kiln stops from a place of its
+  own in the record. `each at its best` is never worse than the other three, but it need not be the best of all pairs.
 - Refusals: 175 for a number that is not a string or not canonical, 172 for one that does not fit (exit 3). Everything
   else is a usage error (exit 2) that names the field; an unreadable file exits 5.
 - `limitation` is always there: the years are made up from one kiln's stops and from the sales of whole regions, and
   no plant has been held against the command.
-- `tests/kiln_year.rs` holds it to `crates/fconc-world/reference/kiln_year.py`, on the two examples and on a plant
+- `tests/kiln_year.rs` holds it to `crates/fconc-world/reference/kiln_year.py`, on the four examples and on a plant
   that was never tried.
+
+## The time of a long command (`--timeout-s`; P5A §30.6, BD-008)
+
+`gym compare`, `gym day`, `mill bill`, `mill year`, `kiln stock` and `kiln year` take `--timeout-s SECONDS`, 1 to 86,400.
+
+- Without it a command has the `default_timeout_s` of its row in `registries/verbs.toml`. The generator refuses a row
+  whose text tells another number, or that does not list refusal 624.
+- The seconds begin when the command does, and are looked at before each step of the calculation. When they are over the
+  command ends with 624 (exit 3). `data` then holds the error alone: no part of an answer, and no count of the steps.
+- With time enough, the answer is the same byte for byte as with any other number of seconds.
+- `certify` passes the refusal on. `replay` gives the command a day, whatever its certificate says, because no answer in
+  time is not another answer.
+- The other commands refuse the option (exit 2). Their `default_timeout_s` is a plan that nothing enforces.
+- A build for the browser has no clock. It stops nothing, and refuses the option (exit 2).
 
 ## What a whole kiln line burns (BD-134)
 

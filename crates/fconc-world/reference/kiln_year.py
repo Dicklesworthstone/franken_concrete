@@ -1,4 +1,4 @@
-"""A cement plant's year, day by day, with one overhaul of its kiln: a second implementation of `kiln_year.rs`.
+"""A cement plant's year, day by day, with one overhaul of each kiln: a second implementation of `kiln_year.rs`.
 
 The kiln makes clinker into a store, the mills grind it into the cement silos, and sales leave these. Clinker is in
 grams, cement in kilograms, the kiln's hours in minutes, so nothing is rounded but the parts below one gram or
@@ -7,7 +7,8 @@ kilogram of a day. A year has 365 days.
 A play is one year that comes again and again, so the first pass only fills the stores as that year would:
   the kiln stops as a real one did, from a drawn stop of its record on, and besides for its overhaul;
   each month's sales miss the plan as those of a real region missed the same month of the year before.
-All starts of the overhaul are played with the same PLAYS years, so they differ by the start alone.
+All starts of the overhaul are played with the same PLAYS years, so they differ by the start alone. Each of several
+kilns stops from a stop of its own on.
 """
 from pathlib import Path
 import sys
@@ -20,6 +21,7 @@ MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'Augus
           'December')
 OF_DAY = [m for m, days in enumerate(DAYS) for _ in range(days)]
 YEAR = 365
+WEEKS = range(0, YEAR - 1, 7)
 PLAYS = 200
 STORES = (50, 100, 200, 300)  # percent of the clinker store
 NEAR = 5                      # thousandths of a year's sales
@@ -51,16 +53,21 @@ def minutes(stops, first, days):
     return out
 
 
-def year(plant, start, made, wants):
+def year(plant, starts, made, wants):
     """The second pass of one play: (kg of cement short, grams of clinker not made for want of room, kg of cement and of
-    clinker as cement in stock at the end of each month). `start` is None for a year without an overhaul."""
+    clinker as cement in stock at the end of each month). `made` has a list for each kiln, and `starts` a day for each,
+    or is None for a year without an overhaul."""
+    out = [sum(day) for day in zip(*made)]
+    for start, kiln in zip(starts or (), made):
+        for day in range(start - YEAR, 2 * YEAR, YEAR):
+            for stands in range(max(day, 0), min(day + plant['overhaul'], 2 * YEAR)):
+                out[stands] -= kiln[stands]
     clinker, cement, short, over, ends = plant['store'] // 2, plant['silos'] // 2, 0, 0, []
     for day in range(2 * YEAR):
         if day == YEAR:
             short = over = 0
         date = day % YEAR
-        stands = start is not None and (date - start) % YEAR < plant['overhaul']
-        clinker += 0 if stands else made[day]
+        clinker += out[day]
         ground = min(plant['mills'], plant['silos'] - cement + wants[date], clinker // plant['factor'])
         clinker -= ground * plant['factor']
         if clinker > plant['store']:
@@ -100,20 +107,22 @@ def supplied(file, table):
     plant = {'store': int(file['clinker_store']['holds_tons']) * 10**6, 'silos': int(file['cement_silos']['holds_tons']) * 1000,
              'mills': units(file['mills']['tons_per_day'], 1) * 100, 'factor': units(file['mills']['clinker_per_ton'], 3),
              'overhaul': int(file['overhaul']['days'])}
-    rate = units(kiln['tons_per_day'], 1) * 100_000
+    each = kiln.get('tons_per_day_each')
+    rates = [units(rate, 1) * 100_000 for rate in each or [kiln['tons_per_day']]]
     misses = [[int(part) for part in row[2].split()] for row in table['sales']]
     own = [int(part) for row in table['plants'] for part in row.split()]
     region, alone = [], []
     for seed in range(PLAYS):
-        first = between(draw(seed, 'stops', 0), 0, len(stops) - 1)
+        firsts = [between(draw(seed, 'stops', at), 0, len(stops) - 1) for at in range(len(rates))]
         miss = misses[between(draw(seed, 'size', 0), 0, len(misses) - 1)]
-        made = [rate * ran // 1440 for ran in minutes(stops, first, 2 * YEAR)]
+        made = [[rate * ran // 1440 for ran in minutes(stops, first, 2 * YEAR)] for rate, first in zip(rates, firsts)]
         for plays, more in ((region, 1000), (alone, own[between(draw(seed, 'size', 1), 0, len(own) - 1)])):
             plays.append((made, [months[m] * miss[m] * more // (10**6 * DAYS[m]) for m in OF_DAY]))
     every = sum(months)
 
     def all_years(start, plant=plant, plays=region):
-        return [year(plant, start, *play) for play in plays]
+        starts = start if start is None or isinstance(start, tuple) else (start,) * len(rates)
+        return [year(plant, starts, *play) for play in plays]
 
     def tons(kg):
         return str(half_up(kg, 1000))
@@ -142,22 +151,54 @@ def supplied(file, table):
     def without(plays):
         return tons(half_up(sum(y[0] for y in all_years(None, plays=plays)), PLAYS))
 
-    found = {start: all_years(start) for start in range(0, YEAR - 1, 7)}
+    known = {}
+
+    def cost(starts):
+        if starts not in known:
+            years = all_years(starts)
+            known[starts] = sum(y[0] for y in years), sum(y[1] for y in years), starts
+        return known[starts]
+
+    def descend(starts):
+        """One kiln after the other goes to its best week, until none has a better one."""
+        while True:
+            before = starts
+            for at in range(len(starts)):
+                starts = min((starts[:at] + (day,) + starts[at + 1:] for day in (starts[at], *WEEKS)), key=cost)
+            if starts == before:
+                return starts
+
+    def way(name, starts):
+        return {'way': name, 'starts': [date_of(start) for start in starts]} | {
+            key: told for key, told in row(0, all_years(starts)).items() if key != 'starts'} | {
+            'one_plant_short_tons': row(0, all_years(starts, plays=alone))['short_tons']}
+
+    def ways(together, given):
+        count = len(rates)
+        turn = min((tuple((week + at * plant['overhaul']) % YEAR for at in range(count)) for week in WEEKS), key=cost)
+        apart = min((tuple((week + at * YEAR // count) % YEAR for at in range(count)) for week in WEEKS), key=cost)
+        free = min((together, descend(turn), descend(apart)), key=cost)
+        told = [('together', together), ('in turn', turn), ('spread evenly', apart), ('each at its best', free)]
+        return [way(name, starts) for name, starts in told + ([('yours', given)] if given else [])]
+
+    found = {start: all_years(start) for start in WEEKS}
     order = {start: (sum(y[0] for y in years), sum(y[1] for y in years), start) for start, years in found.items()}
     best = min(order, key=order.get)
     limit = order[best][0] + PLAYS * every * NEAR // 1000
     mine = file['overhaul'].get('starts')
+    given = mine and [mine] * len(rates) or file['overhaul'].get('starts_each')
     ran, stood = sum(run for run, _ in stops), sum(stop for _, stop in stops)
     stands = lambda day: (day - best) % YEAR < plant['overhaul']
     return {
         'runs_percent': (lambda n: f'{n // 10}.{n % 10}')(half_up(1000 * ran, ran + stood)),
-        'kiln_makes_tons': str(half_up(sum(made[day] for made, _ in region for day in range(YEAR, 2 * YEAR) if not stands(day)), 10**6 * PLAYS)),
+        'kiln_makes_tons': str(half_up(sum(one[day] for made, _ in region for one in made for day in range(YEAR, 2 * YEAR) if not stands(day)), 10**6 * PLAYS)),
         'sales_need_tons': str(half_up(every * plant['factor'], 10**6)),
         'best': whole(best, found[best]),
         'yours': mine and whole(day_of(mine), all_years(day_of(mine))),
         'nearly_as_good': [date_of(start) for start in found if order[start][0] <= limit],
         'without_overhaul_short_tons': without(region),
         'starts': [row(start, years) for start, years in found.items()],
+        'ways': ways((best,) * len(rates), given and tuple(map(day_of, given))) if each else None,
         'stores': [with_store(part) for part in STORES],
         'one_plant': {'without_overhaul_short_tons': without(alone), 'stores': [with_store(part, alone) for part in STORES]},
     }

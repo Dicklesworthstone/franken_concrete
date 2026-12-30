@@ -8,6 +8,7 @@ now. Sales miss the plan as those of a real region did in two years in a row: th
 calendar, the second for the months of the next. So each month misses the same month of the year before, which is known
 today. `one_plant` has the same plays with sales that also miss as the output of a plant missed its region's in two years
 in a row. The table is that of `kiln_year.py`, and so are the units: grams of clinker, kilograms of cement, minutes.
+Each of several kilns goes on from a minute of its own.
 """
 from bisect import bisect_right
 from calendar import monthrange
@@ -41,12 +42,13 @@ def rest_of(stops, now, minute):
     raise ValueError('the record has no such minute')
 
 
-def course(plant, clinker, cement, bought, made, wants, start):
-    """(kilograms short, the first day on which some was, grams without room, the stock at the end of each day)."""
+def course(plant, clinker, cement, bought, made, wants, starts):
+    """(kilograms short, the first day on which some was, grams without room, the stock at the end of each day). `made`
+    has a list for each kiln, and `starts` the day on which its overhaul begins, or None."""
     short, first, over, stock = 0, None, 0, []
-    for day, (makes, wanted) in enumerate(zip(made, wants)):
-        overhaul = start is not None and 0 <= day - start < plant['overhaul']
-        clinker += (0 if overhaul else makes) + bought.get(day, 0)
+    for day, wanted in enumerate(wants):
+        clinker += bought.get(day, 0) + sum(kiln[day] for kiln, start in zip(made, starts)
+                                            if start is None or not 0 <= day - start < plant['overhaul'])
         ground = min(plant['mills'], plant['silos'] - cement + wanted, clinker // plant['factor'])
         clinker -= ground * plant['factor']
         lost = max(0, clinker - plant['store'])
@@ -90,15 +92,17 @@ def supplied(file, table):
     misses = {(name, int(year)): [int(part) for part in parts.split()] for name, year, parts in table['sales']}
     pairs = [(misses[name, int(year)], misses[name, int(year) + 1]) for name, year, _ in table['sales']
              if (name, int(year) + 1) in misses]
-    now, rate = kiln.get('now'), units(kiln['tons_per_day'], 1) * 100_000
+    each = kiln.get('tons_per_day_each')
+    rates = [units(rate, 1) * 100_000 for rate in each or [kiln['tons_per_day']]]
+    now = (kiln.get('now_each') or [None] * len(rates)) if each else [kiln.get('now')]
     ran, stood = sum(run for run, _ in stops), sum(stop for _, stop in stops)
-    among = {'runs': ran, 'stands': stood, None: ran + stood}[now]
+    among = {'runs': ran, 'stands': stood, None: ran + stood}
     own = [two for row in table['plants'] for years in [[int(part) for part in row.split()]] for two in zip(years, years[1:])]
     region, alone, lasts = [], [], [monthrange(d.year, d.month)[1] for d in dates]
     for seed in range(PLAYS):
-        ring = rest_of(stops, now, between(draw(seed, 'stops', 0), 0, among - 1))
+        rings = [rest_of(stops, does, between(draw(seed, 'stops', at), 0, among[does] - 1)) for at, does in enumerate(now)]
         pair = pairs[between(draw(seed, 'size', 0), 0, len(pairs) - 1)]
-        made = [rate * part // 1440 for part in minutes(ring, 0, DAYS)]
+        made = [[rate * part // 1440 for part in minutes(ring, 0, DAYS)] for rate, ring in zip(rates, rings)]
         for plays, more in ((region, (1000, 1000)), (alone, own[between(draw(seed, 'size', 1), 0, len(own) - 1)])):
             plays.append((made, [months[d.month - 1] * pair[d.year - today.year][d.month - 1] * more[d.year - today.year]
                                  // (10**6 * days) for d, days in zip(dates, lasts)]))
@@ -106,8 +110,8 @@ def supplied(file, table):
     def tons(kg):
         return str(half_up(kg, 1000))
 
-    def courses(plays, start):
-        return [course(plant, clinker, cement, bought, *play, start) for play in plays]
+    def courses(plays, starts):
+        return [course(plant, clinker, cement, bought, *play, starts) for play in plays]
 
     def shortage(found):
         short = sorted(one[0] for one in found)
@@ -130,7 +134,8 @@ def supplied(file, table):
                       | dict(zip(('one_in_ten_tons', 'median_tons', 'nine_in_ten_tons'), stock(found, day)))
                       for day in ends]}
 
-    begins = (date.fromisoformat(overhaul['starts']) - today).days if overhaul else None
+    planned = (overhaul.get('starts_each') or [overhaul['starts']]) if overhaul else [None] * len(rates)
+    begins = [start and (date.fromisoformat(start) - today).days for start in planned]
 
     def offers(plays, planned):
         """The plan with the offered clinker as one more delivery, on each seventh day from today on."""
@@ -147,14 +152,20 @@ def supplied(file, table):
         good = [row['on'] for row in rows if most > 0 and 10 * int(row['saves_tons']) >= 9 * most]
         return {'nearly_as_good': good, 'arrivals': rows}
 
-    def told(plays):
-        starts = []
-        if begins is not None and begins >= 0:
+    def moved(plays, at):
+        """One kiln's overhaul from each week on, if it is still to come; the others stay as planned."""
+        rows = []
+        if begins[at] is not None and begins[at] >= 0:
             for start in range(0, DAYS - plant['overhaul'] + 1, 7):
-                found = courses(plays, start)
-                starts.append({'starts': str(dates[start])} | shortage(found) | {'left_tons': stock(found, DAYS - 1)[1]})
+                found = courses(plays, begins[:at] + [start] + begins[at + 1:])
+                rows.append({'starts': str(dates[start])} | shortage(found) | {'left_tons': stock(found, DAYS - 1)[1]})
+        return rows
+
+    def told(plays):
         planned = plan(courses(plays, begins))
-        return {'plan': planned, 'without_overhaul': shortage(courses(plays, None)) if overhaul else None, 'starts': starts,
+        without = shortage(courses(plays, [None] * len(rates))) if overhaul else None
+        return {'plan': planned, 'without_overhaul': without, 'starts': [] if each else moved(plays, 0),
+                'moves': [{'kiln': str(at + 1), 'starts': moved(plays, at)} for at in range(len(rates))] if each else None,
                 'offered': offers(plays, planned) if file.get('clinker_offered') else None}
 
     share = half_up(1000 * ran, ran + stood)

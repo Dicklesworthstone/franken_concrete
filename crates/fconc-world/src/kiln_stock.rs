@@ -1,15 +1,16 @@
 //! A cement plant from today's stock on, day by day (plan §44.57, BD-144).
 //!
 //! [`kiln_year`](crate::kiln_year) plays a year that comes again and again, and so finds a week for the overhaul of
-//! every year. This plays the next days once, from what is in stock today, with the kiln as it is now and with the
+//! every year. This plays the next days once, from what is in stock today, with the kilns as they are now and with the
 //! clinker that has been bought. The rules of a day and the units are the same: clinker in grams, cement in kilograms,
 //! the kiln's hours in minutes.
 //!
 //! `reference/kiln_stock.py` is a second implementation, and `fconc kiln stock` is held to its answers.
 
 use crate::kiln_year::Plant;
+use fconc_core::kernel::{KernelCtl, Stopped};
 
-/// What the kiln does at the start of today.
+/// What a kiln does at the start of today.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Now {
     /// It runs.
@@ -75,8 +76,8 @@ pub struct Today {
 /// The days to come, played once.
 #[derive(Clone, Debug)]
 pub struct Play {
-    /// Grams of clinker on each day, if the kiln had no overhaul.
-    pub made: Vec<i64>,
+    /// Grams of clinker of each kiln on each day, if it had no overhaul.
+    pub made: Vec<Vec<i64>>,
     /// Kilograms of cement that are wanted on each day.
     pub wants: Vec<i64>,
 }
@@ -95,17 +96,34 @@ pub struct Course {
 }
 
 impl Today {
-    /// The days of a play, with an overhaul from day `start` on, or without one. An overhaul that is under way began
-    /// before day 0.
+    /// [`course`](Self::course) of each of `plays`. A step of `ctl` is one play.
+    ///
+    /// # Errors
+    /// [`Stopped`] by `ctl`.
+    ///
+    /// # Panics
+    /// As [`course`](Self::course).
+    pub fn courses(&self, plays: &[Play], starts: &[Option<i64>], ctl: &KernelCtl<'_>) -> Result<Vec<Course>, Stopped> {
+        plays.iter().map(|play| ctl.step().map(|()| self.course(play, starts))).collect()
+    }
+
+    /// The days of a play, with each kiln's overhaul from its day of `starts` on, or without one. An overhaul that is
+    /// under way began before day 0.
+    ///
+    /// # Panics
+    /// If `starts` has not a place for each kiln, or a kiln not as many days as the sales.
     #[must_use]
-    pub fn course(&self, play: &Play, start: Option<i64>) -> Course {
+    pub fn course(&self, play: &Play, starts: &[Option<i64>]) -> Course {
+        assert!(starts.len() == play.made.len(), "a start or none for each kiln");
         let (mut clinker, mut cement) = (self.clinker, self.cement);
         let mut found = Course { short: 0, first: None, over: 0, stock: Vec::with_capacity(self.ends.len()) };
         let lasts = i64::try_from(self.plant.overhaul).expect("the days of an overhaul");
-        let stands = start.map_or(0..0, |start| start..start + lasts);
-        for (day, (&made, &wants)) in play.made.iter().zip(&play.wants).enumerate() {
-            if !stands.contains(&i64::try_from(day).expect("a day")) {
-                clinker += made;
+        for (day, &wants) in play.wants.iter().enumerate() {
+            let now = i64::try_from(day).expect("a day");
+            for (made, start) in play.made.iter().zip(starts) {
+                if !start.is_some_and(|start| (start..start + lasts).contains(&now)) {
+                    clinker += made[day];
+                }
             }
             clinker += self.bought.iter().filter(|(on, _)| *on == day).map(|(_, grams)| grams).sum::<i64>();
             let room = self.plant.silos - cement + wants;

@@ -5,8 +5,29 @@ use crate::day::Day;
 use crate::play::{Game, Refused};
 use crate::policy::{Dispatcher, play};
 use crate::score::{Money, score};
+use fconc_core::kernel::{KernelCtl, Stopped};
 use std::cmp::Ordering;
 use std::fmt;
+
+/// Why the days were not all played.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Ended {
+    /// A dispatcher asked for something that the rules do not allow.
+    Refused(Refused),
+    /// The control of the calculation stopped it.
+    Stopped(Stopped),
+}
+
+impl fmt::Display for Ended {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Refused(why) => why.fmt(f),
+            Self::Stopped(why) => why.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for Ended {}
 
 /// One day's money under each of two dispatchers.
 pub type Both = (u64, [Money; 2]);
@@ -60,19 +81,24 @@ pub struct Reach {
 }
 
 /// Plays each of `days` with every dispatcher, and keeps what `keep` takes from the finished games. `make` returns
-/// fresh dispatchers, so that no day remembers another.
+/// fresh dispatchers, so that no day remembers another. A step of `ctl` is one day with one dispatcher.
 ///
 /// # Errors
 ///
-/// The first action that the rules do not allow, from any of them.
+/// The first action that the rules do not allow, from any of them, or the stop by `ctl`.
 pub fn each<T, const N: usize>(
     days: impl IntoIterator<Item = Day>,
     make: [&dyn Fn() -> Box<dyn Dispatcher>; N],
     mut keep: impl FnMut([&Game; N]) -> T,
-) -> Result<Vec<T>, Refused> {
+    ctl: &KernelCtl<'_>,
+) -> Result<Vec<T>, Ended> {
     let mut out = Vec::new();
     for day in days {
-        let games = make.iter().map(|make| play(day.clone(), make().as_mut())).collect::<Result<Vec<_>, _>>()?;
+        let games = make.iter().map(|make| {
+            ctl.step().map_err(Ended::Stopped)?;
+            play(day.clone(), make().as_mut()).map_err(Ended::Refused)
+        });
+        let games = games.collect::<Result<Vec<_>, _>>()?;
         out.push(keep(std::array::from_fn(|who| &games[who])));
     }
     Ok(out)
@@ -98,8 +124,8 @@ pub fn limits(games: [&Game; 2]) -> Limits {
 pub fn days(
     seeds: impl IntoIterator<Item = u64>,
     make: [&dyn Fn() -> Box<dyn Dispatcher>; 2],
-) -> Result<Vec<Both>, Refused> {
-    each(seeds.into_iter().map(Day::new), make, earned)
+) -> Result<Vec<Both>, Ended> {
+    each(seeds.into_iter().map(Day::new), make, earned, &KernelCtl::free())
 }
 
 /// Two dispatchers against the ceiling. `limits` are of the same days as `days`. None without days.

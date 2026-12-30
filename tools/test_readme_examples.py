@@ -18,6 +18,10 @@ spec.loader.exec_module(examples)
 
 README = """# Toy
 
+## Find what you need
+
+[a floor](#means) and [nothing](#nothing-to-run)
+
 ## Means
 
 The floor is **4,898 psi**, a rise of 0.32%, and `fconc yield audit --input fixtures/toy.json` gives 11/250 of a tonne.
@@ -91,6 +95,18 @@ class ReadmeExamples(unittest.TestCase):
             code, said = self.run_on(README.replace(right, wrong))
             self.assertEqual(code, 8)
             self.assertIn(f"Means: no command shows {wrong.rstrip('%')}\n", said)
+
+    def test_the_index_leads_to_every_section_in_order(self):
+        self.assertEqual(examples.misplaced(README), [])
+        self.assertEqual(examples.misplaced(README + "\n## Who's new\n"),
+                         ["the index at the top does not lead to: Who's new"])
+        self.assertEqual(examples.misplaced(README.replace("(#means)", "(#mean)")),
+                         ["the index at the top does not lead to: Means", "the index at the top leads nowhere with #mean"])
+        swapped = README.replace("[a floor](#means) and [nothing](#nothing-to-run)", "[b](#nothing-to-run) [a](#means)")
+        self.assertEqual(examples.misplaced(swapped), ["the index at the top and the sections have another order"])
+        code, said = self.run_on(README.replace("## Find what you need\n", ""))
+        self.assertEqual(code, 8)
+        self.assertIn("there is no index at the top", said)
 
     def test_a_command_that_fails_is_named_with_its_exit(self):
         code, said = self.run_on(README.replace("--tests 30\n```", "--tests 31\n```"))

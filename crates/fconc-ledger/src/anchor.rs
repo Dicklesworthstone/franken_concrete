@@ -16,6 +16,9 @@ use std::path::Path;
 
 const SCHEMA: &str = "ledger-anchor/1";
 const DAY: i64 = 86_400_000_000;
+/// The registered cadence (ADR-LEDGER-05): a ledger's state is to be signed at least once in this many days, so an
+/// older anchor is stale unless the caller names another number. The forecast tape grows once a month.
+pub const CADENCE_DAYS: u32 = 31;
 
 /// Why a text is no anchor.
 #[derive(Clone, Debug, PartialEq, Eq)]

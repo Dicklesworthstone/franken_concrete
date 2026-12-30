@@ -63,6 +63,7 @@ impl Envelope {
             VerbOutput::TwinAir(_) => Some(b"\0fconc-compiled-air-v1\0"),
             VerbOutput::TwinWeather(_) => Some(b"\0fconc-compiled-weather-v1\0"),
             VerbOutput::TwinHaul(_) => Some(b"\0fconc-compiled-haul-v1\0"),
+            VerbOutput::TwinHeat(_) => Some(b"\0fconc-compiled-heat-v1\0"),
             VerbOutput::TwinShock(_) => Some(b"\0fconc-compiled-shock-v1\0"),
             VerbOutput::TwinRail(_) => Some(b"\0fconc-compiled-rail-v1\0"),
             VerbOutput::TwinRoute(_) => Some(b"\0fconc-compiled-route-v1\0"),
@@ -151,6 +152,10 @@ impl Envelope {
                 // a survey that USGS completed with estimates, or tons of fuel times a usual heat, or measured peaks
                 // and strengths beside those that a rule gives.
                 (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Estimated)
+            } else if matches!(output, VerbOutput::TwinHeat(_)) {
+                // Physics solved from the inputs that reports print, beside what was measured there. How far off it is
+                // was found out, and nothing was corrected for it.
+                (EvidenceClassKind::ModelledUncalibrated, EvidenceOrigin::ObservedPublic, KnowledgeState::Estimated)
             } else if matches!(output, VerbOutput::ClaimAssess(_)) && data.get("tonnes") == Some(&Json::Null) {
                 // A search that found nothing.
                 (EvidenceClassKind::Measured, EvidenceOrigin::ObservedPublic, KnowledgeState::Unknown)

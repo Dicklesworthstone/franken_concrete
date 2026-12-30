@@ -21,10 +21,11 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::Path;
 
+use fconc_core::kernel::KernelCtl;
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
 use fconc_world::compare::{Both, days as play_both, each, paired, reach};
 use fconc_world::day::{Day, HOUR, MAX_GAP};
-use fconc_world::play::{Event, What};
+use fconc_world::play::{Event, Game, What};
 use fconc_world::policy::{BUILT_IN, Dispatcher, Nearest, Rolling, play};
 use fconc_world::score::{
     COLD_JOINT, CREW_HOUR, DUMPING, MATERIAL, Money, OVERTIME_HOUR, PRICE, SHIFT, SHORT, TRUCK_HOUR, score,
@@ -297,12 +298,12 @@ pub struct Limited {
 /// The first action that the rules do not allow.
 pub fn play_limits(seeds: Range<u64>) -> Result<Vec<Limited>, String> {
     let [(_, nearest), (_, rolling), (_, punctual)] = BUILT_IN;
-    each(seeds.map(Day::new), [&nearest, &rolling, &punctual], |games| {
+    let keep = |games: [&Game; 3]| {
         let day = games[0].day();
         let each = games.map(|game| (score(day, game.log()), bad_luck(day, game.log())));
         Limited { seed: day.seed, ceiling: ceiling(day), each }
-    })
-    .map_err(|why| why.to_string())
+    };
+    each(seeds.map(Day::new), [&nearest, &rolling, &punctual], keep, &KernelCtl::free()).map_err(|why| why.to_string())
 }
 
 /// GATE-DSP-CEIL-01 over what the test run printed, and the reported days.

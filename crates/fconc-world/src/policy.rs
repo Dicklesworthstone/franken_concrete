@@ -321,21 +321,29 @@ fn planned(seen: Seen<'_>, guess: Guess, look: i64, early: i64) -> Vec<Action> {
             break;
         }
         let site = sites[&order];
-        let legs: Vec<_> = plants.iter().map(|plant| (plant.out_mean(site), plant.back_mean(site))).collect();
-        let serves: Vec<_> = (0..plants.len()).map(|plant| seen.serves(plant, order)).collect();
+        // What a load from each plant costs at least: the way there and back, and the delay that its bay causes. The
+        // plants are tried from the lowest of these up, until none can cost less than the best truck found.
+        let serving = (0..plants.len()).filter(|plant| seen.serves(*plant, order));
+        let mut choices: Vec<_> = serving
+            .map(|plant| {
+                let (lead, back) = (batch + yard + plants[plant].out_mean(site), plants[plant].back_mean(site));
+                let start = plan.bay[plant].max(due - lead - early);
+                let late = guess.late(due - start - lead, lead);
+                ((lead + back) * TRUCK_HOUR + late * CREW_HOUR, plant, lead, back)
+            })
+            .collect();
+        choices.sort_unstable();
         let mut best: Option<(Key, usize, i64, i64)> = None;
-        for (at, free) in plan.free.iter().enumerate() {
-            let choices = match free.place {
-                Place::Plant(plant) => plant..plant + 1,
-                Place::Site(_) => 0..plants.len(),
-            };
-            for plant in choices.filter(|plant| serves[*plant]) {
+        for (bound, plant, lead, back) in choices {
+            if best.as_ref().is_some_and(|((least, ..), ..)| *least < bound) {
+                break;
+            }
+            for (at, free) in plan.free.iter().enumerate() {
                 let there = match free.place {
+                    Place::Plant(here) if here != plant => continue,
                     Place::Plant(_) => free.when,
                     Place::Site(_) => free.when + back_from[at][plant],
                 };
-                let (out, back) = legs[plant];
-                let lead = batch + yard + out;
                 let start = there.max(plan.bay[plant]).max(due - lead - early);
                 let late = guess.late(due - start - lead, lead);
                 let drive = lead + back + there - free.when;

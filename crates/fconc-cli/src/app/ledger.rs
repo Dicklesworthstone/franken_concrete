@@ -38,6 +38,8 @@ struct Earlier {
     anchor: Anchor,
     signed_by: i64,
     age_days: Option<i64>,
+    /// How old it may be; `None` if no time was given to judge it at.
+    within_days: Option<u32>,
     now: Checkpoint,
 }
 
@@ -57,12 +59,12 @@ fn earlier(store: &str, file: &str, token: &str, options: &Options) -> Result<Ea
     let most = options.optional("within").map(|days| {
         u32::try_from(integer(days, "within")?).map_err(|_| CliError::usage("--within is a number of days"))
     });
-    let most = most.transpose()?;
+    let own = most.transpose()?;
     let as_of = options
         .optional("as-of")
         .map(|at| from_utc(at).ok_or_else(|| CliError::usage("--as-of is a time like 2027-01-31T00:00:00Z")));
     let as_of = as_of.transpose()?;
-    if most.is_some() && as_of.is_none() {
+    if own.is_some() && as_of.is_none() {
         return Err(CliError::usage("--within needs --as-of, since the program does not know what time it is"));
     }
     let stamp = anchor.signed(&bytes("token", token)?, &mut Verifier::digicert()).map_err(|what| {
@@ -90,19 +92,21 @@ fn earlier(store: &str, file: &str, token: &str, options: &Options) -> Result<Ea
             ),
         )
     })?;
-    let age_days = as_of.map(|at| anchor::age(&stamp, at, most)).transpose().map_err(|code| {
+    let within = own.unwrap_or(anchor::CADENCE_DAYS);
+    let age_days = as_of.map(|at| anchor::age(&stamp, at, Some(within))).transpose().map_err(|code| {
         CliError::domain(
             code,
             format!(
-                "The ledger holds what was signed on {}, and that is more than {} days before {}. Sign its present \
-                 state: the same command without --anchor gives the request",
+                "The ledger holds what was signed on {}, and that is more than {within} days before {}{}. Sign its \
+                 present state: the same command without --anchor gives the request",
                 utc(stamp.made),
-                most.unwrap_or_default(),
-                options.optional("as-of").unwrap_or_default()
+                options.optional("as-of").unwrap_or_default(),
+                if own.is_none() { " (the registered cadence; --within allows another number)" } else { "" }
             ),
         )
     })?;
-    Ok(Earlier { anchor, signed_by: stamp.latest, age_days, now })
+    let within_days = as_of.map(|_| within);
+    Ok(Earlier { anchor, signed_by: stamp.latest, age_days, within_days, now })
 }
 
 pub(super) fn anchored(args: &[String]) -> Result<VerbOutput, CliError> {
@@ -131,6 +135,7 @@ pub(super) fn anchored(args: &[String]) -> Result<VerbOutput, CliError> {
             ("checkpoint", checkpoint_json(earlier.anchor.checkpoint)),
             ("entries_since", Json::Str((checkpoint.seq - earlier.anchor.checkpoint.seq).to_string())),
             ("age_days", earlier.age_days.map_or(Json::Null, |days| Json::Str(days.to_string()))),
+            ("within_days", earlier.within_days.map_or(Json::Null, |days| Json::Str(days.to_string()))),
         ])
     });
     Ok(VerbOutput::LedgerAnchor(JsonDocument(Json::obj(vec![

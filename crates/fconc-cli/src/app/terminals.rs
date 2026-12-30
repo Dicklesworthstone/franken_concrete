@@ -11,7 +11,7 @@ use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 
 const TABLE: &str = include_str!("../../../../archive/twin/terminals.json");
-const LIMITATION: &str = "No public file lists every terminal. A site is here only if it holds a permit under a name that says what it is, or supplies cement to Tennessee, so every state is Incomplete and a state without rows may well have terminals. `reported` means only that no record calls the site shut; many records are old or carry no date. No source gives tonnage, capacity or the plants that supply a terminal.";
+const LIMITATION: &str = "We found no public file that lists every terminal (searched in December 2026). A site is here only if it holds a permit under a name that says what it is, or supplies cement to Tennessee, so every state is Incomplete and a state without rows may well have terminals. `reported` means only that no record calls the site shut; many records are old or carry no date. These records give no tonnage, no capacity and no word on which plant supplies a terminal; for docks that take cement from ships, `fconc twin docks` has the tons that their silos hold where a federal survey tells them.";
 /// What the short list shows of a terminal; `--id` shows the whole record.
 const SUMMARY: [&str; 10] =
     ["id", "name", "state", "town", "address", "latitude", "longitude", "position", "status", "last_reported"];

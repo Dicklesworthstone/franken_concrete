@@ -1,0 +1,9 @@
+{
+  "schema": "fconc.kiln.year.v1",
+  "kiln": {"tons_per_day_each": ["1600", "1400"]},
+  "overhaul": {"days": "28", "starts_each": ["01-08", "02-05"]},
+  "clinker_store": {"holds_tons": "20000"},
+  "mills": {"tons_per_day": "4800", "clinker_per_ton": "0.92"},
+  "cement_silos": {"holds_tons": "25000"},
+  "sales": {"like": "Florida", "year_tons": "900000"}
+}

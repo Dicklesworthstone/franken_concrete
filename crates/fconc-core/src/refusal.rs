@@ -4164,7 +4164,7 @@ impl RefusalCode {
             Self::TruthMemberUnadmitted => None,
             Self::SnapshotInEvaluation => Some("none / discovery only"),
             Self::CampaignBlocked => Some("none / scorer defect"),
-            Self::ComputeBudgetExceeded => Some("none / `what` names the limit and value"),
+            Self::ComputeBudgetExceeded => Some("`what` names the limit; where the command takes `--timeout-s`, give it more seconds or less to play"),
             Self::RequestKeyDigestChanged => Some("`fconc gym receipt show <REC-…>` / new key"),
             Self::CampaignNotOpen => Some("`fconc gym tasks` / `requires_input` names `qual:admin`"),
             Self::ScoredBeforeCommit => None,

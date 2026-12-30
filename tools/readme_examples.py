@@ -36,6 +36,12 @@ EXITS = {
 }
 # Numbers in a section's text that none of its commands prints: {section: {number: where it is from}}.
 ELSEWHERE = {
+    "Read an answer": {
+        "4898": "what `fconc quality fcr` answers in the section 'Run the quality calculators'",
+    },
+    "Give a long command its time": {
+        "300": "`default_timeout_s` of the three commands in registries/verbs.toml",
+    },
     "Find how many trucks are worth having": {
         "4,937": "https://www.materialmotion.ai/resources/the-other-half-of-the-record, a vendor's"
                  " page, which names NRMCA's fleet benchmarking for 2025",
@@ -69,6 +75,9 @@ ELSEWHERE = {
     },
     "Dispatch on a real map": {
         "1.3": "crates/fconc-world/CONTRACT.md: the row `Drives`",
+    },
+    "Choose when the kiln has its overhaul": {
+        "124": "USGS, Minerals Yearbook 2019, cement, table 5: kilns without Puerto Rico's",
     },
     "Let sites be late": {
         "176": "planning/research/R8_ready_mix_operations_sources.md, section 10: the small pours",
@@ -199,6 +208,21 @@ def held(text):
     return out | {abs(Fraction(int(n), int(d))) for n, d in set(pairs) if int(d)}
 
 
+def misplaced(text):
+    """What is wrong with the index at the top: it links every later section once, in their order."""
+    text = re.sub(r"^```.*?^```$", "", text, flags=re.S | re.M)
+    _, _, rest = text.partition("## Find what you need\n")
+    index, *later = re.split(r"^(?=## )", rest, flags=re.M)
+    links = re.findall(r"\]\(#([^)]*)\)", index)
+    names = [part.partition("\n")[0][3:] for part in later]
+    anchors = [re.sub(r"[^\w\- ]", "", name.lower()).replace(" ", "-") for name in names]
+    wrong = [f"the index at the top does not lead to: {name}" for name, at in zip(names, anchors) if at not in links]
+    wrong += [f"the index at the top leads nowhere with #{link}" for link in links if link not in anchors]
+    if not wrong and links != anchors:
+        wrong = ["the index at the top and the sections have another order"]
+    return wrong if later else ["there is no index at the top (`## Find what you need`)"]
+
+
 def refusals(line, verbs):
     """The codes that the registry lets the command's verb refuse with."""
     words = line.split()[1:]
@@ -217,7 +241,8 @@ def main():
     a.add_argument("--out", type=pathlib.Path, help="keep each command's output here")
     a.add_argument("--list", action="store_true", help="print the commands and stop")
     args = a.parse_args()
-    found = sections((ROOT / "README.md").read_text())
+    readme = (ROOT / "README.md").read_text()
+    found = sections(readme)
     if args.list:
         for heading, commands, _ in found:
             print(heading, *(f"  {c}" for c in commands), sep="\n")
@@ -265,6 +290,7 @@ def main():
                     unused.discard((heading, number))
                 else:
                     wrong.append(f"{heading}: no command shows {number}")
+    wrong += misplaced(readme)
     wrong += [f"{heading}: ELSEWHERE need not name {number}" for heading, number in sorted(unused)]
     print("\n".join(wrong))
     print(f"{ran} commands in {len(found)} sections, {checked} numbers found, {len(wrong)} wrong")

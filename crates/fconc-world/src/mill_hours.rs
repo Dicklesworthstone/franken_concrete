@@ -9,6 +9,7 @@
 //! are held to its answers.
 
 use crate::draws::{Stream, between, draw};
+use fconc_core::kernel::{KernelCtl, Stopped};
 
 /// More than any plan can cost.
 const FAR: i128 = i128::MAX / 4;
@@ -291,12 +292,22 @@ fn guess(prices: &[i64], clock: &[u8], known: usize, last: usize) -> Vec<i64> {
 /// Plays the hours from `begin` on. `clock` is the hour of the day of each price: 0 to 23, and 24 on the longest day.
 ///
 /// The silo loses `share` hundredths of what the mill makes in an hour, every hour. The seed alone fixes in which hours
-/// a running mill would break and for how long, so all ways meet the same luck.
+/// a running mill would break and for how long, so all ways meet the same luck. A step of `ctl` is one hour.
+///
+/// # Errors
+/// [`Stopped`] by `ctl`.
 ///
 /// # Panics
 /// If `clock` is shorter than `prices` or `begin` is not one of its hours.
-#[must_use]
-pub fn year(prices: &[i64], clock: &[u8], begin: usize, way: Way, case: &Case, seed: u64) -> Year {
+pub fn year(
+    prices: &[i64],
+    clock: &[u8],
+    begin: usize,
+    way: Way,
+    case: &Case,
+    seed: u64,
+    ctl: &KernelCtl<'_>,
+) -> Result<Year, Stopped> {
     let Case { share, days, kw, start, gap, repair } = *case;
     let high = share * 24 * days;
     let mut mill = Mill { rate: 100, kw, level: high / 2, low: high * BACK / 100, high, on: false, start };
@@ -306,6 +317,7 @@ pub fn year(prices: &[i64], clock: &[u8], begin: usize, way: Way, case: &Case, s
     let (mut down, mut known) = (0, begin);
     let mut ahead: std::vec::IntoIter<bool> = Vec::new().into_iter();
     for hour in begin..prices.len() {
+        ctl.step()?;
         if planned {
             let out = clock[hour] == OUT;
             if out || hour == begin {
@@ -372,5 +384,5 @@ pub fn year(prices: &[i64], clock: &[u8], begin: usize, way: Way, case: &Case, s
     }
     played.level = mill.level;
     played.hours = i64::try_from(prices.len() - begin).expect("a span is short");
-    played
+    Ok(played)
 }

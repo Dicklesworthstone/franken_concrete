@@ -3944,6 +3944,8 @@ fix_source = "plan:9896"
 
 [[refusal]]
 code = "FCONC-REF-624"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "ComputeBudgetExceeded"
 name_authored = true
 meaning = "Interpreter fuel, solver units, depth or state exceeded"
@@ -3951,8 +3953,8 @@ section = "§27.19"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_hint = "none / `what` names the limit and value"
-fix_source = "plan:9897"
+fix_hint = "`what` names the limit; where the command takes `--timeout-s`, give it more seconds or less to play"
+fix_source = "authored:2026-12-28"
 
 [[refusal]]
 code = "FCONC-REF-625"

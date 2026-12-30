@@ -5,7 +5,8 @@ exists today: `blake3`, `sha256`, `det::ToolchainPin`, `gaterec`, `refusal`, and
 Typed IDs, bounded pinned civil calendars and simulation-only acceptance calculations extend that slice.
 `claim` adds canonical evidence derivation, metadata admission and the epistemic summary floor.
 `econ` adds exact supplied-input contingent-loss lifecycles and reconciliation to separately dated actual cash.
-`KernelCtl`, ledger receipts, authenticated source registries and admitted production decisions are later work.
+`kernel` adds the budget and the cancellation of a long calculation.
+Ledger receipts, authenticated source registries and admitted production decisions are later work.
 
 The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `unsafe`. It builds on stable Rust
 1.95.0 (`rust-toolchain.toml`; plan P-5).
@@ -892,6 +893,20 @@ fraction that is not in lowest terms). GATE-SOLVE-01 (`fixtures/solver/oracle.js
 mixes and to a simplex on Python's fractions on 120 hard problems of six kinds.
 `fixtures/solver/wide.json` holds nine raw-mix programs with the answers of `tools/recomp/wide_lp.py`, a simplex on
 Python's fractions that shares no code with either solver.
+
+## The control of a long calculation (P5A §30.6, ADR-SUB-07)
+
+- Input: `kernel::KernelCtl` holds a `WorkBudget`, a number of steps that is the same on every machine, and a
+  `CancelProbe`, which the program around the calculation answers. The calculation calls `KernelCtl::step` before each
+  of its steps. `KernelCtl::free` has neither limit.
+- Output: `step` gives `Ok`, or `Stopped` with the steps done and what ended them (`By::Budget`, `By::Probe`).
+  `KernelCtl::done` tells the steps so far.
+- Invariants: with a budget of `n` steps, exactly the first `n` are allowed. The step that is refused is not counted.
+  No module here reads a clock, and none knows a runtime or a `Cx`.
+- Refusal: 624 (exit 3) for `Stopped`. `wide_lp::solve_long` answers 451 instead, or shows the feasible point that it has,
+  whoever stopped it.
+- What it does not claim: that a calculation takes any given time. It holds no seed, hour or numeric class; a calculation
+  takes the first two as arguments, and the third stands on its certificate.
 
 ## Absolute-volume concrete mix proportions (BD-020 bounded slice)
 

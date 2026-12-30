@@ -202,15 +202,28 @@ fn an_answer_to_something_else_is_no_proof() {
 }
 
 #[test]
-fn an_old_anchor_is_refused_when_a_limit_is_given() {
+fn an_old_anchor_is_refused_after_the_registered_days_or_the_given_ones() {
     let folder = Folder::new();
     let store = folder.ledger("toy", 1, &STORY);
     let ask = |more: &[&str], exit| {
         run(&[&["--store", &store, "--anchor", ANCHOR, "--token", TOKEN][..], more].concat(), exit)
     };
     let days = |said: &Json| text(said, "data.held.age_days").to_owned();
-    assert_eq!(days(&ask(&["--as-of", "2027-01-26T00:30:01Z", "--within", "30"], 0)), "30");
-    assert_eq!(days(&ask(&["--as-of", "2028-12-27T00:30:00Z"], 0)), "730");
+    let within = |said: &Json| text(said, "data.held.within_days").to_owned();
+    let said = ask(&["--as-of", "2027-01-26T00:30:01Z", "--within", "30"], 0);
+    assert_eq!((days(&said), within(&said)), ("30".to_owned(), "30".to_owned()));
+    let said = ask(&["--as-of", "2028-12-27T00:30:00Z", "--within", "800"], 0);
+    assert_eq!((days(&said), within(&said)), ("730".to_owned(), "800".to_owned()));
+    // Without a number of your own it is 31 days, to the second.
+    let said = ask(&["--as-of", "2027-01-27T00:30:01Z"], 0);
+    assert_eq!((days(&said), within(&said)), ("31".to_owned(), "31".to_owned()));
+    let said = ask(&["--as-of", "2027-01-27T00:30:02Z"], 6);
+    assert_eq!(text(&said, "refusal.code"), "FCONC-REF-225");
+    assert!(text(&said, "refusal.what").contains("more than 31 days"));
+    assert!(text(&said, "refusal.what").contains("the registered cadence"));
+    // Without a time nothing is judged.
+    let said = ask(&[], 0);
+    assert_eq!((at(&said, "data.held.age_days"), at(&said, "data.held.within_days")), (&Json::Null, &Json::Null));
     let said = ask(&["--as-of", "2027-01-26T00:30:02Z", "--within", "30"], 6);
     assert_eq!(text(&said, "refusal.code"), "FCONC-REF-225");
     assert!(text(&said, "refusal.what").contains("more than 30 days"));

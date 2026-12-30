@@ -49,6 +49,9 @@ two dispatchers are compared on the same days.
 
 - `load::loads(day, log, setting)` takes a day, its log and a `load::Setting`: drum speed, retarder, the air at the 24
   full hours of the day, and the concrete's temperature.
+- `compare::each`, `mill_bill::work_out`, `mill_hours::year`, `kiln_year::Plant::years` and `kiln_stock::Today::courses`
+  take the control of their calculation, `fconc_core::kernel::KernelCtl`. A step is one day with one dispatcher, one
+  hour of a mill, or one play of a kiln. If they are stopped they give `Stopped` and nothing else.
 - `weather::Year::parse` takes a station's hourly file from `archive/twin/weather/`.
 - `haul::costs` takes the sites of each origin and the places as points in whole metres. `haul::least_haul` takes
   those costs with the tons of each origin and place.
@@ -223,31 +226,34 @@ running or standing, and every set of charges paid in the month it keeps what th
 
 ## A cement plant from today on (plan §44.57, BD-144)
 
-`kiln_stock::Today::course` plays the days ahead once, from what the stores hold today. `kiln_stock::Now` finds the
-minute of a record of stops from which the kiln goes on.
+`kiln_stock::Today::course` plays the days ahead once, from what the stores hold today, with one or more kilns.
+`kiln_stock::Now` finds the minute of a record of stops from which a kiln goes on.
 
-- Inputs: the plant and the units of `kiln_year`, today's clinker and cement, bought clinker by its day, the first day of
-  an overhaul (before day 0 if it is under way), and the days at whose end the stock is asked for.
+- Inputs: the plant and the units of `kiln_year`, today's clinker and cement, bought clinker by its day, for each kiln
+  the first day of its overhaul (before day 0 if it is under way) or none, and the days at whose end the stock is asked for.
 - Invariants: those of a year of `kiln_year`. Bought clinker comes before the mills grind; what finds no room is counted
   as `over`. `first` is the first day on which cement was lacking, and there is one if `short` is not nothing.
-- It refuses nothing. It panics for a minute that the record does not have.
+- It refuses nothing. It panics for a minute that the record does not have, and if a kiln has no place in the starts.
 - It does not know what a crew would do when stock runs low: the plan stays as it is.
 
 ## The year of a cement plant (plan §44.55, BD-142)
 
-`kiln_year::Plant::year` plays one year of a kiln, a clinker store, mills, cement silos and sales, day by day, with
-one overhaul or none. `kiln_year::plays` draws the years.
+`kiln_year::Plant::year` plays one year of one or more kilns, a clinker store, mills, cement silos and sales, day by day,
+with one overhaul of each kiln or none. `kiln_year::plays` draws the years. `kiln_year::Search` looks for the days on
+which the overhauls of several kilns should begin.
 
 - Inputs: clinker in grams, cement in kilograms, a kiln's runs and stops in minutes, the plan of sales by month, and
   what real months came to in thousandths of the plan, and by what years a plant missed what its region did.
 - Invariants: no store holds more than it can or less than nothing; the mills grind no more than there is clinker for;
   what is made with full stores is counted as `over`, and what is wanted with empty ones as `short`. Equal inputs give
   equal years.
-- The seed fixes where in the record of stops a year begins and which misses of sales it has, by the streams `Stops`
-  and `Size`, so all starts of the overhaul meet the same luck.
+- The seed fixes where in the record of stops a year begins, for each kiln by its place in the list, and which misses of
+  sales it has, by the streams `Stops` and `Size`, so all starts of the overhaul meet the same luck.
+- `Search::descend` moves one kiln at a time and ends where no single move to another week helps. It is never worse than
+  where it began. That need not be the best of all.
 - The first pass of a year only fills the stores; the second is counted. The year is the same both times.
 - It refuses nothing. With a wrong number of days it panics, and the command checks its input first.
-- It does not know a second kiln or cement, a mill that fails, clinker that is bought or sold, frost, prices or crews.
+- It does not know a second cement, a mill that fails, clinker that is bought or sold, frost, prices or crews.
 
 ## Refusals
 

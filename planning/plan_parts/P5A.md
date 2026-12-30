@@ -280,6 +280,14 @@ pub struct ClosureRow {
 }
 ```
 
+**Built** (`fconc_core::kernel`): `KernelCtl` holds the budget and the cancellation. The other three fields are not in it:
+a kernel takes its seed and its hour as arguments, and the numeric class stands on the certificate. A step is an hour of
+a mill's year, one play of a kiln's year, one day with one dispatcher, or a pivot of the exact solver: some thousand
+events at most. The shell of the command line answers it from a clock, with the registry's
+`default_timeout_s` or the option `--timeout-s`, for the six commands that play many days or years. A kernel that is
+stopped gives nothing, so that no answer depends on a machine's speed. Only the solver shows its incumbent (§31.6), and the
+command line gives that one a budget of pivots and no clock. `fconcd` will answer the probe with `Cx::checkpoint()`.
+
 **Region tree in `fconcd`** (DESIGN; capability rows illustrative, exact entry points confirmed at M0 against
 `Cx`, `restrict`, `checkpoint`, `scope_with_budget` and `open_child_region`, E113):
 - `ProcessRegion` → `CompanyRegion{company}` (rest-for-one supervision).

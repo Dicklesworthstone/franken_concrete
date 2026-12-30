@@ -985,6 +985,32 @@ kill = "none: a plan that is not proven is not shown"
 fallback = "none: rebuild it from the archived files"
 
 [[gate]]
+id = "GATE-TWIN-HEAT-01"
+leg = "M1"
+from = "M0"
+section = "§44.23"
+commands = ["check-twin-heat"]
+pass_rule = "On FrankenSim, every test of workers/fsim passed for the very files that stand there now (tools/twin/heat_table.py --check compares their digests). Among them: the adiabatic equation and the exact series for a cooling block within 0.1 K; every thermometer of both columns within 0.5 °F (rms) of the numpy model; twice the cells and half the step move nothing by 0.25 K; the errors that CONTRACT.md prints are the run's; and FX-TWIN-HEAT-01's three mistakes, conductivity in the wrong unit, no sunlight, and width swapped with depth, each break the agreement with the numpy model. The gate works out again from the kept solutions that heat released is heat stored plus heat lost to one part in a million, and how far each of the 32 thermometers is from the numpy model. How far the solutions are from the real thermometers is printed and has no limit. An M1 gate, enforced from M0 because the solutions exist"
+prerequisites = ["workers/fsim", "archive/twin/fsim", "tools/twin/heat_table.py", "tools/fsim_job.py for new solutions", "python3"]
+data_clock = "every PR; a change to the worker needs a new run on FrankenSim"
+ie_allowed = false
+kill = "none: a solution whose worker has changed is not shown"
+fallback = "none: run the worker again"
+
+[[gate]]
+id = "GATE-TWIN-KILN-01"
+leg = "M1"
+from = "M0"
+section = "§44.24"
+commands = ["check-twin-kiln"]
+pass_rule = "On FrankenSim, every test of workers/fsim passed for the very files that stand there now (tools/twin/heat_table.py --check compares their digests). Among them: two streams of constant heat capacity cool as the exact counterflow formula says; FX-TWIN-KILN-01, a kiln without its brick misses the published shell by more than that shell's own spread, and one with gas and bed flowing the same way misses the exact counterflow answer. The gate works out again from the kept solutions of both kilns that heat in is heat out to 0.1%, that the residence time follows the published formula, and that each published stretch of shell stands in archive/twin/heat.json with its error, which has no limit. An M1 gate, enforced from M0 because the solutions exist"
+prerequisites = ["workers/fsim", "archive/twin/fsim", "tools/twin/heat_table.py", "tools/fsim_job.py for new solutions", "python3"]
+data_clock = "every PR; a change to the worker needs a new run on FrankenSim"
+ie_allowed = false
+kill = "none: a solution whose worker has changed is not shown"
+fallback = "none: run the worker again"
+
+[[gate]]
 id = "GATE-TAPE-SETTLE-01"
 leg = "M1"
 from = "M0"

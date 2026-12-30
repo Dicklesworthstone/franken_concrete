@@ -30,7 +30,8 @@ checks every returned proof against the original objective, constraints and impl
 `Blend::solve_with_budget` and `Blend::solve_outer_with_budget` do. Where those refuse with 172 they solve once more
 with whole numbers of any length over one common denominator (Bareiss 1968), by the same choice of rows and columns.
 `wide_lp::verify` checks the proof against the original rows, in numbers of any length if `Program::verify` refuses
-with 172. A mix on the way that does not fit two `i128` counts as no mix yet: 451.
+with 172. A mix on the way that does not fit two `i128` counts as no mix yet: 451. `wide_lp::solve_long` takes a
+`KernelCtl`, of which one step is a pivot. Whoever stops it from outside gets what a budget of as many pivots gives.
 
 ## Refusals
 

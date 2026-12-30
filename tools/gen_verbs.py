@@ -17,6 +17,16 @@ def literal(value):
 def strings(values):
     return "&[" + ", ".join(literal(value) for value in values) + "]"
 
+def seconds(row):
+    """The seconds after which a command that takes --timeout-s stops by itself, as Rust writes them."""
+    given = [word for word in row["arguments"] if word.startswith("--timeout-s")]
+    if not given:
+        return "None"
+    usual = int(row["default_timeout_s"])
+    if len(given) != 1 or f", default {usual};" not in given[0] or "624" not in row["refusals"]:
+        raise ValueError(f"{row['name']}: --timeout-s must tell the registered default, and refusal 624 must be listed")
+    return f"Some({usual})"
+
 def generate():
     text = REGISTRY.read_text()
     doc = tomllib.loads(text)
@@ -70,6 +80,7 @@ def generate():
         ("next_action", "&'static str", "A registered discovery step."),
         ("refusals", "&'static [u16]", "Reachable registered domain refusals."),
         ("exits", "&'static [u8]", "Process exit classes."),
+        ("timeout_s", "Option<u64>", "Seconds after which it stops by itself, if it takes `--timeout-s`."),
     ]:
         lines += ["    /// " + docstr, "    pub " + name + ": " + ty + ","]
     lines += ["}", "", "/// All and only compiled commands, in registry order.",
@@ -87,7 +98,7 @@ def generate():
             if key == "exits" and any(value not in [0, 2, 3, 4, 5, 6, 7, 8, 9] for value in values):
                 raise ValueError("invalid exit class")
             lines += ["                " + key + ": &[" + ", ".join(str(v) for v in values) + "],"]
-        lines += ["            },"]
+        lines += ["                timeout_s: " + seconds(row) + ",", "            },"]
     lines += ["        }", "    }", "}", "",
               "/// Look up a canonical, compiled command. Future commands are absent.",
               "#[must_use]", "pub fn lookup(name: &str) -> Option<Verb> {",

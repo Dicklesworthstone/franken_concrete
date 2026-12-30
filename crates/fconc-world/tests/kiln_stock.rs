@@ -11,14 +11,14 @@ fn today(clinker: i64, cement: i64, bought: &[(usize, i64)]) -> Today {
 }
 
 fn days(count: usize) -> Play {
-    Play { made: vec![1_100_000; count], wants: vec![1000; count] }
+    Play { made: vec![vec![1_100_000; count]], wants: vec![1000; count] }
 }
 
 /// 8 t are in stock, and the overhaul begins on day 5: by then 8.5 t are there, which last to the middle of day 13. The
 /// other 21.5 t of the 30 days are short. In the 25 days after it the kiln makes 2.5 t more than are sold.
 #[test]
 fn an_overhaul_with_little_in_stock() {
-    let course = today(2_000_000, 6000, &[]).course(&days(60), Some(5));
+    let course = today(2_000_000, 6000, &[]).course(&days(60), &[Some(5)]);
     assert_eq!((course.short, course.first, course.over), (21_500, Some(13), 0));
     assert_eq!(course.stock, [8500, 0, 2500]);
 }
@@ -28,22 +28,36 @@ fn an_overhaul_with_little_in_stock() {
 /// kiln makes 0.1 t a day too much.
 #[test]
 fn bought_clinker_helps_when_it_fits() {
-    let late = today(2_000_000, 6000, &[(8, 12_000_000)]).course(&days(60), Some(5));
+    let late = today(2_000_000, 6000, &[(8, 12_000_000)]).course(&days(60), &[Some(5)]);
     assert_eq!((late.short, late.first, late.over), (9500, Some(25), 0));
-    let twice = today(2_000_000, 6000, &[(8, 5_000_000), (8, 7_000_000)]).course(&days(60), Some(5));
+    let twice = today(2_000_000, 6000, &[(8, 5_000_000), (8, 7_000_000)]).course(&days(60), &[Some(5)]);
     assert_eq!(twice, late);
-    let too_much = today(8_000_000, 6000, &[(0, 12_000_000)]).course(&days(60), None);
+    let too_much = today(8_000_000, 6000, &[(0, 12_000_000)]).course(&days(60), &[None]);
     assert_eq!((too_much.short, too_much.over), (0, 6_100_000 + 59 * 100_000));
 }
 
 /// An overhaul that began 20 days ago has 10 days left. 8 t last for eight of them.
 #[test]
 fn an_overhaul_that_is_under_way() {
-    let course = today(2_000_000, 6000, &[]).course(&days(60), Some(-20));
+    let course = today(2_000_000, 6000, &[]).course(&days(60), &[Some(-20)]);
     assert_eq!((course.short, course.first), (2000, Some(8)));
     assert_eq!(course.stock, [3000, 1500, 5000]);
     // It ended yesterday.
-    assert_eq!(today(2_000_000, 6000, &[]).course(&days(60), Some(-30)).short, 0);
+    assert_eq!(today(2_000_000, 6000, &[]).course(&days(60), &[Some(-30)]).short, 0);
+}
+
+/// Two kilns of 0.55 t a day. The first has 10 days of its overhaul left, in which 0.45 t a day are missing: 4.5 of the
+/// 8 t. If the second stands from day 10 on, its 30 days lack 13.5 t and 3.5 are there. From day 30 on it finds 2 t more,
+/// for in the 20 days between both run and make 0.1 t a day too much.
+#[test]
+fn one_of_two_kilns_stands() {
+    let two = Play { made: vec![vec![550_000; 60]; 2], wants: vec![1000; 60] };
+    let short = |starts: [Option<i64>; 2]| today(2_000_000, 6000, &[]).course(&two, &starts).short;
+    assert_eq!(short([Some(-20), None]), 0);
+    assert_eq!([short([Some(-20), Some(10)]), short([Some(-20), Some(30)])], [10_000, 8000]);
+    assert_eq!(short([Some(-20), Some(-20)]), 2000);
+    let one = today(2_000_000, 6000, &[]).course(&days(60), &[None]);
+    assert_eq!(today(2_000_000, 6000, &[]).course(&two, &[None, None]), one);
 }
 
 #[test]

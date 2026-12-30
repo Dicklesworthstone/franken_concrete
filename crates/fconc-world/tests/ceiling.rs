@@ -1,7 +1,8 @@
 //! The ceiling by hand and against `reference/ceiling.py`. `tests/rules.rs` holds every small day against it.
 
+use fconc_core::kernel::{By, KernelCtl, Never, Stopped, WorkBudget};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
-use fconc_world::compare::{Hundredths, each, earned, limits, paired, reach};
+use fconc_world::compare::{Ended, Hundredths, each, earned, limits, paired, reach};
 use fconc_world::day::{BATCH, CAPACITY, Day, HOUR, Order, POUR, Point, YARD};
 use fconc_world::policy::{BUILT_IN, Nearest, play};
 use fconc_world::score::{Money, SHORT, score};
@@ -104,19 +105,33 @@ fn the_share_by_hand() {
 #[test]
 fn both_dispatchers_stay_below_the_ceiling_on_average() {
     let [(_, nearest), (_, rolling), _] = BUILT_IN;
-    let played = each((1..41).map(Day::new), [&nearest, &rolling], |games| (earned(games), limits(games)))
-        .expect("both dispatchers keep the rules");
+    let played =
+        each((1..41).map(Day::new), [&nearest, &rolling], |games| (earned(games), limits(games)), &KernelCtl::free())
+            .expect("both dispatchers keep the rules");
     let (days, limits): (Vec<_>, Vec<_>) = played.into_iter().unzip();
     let share = reach(&days, &limits).expect("forty days").share.expect("looking ahead earns more");
     assert!(Hundredths(0) < share && share < Hundredths(10_000), "{share}%");
+}
+
+/// Three days with two dispatchers are six steps, and five give nothing.
+#[test]
+fn a_stopped_comparison_tells_nothing() {
+    let [(_, nearest), (_, rolling), _] = BUILT_IN;
+    let compared = |most| {
+        let ctl = KernelCtl::new(WorkBudget::steps(most), &Never);
+        each((1..4).map(Day::new), [&nearest, &rolling], |games| earned(games).0, &ctl)
+    };
+    assert_eq!(compared(6), Ok(vec![1, 2, 3]));
+    assert_eq!(compared(5), Err(Ended::Stopped(Stopped { done: 5, by: By::Budget })));
 }
 
 /// A plan that is right about time earns more than the same plan that is not, and stays below the ceiling too.
 #[test]
 fn being_right_about_time_goes_further() {
     let [_, (_, rolling), (_, punctual)] = BUILT_IN;
-    let played = each((1..41).map(Day::new), [&rolling, &punctual], |games| (earned(games), limits(games)))
-        .expect("both dispatchers keep the rules");
+    let played =
+        each((1..41).map(Day::new), [&rolling, &punctual], |games| (earned(games), limits(games)), &KernelCtl::free())
+            .expect("both dispatchers keep the rules");
     let (days, limits): (Vec<_>, Vec<_>) = played.into_iter().unzip();
     let share = reach(&days, &limits).expect("forty days").share.expect("a better plan earns more");
     assert!(share < Hundredths(10_000), "{share}%");

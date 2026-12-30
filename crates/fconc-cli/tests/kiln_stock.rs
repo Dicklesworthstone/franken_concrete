@@ -7,6 +7,7 @@ use std::process::Command;
 
 const BEFORE: &str = include_str!("../../../fixtures/kiln_stock/before_the_season.json");
 const DURING: &str = include_str!("../../../fixtures/kiln_stock/in_the_overhaul.json");
+const TWO: &str = include_str!("../../../fixtures/kiln_stock/one_of_two_stands.json");
 const ANSWERS: &str = include_str!("../../../fixtures/twin/kiln_stock_answers.json");
 
 fn fixture(name: &str) -> PathBuf {
@@ -48,7 +49,7 @@ fn number(value: &Json) -> i64 {
 /// Every field that the reference gives, in the command's answer.
 fn same(answer: &Json, expected: &Json, name: &str) {
     let Json::Obj(fields) = expected else { panic!("an object") };
-    assert_eq!(fields.len(), 9, "{name}");
+    assert_eq!(fields.len(), 10, "{name}");
     for (key, value) in fields {
         assert_eq!(at(answer, &["data", key]), value, "{key} of {name}");
     }
@@ -57,11 +58,19 @@ fn same(answer: &Json, expected: &Json, name: &str) {
 #[test]
 fn the_examples_get_the_answers_of_the_reference() {
     let answers = Json::parse(ANSWERS).unwrap();
-    assert_eq!(rows(&answers).len(), 2);
+    assert_eq!(rows(&answers).len(), 3);
     for answer in rows(&answers) {
         let name = text(at(answer, &["file"]));
         same(&said(&fixture(name), 0), at(answer, &["data"]), name);
     }
+}
+
+/// What the reference says about a file that no example has.
+fn reference(file: &Path) -> Json {
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../fconc-world/reference/kiln_stock.py");
+    let out = Command::new("python3").args(["-I", "-B", script]).arg(file).output().unwrap();
+    assert!(out.status.success(), "kiln_stock.py: {}", String::from_utf8_lossy(&out.stderr));
+    Json::parse(String::from_utf8(out.stdout).unwrap().trim()).unwrap()
 }
 
 /// Over a leap day, with a kiln that stands, deliveries on one day and no overhaul.
@@ -79,14 +88,47 @@ fn a_plant_that_was_never_tried_gets_the_answer_of_the_reference() {
         "sales": {"like": "Florida", "year_tons": "400003"}
     }"#;
     let file = saved("other", other);
-    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../fconc-world/reference/kiln_stock.py");
-    let out = Command::new("python3").args(["-I", "-B", script]).arg(&file).output().unwrap();
-    assert!(out.status.success(), "kiln_stock.py: {}", String::from_utf8_lossy(&out.stderr));
-    let expected = Json::parse(String::from_utf8(out.stdout).unwrap().trim()).unwrap();
     let found = said(&file, 0);
-    same(&found, &expected, "other");
+    same(&found, &reference(&file), "other");
     assert_eq!(at(&found, &["data", "without_overhaul"]), &Json::Null);
     assert_eq!(text(at(&found, &["data", "until"])), "2028-12-29");
+}
+
+/// One of three kilns runs, one stands, of one nothing is known, and only the last has an overhaul, which is under way.
+#[test]
+fn three_kilns_get_the_answer_of_the_reference() {
+    let three = TWO
+        .replacen(r#"["1600", "1400"]"#, r#"["1600", "1000.5", "700"]"#, 1)
+        .replacen(r#"[null, "runs"]"#, r#"["runs", "stands", null]"#, 1)
+        .replacen(r#"["2027-01-25", "2027-02-22"]"#, r#"[null, null, "2027-02-01"]"#, 1);
+    let file = saved("three", &three);
+    let found = said(&file, 0);
+    same(&found, &reference(&file), "three");
+    let moves = rows(at(&found, &["data", "moves"]));
+    assert_eq!(moves.len(), 3);
+    assert!(moves.iter().all(|kiln| rows(at(kiln, &["starts"])).is_empty()));
+    assert_ne!(at(&found, &["data", "without_overhaul"]), &Json::Null);
+}
+
+/// The first kiln stands until 21 February. If the second one follows at once, cement is short in most of the plays.
+#[test]
+fn the_second_kiln_should_wait_until_the_stores_have_filled() {
+    let answer = said(&fixture("one_of_two_stands.json"), 0);
+    let moves = rows(at(&answer, &["data", "moves"]));
+    assert_eq!(moves.len(), 2);
+    assert_eq!(rows(at(&moves[0], &["starts"])).len(), 0);
+    let second = rows(at(&moves[1], &["starts"]));
+    assert_eq!((second.len(), text(at(&moves[1], &["kiln"]))), (49, "2"));
+    assert_eq!(text(at(&second[2], &["starts"])), "2027-02-22");
+    for key in ["plays_short", "short_tons", "one_in_ten_tons"] {
+        assert_eq!(at(&second[2], &[key]), at(&answer, &["data", "plan", key]), "{key}");
+    }
+    let short = |row: &Json| number(at(row, &["short_tons"]));
+    assert_eq!(text(at(&second[25], &["starts"])), "2027-08-02");
+    assert!(5 * short(&second[25]) < 2 * short(&second[2]), "{}", second[25].encode());
+    assert_eq!(rows(at(&answer, &["data", "starts"])).len(), 0);
+    // A plant with one kiln has no kilns to move against each other.
+    assert_eq!(at(&said(&fixture("in_the_overhaul.json"), 0), &["data", "moves"]), &Json::Null);
 }
 
 #[test]
@@ -180,6 +222,24 @@ fn wrong_files_are_refused_in_plain_words() {
         let wrong = BEFORE.replacen(from, to, 1);
         assert_ne!(wrong, BEFORE, "{case}");
         let said = said(&saved(case, &wrong), exit).encode();
+        assert!(said.contains(why), "{case}: {said}");
+    }
+    let dates = r#"["2027-01-25", "2027-02-22"]"#;
+    for (case, file, from, to, why) in [
+        ("both", TWO, "\"now_each\": [null, \"runs\"]", "\"now\": \"runs\"", "either tons_per_day with now or"),
+        ("each", BEFORE, "\"now\": \"runs\"", "\"now_each\": [\"runs\"]", "now_each goes with tons_per_day_each"),
+        ("does", TWO, "[null, \"runs\"]", "[\"runs\"]", "now_each takes runs, stands or null for each kiln"),
+        ("one-kiln", TWO, "[\"1600\", \"1400\"]", "[\"1600\"]", "tons_per_day_each takes 2 to 5 kilns, not 1"),
+        ("rate", TWO, "\"1400\"", "\"20001\"", "tons_per_day_each takes"),
+        ("start", TWO, "starts_each", "starts", "overhaul takes starts_each with several kilns"),
+        ("dates", TWO, dates, "[\"2027-02-22\"]", "starts_each takes a day or null for each kiln"),
+        ("none", TWO, dates, "[null, null]", "starts_each has no day"),
+        ("gone", TWO, "2027-01-25", "2027-01-11", "if the overhaul still goes on"),
+        ("lone", BEFORE, "\"starts\": \"2027-04-05\"", "\"starts_each\": [\"2027-04-05\"]", "in tons_per_day_each"),
+    ] {
+        let wrong = file.replacen(from, to, 1);
+        assert_ne!(wrong, file, "{case}");
+        let said = said(&saved(case, &wrong), 2).encode();
         assert!(said.contains(why), "{case}: {said}");
     }
     let past = DURING.replacen("2027-06-28", "2027-06-13", 1);

@@ -14,6 +14,7 @@
 //! thousandths of a cent, counts and hours are in millionths. Averages are rounded down in each hour, so
 //! `reference/mill_bill.py`, which does the same with other code, gets the same numbers.
 
+use fconc_core::kernel::{KernelCtl, Stopped};
 use std::collections::VecDeque;
 
 /// One whole of a count or an hour.
@@ -153,20 +154,26 @@ impl Sizes {
     }
 }
 
+/// The mean of a year, and for each hour asked the contents of the silo with which a standing mill begins to run.
+pub type Worked = (Mean, Vec<Vec<(usize, usize)>>);
+
 /// The mean of a year that begins with a mill that stands and a silo that is half full. For each of `asked`, an hour and
 /// a set of paid charges (one bit for each period), it also tells with which contents of the silo a standing mill begins
-/// to run: the first and the last of each unbroken range.
+/// to run: the first and the last of each unbroken range. A step of `ctl` is one hour.
+///
+/// # Errors
+/// [`Stopped`] by `ctl`.
 ///
 /// # Panics
 /// Without hours, or if one has a period that is not there.
-#[must_use]
 pub fn work_out(
     mill: &Mill,
     hours: &[Hour],
     periods: &[Period],
     rule: Rule,
     asked: &[(usize, usize)],
-) -> (Mean, Vec<Vec<(usize, usize)>>) {
+    ctl: &KernelCtl<'_>,
+) -> Result<Worked, Stopped> {
     let small = |n: i64| usize::try_from(n).expect("a silo is small");
     let (unit, high) = (mill.unit(), mill.high());
     let count = periods.len();
@@ -203,6 +210,7 @@ pub fn work_out(
     let mut wants = vec![false; 2 * masks * levels];
 
     for (at, &Hour { period, month }) in hours.iter().enumerate().rev() {
+        ctl.step()?;
         if hours.get(at + 1).is_some_and(|next| next.month != month) {
             sizes.forget(&mut now, 2 * levels);
             sizes.forget(&mut sums, levels);
@@ -287,5 +295,5 @@ pub fn work_out(
         hours: (0..count).map(|period| told(3 + period)).collect(),
         months: (0..count).map(|period| told(3 + count + period)).collect(),
     };
-    (mean, found)
+    Ok((mean, found))
 }

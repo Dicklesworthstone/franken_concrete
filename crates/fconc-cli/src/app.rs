@@ -23,6 +23,7 @@ mod kiln_ash;
 mod kiln_line;
 mod kiln_stock;
 mod kiln_year;
+mod limit;
 mod ledger;
 mod load;
 mod adjustment;
@@ -43,6 +44,7 @@ mod air;
 mod ash;
 mod bids;
 mod haul;
+mod heat;
 mod market;
 mod mill;
 mod mill_bill;
@@ -92,6 +94,7 @@ use fconc_core::acceptance::{
 use fconc_core::blake3::hash_bytes;
 use fconc_core::claim::{EvidenceClassKind, TransformKind};
 use fconc_core::gaterec::json::Json;
+use fconc_core::kernel::Stopped;
 use fconc_core::ids::{
     Claim, ExternalDetermination, GraphEdition, IdError, IdMint, Lab, Mix, Project, Protocol, RuleEdition, Sample,
     Specimen, Test,
@@ -142,6 +145,11 @@ impl From<IdError> for CliError {
             Some(code) => Self::domain(code, format!("Cannot allocate a fixture ID: {error}")),
             None => Self { exit: 5, code: None, also: Vec::new(), what: format!("Cannot initialize a fixture ID namespace: {error}") },
         }
+    }
+}
+impl From<Stopped> for CliError {
+    fn from(stopped: Stopped) -> Self {
+        Self::domain(stopped.refusal_code(), stopped.to_string())
     }
 }
 impl From<AcceptanceError> for CliError {
@@ -532,11 +540,11 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::KilnCalcine => kiln::calcine(args)?,
         Verb::KilnAsh => kiln_ash::ash(args)?,
         Verb::KilnLine => kiln_line::line(args)?,
-        Verb::KilnStock => kiln_stock::stock(args)?,
-        Verb::KilnYear => kiln_year::year(args)?,
-        Verb::MillBill => mill_bill::bill(args)?,
+        Verb::KilnStock => limit::within(verb, args, kiln_stock::stock)?,
+        Verb::KilnYear => limit::within(verb, args, kiln_year::year)?,
+        Verb::MillBill => limit::within(verb, args, mill_bill::bill)?,
         Verb::MillHours => mill::hours(args)?,
-        Verb::MillYear => mill::year(args)?,
+        Verb::MillYear => limit::within(verb, args, mill::year)?,
         Verb::BatchWater => water::balance(args)?,
         Verb::YieldAudit => yield_audit::replay(args)?,
         Verb::YieldCauses => yield_causes::run(args)?,
@@ -557,6 +565,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::TwinBids => bids::bids(args)?,
         Verb::TwinAir => air::air(args)?,
         Verb::TwinHaul => haul::haul(args)?,
+        Verb::TwinHeat => heat::heat(args)?,
         Verb::TwinShock => shock::shock(args)?,
         Verb::TwinRail => rail::rail(args)?,
         Verb::TwinRoute => route::route(args)?,
@@ -571,9 +580,9 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::TwinWeather => weather::weather(args)?,
         Verb::GymPlay => gym::play(args)?,
         Verb::GymLoads => gym::loads(args)?,
-        Verb::GymCompare => gym::compare(args)?,
+        Verb::GymCompare => limit::within(verb, args, gym::compare)?,
         Verb::GymFleet => fleet::fleet(args)?,
-        Verb::GymDay => gym_day::run(args)?,
+        Verb::GymDay => limit::within(verb, args, gym_day::run)?,
         Verb::GymEnv => gym::env(args, &mut std::io::stdin().lock(), &mut std::io::stdout().lock())?,
         Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MixSolve => return mix::solve(args),

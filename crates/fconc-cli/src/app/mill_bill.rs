@@ -8,6 +8,7 @@ use super::gym::num;
 use super::mill::{amount, given};
 use super::pour::decimal;
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
+use fconc_core::kernel::KernelCtl;
 use fconc_wire::billing::{civil, written};
 use fconc_world::mill_bill::{Hour, Mean, Mill, ONE, Period, Rule, work_out};
 use std::cmp::Reverse;
@@ -249,18 +250,18 @@ impl Own {
 }
 
 /// `fconc mill bill`: what a mill's year costs on a tariff.
-pub(super) fn bill(args: &[String]) -> Result<VerbOutput, CliError> {
+pub(super) fn bill(args: &[String], ctl: &KernelCtl<'_>) -> Result<VerbOutput, CliError> {
     let source = s::load(args)?;
     let own = Own::read(&source.value)?;
     let dearest = (0..own.periods.len())
         .max_by_key(|&period| (own.periods[period].month, Reverse(period)))
         .expect("a tariff has a period");
-    let year = |rule: Rule, asked: &[(usize, usize)]| work_out(&own.mill, &own.hours, &own.periods, rule, asked);
-    let (full, _) = year(Rule::UntilFull, &[]);
-    let (never, _) = year(Rule::NeverIn(dearest), &[]);
+    let year = |rule: Rule, asked: &[(usize, usize)]| work_out(&own.mill, &own.hours, &own.periods, rule, asked, ctl);
+    let (full, _) = year(Rule::UntilFull, &[])?;
+    let (never, _) = year(Rule::NeverIn(dearest), &[])?;
     let asked = own.asked();
     let states: Vec<(usize, usize)> = asked.iter().flat_map(|asked| asked.states).collect();
-    let (best, found) = year(Rule::Best, &states);
+    let (best, found) = year(Rule::Best, &states)?;
     let first = own.total(&full);
     let limits = asked.iter().zip(found.chunks_exact(3)).map(|(asked, found)| {
         Json::obj(vec![

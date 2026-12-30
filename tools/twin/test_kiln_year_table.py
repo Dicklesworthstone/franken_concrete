@@ -101,15 +101,22 @@ class Record(unittest.TestCase):
 
 class Year(unittest.TestCase):
     def even(self, made):
-        return [made] * 730, [1000] * 365
+        return [[made] * 730], [1000] * 365
 
     def test_an_overhaul_by_hand(self):
         # The same numbers, with the reasons, as in crates/fconc-world/tests/kiln_year.rs.
-        short, over, ends = PLAY.year(PLANT, 100, *self.even(1_100_000))
+        short, over, ends = PLAY.year(PLANT, (100,), *self.even(1_100_000))
         self.assertEqual((short, over), (10_000, 13_500_000))
         self.assertEqual([ends[m] for m in (0, 3, 4, 11)], [20_000, 0, 2100, 20_000])
         self.assertEqual(PLAY.year(PLANT, None, *self.even(1_100_000))[:2], (0, 36_500_000))
-        self.assertEqual(PLAY.year({**PLANT, "store": 25_000_000}, 100, *self.even(1_100_000))[0], 0)
+        self.assertEqual(PLAY.year({**PLANT, "store": 25_000_000}, (100,), *self.even(1_100_000))[0], 0)
+
+    def test_two_overhauls_by_hand(self):
+        # The same plant with two kilns of half the size, as in crates/fconc-world/tests/kiln_year.rs.
+        two = [[550_000] * 730] * 2, [1000] * 365
+        short = [PLAY.year(PLANT, starts, *two)[0] for starts in ((100, 100), (100, 130), (130, 100), (20, 202))]
+        self.assertEqual(short, [10_000, 7000, 7000, 0])
+        self.assertEqual(PLAY.year(PLANT, None, *two), PLAY.year(PLANT, None, *self.even(1_100_000)))
 
     def test_the_kiln_runs_by_its_record(self):
         stops = [(1000, 500), (2000, 100)]
@@ -122,7 +129,7 @@ class Year(unittest.TestCase):
         self.assertEqual([PLAY.day_of(PLAY.date_of(day)) for day in range(365)], list(range(365)))
 
     def test_the_answers_are_what_the_reference_gives(self):
-        # One plant is worked out again, which takes some ten seconds; `--answers` works out both.
+        # One plant is worked out again, which takes some ten seconds; `--answers` works out all of them.
         rows = json.loads(x.ANSWERS.read_text(encoding="utf-8"))
         self.assertEqual([row["file"] for row in rows], list(x.EXAMPLES))
         for row in rows:
@@ -132,6 +139,16 @@ class Year(unittest.TestCase):
             self.assertEqual(int(best["short_tons"]), int(told["best"]["short_tons"]))
             self.assertIn(told["best"]["starts"], told["nearly_as_good"])
             self.assertEqual(told["stores"][1]["short_tons"], told["best"]["short_tons"])
+            self.assertEqual(told["ways"] is None, "two" not in row["file"])
+        for florida, michigan in [[row["data"]["ways"] for row in rows[2:]]]:
+            for ways in (florida, michigan):
+                self.assertEqual([way["way"] for way in ways],
+                                 ["together", "in turn", "spread evenly", "each at its best", "yours"])
+                short = [int(way["short_tons"]) for way in ways]
+                self.assertEqual(short[3], min(short))
+            # The same plant under two seasons: what is good in Florida is the worst of the four in Michigan.
+            self.assertLess(int(florida[2]["short_tons"]), int(florida[0]["short_tons"]))
+            self.assertEqual(max(michigan[:4], key=lambda way: int(way["short_tons"])), michigan[2])
         file = json.loads((x.ROOT / "fixtures/kiln_year" / x.EXAMPLES[1]).read_text(encoding="utf-8"))
         self.assertEqual(PLAY.supplied(file, TABLE), rows[1]["data"])
 

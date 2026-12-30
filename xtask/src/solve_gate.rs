@@ -15,6 +15,7 @@
 use std::collections::BTreeMap;
 
 use fconc_core::gaterec::json::Json;
+use fconc_core::kernel::{KernelCtl, Never, WorkBudget};
 use fconc_core::solver::lp::mix::{Kind, Material, Mix};
 use fconc_core::solver::lp::rawmix::{Assay, Band, Blend, Lot, MODULI, Member};
 use fconc_core::solver::lp::{Program, Row, SolveOutcome};
@@ -133,7 +134,8 @@ fn family_agrees(problem: &Json) -> Result<bool, String> {
         Ok(Row { a: numbers(list(row, "a"))?, limit })
     });
     let program = Program { cost: numbers(list(problem, "cost"))?, rows: rows.collect::<Result<_, String>>()? };
-    let long = complete(wide_lp::solve_long(&program, PIVOTS).map_err(told)?)?;
+    let ctl = KernelCtl::new(WorkBudget::steps(PIVOTS.into()), &Never);
+    let long = complete(wide_lp::solve_long(&program, &ctl).map_err(told)?)?;
     let short = Proof::from(&complete(wide_lp::solve(&program, PIVOTS).map_err(told)?)?);
     if short != long {
         return Err(format!("{} in one way of counting and {} in the other", said(&short), said(&long)));

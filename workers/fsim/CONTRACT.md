@@ -4,9 +4,10 @@
 its first days, from its mix, its shape and the weather around it. Plan §44.23, bead BD-109. The crate also holds a
 model of one named kiln, described in [`KILN.md`](KILN.md) (BD-111).
 
-> **Status, 2026-12-28: compiled and run on FrankenSim for the first time.** 29 of 30 tests passed, and so did clippy
-> and rustfmt. The last test holds the two tables below to the program, and they could only be written after this run:
-> they are what `compare` printed. The same author wrote the program, the numpy model and the tests.
+> **Status, 2026-12-28: runs on FrankenSim.** All 31 tests pass, and so do clippy and rustfmt.
+> `fconc twin heat` shows its solutions, which `tools/twin/heat_table.py` keeps under `archive/twin/fsim/` with the
+> digest of every file here. After a change to one of them, run `tools/fsim_job.py` and then that tool's `--take`. The
+> same author wrote the program, the numpy model and the tests.
 
 ## Commands
 
@@ -127,4 +128,4 @@ Column 9:
 
 One mix family, one city, one autumn week and one winter week. No cracking, no moisture, no insulated or wooden forms,
 no footing or deck. Strength in the structure is read from cylinders by equivalent age; no core was tested. Nothing in
-the main workspace links this crate or consumes its results (INV-SUB-6; GATE-FC-FSIM-RECONV is not met).
+the main workspace links this crate: its results travel as files (INV-SUB-6; GATE-FC-FSIM-RECONV is not met).

@@ -13,12 +13,13 @@
 use super::plants::{field, items, text};
 use super::{CliError, Options, options, tickets, weather};
 use fconc_core::gaterec::json::Json;
+use fconc_core::kernel::KernelCtl;
 use fconc_core::units::parse_exact_integer;
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 use fconc_world::alarm::{Alarm, LIMIT as ALARM_LIMIT, START};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
-use fconc_world::compare::{Both, Hundredths, each as play_each, earned, limits, paired, reach};
+use fconc_world::compare::{Both, Ended, Hundredths, each as play_each, earned, limits, paired, reach};
 use fconc_world::day::{BATCH, DISPOSE, Day, LATE_MEAN, LIMIT, MAX_GAP, Point, Sizes, WASH, YARD, pour_mean};
 use fconc_world::ground::Ground;
 use fconc_world::load::{
@@ -109,6 +110,14 @@ impl Map {
     fn sites_limitation(&self) -> String {
         let sizes = if self.sizes == Sizes::Us { US_LIMITATION } else { "" };
         [sizes, if self.late { LATE_LIMITATION } else { "" }].concat()
+    }
+}
+
+/// What ended the play of many days: only the control can, for the built-in dispatchers keep the rules.
+pub(super) fn stopped(end: Ended) -> CliError {
+    match end {
+        Ended::Stopped(stopped) => stopped.into(),
+        Ended::Refused(why) => panic!("a built-in dispatcher asked for what the rules do not allow: {why}"),
     }
 }
 
@@ -503,7 +512,7 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
 }
 
 /// Dollars of two dispatchers on the same days: `fconc gym compare`.
-pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
+pub(super) fn compare(args: &[String], ctl: &KernelCtl<'_>) -> Result<VerbOutput, CliError> {
     let opts =
         options(args, &["days", "from", "first", "second", "ground", "slump-test", "late-sites", "orders"], &[])?;
     let map = Map::read(&opts)?;
@@ -516,8 +525,7 @@ pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
     let names = [opts.optional("first").unwrap_or("nearest"), opts.optional("second").unwrap_or("rolling")];
     let [first, second] = [dispatcher(names[0])?, dispatcher(names[1])?];
     let seeds = (from..end).map(|seed| map.day(seed));
-    let played = play_each(seeds, [&first, &second], |games| (earned(games), limits(games)))
-        .expect("a built-in dispatcher gives only actions that the rules allow");
+    let played = play_each(seeds, [&first, &second], |games| (earned(games), limits(games)), ctl).map_err(stopped)?;
     let (days, limits): (Vec<Both>, Vec<_>) = played.into_iter().unzip();
     let result = paired(&days).expect("two days or more, each of ordinary money");
     let reach = reach(&days, &limits).expect("as many limits as days");

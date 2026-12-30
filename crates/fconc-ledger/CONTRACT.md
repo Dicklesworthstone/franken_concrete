@@ -101,8 +101,8 @@ that digest. `tools/week1/anchor_example.py` makes the same bytes from this desc
   certificates valid at that time, this digest, this nonce.
 - **`held`** checks the whole store under a shared lock and compares the checkpoint of its first `seq` entries with
   the anchor's. All four parts must be equal; otherwise 239. Later entries do not matter.
-- **`age`** refuses 225 if the anchor is older than the days that the caller allows. No cadence is registered yet, so
-  there is no default.
+- **`age`** refuses 225 if the anchor is older than the days that the caller allows. `CADENCE_DAYS`, 31, is the
+  registered cadence, and `fconc ledger anchor` holds to it where the user gives a time and no number of days.
 - **Not claimed:** that the entries are true, that no other ledger was kept, or that a certificate was not revoked.
   Whoever writes the store again can get a new anchor, but only with a later time. Nothing here sends a request or
   keeps an anchor.

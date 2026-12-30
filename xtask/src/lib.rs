@@ -64,6 +64,7 @@ pub mod close_gate;
 pub mod plants_gate;
 pub mod snap_gate;
 pub mod terminals_gate;
+pub mod fsim_gate;
 pub mod haul_gate;
 pub mod readymix_gate;
 pub mod solve_gate;

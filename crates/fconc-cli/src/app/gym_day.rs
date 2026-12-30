@@ -4,18 +4,19 @@
 //! draw only how long each thing takes. `crates/fconc-world/reference/day.py` reads the same file and works out the
 //! same figures, and `tests/gym_day.rs` requires equal ones.
 
-use super::gym::{dispatcher, num, or_null, within, yes};
+use super::gym::{dispatcher, num, or_null, stopped, within, yes};
 use super::shock::half_up;
 use super::{CliError, options, scenario as s};
 use fconc_core::gaterec::json::Json;
+use fconc_core::kernel::KernelCtl;
 use fconc_core::refusal::RefusalCode;
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
+use fconc_world::compare::each as play_each;
 use fconc_world::day::{BATCH, Day, HOUR, Job, LATE_MEAN, Order, Own, Plant, Point, SPARE, Shift, Stop, WASH, YARD};
 use fconc_world::day::{CAPACITY, POUR};
 use fconc_world::own::{Outcome, TrucksOut, outcomes, rank, shared, trucks_out};
-use fconc_world::play::{Event, What};
-use fconc_world::policy::{Make, play};
+use fconc_world::play::{Event, Game, What};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -314,12 +315,11 @@ struct Played {
     loading: BTreeMap<(usize, u64), i64>,
 }
 
-fn played(day: Day, make: Make) -> (Played, Vec<Event>) {
-    let game = play(day, make().as_mut()).expect("a built-in dispatcher gives only actions that the rules allow");
-    let log = game.log().to_vec();
+fn played(game: &Game) -> Played {
+    let log = game.log();
     let loading = log.iter().filter(|event| event.what == What::Loading);
     let loading = loading.filter_map(|event| Some(((event.order?, event.load?), event.at))).collect();
-    (Played { orders: outcomes(game.day(), &log), trucks: trucks_out(&log), loading }, log)
+    Played { orders: outcomes(game.day(), log), trucks: trucks_out(log), loading }
 }
 
 fn hours_minutes(at: i64) -> Json {
@@ -440,7 +440,7 @@ fn all(supplied: &Supplied, plays: &[Played]) -> Vec<(&'static str, Json)> {
 }
 
 /// `fconc gym day`.
-pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
+pub(super) fn run(args: &[String], ctl: &KernelCtl<'_>) -> Result<VerbOutput, CliError> {
     let opts = options(args, &["input", "days", "dispatcher", "late-sites", "fleets"], &[])?;
     let source = s::read(opts.required("input")?)?;
     let name = opts.optional("dispatcher").unwrap_or("punctual");
@@ -451,12 +451,14 @@ pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
     let supplied = Supplied::read(&source.value)?;
     let counts: Vec<usize> = supplied.shifts.iter().map(|(_, count)| *count).collect();
     let trucks: usize = counts.iter().sum();
-    let plays = |counts: &[usize]| -> Vec<Played> {
-        (0..days).map(|seed| played(supplied.with(counts, Some(seed), late), make).0).collect()
+    let plays = |counts: &[usize]| -> Result<Vec<Played>, CliError> {
+        let days = (0..days).map(|seed| supplied.with(counts, Some(seed), late));
+        play_each(days, [&make], |[game]| played(game), ctl).map_err(stopped)
     };
     let average = supplied.with(&counts, None, late);
-    let (calm, log) = played(average.clone(), make);
-    let every = plays(&counts);
+    let once = play_each([average.clone()], [&make], |[game]| (played(game), game.log().to_vec()), ctl);
+    let (calm, log) = once.map_err(stopped)?.pop().expect("one day");
+    let every = plays(&counts)?;
     let day = &supplied.day;
     let orders = (0..supplied.orders.len()).map(|number| order(&supplied, number, &calm.orders[number], &every));
     let mut whole_day = vec![
@@ -472,7 +474,7 @@ pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
         for total in totals {
             let counts = shared(&supplied.shifts, total);
             let mut row = vec![("trucks", num(total)), ("of_each_row", Json::Arr(counts.iter().map(num).collect()))];
-            let other = (total != trucks).then(|| plays(&counts));
+            let other = (total != trucks).then(|| plays(&counts)).transpose()?;
             row.extend(all(&supplied, other.as_ref().unwrap_or(&every)));
             others.push(Json::obj(row));
         }

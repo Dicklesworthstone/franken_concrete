@@ -10,6 +10,7 @@ use super::plants::{field, items, text};
 use super::pour::decimal;
 use super::{CliError, options, scenario as s};
 use fconc_core::gaterec::json::Json;
+use fconc_core::kernel::{KernelCtl, Stopped};
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 use fconc_world::mill_hours::{BACK, Case, LIKE, LOOK, Mill, OUT, Tally, Way, Year, half_up, plan, price_at};
@@ -196,7 +197,7 @@ fn sums(plays: &[Year], case: &Case, mean: i64) -> (i128, i128) {
 }
 
 /// What `mill year` says about one mill.
-fn told(table: &Json, opts: &super::Options) -> Result<Json, CliError> {
+fn told(table: &Json, opts: &super::Options, ctl: &KernelCtl<'_>) -> Result<Json, CliError> {
     let area = opts.optional("area").unwrap_or("south");
     if !["south", "north"].contains(&area) {
         return Err(CliError::usage("--area is one of south, north"));
@@ -222,7 +223,8 @@ fn told(table: &Json, opts: &super::Options) -> Result<Json, CliError> {
     let mut first = None;
     let mut rows = Vec::new();
     for (name, way) in WAYS {
-        let years: Vec<Year> = (0..PLAYS).map(|seed| played(&prices, &clock, begin, way, &case, seed)).collect();
+        let years = (0..PLAYS).map(|seed| played(&prices, &clock, begin, way, &case, seed, ctl));
+        let years = years.collect::<Result<Vec<Year>, Stopped>>()?;
         let (spent, drawn) = sums(&years, &case, mean);
         let (full, full_drawn) = *first.get_or_insert((spent, drawn));
         let against = half_up(1000 * (spent * full_drawn - full * drawn), full * drawn);
@@ -256,10 +258,10 @@ fn told(table: &Json, opts: &super::Options) -> Result<Json, CliError> {
 }
 
 /// `fconc mill year`: what running a mill by the prices would have saved.
-pub(super) fn year(args: &[String]) -> Result<VerbOutput, CliError> {
+pub(super) fn year(args: &[String], ctl: &KernelCtl<'_>) -> Result<VerbOutput, CliError> {
     let opts = options(args, &VALUED, &[])?;
     let table = Json::parse(TABLE).expect("the compiled table is JSON");
-    let told = told(&table, &opts)?;
+    let told = told(&table, &opts, ctl)?;
     let given = |key: &'static str| (key, field(&table, key).clone());
     Ok(VerbOutput::MillYear(JsonDocument(Json::obj(vec![
         ("scope", Json::str("MillOnPastPrices")),

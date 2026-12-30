@@ -36,7 +36,8 @@
 //! (GATE-DATA-RHO-01's M0 lane planning record, in part), `check-twin-close` (GATE-TWIN-CLOSE-01's M1 leg),
 //! `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-term`
 //! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: ash, cement, trends, bids, air), `check-twin-wx`
-//! (GATE-TWIN-WX-01), `check-twin-haul` (GATE-TWIN-HAUL-01), `check-twin-rmx` (GATE-TWIN-RMX-01), `check-tape-settle`
+//! (GATE-TWIN-WX-01), `check-twin-haul` (GATE-TWIN-HAUL-01), `check-twin-heat` (GATE-TWIN-HEAT-01), `check-twin-kiln`
+//! (GATE-TWIN-KILN-01), `check-twin-rmx` (GATE-TWIN-RMX-01), `check-tape-settle`
 //! (GATE-TAPE-SETTLE-01), `check-solve` (GATE-SOLVE-01, the exact solver against HiGHS and against fractions),
 //! `check-rec-keep` (GATE-REC-KEEP-01, the records kept from whole runs) and `check-all`.
 //! Nine checks are not part of `check-all`:
@@ -75,7 +76,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-rmx|check-tape-settle|check-solve|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-certificates|check-seal-live|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-heat|check-twin-kiln|check-twin-rmx|check-tape-settle|check-solve|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-certificates|check-seal-live|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -211,6 +212,8 @@ fn run() -> Result<i32, String> {
         "check-snap" => &["check-snap"],
         "check-twin-wx" => &["check-twin-wx"],
         "check-twin-haul" => &["check-twin-haul"],
+        "check-twin-heat" => &["check-twin-heat"],
+        "check-twin-kiln" => &["check-twin-kiln"],
         "check-twin-rmx" => &["check-twin-rmx"],
         "check-tape-settle" => &["check-tape-settle"],
         "check-solve" => &["check-solve"],
@@ -292,6 +295,8 @@ fn run() -> Result<i32, String> {
             "check-snap",
             "check-twin-wx",
             "check-twin-haul",
+            "check-twin-heat",
+            "check-twin-kiln",
             "check-twin-rmx",
             "check-tape-settle",
             "check-solve",
@@ -438,6 +443,8 @@ fn run() -> Result<i32, String> {
             "check-snap" => "GATE-SNAP-01",
             "check-twin-wx" => "GATE-TWIN-WX-01",
             "check-twin-haul" => "GATE-TWIN-HAUL-01",
+            "check-twin-heat" => "GATE-TWIN-HEAT-01",
+            "check-twin-kiln" => "GATE-TWIN-KILN-01",
             "check-twin-rmx" => "GATE-TWIN-RMX-01",
             "check-tape-settle" => "GATE-TAPE-SETTLE-01",
             "check-solve" => "GATE-SOLVE-01",
@@ -1196,6 +1203,20 @@ fn run() -> Result<i32, String> {
                     inputs.push(input(&root, &root.join(p))?);
                 }
                 inputs.push(table);
+                run
+            }
+            ("check-twin-heat" | "check-twin-kiln", _) => {
+                use xtask::fsim_gate::{BUILDER, INPUTS, TESTS, check_twin_heat, check_twin_kiln};
+                use xtask::plants_gate::run_script;
+                for p in INPUTS {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                let (rebuild, tests) = (run_script(&root, &[BUILDER, "--check"]), run_script(&root, &[TESTS]));
+                let check = if cmd == "check-twin-heat" { check_twin_heat } else { check_twin_kiln };
+                let run = check(&rebuild, &tests, &inputs);
+                for p in [BUILDER, TESTS] {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
                 run
             }
             ("check-twin-rmx", _) => {

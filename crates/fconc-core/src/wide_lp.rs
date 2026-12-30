@@ -9,6 +9,7 @@
 //! asked only when the other refuses with 172. Its answer is a [`Proof`], whose numbers may have any length, and it is
 //! checked against the original rows before anyone sees it, by code that knows nothing of either tableau. [`solve`]
 //! gives it as a [`Certificate`] of `i128` pairs, if it fits; [`blend`] and [`blend_in_box`] give it as it is.
+use crate::kernel::{KernelCtl, Never, WorkBudget};
 use crate::refusal::RefusalCode;
 use crate::solver::lp::rawmix::outer::OuterBox;
 use crate::solver::lp::rawmix::{Assay, Blend};
@@ -471,15 +472,15 @@ fn rejected(why: &str) -> UnitError {
 }
 
 /// Every entry is a whole number over `denominator`, which is above 0. The last column is the right-hand side.
-struct Table {
+struct Table<'a> {
     rows: Vec<Vec<Int>>,
     basis: Vec<usize>,
     reduced: Vec<Int>,
     denominator: Int,
-    remaining: u32,
+    ctl: &'a KernelCtl<'a>,
 }
 
-impl Table {
+impl Table<'_> {
     /// Begin a phase: the reduced costs of all columns for the present basis.
     fn price(&mut self, cost: &[Int]) {
         let used: Vec<_> = self.rows.iter().zip(&self.basis).filter(|(_, basic)| !cost[**basic].is_zero()).collect();
@@ -491,10 +492,7 @@ impl Table {
     }
 
     fn pivot(&mut self, row: usize, column: usize) -> Result<()> {
-        if self.remaining == 0 {
-            return Err(exhausted());
-        }
-        self.remaining -= 1;
+        self.ctl.step().map_err(|_| exhausted())?;
         let pivot_row = self.rows[row].clone();
         let pivot = pivot_row[column].clone();
         let denominator = std::mem::replace(&mut self.denominator, pivot.clone());
@@ -550,7 +548,7 @@ impl Table {
 }
 
 /// The present point if it is a feasible one, with a bound where the costs give one by themselves.
-fn interrupted<T>(program: &Program, table: &Table, bound: Option<DualBound>) -> Result<SolveOutcome<T>> {
+fn interrupted<T>(program: &Program, table: &Table<'_>, bound: Option<DualBound>) -> Result<SolveOutcome<T>> {
     // A point on the way may be too long for `i128` though the last one is not: then there is nothing to show yet.
     let point = table.point(program.cost.len()).iter().map(Long::short).collect::<Result<Vec<_>>>();
     let point = point.map_err(|_| exhausted())?;
@@ -562,12 +560,17 @@ fn interrupted<T>(program: &Program, table: &Table, bound: Option<DualBound>) ->
     }
 }
 
+/// A budget of pivots, and nobody who stops it earlier.
+fn pivots(most: u32) -> KernelCtl<'static> {
+    KernelCtl::new(WorkBudget::steps(most.into()), &Never)
+}
+
 /// Solve by whole numbers alone, without asking `solver::lp` first.
 ///
 /// # Errors
 /// As [`solve_long`]; 172 when the answer itself does not fit two `i128`.
 pub fn solve_wide(program: &Program, max_pivots: u32) -> Result<SolveOutcome<Certificate>> {
-    match solve_long(program, max_pivots)? {
+    match solve_long(program, &pivots(max_pivots))? {
         SolveOutcome::Budget(incumbent) => Ok(SolveOutcome::Budget(incumbent)),
         SolveOutcome::Complete(proof) => {
             let proof = proof.short()?;
@@ -577,12 +580,13 @@ pub fn solve_wide(program: &Program, max_pivots: u32) -> Result<SolveOutcome<Cer
     }
 }
 
-/// Solve by whole numbers alone, and give the answer at whatever length it has.
+/// Solve by whole numbers alone, and give the answer at whatever length it has. A step of `ctl` is a pivot. Stopped
+/// by either of its limits, it shows the feasible point that it has.
 ///
 /// # Errors
-/// 455 for a malformed program, 451 when the pivots run out before a feasible point, and 453 when the answer does not
+/// 455 for a malformed program, 451 when it is stopped before a feasible point, and 453 when the answer does not
 /// verify against the original rows.
-pub fn solve_long(program: &Program, max_pivots: u32) -> Result<SolveOutcome<Proof>> {
+pub fn solve_long(program: &Program, ctl: &KernelCtl<'_>) -> Result<SolveOutcome<Proof>> {
     // This also checks the program's shape. It is a bound of 0 if no cost is negative, and none otherwise.
     let bound = program.verified_lower_bound(vec![R::ZERO; program.rows.len()])?;
     let (n, m) = (program.cost.len(), program.rows.len());
@@ -593,7 +597,7 @@ pub fn solve_long(program: &Program, max_pivots: u32) -> Result<SolveOutcome<Pro
         basis: Vec::with_capacity(m),
         reduced: Vec::new(),
         denominator: Int::new(1),
-        remaining: max_pivots,
+        ctl,
     };
     // Row `i` times `scales[i]` is whole. Its slack and its artificial variable are then counted in finer units.
     let mut scales = Vec::with_capacity(m);
@@ -618,7 +622,7 @@ pub fn solve_long(program: &Program, max_pivots: u32) -> Result<SolveOutcome<Pro
         scales.push(scale);
     }
     // Multipliers on the original rows, from the reduced costs of the slacks and the unit of the costs.
-    let weights = |table: &Table, unit: &Int| -> Vec<Long> {
+    let weights = |table: &Table<'_>, unit: &Int| -> Vec<Long> {
         let below = table.denominator.times(unit);
         let reduced = table.reduced[n..slack_end].iter().zip(&scales);
         reduced.map(|(value, scale)| Long::new(&value.times(scale), &below)).collect()
@@ -893,7 +897,7 @@ pub fn blend(blend: &Blend, max_pivots: u32) -> Result<SolveOutcome<Blended>> {
 
 /// The proof, or the point at which the pivots ran out, with the bound that the stocks alone give.
 fn long_or_stopped(blend: &Blend, program: &Program, max_pivots: u32) -> Result<SolveOutcome<Proof>> {
-    Ok(match solve_long(program, max_pivots)? {
+    Ok(match solve_long(program, &pivots(max_pivots))? {
         SolveOutcome::Budget(point) => {
             SolveOutcome::Budget(Incumbent { lower_bound: Some(stock_bound(blend, program)?), ..point })
         }

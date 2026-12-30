@@ -17,9 +17,10 @@
 //! - [`acceptance`]: simulation-only f′cr floors, specimen protocols, test criteria and initial obligations.
 //!
 //! - [`ids`]: typed, canonical IDs and a checked monotone allocator within a ledger-reserved namespace.
+//! - [`kernel`]: how much work a long calculation may do, and how it is told to stop (plan §30.6, ADR-SUB-07).
 //! - [`units::exact`]: widened rational arithmetic, cause-bound quantization and conserving allocation.
 //!
-//! The rest of the crate's contract (`KernelCtl`, ledger `receipt`, admitted production decisions) is later work. See `CONTRACT.md`.
+//! The rest of the crate's contract (ledger `receipt`, admitted production decisions) is later work. See `CONTRACT.md`.
 
 // The two lifted files are kept as upstream wrote them (registries/lifts.toml), so rustfmt leaves them alone.
 #[rustfmt::skip]
@@ -54,6 +55,7 @@ pub mod hos;
 /// Identity evidence scoring: the plan's one normative formula, per facet, with clusters and contradictions.
 pub mod identity;
 pub mod ids;
+pub mod kernel;
 /// Exact rational CI-10 reconciler noise qualification (`KILL-CONS-1`, `FX-KILL-CONS-01`; plan §12.5).
 pub mod kill_cons;
 /// Exact carbonate calcination, capture and clinker process CO₂ factors (plan §14).

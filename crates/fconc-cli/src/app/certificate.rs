@@ -1,7 +1,7 @@
 //! `fconc certify` runs a command and writes down what is needed to run it again; `fconc replay` runs it again and
 //! refuses when the answer is another one (plan §12.4, INV-LEDGER-3).
 
-use super::{CliError, dispatch, options, route, scenario};
+use super::{CliError, dispatch, limit, options, route, scenario};
 use fconc_core::blake3::{ContentHash, hash_bytes};
 use fconc_core::det::ToolchainPin;
 use fconc_core::gaterec::json::Json;
@@ -49,7 +49,7 @@ pub(super) fn replay(args: &[String], build: &str) -> Result<VerbOutput, CliErro
         ));
     }
     certificate.same_inputs(&files(verb, tail)?).map_err(refused)?;
-    let answer = match answer(verb, tail, &certificate.inputs, build) {
+    let answer = match answer(verb, &limit::patient(verb, tail)?, &certificate.inputs, build) {
         Ok(answer) => answer,
         // The files were read just now, so the program itself says something else than it did.
         Err(error) if error.exit != 5 => {
