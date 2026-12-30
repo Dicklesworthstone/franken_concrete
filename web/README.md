@@ -189,6 +189,7 @@ The third view shows what really went by train, from `twin rail`: tons between t
 
 - `src/scenarios/fleet.ts` turns the log into one row a load, and adds up the money by the engine's rules, so the total can be read at any minute.
 - `src/client/labs/fleet-net.ts` finds each truck's way over the county's streets. `fleet-day.ts` says what every truck is doing at any second, and which place it has in a yard or a queue.
+- `fleet-yards.ts` holds what was read off the aerial photographs by eye: where each yard lies, which way it faces, the drive to its street and the bare ground at its gate. The engine starts at the plant's registered address, up to a quarter of a mile from the yard. The scene starts at the gate, so the way it draws can differ from the engine's in the first streets. Its time does not.
 - `fleet-rail.ts` turns a way into a drive: in its lane, slower in a bend, with the time a loaded truck needs to get going and to stop. The drive takes as long as the engine says.
 - `fleet-land.ts` is the map and the light. The sun stands where it does over San Antonio on October 15, and how much light comes from it and from the sky follows the clear-sky formulas of the Illuminating Engineering Society. The eye is let adapt, so a street at sunrise looks about half as bright as at noon.
 - `fleet-round.ts` builds the half mile round a plant from the laser survey: ground, roofs, raised freeways and trees.
