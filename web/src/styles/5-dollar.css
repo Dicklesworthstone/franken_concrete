@@ -117,8 +117,10 @@
   .dollar ol b {
     font-size: 0.78rem;
   }
-  .dollar .tilemap button {
-    aspect-ratio: 0.8;
+  /* High enough for a finger, though eleven of them share the width of a phone. */
+  .dollar .tilemap :is(button, .none) {
+    aspect-ratio: auto;
+    height: 2.6rem;
     padding: 6%;
     border-radius: 0.25rem;
   }

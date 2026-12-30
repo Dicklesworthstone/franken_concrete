@@ -36,7 +36,7 @@
   list-style: none;
 }
 .calendar button {
-  min-height: 2.35rem;
+  min-height: 2.6rem;
   padding: 0.2rem 0.6rem;
   border: 0;
   border-radius: 0.5rem;
@@ -61,7 +61,7 @@
 }
 .calendar button u {
   position: absolute;
-  inset: 0.62rem auto;
+  inset: 0.75rem auto;
   min-width: 2px;
   border-radius: 3px;
 }
@@ -99,7 +99,7 @@
   padding-left: 1.6rem;
   border-left: 1px solid var(--line-2);
 }
-.rule-card h4 {
+.rule-card h3 {
   margin: 0.4rem 0 0.5rem;
   font: 600 1.05rem / 1.35 var(--sans);
   text-wrap: balance;

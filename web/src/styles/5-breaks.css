@@ -1,12 +1,4 @@
 /* ---------- The test lab ---------- */
-/* Another slump goes through black, as a film does. */
-#fig-breaks .stage3.cut canvas {
-  opacity: 0;
-  transition-duration: 0.2s;
-}
-#fig-breaks .stage3.cut .pins {
-  opacity: 0;
-}
 #fig-breaks .tally b {
   font-size: 3.1rem;
   white-space: nowrap;

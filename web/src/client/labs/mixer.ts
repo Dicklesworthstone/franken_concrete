@@ -211,24 +211,19 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     shade();
     pins();
   };
-  /** Over to the road or back, behind a short black. Until the road is built the yard stays in sight. */
+  /** Over to the road or back. Until the road is built the yard stays in sight. */
   let going = 0;
   const cross = async (view: View) => {
     const mine = ++going;
     if (view === "road") await lay();
     // Somebody may have chosen the place they came from again by now.
     if (mine !== going || state.view !== view) return;
-    if (!r.still) {
-      stage.classList.add("cut");
-      await new Promise((go) => setTimeout(go, 240));
-    }
-    if (mine !== going) return;
-    if (state.view !== view) return void stage.classList.remove("cut");
-    place(view, true);
-    dress();
-    pose();
-    r.poke();
-    stage.classList.remove("cut");
+    await r.cut(() => {
+      if (state.view !== view) return;
+      place(view, true);
+      dress();
+      pose();
+    });
   };
   const dress = () => track?.surface(state.surface);
 
@@ -278,7 +273,6 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
         if (out !== away) void cross(state.view);
         else {
           going++;
-          stage.classList.remove("cut");
           place(state.view, false);
         }
       } else if (out && state.surface !== was.surface) {

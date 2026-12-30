@@ -182,7 +182,7 @@ export default figure<State, Data>({
     // Not the same words twice.
     const said = words && ![instrument.status.source, ...notes.map((n) => n[2])].some((s) => s?.quote === words.quote) ? words : null;
     return `<div class="bound"><div class="calendar" role="group" aria-label="Rules, 2024 to 2027"><p aria-hidden="true"><span>Rule</span><i>${[2024, 2025, 2026, 2027].map((y) => `<b style="left:${at(`${y}-01-01`)}">${y}</b>`).join("")}</i><span>That day</span></p><ol>${lanes.join("")}</ol>${key([["yes", "Applies"], ["open", "Depends"], ...(strips.flat().some((p) => p.how === "untold") ? [["untold", "Before the engine’s record"] as [string, string]] : []), ["line", "The day you chose"]])}</div>
-<div class="rule-card"><p class="micro">${esc(instrument.cite)}</p><h4>${esc(capital(duty.asks))}</h4><p>For ${esc(duty.who)}</p><dl>${[["Since", instrument.status.since && instrument.status.stage ? `${instrument.status.stage.toLowerCase()} since ${long(instrument.status.since)}` : "not told yet", instrument.status.source] as const, ...(said ? [["In its words", "", said] as const] : []), ...notes].slice(0, 4)
+<div class="rule-card"><p class="micro">${esc(instrument.cite)}</p><h3>${esc(capital(duty.asks))}</h3><p>For ${esc(duty.who)}</p><dl>${[["Since", instrument.status.since && instrument.status.stage ? `${instrument.status.stage.toLowerCase()} since ${long(instrument.status.since)}` : "not told yet", instrument.status.source] as const, ...(said ? [["In its words", "", said] as const] : []), ...notes].slice(0, 4)
       .map(([what, says, source]) => `<div><dt>${esc(what)}</dt><dd>${says ? `${esc(capital(says))}${source ? `<small>${cited(source)}</small>` : ""}` : cited(source)}</dd></div>`)
       .join("")}</dl></div></div>`;
   },

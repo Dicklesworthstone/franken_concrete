@@ -161,9 +161,12 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   const show = ({ el, x, y, shown, size: [w, h] }: Label) => void (el.style.opacity = shown && x - w / 2 >= 0 && x + w / 2 <= wide && y - h >= 0 ? "1" : "0");
   /** Beside the controls the stage shows only a part of itself. A label that it would cut, or that slides under the bar, is marked, and fades. */
   let whole: IntersectionObserver | undefined;
-  /** A label fades out where it is, with the words it has. */
+  /** Whether a scene is changing behind a black. */
+  let dark = false;
+  /** A label fades out where it is, with the words it has. In the dark it goes at once. */
   const leave = ({ el }: Label) => {
     whole!.unobserve(el);
+    if (dark) return el.remove();
     el.style.opacity = "0";
     setTimeout(() => el.remove(), 300);
   };
@@ -223,6 +226,11 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
         // The picture may take a while to arrive, and the scene may be gone again by then.
         if (live) void arrived(canvas, unused).then(() => stage.classList.toggle("live", live));
         else stage.classList.remove("live");
+      } else if ("cls" in data && data.cls === "cut") {
+        dark = data.on;
+        if (dark) stage.classList.add("cut");
+        // A picture comes on screen a moment after the word that it's made.
+        else requestAnimationFrame(() => requestAnimationFrame(() => dark || stage.classList.remove("cut")));
       } else if ("cls" in data) stage.classList.toggle(data.cls, data.on);
       else if ("choose" in data) choose(data.choose);
       else if ("cost" in data) stage.dataset.cost = data.cost.join(" ");

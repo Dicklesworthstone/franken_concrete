@@ -40,6 +40,21 @@
   visibility: hidden;
   transition: visibility 0s 0.9s;
 }
+/* From one place to another the picture goes through black, as a film does, and the labels change in the dark. */
+.stage3 .pins {
+  transition: opacity 0.35s 0.2s;
+}
+.stage3.cut canvas {
+  opacity: 0;
+  transition-duration: 0.22s;
+}
+.stage3.cut .pins {
+  opacity: 0;
+  transition: none;
+}
+.stage3.cut .pin {
+  transition: none;
+}
 .stage3.over canvas {
   cursor: pointer;
 }

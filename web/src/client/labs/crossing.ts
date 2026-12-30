@@ -308,17 +308,15 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     pins();
     r.poke();
   };
-  /** Changes something behind a short black. */
-  let turning = 0;
-  const cut = async (change: () => void) => {
-    const mine = ++turning;
-    stage.classList.add("cut");
-    await new Promise((go) => setTimeout(go, 230));
-    if (mine !== turning) return;
-    change();
-    place(state.view, true);
-    turning = 0;
-    stage.classList.remove("cut");
+  /** Whether something is about to change behind a short black. */
+  let turning = false;
+  const cut = (change: () => void) => {
+    turning = true;
+    return r.cut(() => {
+      change();
+      place(state.view, true);
+      turning = false;
+    });
   };
   const open = () => {
     live.open();

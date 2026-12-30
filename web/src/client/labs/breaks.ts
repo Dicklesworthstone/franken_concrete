@@ -319,16 +319,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
       report();
     });
   };
-  /** Through black, as a film goes from one shot to the next. */
-  const cut = (f: () => void) => {
-    if (r.still || state.view !== "slump") return f();
-    stage.classList.add("cut");
-    setTimeout(() => {
-      f();
-      r.poke();
-      setTimeout(() => stage.classList.remove("cut"), 60);
-    }, 220);
-  };
+  const cut = (f: () => void) => void (state.view === "slump" ? r.cut(f) : f());
   const settle = (s: number) => {
     const was = raised;
     raised += s;

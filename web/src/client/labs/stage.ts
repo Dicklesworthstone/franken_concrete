@@ -133,6 +133,11 @@ export interface Room {
   /** Runs on every frame while the lab is on screen, for things that never stop. */
   always(step: (seconds: number) => void): void;
   poke(): void;
+  /**
+   * Changes the scene behind a short black, as a film goes from one shot to the next. The black lifts with the first
+   * picture of what is new. A second change before the first has happened takes its place.
+   */
+  cut(change: () => void): Promise<void>;
   /** Draws again what was drawn once and kept, after the browser has taken the graphics card away and given it back. */
   regained(again: () => void | Promise<void>): void;
   /** The pinned or picked thing nearest a pointer, by index into `places`. */
@@ -844,7 +849,12 @@ export function room(stage: Stage, o: RoomOptions): Room {
     frame(now);
     render();
     place(now);
+    for (const go of waiting.splice(0)) go();
   };
+  /** Who waits for the next picture. */
+  const waiting: (() => void)[] = [];
+  /** How many changes have gone through black. */
+  let shots = 0;
   /** What the scene itself wants done before a picture, and then the trees that nobody would see left out. */
   let own = scene.onBeforeRender;
   let drawing = false;
@@ -1156,6 +1166,17 @@ export function room(stage: Stage, o: RoomOptions): Room {
     move,
     always: (f) => void loops.push(f),
     poke,
+    async cut(change) {
+      const mine = ++shots;
+      if (!still) {
+        stage.classList.add("cut");
+        await new Promise((go) => setTimeout(go, 230));
+        if (mine !== shots) return;
+      }
+      change();
+      await new Promise<void>((go) => (waiting.push(go), poke()));
+      if (mine === shots) stage.classList.remove("cut");
+    },
     regained: (again) => void kept.push(again),
     pick(places, reach, choose, hover) {
       const nearest = (x: number, y: number) => {

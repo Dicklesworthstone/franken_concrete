@@ -1,12 +1,4 @@
 /* ---------- The mixer ---------- */
-/* From the plant to the road the picture goes through black, as a film does. */
-#fig-mixer .stage3.cut canvas {
-  opacity: 0;
-  transition-duration: 0.22s;
-}
-#fig-mixer .stage3.cut .pins {
-  opacity: 0;
-}
 #fig-mixer .throw {
   min-height: 2.6rem;
   padding: 0.35rem 1rem;
