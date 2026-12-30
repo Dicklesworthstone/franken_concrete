@@ -511,7 +511,7 @@ function* helpers(fine: boolean): Generator<void, THREE.Group> {
   for (const [x, z, ry, vest] of [[PICK.bucket.x + 1.6, PICK.bucket.z + 0.9, -2.0, "#f2561d"], [PICK.bucket.x - 1.7, PICK.bucket.z + 1.5, 2.2, "#d9ee2c"], [PLACES.truck.x - 4.9, PLACES.truck.z - 2.3, -0.9, "#d9ee2c"], [38, 17.6, 1.4, "#f2561d"], [17.4, -9.2, 1.7, "#f2561d"]] as const) {
     // The one at the hopper is seen from nearby.
     const body = makeStanding({ who: (group.children.length % 6) as 0, detail: fine && x < PLACES.truck.x ? "full" : "light", vest, pose: x > 30 ? "ease" : "remote" }).group;
-    body.position.set(x, z > STREET.near ? 0 : z > LOT.z1 - 0.5 ? STREET.kerb : 0.05, z);
+    body.position.set(x, z > STREET.near ? 0 : z > LOT.z1 ? STREET.kerb : 0.05, z);
     body.rotation.y = ry;
     group.add(body);
     yield;

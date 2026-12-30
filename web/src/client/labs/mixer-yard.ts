@@ -101,14 +101,15 @@ export async function makeSite(light: boolean): Promise<Site> {
   await breathe();
 
   /* ---------- People ---------- */
-  const people: [x: number, z: number, yaw: number, pose: PoseName, vest: string, helmet: string][] = [
-    [-2.7, -5.4, 0.5, "ease", "#e2e64a", "#f2f2ee"],
-    [-3.5, -4.5, 2.2, "ease", "#ff7a2a", "#e9b21c"],
-    [6.2, 8.6, -2.2, "ease", "#e2e64a", "#f2f2ee"],
+  const people: [x: number, y: number, z: number, yaw: number, pose: PoseName, vest: string, helmet: string][] = [
+    [-2.7, 0, -5.4, 0.5, "ease", "#e2e64a", "#f2f2ee"],
+    [-3.5, 0, -4.5, 2.2, "ease", "#ff7a2a", "#e9b21c"],
+    // Beside the road, on the grass.
+    [6.2, -0.1, 8.6, -2.2, "ease", "#e2e64a", "#f2f2ee"],
   ];
-  for (const [i, [x, z, yaw, pose, vest, helmet]] of people.entries()) {
+  for (const [i, [x, y, z, yaw, pose, vest, helmet]] of people.entries()) {
     const p = makeStanding({ who: ([3, 4, 0] as const)[i] ?? 0, pose, vest, helmet, detail: light ? "light" : "full" }).group;
-    p.position.set(x, 0, z);
+    p.position.set(x, y, z);
     p.rotation.y = yaw;
     group.add(p);
     await breathe();
