@@ -14,6 +14,10 @@
 //!
 //! Every documented group and variant is met at least once, by an example or by `ALSO`.
 //!
+//! Every example is also run with one certain mistake at a time: an option misspelled, doubled or unknown, a word too
+//! many, an unknown field in the input file, a number without its quotes. Each must be refused, and the refusal must
+//! name what was wrong. A new command comes under this test with its first example.
+//!
 //! FX-SPEC-MUT-01 (plan §36.2 rule 10): planted registry mutations (a unit renamed in an example, an exit class
 //! dropped, an output schema swapped) run through the same check on the same binary, and each must fail it. The
 //! mutations are made to the generated `VerbSpec` in memory; that `registries/verbs.toml` and the generated
@@ -345,6 +349,134 @@ fn every_registry_example_runs_and_decodes_under_its_published_contract() {
     // emptied of examples cannot pass.
     assert!(total.examples >= 27, "only {} examples ran", total.examples);
     assert!(total.checked_data >= 10, "only {} answers had documented data fields to check", total.checked_data);
+}
+
+/// One example with one certain mistake.
+struct Mistake {
+    words: Vec<String>,
+    /// What the refusal has to name.
+    wrong: String,
+    /// The changed input file, removed after the run.
+    file: Option<std::path::PathBuf>,
+}
+
+/// Takes the quotes off the first whole number of a document, and gives the name of its field.
+fn unquote(value: &mut Json, field: &str) -> Option<String> {
+    match value {
+        Json::Str(text) => {
+            let digits = !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+            let number = text.parse::<i128>().ok().filter(|_| digits)?;
+            *value = Json::Int(number);
+            Some(field.to_owned())
+        }
+        Json::Arr(items) => items.iter_mut().find_map(|item| unquote(item, field)),
+        Json::Obj(fields) => fields.iter_mut().find_map(|(name, inner)| unquote(inner, name)),
+        _ => None,
+    }
+}
+
+/// Every certain mistake in the words of one example, and in the input files that they name.
+fn mistakes(verb: &str, words: &[String]) -> Vec<Mistake> {
+    static FILES: AtomicUsize = AtomicUsize::new(0);
+    let mut found = Vec::new();
+    let mut push = |words: Vec<String>, wrong: &str, file| {
+        found.push(Mistake { words, wrong: wrong.to_owned(), file });
+    };
+    for (at, word) in words.iter().enumerate() {
+        if word.starts_with("--") && word.len() > 2 {
+            let mut misspelled = words.to_vec();
+            misspelled[at].push('x');
+            push(misspelled, &format!("{word}x"), None);
+            let value = words.get(at + 1).filter(|value| !value.starts_with("--"));
+            push(words.iter().chain([word]).chain(value).cloned().collect(), word, None);
+        }
+        // `robot-docs file` knows the examples' files by their names, and a certificate by its digest.
+        if !word.ends_with(".json") || ["robot-docs", "replay"].contains(&verb) {
+            continue;
+        }
+        let path = format!("{}/../../{word}", env!("CARGO_MANIFEST_DIR"));
+        let Ok(text) = std::fs::read_to_string(&path) else { continue };
+        let document = Json::parse(&text).unwrap_or_else(|error| panic!("{word}: {error}"));
+        let mut more = document.clone();
+        let Json::Obj(fields) = &mut more else { panic!("{word} holds no object") };
+        fields.push(("no_such_field".to_owned(), Json::str("1")));
+        let mut bare = document;
+        let number = unquote(&mut bare, "");
+        for (changed, wrong) in [(more, Some("no_such_field".to_owned())), (bare, number)] {
+            let Some(wrong) = wrong else { continue };
+            let name = format!("fconc-wrong-{}-{}.json", std::process::id(), FILES.fetch_add(1, Ordering::Relaxed));
+            let file = std::env::temp_dir().join(name);
+            std::fs::write(&file, changed.encode()).expect("the changed file is written");
+            let mut words = words.to_vec();
+            words[at] = file.to_str().expect("a UTF-8 folder for temporary files").to_owned();
+            push(words, &wrong, Some(file));
+        }
+    }
+    for wrong in ["--no-such-option", "surplus"] {
+        push(words.iter().cloned().chain([wrong.to_owned()]).collect(), wrong, None);
+    }
+    found
+}
+
+/// What is wrong with the answer to a mistake, if anything is.
+fn passed_over(exit: i32, stdout: &str, wrong: &str) -> Option<String> {
+    let (Ok(_), Ok(answer)) = (decode_envelope(stdout.trim()), Json::parse(stdout.trim())) else {
+        return Some("the answer is not one envelope".to_owned());
+    };
+    if ![2, 3, 8].contains(&exit) || answer.get("exit") != Some(&Json::Int(i128::from(exit))) {
+        return Some(format!("exit {exit}, and {:?} in the envelope", answer.get("exit")));
+    }
+    match answer.get("data").and_then(|data| data.get("error")) {
+        Some(Json::Str(error)) if error.contains(wrong) => None,
+        error => Some(format!("{wrong:?} is not named in {error:?}")),
+    }
+}
+
+/// Whoever mistypes a command must learn it from the answer: a mistake that is passed over looks like an answer to what
+/// was meant.
+#[test]
+fn a_certain_mistake_in_any_example_is_refused_by_name() {
+    let mut runs = Vec::new();
+    for spec in ALL.iter().map(|verb| verb.spec()).filter(|spec| !NEEDS_STORE.contains(&spec.name)) {
+        for example in spec.examples {
+            runs.extend(mistakes(spec.name, &example_words(example)[1..]));
+        }
+    }
+    let next = AtomicUsize::new(0);
+    let passed = Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                while let Some(Mistake { words, wrong, file }) = runs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let (exit, stdout) = fconc(words);
+                    if let Some(file) = file {
+                        std::fs::remove_file(file).expect("the changed file is removed");
+                    }
+                    if let Some(why) = passed_over(exit, &stdout, wrong) {
+                        passed.lock().unwrap().push(format!("fconc {}: {why}", words.join(" ")));
+                    }
+                }
+            });
+        }
+    });
+    let mut passed = passed.into_inner().unwrap();
+    passed.sort();
+    assert!(passed.is_empty(), "{} of {} mistakes:\n{}", passed.len(), runs.len(), passed.join("\n"));
+    assert!(runs.len() > 1_000, "only {} mistakes were tried", runs.len());
+}
+
+/// The test above must see an accepted mistake, an answer that does not say what was wrong, and one that is no envelope.
+#[test]
+fn a_mistake_that_is_passed_over_is_seen() {
+    let words = |line: &str| line.split(' ').map(str::to_owned).collect::<Vec<_>>();
+    let (exit, answered) = fconc(&words("units convert --value 1 --from t --to kg"));
+    assert_eq!(exit, 0, "{answered}");
+    assert!(passed_over(exit, &answered, "surplus").is_some_and(|why| why.contains("exit 0")));
+    let (exit, refused) = fconc(&words("units convert --value 1 --from t --to kg surplus"));
+    assert_eq!((exit, passed_over(exit, &refused, "surplus")), (2, None));
+    assert!(passed_over(exit, &refused, "sirplus").is_some_and(|why| why.contains("not named")));
+    assert!(passed_over(3, &refused, "surplus").is_some_and(|why| why.contains("exit 3")));
+    assert!(passed_over(exit, "", "surplus").is_some());
 }
 
 /// Rebuild an envelope with one change, so that `departures` must name it.

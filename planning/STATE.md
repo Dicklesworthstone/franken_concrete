@@ -15,6 +15,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | Question | Answer |
 | --- | --- |
 | What does the program do today? | `README.md`, `fconc robot-docs [COMMAND]` and each crate's `CONTRACT.md` |
+| Is the program's help enough for a program that knows nothing else? | `crates/fconc-cli/tests/outside/docs_client.py` does 20 tasks with it; `xtask check-robot-docs` (GATE-ROBOT-01) |
 | What is planned, and why? | `planning/plan_parts/`. The plan at the root and the beads are generated from it. |
 | Is a commit good? | `tools/head_green.py` at that commit |
 | Which gates exist, and what must they show? | `registries/gates.toml` |

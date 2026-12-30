@@ -25,7 +25,8 @@ transcript of a program outside is played again on the engine, and has the times
 `check-rec-keep` (GATE-REC-KEEP-01), and `check-all`. Outside
 `check-all` are `check-head-green`, `check-tape-ops`, `check-gym-loop` (GATE-LOOP-01),
 `check-day-rules` (GATE-DSP-INVAR-01), `check-twin-load` (GATE-TWIN-LOAD-01),
-`check-day-ceiling` (GATE-DSP-CEIL-01), `check-ot-egress` (GATE-OT-01), `check-certificates` (GATE-LEDGER-01) and
+`check-day-ceiling` (GATE-DSP-CEIL-01), `check-ot-egress` (GATE-OT-01), `check-certificates` (GATE-LEDGER-01),
+`check-robot-docs` (GATE-ROBOT-01) and
 `check-seal-live` (GATE-SEAL-LIVE-01).
 `tools/head_green.py` runs the four of the dispatch day as steps of their own, so a green run has their records too.
 The last one exits 4 with the verdict `NotRun` while no other user runs a sealer for it. `check-atlas-dag` also checks
@@ -305,6 +306,13 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     the program's
     own certificates in `certificates.jsonl` beside the records: when an answer changes on purpose, its new line comes
     from there.
+26. **GATE-ROBOT-01** (`check-robot-docs`, outside `check-all`) runs a client on the real `fconc` that reads
+    `robot-docs` and `capabilities` and nothing else of the project
+    (`crates/fconc-cli/tests/outside/docs_client.py`). It must do at least 20 tasks: at least 5 the usual way, 5 from a
+    refusal to the answer, 3 about the version of an answer or a file. Then a word is hidden from the help for each
+    task, and the client must stop and name that word; one that went on would have known it from somewhere else. The
+    client was written by somebody who knows the program, so this says nothing about how often a language model gets
+    there (GATE-AGENT-01).
 
 ## Refusals
 

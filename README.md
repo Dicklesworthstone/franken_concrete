@@ -223,7 +223,9 @@ cargo build --locked -p fconc-cli
 its input file and of its answer means. `fconc mix solve --help` prints the same. `robot-docs file` prints the input
 files of the examples from the program itself, so a copy without this repository can show how such a file looks. The
 guide and each command's help fit in one read of 32 KB. After a slip of the hand (`mix sovle`, `--imput`) the error
-names what was probably meant.
+names what was probably meant. This help is meant to be enough for a program that knows nothing else:
+[`docs_client.py`](crates/fconc-cli/tests/outside/docs_client.py) does 20 tasks with it, from a unit to a whole
+simulated day, and stops where a word is missing.
 
 Without Rust you can run the website's engine with Node 20 or newer. The script fetches 3 MB once and keeps it beside
 itself. That engine is older than this repository: it has the calculators, but not the twin.

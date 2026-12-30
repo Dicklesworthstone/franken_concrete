@@ -4522,7 +4522,14 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
                 "runs_empty_at",
                 "The first hour in which the silo cannot give what is drawn, even by the plan; null if there is none. Then the mill cannot keep up with your numbers.",
             ),
-            ("hours[]", "When to run, and what is in the silo after each hour."),
+            (
+                "hours[]",
+                "One row for each of your hours. `run` is true if the mill is to run in it, and `tons_after` is what the silo then holds at its end. `price_usd_per_mwh` is your price.",
+            ),
+            (
+                "plan.run_hours, ends_with_tons, hours_below_keep",
+                "How many hours the mill runs, what the silo holds after the last hour, and in how many hours it holds less than `keep_tons`. `until_full` has the same fields.",
+            ),
         ],
     ),
     (

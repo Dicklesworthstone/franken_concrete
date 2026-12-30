@@ -51,8 +51,19 @@ examples, mistakes, refusals and `explained`, the meaning of each field of its i
 an example's input file, compiled in byte for byte; `robot-docs schema ID`, `exit-codes` and `refusals` as before.
 `--help` or `-h`, alone or after a command, prints the same and runs nothing. The guide, each group and each command
 keep within 32,768 bytes, and `tests/robot_docs.rs` holds that every field of every example file, at any depth, is told
-in its command's help. An unknown command or option names the one that is one slip away; no guess is ever run. A fix
-that the registry gives as a command is shown only if this program has that command.
+in its command's help. An unknown command or option names the one that is one slip away; no guess is ever run. A command
+typed as one quoted word is told to leave the quotes out, and `robot-docs` takes it either way. A fix that the registry
+gives as a command is shown only if this program has that command. `tests/outside/docs_client.py` is a program that
+knows `fconc` only from `robot-docs` and `capabilities` and does 20 tasks with it (GATE-ROBOT-01). It does not show that
+every field of every answer is explained: many say with their name what they are, and only the input files are held to
+that.
+
+A mistake in a command is refused and named, never passed over. `tests/registry_examples.rs` runs every registered
+example with one mistake at a time: an option misspelled, given twice or unknown, a word too many, an unknown field in
+the input file, a number without its quotes. Each must end with exit 2, 3 or 8, and `data.error` must contain the wrong
+word or field. Left out are the nine commands whose examples need a ledger store, and changed files for `replay` and
+`robot-docs file`, which know a file by its digest or its name. `envelope verify` checks the form that all answers
+share: it takes unknown fields inside `data`, `x-fconc-untrusted` and `epistemic.calibration`.
 
 Evidence requests name a transform and comma-separated
 canonical evidence-class names; the core computes their partial-order meet and ceiling. These declarations are

@@ -111,8 +111,8 @@ fn species(value: &Json) -> Result<Species> {
     for (symbol, count) in fields(required(value, "atoms")?, "species atoms")? {
         let element = Element::from_symbol(symbol)
             .ok_or_else(|| CliError::usage(format!("unsupported element symbol {symbol}")))?;
-        let count =
-            u32::try_from(integer(count, "atom count")?).map_err(|_| CliError::usage("atom counts must fit u32"))?;
+        let count = u32::try_from(integer(count, &format!("atom count of {symbol}"))?)
+            .map_err(|_| CliError::usage("atom counts must fit u32"))?;
         atoms.insert(element, count);
     }
     Ok(Species { id: string(value, "id")?, atoms })

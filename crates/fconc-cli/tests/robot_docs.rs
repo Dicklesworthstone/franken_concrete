@@ -178,12 +178,29 @@ fn a_slip_of_the_hand_is_answered_with_what_was_meant() {
         ("forecast lanes --all", "Unknown option --all. This command takes no options.", "robot-docs forecast lanes"),
         ("quality fcr --fc-psi 4000", "Missing required option --sd-psi", "robot-docs quality fcr"),
         ("robot-docs twin puor", "Did you mean twin pour?", "robot-docs twin pour"),
+        // A word too many, or one too few.
+        ("--moon", "\"--moon\" stands where a command belongs", "robot-docs guide"),
+        (
+            "robot-docs twin pour and so on",
+            "robot-docs twin pour takes nothing after it; leave out \"and so on\"",
+            "robot-docs twin pour",
+        ),
+        ("robot-docs guide again", "robot-docs guide takes nothing after it; leave out \"again\"", "robot-docs guide"),
+        ("robot-docs schema", "robot-docs schema requires an ID", "robot-docs guide"),
+        ("robot-docs file", "robot-docs file requires the PATH", "robot-docs guide"),
+        ("refusal explain 131 132", "got \"131 132\"", "robot-docs refusal explain"),
     ] {
         let (answer, _) = fconc(&line.split(' ').collect::<Vec<_>>(), 2);
         let error = text(at(&answer, &["data", "error"]));
         assert!(error.contains(said), "{line}: {error}");
         assert_eq!(next(&answer), then, "{line}");
     }
+    // Two words in quotes come as one. For the help that is no matter, and a command says what to do.
+    let (quoted, _) = fconc(&["robot-docs", "twin pour"], 0);
+    assert_eq!(at(&quoted, &["data"]), at(&docs("twin pour").0, &["data"]));
+    let (quoted, _) = fconc(&["twin pour", "--thickness-ft", "6"], 2);
+    assert!(text(at(&quoted, &["data", "error"])).contains("Leave them out: fconc twin pour"));
+    assert_eq!(next(&quoted), "robot-docs twin pour");
     // A refusal still points to its own explanation.
     let (refused, _) = fconc(&["quality", "fcr", "--fc-psi", "4e3", "--sd-psi", "512", "--tests", "30"], 3);
     assert_eq!(next(&refused), "refusal explain FCONC-REF-175");

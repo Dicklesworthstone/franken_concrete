@@ -54,7 +54,8 @@
 //! (GATE-TWIN-LOAD-01) runs the tests of each load's concrete, which compare it with the Python reference;
 //! `check-day-ceiling` (GATE-DSP-CEIL-01) checks the ceiling on what a dispatcher can earn; `check-ot-egress`
 //! (GATE-OT-01) runs every example of the registry without a network; `check-certificates` (GATE-LEDGER-01) replays
-//! the registered certificates, and one for each example, on the real `fconc`; and
+//! the registered certificates, and one for each example, on the real `fconc`; `check-robot-docs` (GATE-ROBOT-01) has
+//! a client that knows only the program's own help do 20 tasks with it; and
 //! `check-seal-live` (GATE-SEAL-LIVE-01) attacks the sealer that another user runs, or records that nobody runs one.
 //! `--commit SHA` writes the commit id into each record as an input, which a kept record needs.
 //! `registries/gates.toml` says
@@ -81,7 +82,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-heat|check-twin-kiln|check-twin-rmx|check-tape-settle|check-solve|check-think-time|check-price-replay|check-process-co2|check-jurisdiction|check-instruments|check-pending|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-certificates|check-seal-live|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-heat|check-twin-kiln|check-twin-rmx|check-tape-settle|check-solve|check-think-time|check-price-replay|check-process-co2|check-jurisdiction|check-instruments|check-pending|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-certificates|check-robot-docs|check-seal-live|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -235,6 +236,7 @@ fn run() -> Result<i32, String> {
         "check-day-ceiling" => &["check-day-ceiling"],
         "check-ot-egress" => &["check-ot-egress"],
         "check-certificates" => &["check-certificates"],
+        "check-robot-docs" => &["check-robot-docs"],
         "check-seal-live" => &["check-seal-live"],
         "check-all" => &[
             "check-scope",
@@ -421,6 +423,7 @@ fn run() -> Result<i32, String> {
             "check-score" => "GATE-SCORE-01",
             "check-claim" => "GATE-CLAIM-01",
             "check-ledger" | "check-certificates" => "GATE-LEDGER-01",
+            "check-robot-docs" => "GATE-ROBOT-01",
             "check-crash" => "GATE-CRASH-01",
             "check-conf" => "GATE-CONF-LATTICE-01",
             "check-reg-tri" => "GATE-REG-05",
@@ -1399,6 +1402,16 @@ fn run() -> Result<i32, String> {
                 std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
                 std::fs::write(&fresh, &found.fresh).map_err(|e| format!("{}: {e}", fresh.display()))?;
                 check_certificates(&found, &kernel_users(&files))
+            }
+            ("check-robot-docs", _) => {
+                use xtask::docs_gate::{CLIENT, ask, check_robot_docs};
+                inputs.push(input(&root, &root.join(CLIENT))?);
+                for m in members.iter().filter(|m| m.name.starts_with("fconc-")) {
+                    for p in source_files(&m.dir) {
+                        inputs.push(input(&root, &p)?);
+                    }
+                }
+                check_robot_docs(&ask(&root, &built_fconc(&root)?)?)
             }
             ("check-seal-live", _) => {
                 use xtask::sealer_gate::{SECRET_DIR, SOCKET, SOURCES, check_seal_live, run_attacks};

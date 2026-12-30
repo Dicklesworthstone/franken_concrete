@@ -1165,3 +1165,16 @@ data_clock = "every change to fconc-world"
 ie_allowed = false
 kill = "none: a load that fails shows no concrete"
 fallback = "none"
+
+[[gate]]
+id = "GATE-ROBOT-01"
+leg = "M1"
+from = "M0"
+section = "§29.9"
+commands = ["check-robot-docs"]
+pass_rule = "crates/fconc-cli/tests/outside/docs_client.py, on the fconc built here, reads robot-docs and capabilities and nothing else of the project, and does all of its tasks: at least 20, of them at least 5 the usual way, 5 from a refusal to the answer and 3 about the version of an answer or a file. It checks every result against a formula, a public fact or another command. Then one word of the help is hidden for each of 20 tasks, and it stops there and names that word 20 times of 20"
+prerequisites = ["crates/fconc-cli/tests/outside/docs_client.py", "registries/verbs.toml", "cargo", "python3"]
+data_clock = "every change to a command or its help"
+ie_allowed = false
+kill = "none: a task that fails names what the help lacks"
+fallback = "none"

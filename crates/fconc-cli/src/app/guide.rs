@@ -242,10 +242,12 @@ fn global_options() -> Json {
 
 /// Everything about one command, or the list of one group; none if the words name neither.
 pub(super) fn about(asked: &[&str]) -> Option<Json> {
+    // `robot-docs "twin pour"` asks for the same as without the quotes.
+    let asked: Vec<&str> = asked.iter().flat_map(|word| word.split_whitespace()).collect();
     if let Some(verb) = ALL.iter().copied().find(|verb| words(*verb) == asked) {
         return Some(command(verb));
     }
-    let [word] = asked else { return None };
+    let [word] = asked[..] else { return None };
     let found = group(word);
     let short = |verb: &Verb| {
         let spec = verb.spec();
@@ -388,6 +390,11 @@ fn meant(typed: &[&str]) -> Vec<Verb> {
     ALL.iter().copied().filter(|verb| words(*verb).get(1).is_some_and(|word| one_slip(&last, word))).collect()
 }
 
+/// Whether this one word stands for several commands.
+pub(super) fn is_group(word: &str) -> bool {
+    !group(word).is_empty()
+}
+
 /// What to say to words that name no command.
 pub(super) fn unknown_command(typed: &[&str]) -> String {
     let names = |verbs: &[Verb]| verbs.iter().map(|verb| verb.spec().name).collect::<Vec<_>>();
@@ -395,6 +402,10 @@ pub(super) fn unknown_command(typed: &[&str]) -> String {
     let members = typed.first().map(|word| group(word)).unwrap_or_default();
     if let ([word], false) = (typed, members.is_empty()) {
         return format!("{word:?} is a group of commands: {}", names(&members).join(", "));
+    }
+    if let Some(verb) = ALL.iter().find(|verb| typed.first() == Some(&verb.spec().name)) {
+        let name = verb.spec().name;
+        return format!("{name:?} came as one word, with quotes. Leave them out: fconc {name}");
     }
     let near = meant(typed);
     if !near.is_empty() {

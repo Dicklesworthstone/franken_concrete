@@ -52,7 +52,7 @@ PYTHON = ("crates", "planning", "tools")  # the folders whose test_*.py files ar
 XTASK = ["cargo", "run", "--locked", "-p", "xtask", "-j", "1", "--"]
 # The gates that play whole days, run test files or run other programs, so check-all leaves them out.
 LONG_GATES = ("check-gym-loop", "check-day-rules", "check-twin-load", "check-day-ceiling", "check-ot-egress",
-              "check-certificates")
+              "check-certificates", "check-robot-docs")
 
 
 def unittest_counts(text):

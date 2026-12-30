@@ -295,6 +295,12 @@ fn route(args: &[String]) -> Result<(Verb, &[String]), CliError> {
         }
     }
     best.map(|(verb, length)| (verb, &args[length..])).ok_or_else(|| {
+        if args[0].starts_with('-') {
+            return CliError::usage(format!(
+                "{:?} stands where a command belongs; fconc robot-docs guide lists every command",
+                args[0]
+            ));
+        }
         let words: Vec<_> = args.iter().map(String::as_str).take_while(|word| !word.starts_with('-')).collect();
         CliError::usage(guide::unknown_command(&words))
     })
@@ -457,11 +463,28 @@ fn robot_docs_view(args: &[String]) -> Result<Json, CliError> {
                 Json::str("Registered meanings include future capabilities; capabilities lists executable verbs."),
             ),
         ])),
+        ["file"] => Err(CliError::usage("robot-docs file requires the PATH of an example's input file")),
+        ["schema"] => Err(CliError::usage("robot-docs schema requires an ID; each command's help names its schemas")),
         _ => guide::about(&words).ok_or_else(|| {
-            CliError::usage(format!(
-                "robot-docs takes guide, a command, a group of commands, file PATH, schema ID, exit-codes or refusals. {}",
-                guide::unknown_command(&words)
-            ))
+            // `robot-docs twin pour surplus`: everything before the surplus is right. After a group it may be a slip.
+            // Nothing that robot-docs answers has more than two words.
+            let right = [2, 1].into_iter().find(|&count| {
+                count < words.len()
+                    && (count > 1 || !guide::is_group(words[0]))
+                    && robot_docs_view(&args[..count]).is_ok()
+            });
+            CliError::usage(match right {
+                Some(count) => format!(
+                    "robot-docs {} takes nothing after it; leave out {:?}",
+                    words[..count].join(" "),
+                    words[count..].join(" ")
+                ),
+                None => format!(
+                    "robot-docs takes guide, a command, a group of commands, file PATH, schema ID, exit-codes or \
+                     refusals. {}",
+                    guide::unknown_command(&words)
+                ),
+            })
         }),
     }
 }
@@ -527,7 +550,10 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::RobotDocs => VerbOutput::RobotDocs(JsonDocument(robot_docs_view(args)?)),
         Verb::RefusalExplain => {
             if args.len() != 1 {
-                return Err(CliError::usage("refusal explain requires one active code, such as 131 or FCONC-REF-131"));
+                let got = if args.is_empty() { String::new() } else { format!("; got {:?}", args.join(" ")) };
+                return Err(CliError::usage(format!(
+                    "refusal explain requires one active code, such as 131 or FCONC-REF-131{got}"
+                )));
             }
             let text = args[0].strip_prefix("FCONC-REF-").unwrap_or(&args[0]);
             let number = u16::try_from(integer(text, "code")?)
