@@ -94,8 +94,8 @@ export interface City {
  * - Streets: US Census Bureau, TIGER/Line 2025, in the public domain. https://www2.census.gov/geo/tiger/TIGER2025/ROADS/
  * - Ground: USGS 3D Elevation Program, in the public domain.
  *   https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer
- * - The ground from the air, `media/air`: USDA National Agriculture Imagery Program by way of USGS The National Map, in the
- *   public domain. https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer
+ * - The ground from the air, `media/air` and, fetched on December 30, `media/grounds`: USDA National Agriculture Imagery
+ *   Program by way of USGS The National Map, in the public domain. https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer
  */
 export interface Town {
   /** The south-west corner and the size, m. */

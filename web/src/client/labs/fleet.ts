@@ -21,6 +21,7 @@ import { DAWN, DUSK, ends, type Fleet } from "../../scenarios/fleet";
 import { columns } from "./country-marks";
 import { poursOf, siteAt, stayAt, staysOf, type Site, type Stay } from "./fleet-day";
 import { M, makeLand } from "./fleet-land";
+import { makeMiddle } from "./fleet-middle";
 import { EMPTY, frame, FULL, herd, paving, pools, route, slabOf, smallMixer, stamps, trails, YARD, yard } from "./fleet-marks";
 import { along, gateway, meets, shortest, unpack, way, type Tree, type Way } from "./fleet-net";
 import { gatesOf, parked, type Rail, rail, ridden, type Ridden, setBack, standing } from "./fleet-rail";
@@ -44,6 +45,8 @@ const LOOKS = {
 } as const;
 /** From this near on, the surroundings of a plant or of a truck are drawn at true size, and they with them. */
 const TRUE = { plant: 6, truck: 1.5 };
+/** Between these distances the fine photograph round a plant gives way to the one of the whole city. */
+const SHARP = [14, 40] as const;
 const HALF_YARD = 0.5 * 0.7646;
 const deg = Math.PI / 180;
 
@@ -72,6 +75,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const [town, above_] = await Promise.all([records.load("san-antonio"), photo(light ? "san-antonio-small" : "san-antonio")]);
   const net = await slowly(unpack(town));
   const land = await slowly(makeLand(town, net, above_, light));
+  const between = makeMiddle(town, land, above_, r, light);
   const joints = meets(net);
   const gates = town.plants.map(([, , x, y], i) => gateway(net, YARDS[i]!.out.map(([dx, dy]) => [x + dx, y + dy] as const)));
   const trees: Tree[] = [];
@@ -409,9 +413,16 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   };
 
   /** Everything as it is at this second. */
+  /** Whether the camera flies to a place far off. In the first half of such a flight it climbs, and in the second it comes down. */
+  let afar = false;
+  /** Whether it is just about to. */
+  let ready = false;
+  /** Whether it is on its way up. What stands where it was stays until it is high enough for the map. */
+  const leaves = () => !r.still && (scene?.look === "city" || (afar && (ready || r.gliding() < 0.5)));
   const show = (s: number) => {
     if (!scene || !bars) return;
     const { look } = scene;
+    const up = leaves();
     // Sizes follow the camera, and glide when it goes from one look to another.
     const want = LOOKS[look];
     const there = want.from * (r.narrow() ? 1.4 : 1);
@@ -426,8 +437,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const glide = (was: number, to: number) => clamp(was ? was * (Math.max(1, to) / was) ** soft : to, 1, most);
     size.truck = glide(size.truck, Math.min(want.truck * k, LOOKS.city.truck * high));
     size.place = glide(size.place, Math.min(want.place * k, LOOKS.city.place * high));
-    // On the way up from a truck to the city it is the same, the other way round.
-    const down = look === "truck" || (look === "city" && !r.still);
+    // On the way up from a truck it is the same, the other way round.
+    const down = look === "truck" || up;
     truth = look === "truck" || (down && truth) ? smooth(clamp((2.6 - size.truck) / 1.5)) : 0;
     railed = look === "truck" || (down && railed) ? smooth(clamp(Math.log(40 / size.truck) / Math.log(40 / 14))) : r.still ? 0 : Math.max(0, railed - s * 1.5);
     land.from(from);
@@ -587,8 +598,10 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     // Riding along, it is the plant that the truck comes from.
     const its = look === "truck" ? all[subject]![now[subject]!]!.plant : subject;
     if (flood.intensity) flood.position.set(put(plants[its]!, 0, 12, 14, 0, past).x, tops[its]! + 17 * u, past.z);
-    const seen = look === "plant" ? plants[subject] : truth ? poses[subject] : undefined;
-    shade(seen ? at.set(seen.x, seen.y, seen.z) : at, seen && night < 0.98 ? LOOKS[look === "plant" ? look : "truck"].shade : 0, 0.3 * size.place);
+    // What the camera leaves keeps its shadow until it goes.
+    const kept = up && ride?.shown && riding >= 0 ? ([poses[riding]!, "truck"] as const) : up && shown && there >= 0 ? ([plants[there]!, "plant"] as const) : undefined;
+    const [seen, whose] = kept ?? (look === "plant" ? ([plants[subject], look] as const) : ([truth ? poses[subject] : undefined, "truck"] as const));
+    shade(seen ? at.set(seen.x, seen.y, seen.z) : at, seen && night < 0.98 ? LOOKS[whose].shade : 0, 0.3 * size.place);
     for (const layer of [small, yards_, forms, poured, edges, lamps, tails]) layer.shown();
 
     /* The way of the truck that the camera follows. */
@@ -698,25 +711,39 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let book: Promise<Book> | undefined;
   const pictured = () => (book ??= pictureBook(r.renderer, KINDS, light ? 64 : 128, r.draft));
   r.regained(async () => (await book)?.draw());
-  /** What stands round each plant that somebody has been to. It is fetched when they go there, and grows out of the map. */
-  const rounds = new Map<number, Promise<{ picture: THREE.Texture; round: Around; forest?: Forest }>>();
-  const survey = async (i: number) => {
-    const [picture, record, cards] = await Promise.all([photo(`san-antonio-${i}`), records.load(ROUNDS[i]!), pictured()]);
-    const round = await slowly(makeRound(record, i, YARDS[i]!, plants[i]!, land, light));
-    round.group.add(cards.plant(round.woods));
+  /** The trees round a plant, and how far they have grown since they came, 0 to 1. */
+  interface Wood {
+    group: THREE.Group;
+    forest?: Forest;
+    up: number;
+  }
+  const wood = async (round: Around): Promise<Wood> => {
+    const group = new THREE.Group().add((await pictured()).plant(round.woods));
     let forest: Forest | undefined;
     if (round.near.length) {
       const o: ForestOptions = { variants: 1, lod: "far", seed: 3, open: true, wind: { speed: 4, toward: [0.8, 0.6] } };
       await prepareTrees(round.near.map((t) => t.species), o);
       forest = makeForest(round.near, o);
-      round.group.add(forest.group);
+      group.add(forest.group);
     }
+    await r.prepare(group);
+    return { group, forest, up: 0 };
+  };
+  /**
+   * What stands round each plant that somebody has been to. It is fetched when they go there, and grows out of the map.
+   * The ground and its buildings don't wait for the trees, whose pictures take a second or two to draw the first time.
+   */
+  const rounds = new Map<number, Promise<{ picture: THREE.Texture; round: Around; trees: Promise<Wood | void> }>>();
+  const survey = async (i: number) => {
+    void pictured();
+    const [picture, record] = await Promise.all([photo(`san-antonio-${i}`), records.load(ROUNDS[i]!)]);
+    const round = await slowly(makeRound(record, i, YARDS[i]!, plants[i]!, land, light));
     await r.send(picture);
     await r.prepare(round.group);
-    return { picture, round, forest };
+    return { picture, round, trees: wood(round).catch((e) => console.warn(`Trees round ${ROUNDS[i]}: ${e}`)) };
   };
   let [there, shown] = [-1, 0];
-  let trees_: Forest | undefined;
+  let trees_: Wood | undefined;
   const visit = (s: number) => {
     const at = scene?.look === "plant" ? subject : -1;
     if (at >= 0 && !rounds.has(at)) {
@@ -726,23 +753,33 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       got.then(() => settle(), (e) => (rounds.delete(at), console.warn(`${ROUNDS[at]}: ${e}`)));
     }
     // Nowhere is no place to arrive at: the map would open where nothing stands to fill it.
-    const leaving = at < 0 || there !== at || drawnAt > 2 * TRUE.plant;
-    shown = clamp(shown + (r.still ? 1 : leaving ? s * 2.2 : s * 1.1) * (leaving ? -1 : 1));
+    const leaving = at < 0 || there !== at;
+    // Its photograph is thirty times as sharp as the map's. On the way up it goes as the camera rises.
+    if (!leaving || !leaves()) shown = clamp(shown + (r.still ? 1 : leaving ? s * 2.2 : s * 1.1) * (leaving ? -1 : 1));
+    shown = Math.min(shown, clamp(Math.log(SHARP[1] / Math.max(1, drawnAt)) / Math.log(SHARP[1] / SHARP[0])));
     if (there !== at && shown === 0) {
       if (around) r.scene.remove(around.group);
       [around, trees_, there] = [undefined, undefined, -1];
       if (at >= 0)
-        void rounds.get(at)?.then(({ picture, round, forest }) => {
+        void rounds.get(at)?.then(({ picture, round, trees }) => {
           if (subject !== at || scene?.look !== "plant" || around) return;
           land.near(picture, land.X(town.plants[at]![2]), land.Z(town.plants[at]![3]));
-          [around, trees_, there] = [round, forest, at];
+          [around, there] = [round, at];
           r.scene.add(round.group);
           settle();
+          void trees.then((own) => {
+            if (!own || around !== round) return;
+            trees_ = own;
+            round.group.add(own.group);
+            settle();
+          });
         }, () => {});
     }
     land.fade(smooth(shown));
-    trees_?.step(s);
-    if (around) for (const o of around.group.children.slice(2)) o.scale.y = Math.max(0.001, land.shown);
+    if (!trees_) return;
+    trees_.forest?.step(s);
+    trees_.up = clamp(trees_.up + (r.still ? 1 : s * 1.1));
+    trees_.group.scale.y = Math.max(0.001, land.shown * smooth(trees_.up));
   };
   /* ---------- Along with a truck ---------- */
   const before = V(0, 0, 0);
@@ -806,11 +843,11 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     if (riding === subject || riding < 0) before.set(p.x, 0, p.z);
     // The street that the camera leaves goes once that is on its way.
     const stays = on && !r.still && landed && riding !== subject && Math.hypot(r.camera.position.x - before.x, r.camera.position.z - before.z) < 1.4 && drawnAt < TRUE.truck;
-    // On the way up to the city it stays until the camera is high enough for the map.
-    const rises = scene?.look === "city" && !r.still && drawnAt < 2.4;
+    // On the way up to somewhere far off it stays until the camera is high enough for the map.
+    const rises = !(on && riding === subject) && leaves() && drawnAt < 2.4;
     if (!stays && !rises) ride.shown = clamp(ride.shown + (on && riding === subject && landed && drawnAt < 4 ? (r.still ? 1 : s * 1.6) : -(s * 3 + (r.still ? 1 : 0))));
     back(ride.shown > 0 || railed === 1);
-    ride.step(r.still ? 1 : s, r.camera, 1.12, p, on ? 1 : Math.max(1, drawnAt));
+    ride.step(r.still ? 1 : s, r.camera, 1.12, poses[riding] ?? p, on && !rises ? 1 : Math.max(1, drawnAt));
     land.group.visible = !ride.alone;
   };
   /** The site that the truck works at, and how far the camera has turned to it, 0 to 1. */
@@ -910,11 +947,19 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     },
   );
 
+  /** The ground round what the camera flies to, or away from, as it is seen from the air. */
+  const lay = (s: number) => {
+    const p = scene?.look === "truck" ? poses[subject] : scene?.look === "plant" ? plants[subject] : undefined;
+    if (p) between.round(p.x / M, -p.z / M);
+    between.step(r.still ? 1 : s, drawnAt, leaves());
+  };
+
   /** Nothing moves by itself with reduced motion, so whatever has come up is put in place at once. */
   const settle = () => {
     if (r.still && scene) {
       for (let i = 0; i < 2; i++) {
         visit(0);
+        lay(0);
         follow(0);
         show(0);
         steer(0);
@@ -927,11 +972,11 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let [since, told] = [0, -1];
   r.always((s) => {
     if (!scene) return;
-    // On the way up to the city the day goes faster the higher the camera is, or the truck would be gone with the first picture.
-    const { pace: full } = LOOKS[scene.look];
-    const usual = scene.look === "city" && r.gliding() < 1 ? full * clamp(r.distance() / (LOOKS.city.from * (r.narrow() ? 1.4 : 1))) ** 0.72 : full;
+    // On the way up the day goes faster the higher the camera is, or the truck would be gone with the first picture.
+    const rises = leaves() && r.gliding() < 1;
+    const usual = rises ? LOOKS.city.pace * clamp(r.distance() / (LOOKS.city.from * (r.narrow() ? 1.4 : 1))) ** 0.72 : LOOKS[scene.look].pace;
     if (playing) {
-      const own = scene.look === "truck" ? all[subject]?.[now[subject]!] : undefined;
+      const own = scene.look === "truck" && !rises ? all[subject]?.[now[subject]!] : undefined;
       // Following a truck, the time it stands still goes by faster.
       const pace = usual * (own && !driving(own) ? 12 : 1);
       second = Math.min(end, second + s * pace);
@@ -942,6 +987,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     steer(s);
     drawnAt = r.distance();
     visit(s);
+    lay(s);
     follow(s);
     sprung(playing ? s * usual : s);
     show(s);
@@ -965,12 +1011,18 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const moved = !was || was.look !== next.look || was.pick !== next.pick;
     const [kind, number] = next.pick.split(" ");
     if (moved && next.look !== "city") subject = kind === next.look ? Number(number) : Math.max(0, best(next.look));
+    if (moved) arrived = 0;
+    if (moved && was) {
+      const view = viewOf(next);
+      const { at: goal, distance } = typeof view === "function" ? view() : view;
+      afar = ready = Math.hypot(goal.x - r.camera.position.x, goal.z - r.camera.position.z) > 8 * Math.max(distance, drawnAt);
+    }
     // Twice, since the camera wants to know where the truck is before there is a picture.
     show(0);
     if (moved) {
-      arrived = 0;
       steer(0);
       r.go(viewOf(next), !was, next.look === "city" || was?.look === "city" ? 2600 : 1600);
+      ready = false;
     }
     pins();
     settle();

@@ -32,6 +32,9 @@ export interface Land {
   near(picture: THREE.Texture | undefined, x: number, z: number): void;
   fade(shown: number): void;
   readonly shown: number;
+  /** Lays a picture finer than the whole map's round a place, `half` units to each side, and how plainly it shows. */
+  middle(picture: THREE.Texture, x: number, z: number, half: number): void;
+  spread(shown: number): void;
   /** What such surroundings are drawn with: ground, roofs and walls under this sky. Geometry takes an `aWall`, as `fleet-walls.ts` makes it. */
   readonly round: THREE.ShaderMaterial;
   /** The light, for whoever draws ground of their own: `uSun`, `uBeam`, `uSky`, `uNight` and `uDim`. */
@@ -66,9 +69,10 @@ export function daylight(elevation: number): [sun: number, sky: number] {
   return [straight * Math.max(up, 0.004), elevation > 0 ? 0.8 + 15.5 * Math.sqrt(up) : 0.8 * 10 ** (elevation / 2.5)];
 }
 
-/** Shared by everything that lies on the ground: it ends in the dark of the page. `close` is the share of the fine photograph. */
+/** Shared by everything that lies on the ground: it ends in the dark of the page. `close` is the share of the photograph round a plant, `spread` that of the one in between. */
 const EDGE = `
-uniform vec4 uBox, uNear;
+uniform vec4 uBox, uNear, uMid;
+float spread(vec2 p) { vec2 e = smoothstep(vec2(1.0), vec2(0.7), abs(p - uMid.xy) / uMid.z); return e.x * e.y * uMid.w; }
 float close(vec2 p) { vec2 e = smoothstep(vec2(1.0), vec2(0.72), abs(p - uNear.xy) / uNear.z); return e.x * e.y * uNear.w; }
 float inside(vec2 p) { vec2 uv = (p - uBox.xy) / uBox.zw; vec2 e = smoothstep(vec2(0.0), vec2(0.14), uv) * smoothstep(vec2(0.0), vec2(0.14), 1.0 - uv); return e.x * e.y; }`;
 
@@ -147,13 +151,14 @@ export function* makeLand(town: Town, net: Net, picture: THREE.Texture, light: b
     uShown: { value: new THREE.Color().setHex(INK, THREE.LinearSRGBColorSpace) },
     /** The middle and half the size of the fine photograph, and how far it has faded in. */
     uNear: { value: new THREE.Vector4(0, 0, town.near * M, 0) },
+    uMid: { value: new THREE.Vector4(0, 0, 1, 0) },
     /** How much of the daylight the map keeps: from far off it is dim, so that the trucks' light shows. */
     uDim: { value: 1 },
     /** Half the width of a freeway, a main road and a ramp, and how plainly the small streets show. */
     uWide: { value: new THREE.Vector3() },
     uFine: { value: 1 },
   };
-  const pictures = { uRelief: { value: relief }, uLamps: { value: lamps }, uPhoto: { value: picture }, uClose: { value: picture } };
+  const pictures = { uRelief: { value: relief }, uLamps: { value: lamps }, uPhoto: { value: picture }, uMiddle: { value: picture }, uClose: { value: picture } };
   const lights = () => THREE.UniformsUtils.clone(THREE.UniformsLib.lights);
   const VERTEX = `
 #include <common>
@@ -181,7 +186,7 @@ void main() {
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 ${EDGE}
-uniform sampler2D uRelief, uLamps, uPhoto, uClose; uniform vec3 uSun, uBeam, uSky, uInk, uShown; uniform float uNight, uDim;
+uniform sampler2D uRelief, uLamps, uPhoto, uMiddle, uClose; uniform vec3 uSun, uBeam, uSky, uInk, uShown; uniform float uNight, uDim;
 varying vec2 vUv; varying vec3 vAt; varying vec3 vFace; varying vec4 vWall;
 ${NOISE}
 ${TONE}
@@ -215,12 +220,14 @@ void main() {
   n = normalize(mix(n, face, fine));
   #endif
   vec3 tint = texture2D(uPhoto, vUv).rgb;
+  float mid = spread(vAt.xz);
+  if (mid > 0.0) tint = mix(tint, texture2D(uMiddle, (vAt.xz - uMid.xy) / uMid.z * 0.5 + 0.5).rgb, mid);
   // Closer than the photograph is sharp, scrub and grass carry it on: clumps of ten metres, of three, and of one.
   float px = fwidth(vAt.x) + fwidth(vAt.z);
   float scrub = smoothstep(0.52, 0.72, noise(vAt.xz * 7.0) * 0.45 + noise(vAt.xz * 23.0) * 0.55);
   float grain = noise(vAt.xz * 61.0) * 0.5 + noise(vAt.xz * 173.0) * 0.5;
   vec3 near = tint * (0.74 + 0.52 * grain) * mix(vec3(1.0), vec3(0.50, 0.56, 0.42), scrub * 0.85);
-  tint = mix(tint, near, smoothstep(0.09, 0.014, px) * (1.0 - fine));
+  tint = mix(tint, near, smoothstep(mix(0.09, 0.022, mid), mix(0.014, 0.004, mid), px) * (1.0 - fine));
   tint = deepen(tint, 0.0);
   if (fine > 0.0) {
     vec2 at = (vAt.xz - uNear.xy) / uNear.z * 0.5 + 0.5;
@@ -448,6 +455,11 @@ void main() {
       if (close) pictures.uClose.value = close;
     },
     fade: (shown) => void (shared.uNear.value.w = shown),
+    middle(picture, x, z, half) {
+      pictures.uMiddle.value = picture;
+      shared.uMid.value.set(x, z, half, 0);
+    },
+    spread: (shown) => void (shared.uMid.value.w = shown),
     get shown() {
       return shared.uNear.value.w;
     },

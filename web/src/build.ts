@@ -170,12 +170,12 @@ const pictures = (folder: string): Record<string, string> =>
       }),
   );
 /** The painted bark and leaves of every species, the ground from the air, and what lies along the trucks' ways. */
-const [TREE_FOLDER, AIR_FOLDER, STREET_FOLDER, NEAR_FOLDER] = [join(root, "media/trees"), join(root, "media/air"), join(root, "media/streets"), join(root, "media/near")];
-/** The fine ground round the cement plants, in one folder that is renamed when any tile of it changes. */
-const tiles = () => {
-  const files = readdirSync(NEAR_FOLDER).filter((f) => f.endsWith(".webp")).sort();
-  const all = files.map((f) => readFileSync(join(NEAR_FOLDER, f)));
-  const folder = `/a/near.${hash(Buffer.concat(all))}`;
+const [TREE_FOLDER, AIR_FOLDER, STREET_FOLDER, NEAR_FOLDER, GROUND_FOLDER] = ["trees", "air", "streets", "near", "grounds"].map((f) => join(root, "media", f)) as [string, string, string, string, string];
+/** The fine ground round the cement plants, or that of San Antonio, in one folder that is renamed when any tile of it changes. */
+const tiles = (from: string) => {
+  const files = readdirSync(from).filter((f) => f.endsWith(".webp")).sort();
+  const all = files.map((f) => readFileSync(join(from, f)));
+  const folder = `/a/${basename(from)}.${hash(Buffer.concat(all))}`;
   files.forEach((f, k) => emit(`${folder}/${f}`, all[k]!));
   return { folder, tiles: files.map((f) => f.slice(0, -5)) };
 };
@@ -252,7 +252,8 @@ const define = Object.fromEntries(
     SLUMPS: recording(),
     HOURS: hours(),
     STREETS: names.includes("fleet") ? squares() : { folder: "", have: "", rises: "" },
-    NEAR: names.includes("country") ? tiles() : { folder: "", tiles: [] },
+    NEAR: names.includes("country") ? tiles(NEAR_FOLDER) : { folder: "", tiles: [] },
+    GROUNDS: names.includes("fleet") ? tiles(GROUND_FOLDER) : { folder: "", tiles: [] },
   }).map(([k, v]) => [k, JSON.stringify(v)]),
 );
 
@@ -488,7 +489,7 @@ if (!only) {
 
 /* ---------- Files ---------- */
 // Tools leave hidden folders of their own beside the pictures. None of those belong on the site.
-const shown = (path: string) => !basename(path).startsWith(".") && ![TREE_FOLDER, AIR_FOLDER, STREET_FOLDER, NEAR_FOLDER].includes(path);
+const shown = (path: string) => !basename(path).startsWith(".") && ![TREE_FOLDER, AIR_FOLDER, STREET_FOLDER, NEAR_FOLDER, GROUND_FOLDER].includes(path);
 const copy = (from: string, to: string) => {
   for (const f of readdirSync(from, { withFileTypes: true })) {
     const path = join(from, f.name);

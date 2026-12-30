@@ -8,7 +8,7 @@ round-0.json to round-6.json, interchange.json, round-austin.json and column.jso
 lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
 Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
 
-Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, regions, tape, san-antonio, rounds, drives, rises, austin, column, colors, around.
+Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, regions, tape, san-antonio, rounds, drives, grounds, rises, austin, column, colors, around.
 """
 
 import base64, collections, concurrent.futures, csv, functools, importlib.util, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
@@ -1767,6 +1767,54 @@ def rounds():
             shown.save(pathlib.Path(LOOK) / f"round-{i}.png")
 
 
+# A tile of San Antonio's middle ground, m, its points, and how many of them a picture from the server holds each way.
+GROUND_TILE, GROUND_POINTS, AT_ONCE = 3072, 512, 7
+
+
+def grounds():
+    """
+    San Antonio from the air at 6 m to a point, more than four times as fine as the picture of the whole map, in tiles for
+    every square kilometre that `drives` has made a file for. They go to `media/grounds`.
+    """
+    table = json.loads((REPO / "archive/twin/ground.json").read_text())
+    assert len(table["plants"]) == 7
+    sys.path.insert(0, str(REPO / "tools/twin"))
+    sys.dont_write_bytecode = True
+    import ground_table as gt
+
+    metres = gt.flat()
+    east, north = metres(gt.MIDDLE[0], gt.MIDDLE[1] + 1)[0], metres(gt.MIDDLE[0] + 1, gt.MIDDLE[1])[1]
+    x0, y0, x1, y1 = LAND
+    # The squares count from the south-west, the tiles from the north-west.
+    wanted = set()
+    for f in (HERE.parent / "media/streets").glob("*-*.bin"):
+        i, j = map(int, f.stem.split("-"))
+        for a in (i * 1000, i * 1000 + 999):
+            for b in (y1 - y0 - j * 1000 - 1, y1 - y0 - j * 1000 - 1000):
+                wanted.add((a // GROUND_TILE, b // GROUND_TILE))
+    folder = HERE.parent / "media/grounds"
+    folder.mkdir(exist_ok=True)
+    side = GROUND_TILE * AT_ONCE
+    weight = 0
+    for q in sorted({(i // AT_ONCE, j // AT_ONCE) for i, j in wanted}):
+        west, top = x0 + q[0] * side, y1 - q[1] * side
+        box = [gt.MIDDLE[1] + west / east, gt.MIDDLE[0] + (top - side) / north, gt.MIDDLE[1] + (west + side) / east, gt.MIDDLE[0] + top / north]
+        size = GROUND_POINTS * AT_ONCE
+        path = fetch(
+            f"air/grounds-{q[0]}-{q[1]}.jpg", "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage",
+            bbox=",".join(f"{v:.6f}" for v in box), bboxSR=4326, imageSR=4326, size=f"{size},{size}", format="jpg", compressionQuality=90, adjustAspectRatio="false", f="image")
+        whole = PIL.Image.open(path).convert("RGB")
+        assert whole.size == (size, size), whole.size
+        for i, j in sorted(wanted):
+            if (i // AT_ONCE, j // AT_ONCE) != q:
+                continue
+            u, v = i % AT_ONCE * GROUND_POINTS, j % AT_ONCE * GROUND_POINTS
+            to = folder / f"{i}-{j}.webp"
+            whole.crop((u, v, u + GROUND_POINTS, v + GROUND_POINTS)).save(to, quality=40, method=6)
+            weight += to.stat().st_size
+    print(len(wanted), "tiles of San Antonio,", round(weight / 1e6, 2), "MB")
+
+
 # ---------------------------------------------------------------- Along the streets of San Antonio
 
 # A square of the ride is a kilometre wide. Its photograph has this many dots to a side, and its ground this many steps.
@@ -2772,6 +2820,6 @@ def column():
 
 
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
-STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises, "austin": austin, "column": column, "colors": colors, "near": near, "around": around}
+STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "grounds": grounds, "rises": rises, "austin": austin, "column": column, "colors": colors, "near": near, "around": around}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()
