@@ -613,6 +613,8 @@ interface Label {
   w: number;
   h: number;
   side: boolean;
+  /** How far it stands over its place just now, to make way for others. Below zero, while it is not shown. */
+  lift: number;
 }
 
 export function room(stage: Stage, o: RoomOptions): Room {
@@ -664,7 +666,10 @@ export function room(stage: Stage, o: RoomOptions): Room {
   /** Where each label was last put: x, y, lift, shown. */
   let spots = new Float32Array(0);
   const taken: Box[] = [];
-  const place = () => {
+  let placed = 0;
+  const place = (now: number) => {
+    const share = 1 - Math.exp(-clamp(now - placed, 0, 100) / 80);
+    placed = now;
     if (spots.length !== list.length * 4) spots = new Float32Array(list.length * 4).fill(-1);
     taken.length = 0;
     let moved = false;
@@ -693,10 +698,14 @@ export function room(stage: Stage, o: RoomOptions): Room {
       if (shown) taken.push({ left, right, top: y - p.h, bottom: y });
       put(i * 4 + 3, shown ? 1 : 0, 0);
       // A hidden one stays where it was, so that it fades out in its place.
-      if (!shown) return;
+      if (!shown) return void (p.lift = -1);
+      // One that has to make way, or no longer has to, slides there.
+      const rest = foot - y - p.lift;
+      p.lift = still || p.lift < 0 || Math.abs(rest) < 0.5 ? foot - y : p.lift + rest * share;
+      if (p.lift !== foot - y) poke();
       put(i * 4, x, 0.05);
-      put(i * 4 + 1, y, 0.05);
-      put(i * 4 + 2, foot - y, 0.05);
+      put(i * 4 + 1, foot - p.lift, 0.05);
+      put(i * 4 + 2, p.lift, 0.05);
     });
     if (moved) stage.say({ spots });
   };
@@ -795,7 +804,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     fit();
     frame(now);
     render();
-    place();
+    place(now);
   };
   /** What the scene itself wants done before a picture, and then the trees that nobody would see left out. */
   let own = scene.onBeforeRender;
@@ -1083,13 +1092,13 @@ export function room(stage: Stage, o: RoomOptions): Room {
       list.length = Math.min(list.length, next.length);
       next.forEach((p, i) => {
         const cls = `pin ${p.cls ?? ""}`;
-        const l = (list[i] ??= { html: "", cls: "", words: 0, sized: false, form: "", at: p.at, w: 0, h: 0, side: false });
+        const l = (list[i] ??= { html: "", cls: "", words: 0, sized: false, form: "", at: p.at, w: 0, h: 0, side: false, lift: -1 });
         l.at = p.at;
         if (l.html === p.html && l.cls === cls) return;
         const form = `${cls} ${p.html.replace(/\d/g, "0")}`;
         const measure = form !== l.form;
         Object.assign(l, { html: p.html, cls, form, side: cls.includes("side") });
-        if (measure) l.words = ++said;
+        if (measure) [l.words, l.lift] = [++said, -1];
         fresh.push({ i, words: l.words, html: p.html, cls, measure });
       });
       if (fresh.length || fewer) stage.say({ labels: fresh, count: next.length });
