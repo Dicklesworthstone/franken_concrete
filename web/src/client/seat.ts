@@ -58,6 +58,8 @@ export function keepSeat() {
       return;
     }
   };
+  /** The page has come to rest. When the window is another already and the page hasn't heard of it, what stands at the line now isn't what the reader saw. */
+  const rested = () => innerWidth === width && sit();
   /** How far the seat has come away from the reader's line, where there is one. */
   const strayed = () => {
     const seat = seats.find((s) => s.el.getClientRects().length);
@@ -119,11 +121,11 @@ export function keepSeat() {
           if (box.height) seat.part = (line() - box.top) / box.height;
         }
       clearTimeout(still);
-      still = window.setTimeout(sit, 150);
+      still = window.setTimeout(rested, 150);
     },
     { passive: true },
   );
   // Whoever moves on in the meantime isn't called back.
   for (const kind of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(kind, () => rest && (seats = []), { passive: true });
-  still = window.setTimeout(sit, 150);
+  still = window.setTimeout(rested, 150);
 }
