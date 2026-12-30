@@ -257,10 +257,13 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       return out;
     }
     ridden(own, run, rolled);
-    const lead = Math.min(home ? 24 : 50, own.long * 0.4);
+    // The curves between the drive and a place in the yard, where a truck comes onto it and where it leaves it.
+    const [out_, in_] = YARDS[s.plant]!.turns;
+    const lead = Math.min(home ? 24 : out_, own.long * 0.4);
+    const last = Math.min(in_, own.long * 0.4);
     const left = own.long - rolled.gone;
     if (before && rolled.gone < lead) swing(stand(before, a), onRail(standing(own, lead, spare), b), rolled.gone / lead, out);
-    else if (home && after && left < lead * 2) swing(onRail(standing(own, own.long - lead * 2, spare), a), stand(after, b), 1 - left / (lead * 2), out);
+    else if (home && after && left < last) swing(onRail(standing(own, own.long - last, spare), a), stand(after, b), 1 - left / last, out);
     else return onRail(rolled, out);
     rolled.steer = wheel;
     rolled.pull = 0;

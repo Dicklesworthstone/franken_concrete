@@ -445,14 +445,14 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
   const layers = (own: Record<string, THREE.IUniform>) => [0, 1, 2].map((n) => paint(`road ${n}`, { LAYER: n, EXTRA: n ? "0.0" : (WALK + 0.1).toFixed(2), "HALF_OF(k)": halves }, own, laid));
 
   /* ---------- One square ---------- */
-  const yards_ = town.plants.map(([, , x, y], i) => ({ x: x + yards[i]!.x, y: y + yards[i]!.y, off: fence((yards[i]!.turn * Math.PI) / 180), out: [[x + yards[i]!.x, y + yards[i]!.y], ...ways[i]!] as [number, number][] }));
+  const yards_ = town.plants.map(([, , x, y], i) => ({ x: x + yards[i]!.x, y: y + yards[i]!.y, off: fence((yards[i]!.turn * Math.PI) / 180), out: [[x + yards[i]!.x, y + yards[i]!.y], ...ways[i]!] as [number, number][], bare: (yards[i]!.bare ?? []).map(([dx, dy, r]) => [x + dx, y + dy, r] as const) }));
   /** How far a place is from the line between two others. */
   const from = (x: number, y: number, [ax, ay]: readonly [number, number], [bx, by]: readonly [number, number]) => {
     const f = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1));
     return Math.hypot(ax + (bx - ax) * f - x, ay + (by - ay) * f - y);
   };
-  /** Whether a place lies within `room` of a yard or of the way out of it. */
-  const taken = (o: (typeof yards_)[number], x: number, y: number, room: number) => o.off(x - o.x, o.y - y) < room || o.out.some((b, k) => k > 0 && from(x, y, o.out[k - 1]!, b) < room + 3);
+  /** Whether a place lies within `room` of a yard, of the bare ground before it or of the way out of it. */
+  const taken = (o: (typeof yards_)[number], x: number, y: number, room: number) => o.off(x - o.x, o.y - y) < room || o.bare.some(([bx, by, r]) => Math.hypot(x - bx, y - by) < r + room) || o.out.some((b, k) => k > 0 && from(x, y, o.out[k - 1]!, b) < room + 3);
   /** The middle of a lot's slab. */
   const middle = ({ gate, slab }: Lot): [number, number] => [gate.x + gate.dx * setBack(gate, slab[1]), gate.y + gate.dy * setBack(gate, slab[1])];
   /** The same for a lot and the track that leads to it. */
@@ -848,7 +848,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       if (count % 40 === 39) yield;
     }
     /* The drives of the plants. */
-    for (const { out } of own_) {
+    for (const { out, bare } of own_) {
+      for (const [x, y, r] of bare) if (x >= west && x < west + SIDE && y >= south && y < south + SIDE) disc(x - west, y - south, r, TRACK, Math.ceil(r));
       const line = out.slice(1).map(([x, y]): [number, number] => [x - west, y - south]);
       strip(line, TRACK, 1e4, 1e4);
       for (const [x, y] of line.slice(1, -1)) if (x >= 0 && x < SIDE && y >= 0 && y < SIDE) disc(x, y, HALF[TRACK]!, TRACK, 3);

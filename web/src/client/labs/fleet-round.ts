@@ -255,6 +255,7 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
   [qx, qy] = [0, 0];
   const way = yard.out.map(([x, y]) => [x - ox, oy - y] as const);
   const onWay = (x: number, z: number, room: number) =>
+    yard.bare?.some(([bx, by, r]) => Math.hypot(x + ox - bx, oy - z - by) < r + room - 3.5) ||
     way.some(([bx, bz], i) => {
       const [ax, az] = i ? way[i - 1]! : ([0, 0] as const);
       const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1));
