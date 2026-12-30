@@ -135,7 +135,7 @@ export function* boosterParts(body: THREE.Object3D, d: Detail, lens: Lenses, col
   turn(hub, chassis, [[0, -0.18], [0.055, -0.18], [0.055, -0.1], [0.04, 0.1], [0, 0.1]], 0, 0, 0, { axis: "x", seg: d.seg(20) });
   if (d.fine) brakeChamber(hub, PIN - axleX + 0.02, 0.15, -0.06);
   const knuckles = copies(arms, weld(d, hub, WEAR), 2);
-  const wheels = copies(arms, weld(d, d.fine ? steerWheel(d.seg(32)) : lightWheels(), WEAR), 2);
+  const wheels = copies(arms, weld(d, d.fine ? steerWheel(Math.max(28, d.seg(32))) : lightWheels(), WEAR), 2);
   // Steering arms reach back to the tie rod.
   const lever = new THREE.Group();
   prism(lever, chassis, round(d, [[0, 0, 0.036], [0, -0.27, 0.027]]), 0.026, "xz", 0, { bevel: 0.002 });

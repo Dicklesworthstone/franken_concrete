@@ -260,9 +260,9 @@ const ARCH = 0.185;
  * point to a point; `axle` says which drive axle its ends sit on, if any. Built in short steps.
  */
 export function* runningParts(body: THREE.Group, ground: THREE.Group, d: Detail, at: Layout, shafts: Shaft[]): Generator<void, (o: RunPose) => void> {
-  const singles = copies(ground, weld(d, d.fine ? steerWheel(d === FULL ? 32 : 20) : lightWheels(), WEAR), 4);
+  const singles = copies(ground, weld(d, d.fine ? steerWheel(d === FULL ? 32 : 28) : lightWheels(), WEAR), 4);
   yield;
-  const pair = d.fine ? dualAxle(at.driveX, true, d === FULL ? 24 : 15) : lightWheels(at.driveX);
+  const pair = d.fine ? dualAxle(at.driveX, true, 24) : lightWheels(at.driveX);
   yield;
   if (d.fine) unseenGone(pair, at.driveX);
   yield;
