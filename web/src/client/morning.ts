@@ -169,7 +169,7 @@ export function morning(root: HTMLElement) {
         else await put(own, day);
         ran.textContent = `${own.runs} runs, ${Math.round(ms)} ms`;
       } catch (error) {
-        console.error(error);
+        console.error(`The morning's answer did not come: ${error}`);
         if (shown !== thrown(day)) ran.textContent = "Last answer";
       }
     } while (again);

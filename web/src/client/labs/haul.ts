@@ -428,8 +428,12 @@ void main() {
   let on: keyof typeof parts = "plan";
   /** From one view to another, once what it shows is there. */
   const swap = async () => {
-    if (scene?.look === "rail") await withRails();
-    if (scene?.look === "cost") await withCosts();
+    // Another view may be chosen while one is laid.
+    for (let look; look !== scene?.look; ) {
+      look = scene?.look;
+      if (look === "rail") await withRails();
+      if (look === "cost") await withCosts();
+    }
     const own: typeof on = scene?.look === "rail" ? "rail" : scene?.look === "cost" ? "cost" : "plan";
     if (own === "rail" && scene!.rail && scene!.rail.year !== year) {
       rails!.send(scene!.rail.moves);
@@ -469,7 +473,7 @@ void main() {
           const aim = `${next.look} ${next.cost?.county ?? ""} ${next.cost?.county === undefined ? "" : next.cost.from ?? "any"}`;
           if (scene === next && next.look === "cost" && aim !== aimed) r.go(view(next), false, 1700);
           aimed = aim;
-        }, console.error);
+        }, (e) => console.error(`The freight map did not get to ${next.look}: ${e}`));
       if (!was || was.without !== next.without) {
         send(next, !was);
         // The one that has just closed, or the one that opens again.
