@@ -257,7 +257,9 @@ export function* crewInSteps({ detail = "full" }: { detail?: "full" | "light" } 
           p.face += near(far > 1.2 ? Math.atan2(dx, dz) : p.to.face, p.face) * Math.min(1, dt * 3);
           if (!p.fixed) {
             const legs = walking(p.walked * (STRIDE / 0.95));
-            p.body.set({ ...working(p.job, p.t), hips: legs.hips, feet: legs.feet });
+            // Over bars and in fresh concrete the knees stay bent, and the hands stay on the tool.
+            const [x, y, z] = legs.hips;
+            p.body.set({ ...working(p.job, p.t), hips: [x, y - 0.038, z], feet: legs.feet });
           }
           place(p);
           continue;

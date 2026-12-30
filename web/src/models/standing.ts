@@ -92,7 +92,13 @@ export type PoseName = keyof typeof POSES;
 /** Where a hose passes through the hands in those poses. */
 export const HOSE: Three = [0, 1.03, 0.4];
 
-/** The pose after walking `distance` metres ahead. Moving the group by the same distance keeps the planted foot still. */
+/** How far the heel has come up when the toes leave the ground. */
+const TOE_OFF = 1.1;
+/**
+ * The pose after walking `distance` metres ahead. Moving the group by the same distance keeps the planted foot still. Heights
+ * and heels are such that a knee bends much as people's do: by 16 degrees when the heel touches down, 5 to 19 while the leg
+ * carries, and up to 48 from push-off through the swing.
+ */
 export function walking(distance: number): StandingPose {
   const phase = (((distance / STRIDE) % 1) + 1) % 1;
   const swing = Math.cos(phase * Math.PI * 2);
@@ -100,22 +106,22 @@ export function walking(distance: number): StandingPose {
     // On the ground for three fifths of the cycle, then carried forward.
     const [front, stance] = [0.33, 0.6];
     if (p < stance) {
-      const heel = p > 0.36 ? ((p - 0.36) / (stance - 0.36)) ** 1.5 * 0.72 : 0;
+      const heel = p > 0.32 ? ((p - 0.32) / (stance - 0.32)) ** 1.4 * TOE_OFF : 0;
       return { at: [s * 0.075, 0, front - p * STRIDE], yaw: s * 0.09, pitch: p < 0.09 ? -0.3 * (1 - p / 0.09) : heel };
     }
     const u = (p - stance) / (1 - stance);
     const e = u * u * (3 - 2 * u);
     const from = front - stance * STRIDE;
-    return { at: [s * 0.075, 0.055 * Math.sin(Math.PI * u), from + (front - from) * e], yaw: s * 0.09, pitch: u < 0.6 ? 0.72 * (1 - u / 0.6) ** 1.2 : (-0.3 * (u - 0.6)) / 0.4 };
+    return { at: [s * 0.075, 0.055 * Math.sin(Math.PI * u), from + (front - from) * e], yaw: s * 0.09, pitch: u < 0.6 ? TOE_OFF * (1 - u / 0.6) ** 1.2 : (-0.3 * (u - 0.6)) / 0.4 };
   };
   const arm = (s: number): Hand => {
     const a = -s * 0.42 * swing + 0.06;
     const flex = 0.28 + 0.28 * Math.max(0, a);
-    const [y, z] = [1.435 - 0.3 * Math.cos(a) - 0.35 * Math.cos(a + flex), 0.3 * Math.sin(a) + 0.35 * Math.sin(a + flex)];
+    const [y, z] = [1.473 - 0.3 * Math.cos(a) - 0.35 * Math.cos(a + flex), 0.3 * Math.sin(a) + 0.35 * Math.sin(a + flex)];
     return { at: [s * 0.235, y, z], fingers: [-s * 0.05, -Math.cos(a + flex + 0.1), Math.sin(a + flex + 0.1)], palm: [-s, 0, -0.1], grip: 0.4, out: 0.25 };
   };
   return {
-    hips: [0.018 * Math.sin(phase * Math.PI * 2), 0.905 - 0.018 * Math.cos(phase * Math.PI * 4), 0], turn: -0.08 * swing, lean: 0.05, bend: 0.03, twist: 0.17 * swing, look: [0.08, -0.08 * swing],
+    hips: [0.018 * Math.sin(phase * Math.PI * 2), 0.943 - 0.021 * Math.cos(phase * Math.PI * 4), 0], turn: -0.08 * swing, lean: 0.05, bend: 0.03, twist: 0.17 * swing, look: [0.08, -0.08 * swing],
     hands: [arm(1), arm(-1)], feet: [foot(phase, 1), foot((phase + 0.5) % 1, -1)],
   };
 }
@@ -678,7 +684,7 @@ export function makeStanding(given: StandingOptions = {}): Standing {
       const foot = pose.feet[i]!;
       const q = turnBy(foot.yaw, foot.pitch);
       const flat = turnBy(foot.yaw, 0);
-      const pivot = foot.pitch > 0 ? 0.13 : -0.06;
+      const pivot = foot.pitch > 0 ? 0.13 : -0.08;
       const ground = from(vec(foot.at), flat, 0, 0, pivot);
       const heel = from(ground, q, 0, 0, -pivot);
       const ankle = from(heel, q, 0, BODY.ankle, 0);
@@ -691,8 +697,13 @@ export function makeStanding(given: StandingOptions = {}): Standing {
       fig.stretch(legs[i]!, [upper, ...leg]);
       const shaft = limb(socket, joint, end, axis, o.rubberBoots ? [[1, 0.3, 0.075, 0.084], [1, 0.55, 0.069, 0.077], [1, 0.85, 0.056, 0.064], [1, 1.04, 0.05, 0.062]] : [[1, 0.6, 0.049, 0.055], [1, 0.75, 0.05, 0.057], [1, 0.9, 0.048, 0.056], [1, 1.04, 0.046, 0.06]]);
       fig.stretch(shafts[i]!, shaft);
-      // Sections of the boot from heel to toe, upright across the foot.
-      const cut = (z: number, y: number, a: number, b: number): Oval => [from(heel, q, 0, y, z), v3(a).applyQuaternion(q), v3(0, b, 0).applyQuaternion(q)];
+      // Sections of the boot from heel to toe, upright across the foot. With the heel up it bends at the ball: the toes lie on the
+      // ground, and point down after that only as far as the foot has been lifted.
+      const toes = flat.clone().slerp(q, foot.pitch > 0 ? Math.min(1, Math.asin(Math.min(1, Math.max(0, foot.at[1]) / 0.085)) / foot.pitch) : 1);
+      const cut = (z: number, y: number, a: number, b: number): Oval => {
+        const way = z > pivot ? toes : q;
+        return [from(ground, way, 0, y, z - pivot), v3(a).applyQuaternion(way), v3(0, b, 0).applyQuaternion(way)];
+      };
       fig.stretch(uppers[i]!, [cut(-0.078, 0.052, 0.018, 0.022), cut(-0.062, 0.062, 0.036, 0.04), cut(-0.01, 0.075, 0.042, 0.053), cut(0.05, 0.068, 0.043, 0.047), cut(0.115, 0.05, 0.049, 0.033), cut(0.17, 0.044, 0.045, 0.028), cut(0.205, 0.038, 0.022, 0.016)]);
       fig.stretch(soles[i]!, [cut(-0.084, 0.014, 0.024, 0.014), cut(-0.05, 0.014, 0.041, 0.0145), cut(0.03, 0.016, 0.037, 0.013), cut(0.12, 0.013, 0.052, 0.0125), cut(0.208, 0.016, 0.024, 0.012)]);
     });
