@@ -147,6 +147,7 @@ Each line leads to a section with commands that you can copy. `fconc robot-docs 
 | [See how much lies in stock](#see-how-much-cement-lies-in-stock) | `twin stock` |
 | [Follow prices, construction and Canada](#follow-prices-construction-and-canada) | `twin trends` |
 | [See what cement sold for](#see-what-cement-sold-for) | `twin price` |
+| [See what cement and concrete cost to make](#see-what-cement-and-concrete-cost-to-make) | `twin cost` |
 | [See what concrete costs in place](#see-what-concrete-costs-in-place) | `twin bids` |
 | [See what the kilns burned](#see-what-the-kilns-burned) | `twin energy` |
 | [See where each power plant's ash went](#see-where-each-power-plants-fly-ash-went) | `twin ash` |
@@ -2120,7 +2121,8 @@ overhaul is planned for 5 April.
 | 5 April, as planned | 833 | 79,863 | 156,296 |
 | not at all | 580 | 32,879 | 89,033 |
 
-- **Begin at once.** Up to 22 February the day hardly matters. Every week after that costs more.
+- **Begin at once.** Up to 22 February the day hardly matters. Every week after that costs more. `twin cost` puts
+  dollars on the missing tons with `--tons-not-made`.
 - **The gap comes long after its cause.** With the overhaul in April a tenth of the plays have run short by 11 June and
   half of them by 2 August.
 - **`plan.stock` is there to be compared with your own count.** At the end of May one play in ten has less than 12,260
@@ -3063,6 +3065,43 @@ fconc twin price --year 2009
 
 `python3 -I tools/twin/price_table.py --check` rebuilds the table from the numbers in the repository.
 
+## See what cement and concrete cost to make
+
+`twin cost` shows what US plants spent to make a ton of cement and a yard of ready-mixed concrete in 2022, and each
+state's shares, wages and price of power. The numbers are from the Economic Census, which counts the plants once in
+five years, beside USGS's tons and price.
+
+```sh
+fconc twin cost
+fconc twin cost --state TX
+fconc twin cost --tons-not-made 41840
+```
+
+| In 2022 | A ton of cement | A yard of concrete |
+|---|---|---|
+| Materials, parts and packaging | $24.95 to $26.76 | $57.29 |
+| Fuels | $10.57 to $11.34 | $1.03 |
+| Electricity | $9.41 to $10.09 | $0.49 |
+| Pay | $11.66 to $12.51 | $15.85 |
+| Benefits | $3.98 to $4.27 | $4.40 |
+| Depreciation | $8.46 to $9.08 | $3.50 |
+| Left for the head office, interest, taxes and the owners | 34.0% of sales | 15.9% of sales |
+
+- **A ton that is not made loses about $90.** It saves its materials, fuels and electricity, $44.94 to $48.19, and
+  would have sold for $138.00. In the example of `kiln stock`, a kiln that is overhauled seven weeks earlier leaves
+  its plant 41,840 tons less short. The last command puts that at $3.8 to $3.9 million.
+- **Two agencies agree about the cement in concrete.** Ready-mix producers told Census what they paid for cement, and
+  USGS asked the sellers for the tons. At USGS's price the two are 0.1% apart for 2022 and 0.8% for 2017. Part of that
+  is luck: the first has the freight in it and the second has not.
+- **The count of 2017 is not good enough for dollars.** It has a sixth less sales than USGS's tons and price ask for,
+  14.3% less electricity, and so few yards of concrete that each would hold 254.5 kg of cement. Three rules, written
+  down before the results, leave 2017 with shares of sales alone. 2022 passes all three.
+- **Power costs cement plants in California 12.17 cents a kWh and in Texas 5.25.** For 14 of the 25 states
+  with a cement plant Census withholds the number, because it would show one company's.
+- **It is no plant's cost.** It is the mean of an industry in dollars of 2022, and Census filled in part of it itself.
+
+`python3 -I tools/twin/cost_table.py --check` rebuilds the table from the numbers in the repository.
+
 ## See what concrete costs in place
 
 `twin bids` prints what California's highway agency, Caltrans, agreed to pay for concrete on its own jobs: 23,805
@@ -3294,9 +3333,15 @@ days, so both meet the same orders and traffic. There are three:
 | `punctual` | 45,203 | 19,667 | 17,379 to 21,956 | 69.2% |
 | Ceiling | 53,981 | | | |
 
-These are toy dollars: the costs are sourced, and the plants, orders and traffic are made up. The ceiling leaves out all
-waiting, so the best dispatcher possible is probably below it, and `punctual` is closer to that one. `play` shows the
-ceiling of its day, and `env` shows it when the day is over.
+The ceiling leaves out all waiting, so the best dispatcher possible is probably below it, and `punctual` is closer to
+that one. `play` shows the ceiling of its day, and `env` shows it when the day is over.
+
+These are toy dollars. The price of $185 a cubic yard, the materials of $112 and the truck hour of $78 are an
+illustrative case, the other five rates are assumed, and the plants, orders and traffic are made up. The order of the
+three does not hang on that. With the average US producer's price and materials of 2022 (`twin cost`: $110.02 and $57.29)
+the same plays earn 9,170, 21,923 and 27,292 dollars a day. The order also stays if truck hours, waiting crews or missing
+yards cost half or twice as much. For your own dollars take `lines`, the sum of each cost over the days, and `rules`, the
+rates behind it.
 
 `fconc gym loads` shows what happens to the concrete on the way:
 
@@ -4180,18 +4225,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 522 beads: 521 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 523 beads: 522 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 150 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 151 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 825 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 828 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

@@ -76,6 +76,13 @@ ELSEWHERE = {
         "19,827": "tools/twin/weather_daily.py: the days it compared",
     },
     "Dispatch a simulated ready-mix day": {
+        "185": "`price_yd3` in `rules`, in cents",
+        "112": "`material_yd3` in `rules`, in cents",
+        "110.02": "`fconc twin cost`: `concrete.price_usd_per_yard`",
+        "57.29": "`fconc twin cost`: the first of `concrete.costs`",
+        "9,170": "`lines` of both comparisons over 200 days, sales times 110.02 / 185, materials times 57.29 / 112",
+        "21,923": "the same sum",
+        "27,292": "the same sum",
         "110": "the `materials` line of 200 days: 940 cubic yards a day, in trucks of 8.5",
     },
     "Dispatch on a real map": {

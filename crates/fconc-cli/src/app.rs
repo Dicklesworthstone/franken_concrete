@@ -8,6 +8,7 @@ mod claims;
 mod closings;
 mod conservation;
 mod cores;
+mod cost;
 mod docks;
 mod doctor;
 mod econ;
@@ -603,6 +604,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::TwinStops => stops::stops(args)?,
         Verb::TwinStock => stock::stock(args)?,
         Verb::TwinPrice => price::price(args)?,
+        Verb::TwinCost => cost::cost(args)?,
         Verb::TwinEnergy => energy::energy(args)?,
         Verb::TwinSwing => swing::swing(args)?,
         Verb::TwinRun => months::run(args)?,

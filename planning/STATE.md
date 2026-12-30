@@ -32,6 +32,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | How do kilns stop and start again, and how many hours do they run? | `archive/twin/stops.json`, built by `tools/twin/stops_table.py`; `fconc twin stops` |
 | How much cement lies in stock, by district and month? | `archive/twin/stock.json`, built by `tools/twin/stock_table.py`; `fconc twin stock` |
 | What did cement sell for, by district and year, and how full were the kilns? | `archive/twin/price.json`, built by `tools/twin/price_table.py`; `fconc twin price` |
+| What do cement and concrete cost to make, and what does a ton lose that is not made? | `archive/twin/cost.json`, built by `tools/twin/cost_table.py` from the Economic Census of 2017 and 2022; `fconc twin cost` |
 | What did the kilns burn, how much heat, CO₂ and power is that, and what would another fuel have changed? | `archive/twin/energy.json`, built by `tools/twin/energy_table.py`; `fconc twin energy` |
 | What does a break after a few days say about the 28-day test? | `archive/twin/early.json`, built by `tools/twin/early_table.py` from the same tests; `fconc quality early` |
 | How often does concrete test low after a record of the same mix, and what average should a mix aim at? | `archive/twin/strength.json`, built by `tools/twin/strength_table.py` from the tests that `tools/twin/strength_extract.py` read out of a state's weekly lists; `fconc quality target` |

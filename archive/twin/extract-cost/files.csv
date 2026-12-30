@@ -1,0 +1,7 @@
+year,url,bytes,sha256,captured_at
+2017,https://www2.census.gov/programs-surveys/economic-census/data/2017/sector31/EC1731BASIC.zip,3539042,d32bd0d70f5bd19bf47bb11ac62c4a8a5cc9d7b3e003341edf38457356f9f8a1,2026-12-29T05:18:42Z
+2017,https://www2.census.gov/programs-surveys/economic-census/data/2017/sector31/EC1731MATFUEL.zip,60659,b348f6ffc774a8e173ca8e964326a2d706361d761130bd662b82dddac11092e6,2026-12-29T05:18:46Z
+2017,https://www2.census.gov/programs-surveys/economic-census/data/2017/sector00/EC1700NAPCSINDPRD.zip,12676124,b62d2a3c5ac2608de7a48abdcfe5d1da3372ba4bb3777ac5552d290592359d7c,2026-12-29T05:20:38Z
+2022,https://www2.census.gov/programs-surveys/economic-census/data/2022/sector31/EC2231BASIC.zip,4264760,eb1fd1a27a54550cffdaa1c19a97f2807547a47d15ed8c63ee14e97f04dbca0b,2026-12-29T05:14:20Z
+2022,https://www2.census.gov/programs-surveys/economic-census/data/2022/sector31/EC2231MATFUEL.zip,60125,79a04d901d78ac77f0063ec1ef7da426b508023e8cb3fc83f3372dc2ee7cb41e,2026-12-29T05:14:24Z
+2022,https://www2.census.gov/programs-surveys/economic-census/data/2022/sector00/EC2200NAPCSINDPRD.zip,13693518,371b91cb3f84313f9e95023c1aa488b4cf129777e9f347a1dd34c4d60bd4388d,2026-12-29T05:14:29Z

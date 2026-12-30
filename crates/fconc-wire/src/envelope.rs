@@ -70,6 +70,7 @@ impl Envelope {
             VerbOutput::TwinStops(_) => Some(b"\0fconc-compiled-stops-v1\0"),
             VerbOutput::TwinStock(_) => Some(b"\0fconc-compiled-stock-v1\0"),
             VerbOutput::TwinPrice(_) => Some(b"\0fconc-compiled-price-v1\0"),
+            VerbOutput::TwinCost(_) => Some(b"\0fconc-compiled-cost-v1\0"),
             VerbOutput::TwinEnergy(_) => Some(b"\0fconc-compiled-energy-v1\0"),
             VerbOutput::TwinSwing(_) => Some(b"\0fconc-compiled-swing-v1\0"),
             VerbOutput::TwinRun(_) => Some(b"\0fconc-compiled-run-v1\0"),
@@ -141,6 +142,7 @@ impl Envelope {
                     | VerbOutput::TwinStops(_)
                     | VerbOutput::TwinStock(_)
                     | VerbOutput::TwinPrice(_)
+                    | VerbOutput::TwinCost(_)
                     | VerbOutput::TwinEnergy(_)
                     | VerbOutput::TwinSwing(_)
                     | VerbOutput::TwinPour(_)
@@ -152,8 +154,8 @@ impl Envelope {
                     | VerbOutput::QualityEarly(_)
             ) {
                 // From a sample, of the railroads' waybills or two kilns of a hundred, or between two yearly counts, or
-                // a survey that USGS completed with estimates, or tons of fuel times a usual heat, or measured peaks
-                // and strengths beside those that a rule gives.
+                // a survey that USGS or Census completed with estimates, or tons of fuel times a usual heat, or
+                // measured peaks and strengths beside those that a rule gives.
                 (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Estimated)
             } else if matches!(output, VerbOutput::TwinHeat(_)) {
                 // Physics solved from the inputs that reports print, beside what was measured there. How far off it is

@@ -2956,6 +2956,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinCost"
+name = "twin cost"
+cluster = "twin"
+summary = "Show what US plants spent to make a ton of cement and a yard of ready-mixed concrete in 2022, what a ton of cement that is not made loses, and each state's shares, wages and price of power."
+input_schema = "FMT-TWIN-COST-IN-1"
+output_schema = "FMT-TWIN-COST-OUT-1"
+arguments = ["--state XX (optional; a two-letter code in capitals)", "--tons-not-made N (optional; a whole number of metric tons of cement, 1 to 1000000000, such as the shortage that fconc kiln stock tells)"]
+examples = ["fconc twin cost", "fconc twin cost --state TX", "fconc twin cost --tons-not-made 38023"]
+mistakes = ["Taking the industry's mean for one plant's cost.", "Reading `left` as profit; the head office, interest and income taxes still come out of it.", "Subtracting the states from the nation to find a withheld number; other cells are withheld so that this fails.", "Adding `repairs_in_other_expenses` to the other costs; it is a part of `other_expenses`.", "Using these dollars for today without saying so; they are of 2022, and the next count is of 2027."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-COST-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "states listed by fconc twin cost"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinEnergy"
 name = "twin energy"
 cluster = "twin"

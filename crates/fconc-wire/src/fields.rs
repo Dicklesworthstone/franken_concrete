@@ -5142,4 +5142,41 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
         ],
     ),
+    (
+        &["FMT-TWIN-COST-OUT-1"],
+        &[
+            (
+                "cement, concrete",
+                "The two industries in the year `year`: cement plants (NAICS 327310) and ready-mix producers (327320). `places` are plants, `sales_usd` what they sold at the gate, without delivery. `made_t` are the metric tons of cement that USGS counts as made in the country, `kwh_per_t` the power that USGS says they took, and `price_usd_per_t` USGS's average before delivery. `yards` are cubic yards that Census counted, and `price_usd_per_yard` their average at the gate.",
+            ),
+            (
+                "usd_per_hour, cents_per_kwh, yards_per_hour",
+                "Wages of production workers for an hour of work, without benefits; what was paid for a kWh; cubic yards of concrete for an hour of a production worker. By Census's definition who delivers is no production worker, but the hours of the ready-mix producers are so many that most must have counted their drivers.",
+            ),
+            (
+                "costs",
+                "`share` is percent of sales, `share_2017` the same five years earlier. `usd_per_t` has two numbers: dollars over the tons that USGS counts, and the share of USGS's price. `materials` are materials, parts and packaging with the freight to the plant, without fuels and power. `work_let_out` is work on the plant's own materials that others did. `goods_sold_on` were bought and sold as they were. `pay` is before taxes, of everybody at the plants. `repairs_in_other_expenses` is a part of `other_expenses` and not one more cost. `left` is what the listed costs leave of the sales; it is not profit.",
+            ),
+            (
+                "not_made",
+                "What a metric ton of cement saves if it is not made (its materials, fuels and electricity), and what it loses: the price less that. `asked` has the dollars for the tons of --tons-not-made, or null.",
+            ),
+            (
+                "concrete.materials",
+                "What was named of the materials that ready-mix producers bought, in percent. Almost half of the dollars were not named to Census; they are taken to be like the others only in `checks`.",
+            ),
+            (
+                "states",
+                "One row for each industry in a state, with shares of sales in percent. Null is withheld by Census because it would show one company's number. It is not zero.",
+            ),
+            (
+                "estimated",
+                "Census's code, 0 to 9, for how much of the sales it did not get from the companies and filled in from earlier years or the mean of the industry; more for a higher code. Census's glossary does not say which percentages a code stands for. Null where the number itself is withheld.",
+            ),
+            (
+                "checks",
+                "`rules` were written down before the results. `ways_apart`: by how many percent USGS's price is above sales over tons made; beyond 15 no dollars a ton are told. `kwh_apart`: Census's kWh against USGS's; beyond 10 only the price of a kWh is used. `cement_kg_per_yard`: cement that went to ready-mix producers by USGS over the yards that Census counted; outside 180 to 240 nothing is told a yard. `cement_bought` was looked at after the rules: the dollars that ready-mix producers paid for cement, if the unnamed materials are like the named ones, beside USGS's tons at USGS's price. The first has the freight to the producer in it and the second has not, so they should be a little apart.",
+            ),
+        ],
+    ),
 ];

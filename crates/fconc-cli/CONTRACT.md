@@ -1884,6 +1884,28 @@ answers of BLS.
 - `tests/twin_price.rs` holds the command to the answers in `fixtures/twin/price_answers.json`, which `price_table.py
   --write` works out in another language from the same table.
 
+## What cement and concrete cost to make (BD-146)
+
+`twin cost [--state XX] [--tons-not-made N]` answers from `archive/twin/cost.json`, compiled in, and emits
+`FMT-TWIN-COST-OUT-1`. It reads no file. `tools/twin/cost_table.py` builds the table from the Economic Census of 2017
+and 2022 and from USGS's yearbooks.
+
+- The envelope says `Derived`, `ObservedPublic` and `Estimated`: Census filled in part of the numbers. `scope` is
+  `MeanOfAnIndustry`. The answer is dated by `last_evidence_us`, and its input hash covers the emitted data.
+- `cement` and `concrete` have each cost as a share of sales in 2022 and 2017, and in dollars of 2022 for a metric
+  ton, by two ways, and for a cubic yard.
+- `not_made` takes it that a ton of cement that is not made saves its materials, fuels and electricity and nothing
+  else, and that the price stays. `asked` is null without `--tons-not-made`; with it, the dollars are whole ones, half
+  a dollar up.
+- `states` has a row for each industry in each state, or in the one of `--state`. A number that Census withheld is
+  null. The program never works one out from the others.
+- `checks` has the three rules and what they found for both years. A test holds the sentence in `limitation` to it.
+- A state without either industry, and tons that are not a whole number from 1 to 1,000,000,000, are usage errors
+  (exit 2).
+- No row says what one plant spends.
+- `tests/twin_cost.rs` holds the command to the answers in `fixtures/twin/cost_answers.json`, which `cost_table.py
+  --write` works out in another language from the same table.
+
 ## What the kilns burned (BD-123)
 
 `twin energy [--year YYYY] [--replace FUEL --with FUEL --percent N]` answers from `archive/twin/energy.json`, compiled
