@@ -118,6 +118,9 @@ struct Sizes {
     gain: usize,
     /// The longest repair.
     length: usize,
+    /// It breaks once in so many hours of running, and then every length of the repair is equally likely.
+    gap: i64,
+    times: i64,
     /// What each value grows by for a unit that the silo lacks.
     lack: Vec<i64>,
 }
@@ -135,11 +138,15 @@ impl Sizes {
         2 * self.row(value, mask) + if on { self.levels } else { 0 }
     }
 
-    /// The value for a silo of `level` less `down`. Below zero it lacks something, `times` over.
-    fn below(&self, rows: &[i64], value: usize, level: usize, down: usize, times: i64) -> i64 {
-        match level.checked_sub(down) {
-            Some(left) => rows[left],
-            None => rows[0] + self.lack[value] * times * i64::try_from(down - level).expect("a silo is small"),
+    /// What an hour of running leads to, for each content of the silo that is `wanted`. `runs` are the values of a
+    /// running mill an hour later, from the content that this hour adds; `sums` are those of a repair; `extra` is this
+    /// hour's own.
+    fn run(&self, runs: &[i64], sums: &[i64], extra: i64, wanted: impl Fn(usize) -> bool, out: &mut [i64]) {
+        let (often, every) = (self.times * (self.gap - 1), self.times * self.gap);
+        for (level, ((out, run), sum)) in out.iter_mut().zip(runs).zip(sums).enumerate() {
+            if wanted(level) {
+                *out = ((run + extra) * often + sum).div_euclid(every);
+            }
         }
     }
 
@@ -151,6 +158,22 @@ impl Sizes {
                 other.copy_from_slice(unpaid);
             }
         }
+    }
+}
+
+/// A row for a silo that has `down` steps less. Below zero it lacks something, and each step adds `lack`.
+fn less(rows: &[i64], lack: i64, down: usize, out: &mut [i64]) {
+    let empty = down.min(rows.len());
+    for (level, out) in out[..empty].iter_mut().enumerate() {
+        *out = rows[0] + lack * i64::try_from(down - level).expect("a silo is small");
+    }
+    out[empty..].copy_from_slice(&rows[..rows.len() - empty]);
+}
+
+/// The values of a mill that runs where it `wants` to and stands elsewhere.
+fn choose(wants: &[bool], run: &[i64], stand: &[i64], new: &mut [i64]) {
+    for (((new, wants), run), stand) in new.iter_mut().zip(wants).zip(run).zip(stand) {
+        *new = if *wants { *run } else { *stand };
     }
 }
 
@@ -177,6 +200,7 @@ pub fn work_out(
     let small = |n: i64| usize::try_from(n).expect("a silo is small");
     let (unit, high) = (mill.unit(), mill.high());
     let count = periods.len();
+    let times = 2 * mill.repair - 1;
     let mut lack = vec![0; 3 + 2 * count];
     lack[COST] = mill.lost * unit / 100;
     lack[SHORT] = unit * ONE / 100;
@@ -186,26 +210,34 @@ pub fn work_out(
         levels: small(high / unit) + 1,
         step: small(mill.share / unit),
         gain: small((100 - mill.share) / unit),
-        length: small(2 * mill.repair - 1),
+        length: small(times),
+        gap: mill.gap,
+        times,
         lack,
     };
     let Sizes { values, masks, levels, step, gain, length, .. } = sizes;
-    let times = 2 * mill.repair - 1;
     let content = |level: usize| i64::try_from(level).expect("a silo is small") * unit;
     let cheapest = periods.iter().map(|period| period.energy).min().expect("a tariff has a period");
 
     // What is left at the end is worth the energy that it would take in the cheapest period.
     let mut now = vec![0; 2 * values * masks * levels];
+    let mut new = now.clone();
     for (place, cost) in now[..2 * masks * levels].iter_mut().enumerate() {
         *cost = -(content(place % levels) * cheapest / 100);
     }
-    let stands = |now: &[i64]| -> Rows {
-        now.chunks_exact(2 * levels).flat_map(|states| states[..levels].iter().copied()).collect()
+    let stands = |now: &[i64], rows: &mut [i64]| {
+        for (row, states) in rows.chunks_exact_mut(levels).zip(now.chunks_exact(2 * levels)) {
+            row.copy_from_slice(&states[..levels]);
+        }
     };
+    let mut stand: Rows = vec![0; values * masks * levels];
+    stands(&now, &mut stand);
     // later[k]: a mill that stands k + 1 hours from now, up to the end of the year. After it nothing more is drawn.
-    let mut later = VecDeque::from([stands(&now)]);
+    let mut later = VecDeque::from([stand.clone()]);
     // The sum of `later` over a repair that begins now, each hour with what the silo has lost till then.
-    let mut sums: Rows = later[0].iter().map(|value| value * times).collect();
+    let mut sums: Rows = stand.iter().map(|value| value * times).collect();
+    let mut broken = sums.clone();
+    let (mut run, mut old) = (vec![0; levels], vec![0; levels]);
     let mut found = vec![Vec::new(); asked.len()];
     let mut wants = vec![false; 2 * masks * levels];
 
@@ -221,63 +253,71 @@ pub fn work_out(
         // The hour after the longest repair leaves the sum. Behind the end of the year it is the end itself.
         let last = later.len() - 1;
         let gone = if last >= length { length } else { last };
-        let mut broken = vec![0; sums.len()];
-        for value in 0..values {
-            for mask in 0..masks {
-                let row = sizes.row(value, mask);
-                let [next, sum, old] = [&later[0], &sums, &later[gone]].map(|rows| &rows[row..row + levels]);
-                for level in 0..levels {
-                    broken[row + level] = sizes.below(next, value, level, step, 1)
-                        + sizes.below(sum, value, level, step, times)
-                        - sizes.below(old, value, level, step * (gone + 1), 1);
-                }
+        for place in 0..values * masks {
+            let (row, lack) = (place * levels..(place + 1) * levels, sizes.lack[place / masks]);
+            // A mill that stands in this hour, or one whose repair begins in it.
+            less(&later[0][row.clone()], lack, step, &mut stand[row.clone()]);
+            less(&sums[row.clone()], lack * times, step, &mut broken[row.clone()]);
+            less(&later[gone][row.clone()], lack, step * (gone + 1), &mut old);
+            for ((broken, stand), old) in broken[row.clone()].iter_mut().zip(&stand[row]).zip(&old) {
+                *broken += stand - old;
             }
         }
-        sums = broken;
+        std::mem::swap(&mut sums, &mut broken);
 
         let bit = 1 << period;
         let Period { energy, month: charge } = periods[period];
-        let mut new = vec![0; now.len()];
         for mask in 0..masks {
-            let unpaid = mask & bit == 0;
-            for on in [false, true] {
-                let more = |value: usize| match value {
-                    COST => energy + if on { 0 } else { mill.start } + if unpaid { charge } else { 0 },
-                    STARTS => i64::from(!on) * ONE,
-                    SHORT => 0,
-                    _ if value == 3 + period => ONE,
-                    _ if value == 3 + count + period => i64::from(unpaid) * ONE,
-                    _ => 0,
+            let unpaid = i64::from(mask & bit == 0);
+            let (off, on) = wants[sizes.state(0, mask, false)..][..2 * levels].split_at_mut(levels);
+            for value in 0..values {
+                let row = sizes.row(value, mask);
+                let (stand, sums) = (&stand[row..][..levels], &sums[row..][..levels]);
+                let runs = &now[sizes.state(value, mask | bit, true)..][gain.min(levels)..levels];
+                let (new_off, new_on) = new[2 * row..][..2 * levels].split_at_mut(levels);
+                // What an hour of running adds, and what a start does.
+                let (extra, start) = match value {
+                    COST => (energy + unpaid * charge, mill.start),
+                    STARTS => (0, ONE),
+                    _ if value == 3 + period => (ONE, 0),
+                    _ if value == 3 + count + period => (unpaid * ONE, 0),
+                    _ => (0, 0),
                 };
-                let chosen = sizes.state(0, mask, on);
-                for value in 0..values {
-                    let (row, to) = (sizes.row(value, mask), sizes.state(value, mask, on));
-                    let runs = &now[sizes.state(value, mask | bit, true)..][..levels];
-                    let next = &later[0][row..row + levels];
-                    let extra = more(value);
-                    for level in 0..levels {
-                        let stand = sizes.below(next, value, level, step, 1);
-                        // Once in `gap` hours it breaks, and then every length of the repair is equally likely.
-                        let run = || {
-                            let good = (runs[level + gain] + extra) * times * (mill.gap - 1);
-                            (good + sums[row + level]).div_euclid(mill.gap * times)
-                        };
-                        if value == COST {
-                            wants[chosen + level] = level + gain < levels
+                if value > STARTS {
+                    // Whether the mill ran before makes no difference to what running leads to.
+                    sizes.run(runs, sums, extra, |level| off[level] || on[level], &mut run);
+                    choose(off, &run, stand, new_off);
+                    choose(on, &run, stand, new_on);
+                    continue;
+                }
+                for (ran, extra, wants, new) in
+                    [(false, extra + start, &mut *off, new_off), (true, extra, &mut *on, new_on)]
+                {
+                    let least = value == COST && rule == Rule::Best;
+                    if value == COST {
+                        for (level, wants) in wants.iter_mut().enumerate() {
+                            *wants = level + gain < levels
                                 && match rule {
-                                    Rule::Best => run() < stand,
-                                    Rule::UntilFull => on || content(level) <= high * 2 / 3,
-                                    Rule::NeverIn(dear) => period != dear && (on || content(level) <= high * 9 / 10),
+                                    Rule::Best => true,
+                                    Rule::UntilFull => ran || content(level) <= high * 2 / 3,
+                                    Rule::NeverIn(dear) => period != dear && (ran || content(level) <= high * 9 / 10),
                                 };
                         }
-                        new[to + level] = if wants[chosen + level] { run() } else { stand };
                     }
+                    sizes.run(runs, sums, extra, |level| wants[level], &mut run);
+                    if least {
+                        for ((wants, run), stand) in wants.iter_mut().zip(&run).zip(stand) {
+                            *wants &= run < stand;
+                        }
+                    }
+                    choose(wants, &run, stand, new);
                 }
             }
         }
-        now = new;
-        later.push_front(stands(&now));
-        later.truncate(length + 1);
+        std::mem::swap(&mut now, &mut new);
+        let mut rows = if later.len() > length { later.pop_back().expect("it has hours") } else { stand.clone() };
+        stands(&now, &mut rows);
+        later.push_front(rows);
         for (found, (_, mask)) in found.iter_mut().zip(asked).filter(|(_, (hour, _))| *hour == at) {
             let begins = sizes.state(0, *mask, false);
             let wants = &wants[begins..begins + levels];
