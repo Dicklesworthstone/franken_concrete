@@ -87,7 +87,8 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 ## Waiting for the owner
 
 - Accept or change IR-31, the ruling that adds the bridge beads.
-- A second user account on the machine, for the live sealer test (BD-096).
+- A second user account on the machine, for the live sealer test (BD-096). `tools/seal_host.sh` makes it, once `sudo`
+  asks the agents' account for a password. Without that a second account hides nothing from an agent.
 - Which second disk keeps the archive (OPEN-ARCHIVE-01, BD-094).
 - Who runs the capture calendar of §44.3.
 - May the repository publish facts (mill, terminal, town) read from state lists whose terms say nothing about copying?

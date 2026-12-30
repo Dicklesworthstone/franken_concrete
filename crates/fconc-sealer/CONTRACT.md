@@ -60,6 +60,8 @@ files look like the sealer's own, and the finding is `same-user`.
 
 It cannot see a person who uses both accounts, a client who later becomes the administrator, access that an ACL grants,
 or ids lent by a directory service instead of `/etc/subuid`. It says who wrote a file, not who is behind that user.
+A client that can become the administrator without a password is measured as `separated` and can still read the key.
+So the second user's test tries `sudo -n true` first and fails if that works.
 
 ## Invariants
 
@@ -131,6 +133,8 @@ Owns `FCONC-REF-519` (`PinMoveInCampaign`), `FCONC-REF-601` (`SealedTruthOutside
 
 - `tests/seal_battery.rs` attacks the shipped program as its own process, from the sealer's own user. Its ignored test
   does the same, and more, against a sealer that another user runs; `cargo run -p xtask -- check-seal-live` runs both.
+- `tools/seal_host.sh` gives the sealer an account of its own on a Mac and starts it there. A person runs it with
+  `sudo`; `--print` only shows its commands. It has not been run yet.
 - `tests/engine.rs` checks the rules at chosen instants, and `tests/restart.rs` the journal.
 
 ## What it does not claim

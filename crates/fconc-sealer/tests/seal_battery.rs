@@ -476,6 +476,10 @@ fn the_program_refuses_exposed_secrets_and_the_old_flag() {
 fn a_second_user_gets_nothing() {
     let given = |name: &str| PathBuf::from(std::env::var_os(name).unwrap_or_else(|| panic!("{name} is not set")));
     let (socket, secret) = (given("FCONC_SEAL_SOCKET"), given("FCONC_SEAL_SECRET_DIR"));
+    // Attack 40: become the administrator, for whom no file is closed. The sealer cannot see that a client may, and
+    // every other attack here would still fail.
+    let raised = Command::new("sudo").args(["-n", "true"]).stdin(Stdio::null()).output();
+    assert!(!raised.is_ok_and(|done| done.status.success()), "this user becomes the administrator without a password");
     let run = fresh();
     attack(&socket, true, &run);
     receipt(&socket, true, &run);
