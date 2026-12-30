@@ -417,13 +417,15 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const there = want.from * (r.narrow() ? 1.4 : 1);
     const from = drawnAt || there;
     const k = look === "city" ? (from / want.from) ** 0.72 : Math.max(1, from / TRUE[look]) ** 0.72;
+    // From no height does a look draw anything larger than the city does, or every plant would swell up as the camera leaves for a truck.
+    const high = (from / LOOKS.city.from) ** 0.72;
     const soft = size.truck && s ? 1 - Math.exp(-s * 4.5) : 1;
     // The camera flies in faster than they glide. On the way nothing looks larger than it does there, or the camera would end up
     // inside a truck. And nothing is ever smaller than it is.
     const most = look === "city" ? Infinity : Math.max(1, from / there);
     const glide = (was: number, to: number) => clamp(was ? was * (Math.max(1, to) / was) ** soft : to, 1, most);
-    size.truck = glide(size.truck, want.truck * k);
-    size.place = glide(size.place, want.place * k);
+    size.truck = glide(size.truck, Math.min(want.truck * k, LOOKS.city.truck * high));
+    size.place = glide(size.place, Math.min(want.place * k, LOOKS.city.place * high));
     // On the way up from a truck to the city it is the same, the other way round.
     const down = look === "truck" || (look === "city" && !r.still);
     truth = look === "truck" || (down && truth) ? smooth(clamp((2.6 - size.truck) / 1.5)) : 0;
