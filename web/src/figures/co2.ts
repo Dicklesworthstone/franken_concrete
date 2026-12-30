@@ -42,7 +42,7 @@ export const BEFORE = 777;
 export default figure<State, Data>({
   state: { ...FILED },
   needs: "kiln carbon",
-  show: { gas: (v) => (v ? `${v}% of its heat` : "none"), heat: (v) => `${fmt(v, 2)} million Btu a ton`, clinker: (v) => `${v}%` },
+  show: { gas: (v) => (v ? `${v}%` : "none"), heat: (v) => `${fmt(v, 2)} million Btu a ton`, clinker: (v) => `${v}%` },
   async run(ask, s) {
     const { plant, kilns, among_plants } = (await ask(args, files(s))).data;
     const cement = Number(plant.cement_t);
