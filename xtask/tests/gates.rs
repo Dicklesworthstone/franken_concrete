@@ -568,7 +568,7 @@ fn e2e_xtask_check_all_binary() {
         "GATE-TICKET-LIMIT-01 check-ticket-limit: 5 of 5 cases: no limit refuses 102",
         "atlas edges over 16 crates; 0 unsatisfiable",
         "GATE-ATLAS-DAG-01 check-atlas-dag: 16 of 16 rows state contract maturity",
-        "GATE-FA-02 check-fa-link: 4 FC lock(s) read (Cargo.lock, web/engine/Cargo.lock, web/physics/Cargo.lock, workers/fsim/Cargo.lock)",
+        "GATE-FA-02 check-fa-link: 5 FC lock(s) read (Cargo.lock, web/engine/Cargo.lock, web/physics/Cargo.lock, web/physics/column/Cargo.lock, workers/fsim/Cargo.lock)",
         "GATE-CAPSULE-01 check-capsule: 10 of 10 recompute-set scripts",
         "GATE-CLOSURE-01 check-closure: 2 targets x 2 closures (production roots: fconc-cli, fconc-sealer, fconc-verify;",
         "GATE-CLOSURE-01 check-closure: unstable = a resolved feature in registries/unstable_features.toml (nightly-outcome-try)",
