@@ -62,7 +62,7 @@ Build again whenever `crates/` or `registries/` changes. The site offers only th
 | `src/look.ts`, `studio.ts`, `jank.ts` | Photograph one scene, photograph one model, and measure how smoothly a page runs |
 | `engine/` | The small crate and script that produce the WebAssembly build |
 | `physics/` | The crate that moves the machines, built on FrankenSim. It has its own README |
-| `worker.js`, `wrangler.jsonc` | The Cloudflare Worker: `www` goes to the apex, and the engine gets its content type |
+| `worker.js`, `wrangler.jsonc` | The Cloudflare Worker: `www` goes to the apex, and the engine gets its content type and goes out as the build packed it |
 
 ## How the 3D stays smooth
 
@@ -97,9 +97,19 @@ The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling
 - On a phone held sideways the scene keeps to the left, as high as the window, while its controls and readings pass on the right.
 - On one column a scene's controls stand below it. The scene opens at its full height, scrolls away until 38% of the screen is left, and stays there under the bar until the last reading has passed (`.place` in `styles/4-labs.css`). Its canvas never changes size. It moves down inside its frame as the frame moves up, tied to the scroll by the styles, or by a few lines in `client/home.ts` where a browser can't do that. Half of what is cut off goes from the foot of the picture; a view whose subject stands low says less with `--foot`. The `stays` part of `src/smoke.ts` checks that every scene can be seen from its first and last control.
 
-A control that is used before its figure is listening counts as soon as it is (`takeOver` in `client/controls.ts`), and a script that doesn't arrive is asked for again (`client/sure.ts`).
+A control that is used before its figure is listening counts as soon as it is (`takeOver` in `client/controls.ts`). An answer never moves the control that asked for it: a panel starts with the room that most of its answers need (`--says` in `styles/4-labs.css`) and keeps that of the longest one so far (`steady` in `client/controls.ts`). `src/smoke.ts` measures where every button and slider stands before and after its answer.
 
 `bun src/jank.ts out` scrolls through a build the way an impatient reader does. It lists slow frames, long stops with the function that caused them, layout shifts, and any canvas that went blank or jumped. `--firefox --window` does it in a Firefox window, since a hidden one composes the page on the processor. `--phone --slow 4` does it on a phone with a processor four times slower, and `--resize` changes the window's size on the way. It takes an address too. Look for no frame over 50 ms while scrolling, no layout shift and no blank canvas.
+
+## How a page loads
+
+- The build writes into every page with figures which scripts each of its scenes and figures needs (`partsOf` in `src/build.ts`, read by `client/parts.ts`). A scene asks for all of them at once. A browser left to itself finds them one after the other, in seven rounds.
+- Whatever doesn't arrive is asked for again: files through `bring` and `cached` in `client/sure.ts`, workers through `hired`, and the page's own scripts and styles through `mend`, which stands in the head of every page. Fetch the scripts of a part before importing it. Safari never asks again for a script that another one imports, and a worker whose script got lost says nothing of the reason.
+- The drawing worker once had 15 seconds to answer before the page drew for itself, and a slow line or one lost request used them up. From then on every scene was built between the pictures of a page that somebody was scrolling. Now it has a minute, and when its script gets lost another worker is hired.
+- The engine is 13 MB, and the build packs it to 2.9 (`pack` in `src/build.ts`). `worker.js` sends it like that to every browser that takes brotli. It comes when a pointer reaches a figure, or when a figure has stood in the middle of the screen for a second, unless the reader saves data. Opening a page never fetches it.
+- Until the engine is there, the four switches at the top of the front page answer from the sixteen mornings it played when the site was built (`broken` in `src/tables.ts`). The panel says "Stored answer", and then the engine plays the same morning itself.
+
+The `tunnel` part of `src/smoke.ts` loses every script, stylesheet and engine file once, and `ahead` holds the engine back.
 
 ## Adding a figure
 
