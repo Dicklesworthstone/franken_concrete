@@ -102,8 +102,9 @@ export async function makeSite(light: boolean): Promise<Site> {
 
   /* ---------- People ---------- */
   const people: [x: number, y: number, z: number, yaw: number, pose: PoseName, vest: string, helmet: string][] = [
-    [-2.7, 0, -5.4, 0.5, "ease", "#e2e64a", "#f2f2ee"],
-    [-3.5, 0, -4.5, 2.2, "ease", "#ff7a2a", "#e9b21c"],
+    // On the concrete way, which slopes to its sides.
+    [-2.7, -0.02, -5.4, 0.5, "ease", "#e2e64a", "#f2f2ee"],
+    [-3.5, -0.035, -4.5, 2.2, "ease", "#ff7a2a", "#e9b21c"],
     // Beside the road, on the grass.
     [6.2, -0.1, 8.6, -2.2, "ease", "#e2e64a", "#f2f2ee"],
   ];
