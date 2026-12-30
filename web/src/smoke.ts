@@ -40,20 +40,35 @@ async function visit(browser: Browser, name: string, path: string, options: Brow
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   const asked: string[] = [];
-  // WebKit says this of a script that it was still fetching when the test left the page (tried: only then). On a page that stays it is a fault.
+  // From the moment a reader leaves until the next page is there, WebKit refuses the old one whatever it asks for: a script, a
+  // fetch (it speaks of access control) or a worker (which fails without a word). Tried: only then. On a page that stays it is a fault.
   const cutOff: Promise<unknown>[] = [];
+  const refused = (text: string) =>
+    name.startsWith("WebKit") && (text === "Importing a module script failed." || (text.includes(` ${base}/`) && /due to access control checks\.$/.test(text)) || /^The \w+ stopped\. undefined$/.test(text));
+  const unlessLeft = (fault: string) => {
+    const from = page.url().split("#")[0];
+    const left = page.waitForEvent("framenavigated", { predicate: (f) => f === page.mainFrame() && f.url().split("#")[0] !== from, timeout: 10_000 });
+    cutOff.push(left.catch((e: Error) => /has been closed/.test(e.message) || faults.push(fault)));
+  };
   page.on("pageerror", (e) => {
-    const fault = `${name} ${page.url().slice(base.length)}: ${e.message}${e.stack ? ` (${e.stack.split("\n")[0]!.slice(0, 200)})` : ""}`;
-    if (!name.startsWith("WebKit") || e.message !== "Importing a module script failed.") return void faults.push(fault);
-    cutOff.push(page.waitForEvent("framenavigated", { predicate: (f) => f === page.mainFrame(), timeout: 2000 }).catch(() => faults.push(fault)));
+    // Playwright takes a refusal for an error with a name, and cuts it at its first colon. The stack has all of it.
+    const whole = e.stack?.split("\n")[0] ?? "";
+    const fault = `${name} ${page.url().slice(base.length)}: ${e.message}${whole ? ` (${whole.slice(0, 200)})` : ""}`;
+    if (refused(e.message) || refused(whole)) unlessLeft(fault);
+    else faults.push(fault);
   });
   page.on("crash", () => faults.push(`${name} ${path}: the page crashed`));
-  // WebKit calls it a matter of access control when the reader leaves while something of our own is still loading.
-  // And it fetches pages ahead only over HTTPS, which the site has and this server hasn't.
+  // WebKit fetches pages ahead only over HTTPS, which the site has and this server hasn't.
   // Playwright puts a script of its own into every worker in Firefox, and it complains when the reader leaves while that loads.
-  const cut = (text: string) => /^\[JavaScript Error: "NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\//.test(text) || (text.includes(` ${base}/`) && /due to access control checks\.$/.test(text)) || (base.startsWith("http:") && text === "Prefetch request denied: URL must be secure (HTTPS)");
+  const cut = (text: string) => /^\[JavaScript Error: "NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\//.test(text) || (base.startsWith("http:") && text === "Prefetch request denied: URL must be secure (HTTPS)");
   // A machine whose engine gives up says so in a warning. So does a browser of a shader that doesn't compile, and what it should draw is missing.
-  page.on("console", (m) => !cut(m.text()) && (m.type() === "error" || /^The \w+ stopped\.|^The fine ground|program not valid|no valid shader program/.test(m.text())) && faults.push(`${name}: console: ${m.text().slice(0, 200)}`));
+  page.on("console", (m) => {
+    const text = m.text();
+    if (cut(text) || (m.type() !== "error" && !/^The \w+ stopped\.|^The fine ground|program not valid|no valid shader program/.test(text))) return;
+    const fault = `${name}: console: ${text.slice(0, 200)}`;
+    if (refused(text)) unlessLeft(fault);
+    else faults.push(fault);
+  });
   page.on("request", (r) => {
     asked.push(r.url());
     // Cloudflare adds its own visit counter to the live site. The build has none.
