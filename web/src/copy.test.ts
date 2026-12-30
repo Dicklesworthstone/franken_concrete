@@ -981,7 +981,7 @@ test.skipIf(!knows.has("mill bill"))("a mill's year on a tariff: the parts of th
 test.skipIf(!knows.has("kiln stock"))("a plant's stock: the first setting is the engine's example, and the field of plays adds up", async () => {
   const example = JSON.parse(readFileSync(new URL("../../fixtures/kiln_stock/in_the_overhaul.json", import.meta.url), "utf8"));
   expect(ahead.input(lasting.state)).toEqual(example);
-  says("With 30,000 tons of clinker on June 28 it’s 326, and on July 5 it’s 900");
+  says("One ship of clinker *prevents 583 of 909 shortages*.");
   const [plant, region] = [await lasting.run(ask, lasting.state), await lasting.run(ask, { ...lasting.state, who: "region" })];
   expect([plant.bare.plays, plant.plan.plays, region.bare.plays, region.plan.plays]).toEqual([909, 326, 946, 206]);
   expect([ahead.until(plant.weeks), plant.weeks[2], plant.weeks[3]]).toEqual([2, 326, 900]);
@@ -1022,8 +1022,8 @@ test.skipIf(!knows.has("kiln year"))("a kiln's overhaul: the best week is the le
   const season = (r: any) => Math.max(...r.share_ppm.map(Number)) / Math.min(...r.share_ppm.map(Number));
   expect(REGIONS).toEqual([...table.regions].sort((a: any, b: any) => season(b) - season(a)).map((r: any) => r.name));
   expect([begins(0), begins(4), begins(14), begins(51)]).toEqual(["01-01", "01-29", "04-09", "12-24"]);
-  says("this plant’s own stock falls 78,000 tons a year short with an overhaul from April 9, and 29,000 with one from January 8");
   const first = await overhaul.run(ask, overhaul.state);
+  expect(overhaul.say(overhaul.state, first)).toContain("From April 9 the stock comes 78,042 tons short, and from January 8 only 29,174.");
   expect([first.yours, first.best].map((v) => [spoken(v.starts), Math.round(v.short / 1000)])).toEqual([["April 9", 78], ["January 8", 29]]);
   for (const [like, days, store, week] of [
     ["Michigan", 28, 60, 14],
