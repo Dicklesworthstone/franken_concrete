@@ -2619,7 +2619,7 @@ a.cmd:hover {
 /* ---------- Questions from work ---------- */
 .asks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.9rem;
   margin-top: clamp(1.8rem, 3vw, 2.6rem);
 }
@@ -2653,6 +2653,7 @@ a.cmd:hover {
   border-left: 2px solid var(--c);
   font-size: 0.93rem;
   line-height: 1.5;
+  text-wrap: pretty;
   color: var(--soft);
 }
 .asks .answer b {
@@ -2669,6 +2670,15 @@ a.cmd:hover {
   right: 1.3rem;
   bottom: 1.25rem;
   color: var(--c);
+}
+@media (max-width: 1119px) {
+  .asks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* The odd one out has the last row to itself. */
+  .asks li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 /* One under the other they would fill three screens of a phone, so there they pass by in a row. */
 @media (max-width: 700px) {
