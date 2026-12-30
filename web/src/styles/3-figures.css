@@ -2346,7 +2346,7 @@ input[type="range"]::-moz-range-thumb {
 /* ---------- From the quarry to the lab ---------- */
 .chain {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .chain li {
   position: relative;
@@ -2445,6 +2445,11 @@ a.cmd:hover {
   font-size: 0.78rem;
   line-height: 1.35;
   color: var(--muted);
+}
+@media (min-width: 701px) and (max-width: 1180px) {
+  .chain li:last-child {
+    grid-column: span 2;
+  }
 }
 @media (max-width: 1180px) {
   .chain {

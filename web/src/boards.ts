@@ -25,14 +25,17 @@ const STATIONS: [name: string, chapter: string, what: string, art: string, verbs
   ["Dispatch desk", "dispatch", "What leaves, and when", '<circle cx="32" cy="29" r="21"/><path d="M32 16v13l9 6"/>', ["dispatch plan", "dispatch simulate", "dispatch economics", "dispatch replan", "dispatch reservations", "gym play", "gym loads", "gym compare", "gym day", "gym fleet", "gym env"]],
   ["Truck", "load", "What may go on the road", '<path d="M6 40V28l6-9h8v21M20 34l5-14 20-5 9 7-4 14-28 2zM4 44h52"/><circle cx="14" cy="46" r="4"/><circle cx="38" cy="46" r="4"/><circle cx="49" cy="46" r="4"/>', ["load check", "load limits", "load adjust", "load returns", "load tickets", "driver clocks"]],
   ["Test lab", "strength", "What the cylinders say", '<path d="M12 8h40M12 50h40M16 8v42M48 8v42M24 20h16v24H24zM32 8v12"/>', ["quality fcr", "quality target", "quality early", "quality evaluate", "quality season", "quality investigate", "quality cores", "quality approvals", "maturity applicability"]],
-  ["Market", "market", "What the hour is worth", '<path d="M6 50h52M12 50V34M24 50V24M36 50V30M48 50V14M10 24l14-12 12 7 14-13"/>', ["market reserve", "mill hours", "mill bill", "mill year", "twin plants", "twin owners", "twin docks", "twin terminals", "twin ash", "twin closings", "twin weather", "twin market", "twin stock", "twin price", "twin cost", "twin shock", "twin swing", "twin run", "twin trends", "twin haul", "twin rail", "twin route", "twin readymix", "twin bids", "twin air", "twin bounds", "forecast lanes", "forecast score", "forecast replay", "forecast results", "forecast calibration"]],
 ];
-const RAILS: [name: string, what: string, verbs: string[]][] = [
+/** What runs along under all the stations. The market has too many commands for a column of its own. */
+const RAILS: [name: string, what: string, verbs: string[], chapter?: string][] = [
+  ["The price", "of cement, concrete and the power to grind it", ["twin price", "twin cost", "twin bids", "mill hours", "mill bill", "mill year", "market reserve"], "market"],
+  ["The country", "its plants, docks, tracks and trucks", ["twin market", "twin plants", "twin owners", "twin docks", "twin terminals", "twin readymix", "twin haul", "twin rail", "twin route", "twin bounds", "twin air", "twin weather", "twin ash"], "market"],
+  ["The months ahead", "stocks, closings and forecasts that get scored", ["twin stock", "twin closings", "twin shock", "twin swing", "twin run", "twin trends", "forecast lanes", "forecast score", "forecast replay", "forecast results", "forecast calibration"], "market"],
   ["The record", "a journal, sources and clocks under all of it", ["ledger audit", "ledger verify", "ledger anchor", "ledger restore-verify", "ledger recover", "ledger recover-apply", "ledger backup", "ledger restore", "forecast import-preledger", "forecast register", "econ replay", "recon run", "reg binding", "recon margin", "reg jurisdiction", "reg status", "evidence derive", "envelope verify", "certify", "replay", "sources audit", "sources availability", "mirror catalog", "mirror rights", "mirror clocks", "mirror verify", "claim assess", "time project"]],
   ["The front desk", "for whoever is driving, a person or an agent", ["triage", "capabilities", "doctor", "robot-docs", "refusal explain", "units convert", "units explain", "units bridges"]],
 ];
 /** The same places in words, for a page without drawings. */
-export const BOARD: [name: string, what: string, verbs: string[]][] = [...STATIONS.map((s): [string, string, string[]] => [s[0], s[2], s[4]]), ...RAILS];
+export const BOARD: [name: string, what: string, verbs: string[]][] = [...STATIONS.map((s): [string, string, string[]] => [s[0], s[2], s[4]]), ...RAILS.map(([name, what, list]): [string, string, string[]] => [name, what, list])];
 const chip = (name: string) => {
   const v = verb(name);
   return needsDisk(v) ? `<span class="cmd own" title="${escape(v.about)}">${name}</span>` : `<a class="cmd" href="${tryIt(name)}" title="${escape(v.about)}">${name}</a>`;
@@ -45,7 +48,7 @@ export function chain() {
   return `<ol class="chain">${STATIONS.map(
     ([name, chapter, what, art, list]) =>
       `<li data-chapter="${chapter}"><a class="stop" href="#${chapter}"><svg viewBox="0 0 64 58" aria-hidden="true">${art}</svg><b>${name}</b><small>${what}</small></a><div class="cmds">${chips(list)}</div></li>`,
-  ).join("")}</ol><div class="rails">${RAILS.map(([name, what, list]) => `<section><p><b>${name}</b><small>${what}</small></p><div class="cmds">${chips(list)}</div></section>`).join("")}</div>`;
+  ).join("")}</ol><div class="rails">${RAILS.map(([name, what, list, chapter]) => `<section${chapter ? ` data-chapter="${chapter}"` : ""}><p><b>${name}</b><small>${what}</small></p><div class="cmds">${chips(list)}</div></section>`).join("")}</div>`;
 }
 
 /* ---------- Six rules on one truck ---------- */
