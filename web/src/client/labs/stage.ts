@@ -123,9 +123,9 @@ export interface Room {
   still: boolean;
   /**
    * Glides to a view, or jumps there. A function is asked again for every frame, so that the camera can follow something.
-   * `way` gives the look at a share of the way, where it can't go straight there.
+   * `way` makes another flight of the plain one, where it can't go straight there. Returns how long it takes, ms.
    */
-  go(look: Look | (() => Look), jump?: boolean, ms?: number, way?: (k: number, from: Look, to: Look) => Look): void;
+  go(look: Look | (() => Look), jump?: boolean, ms?: number, way?: Way): number;
   /** How far the last glide has come, 0 to 1, for what has to change along with it. */
   gliding(): number;
   /** How far the camera is from what it looks at in the picture that is being made. A step of `always` is told before it's drawn. */
@@ -177,6 +177,39 @@ const flight = (from: number, to: number, over: number) => {
     },
   };
 };
+
+export interface Flight {
+  /** The look at a share of the way. What it flies to may go on moving. */
+  look(k: number, to: Look): Look;
+  /** The least time it takes, ms. */
+  least: number;
+}
+export type Way = (from: Look, to: Look, plain: Flight) => Flight;
+/** The plain flight between two looks. */
+export function straight(from: Look, first: Look): Flight {
+  const far = from.at.distanceTo(first.at) / Math.max(from.distance, first.distance);
+  // To race there along the ground would only be a flicker.
+  const high = far > 8;
+  // Nor can it come down from a whole city to one truck by even steps: the last one would be the longest by far.
+  const steep = Math.abs(Math.log(first.distance / from.distance)) > Math.log(30);
+  return {
+    least: high ? Math.min(3200, 340 * flight(from.distance, first.distance, from.at.distanceTo(first.at)).long) : 0,
+    look(k, to) {
+      const [over, distance] = high || steep
+        ? flight(from.distance, to.distance, Math.max(1e-3, from.at.distanceTo(to.at))).at(k)
+        : // A long way off, it rises on the way over.
+          [k, mix(from.distance, to.distance, k) * (1 + Math.sin(k * Math.PI) * Math.min(0.5, far * 0.35))];
+      const rise = mix(from.rise, to.rise, k);
+      return {
+        at: from.at.clone().lerp(to.at, over),
+        distance,
+        turn: mix(from.turn, to.turn, k),
+        // From high up it looks further down, on the way and not at what lies beyond it.
+        rise: high ? mix(rise, Math.max(rise, 50), smooth(clamp(Math.log(distance / mix(from.distance, to.distance, k)) / 4))) : rise,
+      };
+    },
+  };
+}
 
 /** The one renderer, on a sheet that nobody sees or on the canvas it is given. Throws where there is no WebGL. */
 export function press(canvas: OffscreenCanvas | HTMLCanvasElement = paper(1, 1)) {
@@ -1106,40 +1139,27 @@ export function room(stage: Stage, o: RoomOptions): Room {
       if (jump) {
         moves.delete("look");
         look = copied(first);
-        return poke();
+        poke();
+        return 0;
       }
-      const far = from.at.distanceTo(first.at) / Math.max(from.distance, first.distance);
       // The short way round.
       from.turn -= 360 * Math.round((from.turn - first.turn) / 360);
-      // To race there along the ground would only be a flicker.
-      const high = far > 8;
-      // Nor can it come down from a whole city to one truck by even steps: the last one would be the longest by far.
-      const steep = Math.abs(Math.log(first.distance / from.distance)) > Math.log(30);
-      if (high) ms = Math.max(ms, Math.min(3200, 340 * flight(from.distance, first.distance, from.at.distanceTo(first.at)).long));
+      const plain = straight(from, first);
+      const path = way ? way(from, first, plain) : plain;
+      ms = Math.max(ms, path.least);
       [glideFrom, glideFor] = [passed, ms];
       move("look", ms, (t) => {
         const k = smooth(t);
         aim = () => {
           const next = ask();
-          if (way) return void (look = way(k, from, next));
-          const [over, distance] = high || steep
-            ? flight(from.distance, next.distance, Math.max(1e-3, from.at.distanceTo(next.at))).at(k)
-            : // A long way off, it rises on the way over.
-              [k, mix(from.distance, next.distance, k) * (1 + Math.sin(k * Math.PI) * Math.min(0.5, far * 0.35))];
-          look = {
-            at: from.at.clone().lerp(next.at, over),
-            distance,
-            turn: mix(from.turn, next.turn, k),
-            rise: mix(from.rise, next.rise, k),
-          };
-          // From high up it looks further down, on the way and not at what lies beyond it.
-          if (high) look.rise = mix(look.rise, Math.max(look.rise, 50), smooth(clamp(Math.log(distance / mix(from.distance, next.distance, k)) / 4)));
+          look = path.look(k, next);
         };
         aim();
         turned = mix(t0, 0, k);
         raised = mix(r0, 0, k);
         zoomed = mix(z0, 1, k);
       });
+      return ms;
     },
     pins(next) {
       // A label is the same one for as long as it names the same thing, wherever the scene lists it.

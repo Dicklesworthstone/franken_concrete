@@ -305,7 +305,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     const gated = subject.north && (out || (view === "truck" && shown === "bridge"));
     if (gated) gate.z = Math.sign(subject.place.z) * MIDDLE;
     shown = view;
-    r.go(look(view), jump, gated ? 2800 : 2200, gated ? (k, from, to) => (out ? wayOut(frame, gate, k, from, to) : wayOut(frame, gate, 1 - k, to, from)) : undefined);
+    r.go(look(view), jump, gated ? 2800 : 2200, gated ? (from) => ({ least: 0, look: (k, to) => (out ? wayOut(frame, gate, k, from, to) : wayOut(frame, gate, 1 - k, to, from)) }) : undefined);
     bend();
     drive();
     shade();

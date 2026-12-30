@@ -12,12 +12,16 @@ import { city, mirrored, openAir } from "./city";
 import { fine } from "./city-ground";
 import { evening } from "./city-sky";
 import { traffic, type Lane } from "./city-traffic";
+import { eyeOf } from "./crossing-way";
+import { clearest, overRoofs } from "./over-roofs";
 import { beam, clamp, mix, room, smooth, V, type Lab, type Look, type Pin, type Stage } from "./stage";
 
 const EVENING: Weather = { elevation: 10, azimuth: 236, turbidity: 3.4, rayleigh: 3, mie: 0.004, mieG: 0.82, sun: 7.6, sunColor: "#ffbd7c", sky: 0.82, exposure: 0.62, dome: 0.62 };
 const STOP = new THREE.Color("#ff2a12");
 /** Meters a second: 25 mph over a bridge. */
 const PACE = 11.2;
+/** From one bridge to another, ms. */
+const FLIGHT = 2600;
 const DEG = Math.PI / 180;
 
 interface Scene {
@@ -106,20 +110,9 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
 
   /* ---------- Where to look from ---------- */
   const home = (): Look => (r.narrow() ? { at: pgh.at(3750, 2850, 40), distance: 6900, turn: -86, rise: 22 } : { at: pgh.at(3800, 2900, 60), distance: 4300, turn: -86, rise: 9.5 });
-  const spot = (l: Look) => l.at.clone().add(V(Math.sin(l.turn * DEG) * Math.cos(l.rise * DEG), Math.sin(l.rise * DEG), Math.cos(l.turn * DEG) * Math.cos(l.rise * DEG)).multiplyScalar(l.distance));
-  /** How much of the way from the camera to its subject lies in a hill or a building. */
-  const hidden = (l: Look) => {
-    const eye = spot(l);
-    let hits = 0;
-    for (let k = 0; k < 24; k++) {
-      const p = eye.clone().lerp(l.at, k / 26);
-      if (pgh.roof(p.x - zero.x, zero.z - p.z) + 3 > p.y - zero.y) hits++;
-    }
-    return hits;
-  };
-  const sunny = (turn: number) => Math.sin(turn * DEG) * air.sunward.x + Math.cos(turn * DEG) * air.sunward.z;
-  /** The first of some views that nothing stands in, or the clearest. */
-  const best = (views: Look[]) => views.map((l, i) => [l, hidden(l) * 3 + i * 0.5 - sunny(l.turn) * 2] as const).sort((a, b) => a[1] - b[1])[0]![0];
+  const roof = (p: THREE.Vector3, x = 0, z = 0) => pgh.roof(p.x + x - zero.x, zero.z - p.z - z) + zero.y;
+  /** On the way the camera keeps clear of walls beside it too. */
+  const above = overRoofs((p) => Math.max(roof(p), roof(p, 9), roof(p, -9), roof(p, 0, 9), roof(p, 0, -9)), 15, FLIGHT);
   const visitOf = (i: number): { route: Route; look: Look } => {
     const line = spans.roads[i]!.map(([x, y, z]) => V(x, y, z).add(zero));
     const waits = !!scene.over[all[i]!.id];
@@ -138,8 +131,10 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const own = lengths(at);
     return {
       route: { at, far: own, long: own.at(-1)!, waits, back },
-      look: best(
+      look: clearest(
         [62, -62, 118, -118, 40, -40].flatMap((off) => [10, 20].map((rise) => ({ at: tops[i]!.clone().add(V(0, distance * 0.02, 0)), distance: distance * (r.narrow() ? 1.3 : 1), turn: along + off, rise }))),
+        roof,
+        air.sunward,
       ),
     };
   };
@@ -220,7 +215,6 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   paint();
   await r.start();
 
-  const FLIGHT = 2600;
   /** Lets go of what was made finer round the last place. */
   let leave: (() => void) | undefined;
   let trip = 0;
@@ -230,7 +224,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const mine = ++trip;
     const i = index.get(scene.at);
     const to = i === undefined ? undefined : visitOf(i);
-    const view = to && { eye: spot(to.look).sub(zero), at: to.look.at.clone().sub(zero) };
+    const view = to && { eye: eyeOf(to.look).sub(zero), at: to.look.at.clone().sub(zero) };
     const was = beside;
     r.move("beside", 600, (t) => {
       beside = mix(was, to ? 1 : 0, smooth(t));
@@ -263,11 +257,11 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       [at.shade, () => (to ? shade(to.look.at, clamp(all[i!]!.long * 0.6, 170, 340)) : shade(whole, 2700))],
       [at.leave, () => old?.()],
     ];
-    r.go(to?.look ?? home(), false, FLIGHT);
+    const ms = r.go(to?.look ?? home(), false, FLIGHT, above);
     unfinished = () => {
       for (const [, job] of jobs.splice(0)) job();
     };
-    r.move("trip", FLIGHT, (t) => {
+    r.move("trip", ms, (t) => {
       for (let k = 0; k < jobs.length; k++) if (t >= jobs[k]![0]) jobs.splice(k--, 1)[0]![1]();
     });
     if (!to) return;
