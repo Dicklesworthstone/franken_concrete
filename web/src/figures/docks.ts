@@ -168,7 +168,7 @@ export default figure<State, Data>({
     if (k.silos) facts.push(["The silos hold", `${fmt(k.silos)} tons`, "by the Corps of Engineers’ survey"]);
     if (k.district) facts.push([`Landed around ${k.district.name}`, `${fmt(k.district.tons)} t`, `in ${YEAR} by customs’ count, most of it from ${k.district.most}`]);
     else facts.push(["Docks for cement in the table", fmt(d.docks), "on both coasts, the Gulf, the Great Lakes and the rivers"]);
-    return `<div class="tally"><b class="go">${share(k)}<small>%</small></b><span>of ${YEAR} with a cement ship at the dock, by the positions that ships send by radio</span></div>
+    return `<div class="tally"><b class="go">${share(k)}<small>%</small></b><span>of ${YEAR} with a cement ship at the dock</span></div>
 <div class="docks"><div>${year(k)}<ul class="key" aria-hidden="true"><li><i class="ship"></i>At the dock</li><li><i class="wait"></i>At anchor before</li></ul></div>${map(s, d)}</div>${reads(facts)}`;
   },
   shot: (s) => ({ args: ["twin", "docks", "--id", s.dock] }),

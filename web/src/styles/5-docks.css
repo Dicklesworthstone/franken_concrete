@@ -10,6 +10,9 @@
     align-items: center;
   }
 }
+#fig-docks .tally {
+  margin-bottom: 1.1rem;
+}
 .berth {
   display: grid;
   gap: 4px;
