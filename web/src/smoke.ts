@@ -251,6 +251,24 @@ async function work(page: Page, name: string, id: string) {
     await page.waitForTimeout(20_000);
     await settle("its hardest work");
   }
+  // A warmer pour is solved in the page, and the hottest hour is known when the solver is through with the five days.
+  if (id === "column" && (await fig.locator("input[data-key=placed]").count())) {
+    await fig.locator("button[data-key=view][data-value=cut]").click();
+    await fig.locator("button[data-key=tint][data-value=heat]").click();
+    const hottest = async (placed: number, was = 0) => {
+      await fig.locator("input[data-key=placed]").evaluate((el, at) => (((el as HTMLInputElement).value = `${at}`), el.dispatchEvent(new Event("input", { bubbles: true }))), placed);
+      const says = () => Number(/Hottest it gets\s*(\d+)/.exec(document.querySelector("#fig-column .view")!.textContent!)?.[1] ?? 0);
+      await page.waitForFunction((was) => ![0, was].includes(Number(/Hottest it gets\s*(\d+)/.exec(document.querySelector("#fig-column .view")!.textContent!)?.[1] ?? 0)), was, { timeout: 60_000 }).catch(() => {});
+      await settle(`a pour at ${placed} °F`);
+      return page.evaluate(says);
+    };
+    const cool = await hottest(50);
+    const warm = await hottest(95, cool);
+    expect(cool > 100 && cool < 130 && warm > 160 && warm < 175, `${name} column: poured at 50 °F it gets ${cool} °F hot, and at 95 °F ${warm}`);
+    await fig.locator(".view [data-set]").click();
+    await settle("the way back to 2010");
+    expect(/The middle reached 152 °F/.test((await fig.locator("[data-say]").textContent()) ?? ""), `${name} column: there is no way back to the pour of 2010`);
+  }
   // A machine draws by itself and asks the engine from its stage.
   if (MACHINES.includes(id)) return;
   const told = (await fig.locator("[data-exit]").textContent()) ?? "";

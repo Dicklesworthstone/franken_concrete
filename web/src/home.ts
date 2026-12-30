@@ -9,7 +9,7 @@ import { CLASSES, VIA } from "./figures/evidence";
 import { placeName } from "./figures/tape";
 import { planUrl, repo } from "./layout";
 import { ANSWER, LINES } from "./own";
-import { choose, escape, figure, front, icon, later, moves, onward, panel, pickOne, select, slide, title, toggle, whole, type Chapter } from "./parts";
+import { choose, cures, escape, figure, front, icon, later, moves, onward, panel, pickOne, select, slide, title, toggle, whole, type Chapter } from "./parts";
 import bidsPanel from "./panels/bids";
 import closingsPanel from "./panels/closings";
 import docksPanel from "./panels/docks";
@@ -435,7 +435,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
           id: "column",
           verb: "a bridge column",
           title: "Look inside a column *while it hardens*.",
-          text: "In December 2010 a crew in Austin cast a bridge column almost 12 feet wide with 21 thermometers inside, and the University of Texas published what they read. FrankenSim works out the heat through that column hour by hour, from its mix, its forms and that week’s weather. Cut it open and run the five days.",
+          text: "In December 2010 a crew in Austin cast a bridge column almost 12 feet wide with 21 thermometers inside, and the University of Texas published what they read. FrankenSim works out the heat through that column hour by hour, from its mix, its forms and that week’s weather. Cut it open and run the five days." + (cures ? " Then pour it on a hotter or a colder day." : ""),
           body: columnPanel(),
         },
         salts &&

@@ -129,6 +129,8 @@ ${footer(s, o.note, o.sources)}<script type="application/json" data-scene>${embe
 }
 /** Whether the machines can move: `bun run physics` has built their physics. A scene that lives by it stays off the page until then. */
 export const moves = existsSync(join(import.meta.dir, "../physics/out/motion.wasm"));
+/** Whether a reader can pour the bridge column again: its solver is compiled (`bun src/physics-build.ts --column <file>`). */
+export const cures = existsSync(join(import.meta.dir, "../physics/out/column.wasm"));
 /** A machine that runs on the physics, in the same frame as a lab. `note` says what is computed, and `sources` where the numbers come from. */
 export function machineLab(o: { name: string; todo: string; controls: string; note: string; sources: string; alt: string }) {
   const m = machines.get(o.name);

@@ -46,6 +46,10 @@ cargo test -j 1 --locked --lib
 cargo build -j 1 --release --locked --target wasm32-unknown-unknown
 ```
 
+A page has no clock for `std::time::Instant`, and a module that asks for one stops at once. The worker therefore opens FrankenSim's gate with `CancelGate::new_clock_free()`. The module in use is of December 30, 2026, built from commit `b21f0be5654e` of this repository with that one change.
+
+`bun src/physics-build.ts --column <file>` then makes `out/column.js` and `out/column.wasm` of the module, and `bun test physics` compares it with the solution kept in `data/column.json`. A site that is built with them has two more sliders at the column: how warm the concrete is placed, and how warm the week is. Every change is solved again from the start, in a worker of its own (`client/curing-worker.ts`).
+
 ## Who computes what
 
 | Machine | FrankenSim computes | Our own code | Recorded or live |

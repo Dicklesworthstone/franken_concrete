@@ -13,6 +13,8 @@ export interface Page {
   pinned: boolean;
   /** Where the physics is: its script, its module, and the worker that runs whole jobs on it. */
   physics?: [script: string, wasm: string, worker: string];
+  /** Where the solver of the bridge column is: its script, its module, its worker, and the pour that it solves. */
+  curing?: [script: string, wasm: string, worker: string, pour: string];
   /** The script of the helpers that grow trees. */
   grower?: string;
   /**
@@ -32,7 +34,8 @@ function read(): Page {
   const mouse = matchMedia("(hover: hover)").matches;
   const said = new URLSearchParams(location.search).get("detail");
   const pinned = said === "full" || said === "light";
-  const physics = document.querySelector<HTMLMetaElement>('meta[name="fconc-physics"]')?.content.split(" ");
+  const paths = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content.split(" ");
+  const [physics, curing] = [paths("fconc-physics"), paths("fconc-curing")];
   document.addEventListener("visibilitychange", () => hide(document.hidden));
   return {
     still: matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -41,6 +44,7 @@ function read(): Page {
     detail: pinned ? said : mouse && (navigator.hardwareConcurrency ?? 8) > 4 && innerWidth >= 820 ? "full" : "light",
     pinned,
     ...(physics?.length === 3 ? { physics: physics as Page["physics"] } : {}),
+    ...(curing?.length === 4 ? { curing: curing as Page["curing"] } : {}),
     // Only on a computer: a phone has less memory for it, and its pictures are small.
     alone: mouse && CSS.supports("-moz-appearance", "none"),
     hidden: document.hidden,

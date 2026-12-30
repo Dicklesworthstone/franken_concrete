@@ -55,6 +55,28 @@ export interface ColumnRecord {
   probes: Probe[];
 }
 
+/** What a reader may change of the pour, °F: the concrete as it was placed, and how much warmer than it was the air is. */
+export interface Change {
+  placed: number;
+  warmer: number;
+}
+/** What the record was solved with: which of the report's sets of numbers for the mix, and the cells across half its depth. */
+export const SOLVED = { inputs: "LOD1", cells: 16, width: 142, depth: 90 } as const;
+export const CHANGES = { placed: [40, 95], warmer: [-10, 40] } as const;
+export const isChanged = (c: Change) => c.placed !== PLACED || c.warmer !== 0;
+/** A pour that FrankenSim has solved in the page, as far as it has got: tenths of °F and of an hour, as in the record. */
+export interface Poured extends Change {
+  /** When the lines below were kept, and the last one there will be. */
+  hours: number[];
+  end: number;
+  /** From the middle of the wide face to the column's, at each of those hours. */
+  f: number[][];
+  age: number[][];
+  /** The middle and the corner every hour, from the pour itself, when both are as warm as the concrete that was placed. */
+  center: number[];
+  corner: number[];
+}
+
 /** Strength at an equivalent age, between the breaks of the job's cylinders: straight over the logarithm of the age. */
 export function strength(cylinders: ColumnRecord["cylinders"], hours: number): number {
   if (hours <= 0) return 0;
@@ -97,11 +119,11 @@ export function resample(at: ArrayLike<number>, v: ArrayLike<number>, to: ArrayL
   }
   return out;
 }
-/** The hour that the first value of an hourly list belongs to. */
+/** The hour that the first value of the record's hourly lists belongs to. */
 export const FIRST = 1;
-/** Between two of an hourly list's values. */
-export const hourly = (list: readonly number[], hour: number) => {
-  const at = Math.max(0, hour - FIRST);
-  const k = Math.min(list.length - 2, Math.floor(at));
-  return list[k]! + (list[k + 1]! - list[k]!) * Math.min(1, at - k);
+/** Between two of an hourly list's values, or the last one for an hour past its end. */
+export const hourly = (list: readonly number[], hour: number, first = FIRST) => {
+  const at = Math.max(0, hour - first);
+  const k = Math.min(list.length - 1, Math.floor(at));
+  return list[k]! + ((list[k + 1] ?? list[k]!) - list[k]!) * Math.min(1, at - k);
 };

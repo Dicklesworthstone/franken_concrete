@@ -18,7 +18,7 @@ import { chapters, hero, nav, pages } from "./home";
 import { origin, repo, shell, tagline, type Picture, type Shell } from "./layout";
 import type { Machine } from "./machines/lib";
 import { launcher, llms } from "./own";
-import { machines, moves, stills } from "./parts";
+import { cures, machines, moves, stills } from "./parts";
 import { records, ROUNDS, skies } from "./records";
 import { landed } from "./results";
 import { calm, play } from "./scenarios/day";
@@ -319,6 +319,7 @@ const whole = (path: string, seen = new Set<string>()) => {
 const laterOf = (path: string) => new Map([...whole(path)].flatMap((p) => (wants.get(p) ?? []).filter((i) => i.later).map((i) => [i.path.replace(/^.*\/|-\w+\.js$/g, ""), i.path] as const)));
 const [worker] = await bundle(["engine.worker.ts"], {}, false);
 const [mover] = await bundle(["physics-worker.ts"], {}, false);
+const [curer] = cures ? await bundle(["curing-worker.ts"], {}, false) : [];
 
 /* ---------- The physics ---------- */
 const motion = join(root, "physics/out");
@@ -332,6 +333,19 @@ const physics = moves
       if (!only && path.endsWith(".wasm")) pack(path, data);
       return path;
     }), mover]
+  : [];
+/** The bridge column's solver: its script, its module, its worker and its pour, where `client/curing.ts` looks for them. */
+const curing = cures
+  ? (() => {
+      const put = (name: string, data: Uint8Array) => {
+        const path = `/engine/${name.replace(".", `.${hash(data)}.`)}`;
+        emit(path, data);
+        if (!only && path.endsWith(".wasm")) pack(path, data);
+        return path;
+      };
+      const [js, wasm] = ["column.js", "column.wasm"].map((name) => put(name, readFileSync(join(motion, name))));
+      return [js, wasm, curer, put("pour.json", readFileSync(join(root, "../workers/fsim/cases/austin-column-9.json")))];
+    })()
   : [];
 const threads = await bundle(["drawer.ts", "grower.ts"], { ENGINE_WORKER: JSON.stringify(worker) }, true);
 const [drawer, grower] = ["drawer", "grower"].map((name) => threads.find((p) => p.includes(`/${name}-`))!);
@@ -409,7 +423,7 @@ const share = (name: keyof typeof CARDS): Picture => {
   };
   return { src: url(`${name}.jpg`), wide: url(`${name}-wide.jpg`), alt: CARDS[name].alt };
 };
-const head = (js: string) => `<script>(${mend})(${JSON.stringify([...whole(js)])})</script>${physics.length ? `<meta name="fconc-physics" content="${physics.join(" ")}">` : ""}<link rel="alternate" type="text/plain" title="For agents" href="/llms.txt">${dress}${[...whole(js)].map((p) => `<link rel="modulepreload" href="${p}">`).join("")}<script type="module" src="${js}"></script>`;
+const head = (js: string) => `<script>(${mend})(${JSON.stringify([...whole(js)])})</script>${physics.length ? `<meta name="fconc-physics" content="${physics.join(" ")}">` : ""}${curing.length ? `<meta name="fconc-curing" content="${curing.join(" ")}">` : ""}<link rel="alternate" type="text/plain" title="For agents" href="/llms.txt">${dress}${[...whole(js)].map((p) => `<link rel="modulepreload" href="${p}">`).join("")}<script type="module" src="${js}"></script>`;
 /** What search engines read about the site: its name, the program, and where a page belongs. */
 const facts = (...things: object[]) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": things }).replaceAll("<", "\\u003c")}</script>`;
 const about = facts(

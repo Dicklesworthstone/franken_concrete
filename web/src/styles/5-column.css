@@ -31,6 +31,18 @@
   stroke-width: 2;
   stroke-dasharray: 5 4;
 }
+#fig-column .cured path.was {
+  stroke: var(--works);
+  stroke-width: 1.6;
+  stroke-dasharray: 2 3;
+}
+/* The limit for the middle. */
+#fig-column .cured u {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  border-top: 1px dashed var(--hold);
+}
 #fig-column .cured path.air {
   stroke: #7d8794;
   stroke-width: 1;
@@ -83,6 +95,9 @@
 #fig-column .lines li.works::before {
   background: repeating-linear-gradient(to right, var(--works) 0 4px, transparent 4px 7px);
 }
+#fig-column .lines li.was::before {
+  background: repeating-linear-gradient(to right, var(--works) 0 2px, transparent 2px 4px);
+}
 #fig-column .lines li.air::before {
   height: 1px;
   background: #7d8794;
@@ -105,4 +120,22 @@
 #fig-column .cured path.held {
   stroke: #55ad8e;
   stroke-width: 2.4;
+}
+#fig-column .pair .no {
+  color: var(--hold);
+}
+/* Undoes what the sliders changed. */
+#fig-column .back {
+  margin-top: 1rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--line-2);
+  border-radius: 0.6rem;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+#fig-column .back:hover {
+  border-color: var(--c);
 }

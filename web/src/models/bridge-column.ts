@@ -39,6 +39,38 @@ const ladder = (steps: [number, string][], v: string, unit: number) =>
     .map(([at, hex], i) => `tone = mix(tone, ${linear(hex)}, clamp((${v} - ${(steps[i]![0] / unit).toFixed(3)}) / ${((at - steps[i]![0]) / unit).toFixed(3)}, 0.0, 1.0));`)
     .join("\n  ")}`;
 
+type Lines = Pick<ColumnRecord, "x" | "z">;
+/** A solution of the section laid smoothly over the cut: °F and thousands of psi, one kept field after the other. */
+export class Laid {
+  readonly hours = [0];
+  readonly heat: Float32Array[];
+  readonly psi = [new Float32Array(ACROSS * DEEP)];
+  constructor(
+    private readonly cylinders: ColumnRecord["cylinders"],
+    placed: number,
+  ) {
+    this.heat = [new Float32Array(ACROSS * DEEP).fill(placed)];
+  }
+  /** The last hour it is known for. */
+  get end() {
+    return this.hours.at(-1)!;
+  }
+  /** Tenths of °F and tenths of an hour of equivalent age, at every crossing of the solution's lines. */
+  add(hour: number, { x, z }: Lines, f: number[] | Float32Array, age: number[] | Float32Array) {
+    this.hours.push(hour);
+    this.heat.push(spread(x, z, f).map((v) => v / 10));
+    this.psi.push(spread(x, z, age).map((v) => strength(this.cylinders, v / 10) / 1000));
+  }
+}
+const [IX, IZ] = [Array.from({ length: ACROSS }, (_, i) => ((i + 0.5) / ACROSS) * X), Array.from({ length: DEEP }, (_, j) => ((j + 0.5) / DEEP) * Z)];
+/** Smooth curves through the solution's lines, read at every dot of the picture. */
+function spread(x: number[], z: number[], field: number[] | Float32Array): Float32Array {
+  const rows = x.map((_, i) => resample(z, field.slice(i * z.length, (i + 1) * z.length), IZ));
+  const out = new Float32Array(ACROSS * DEEP);
+  for (let j = 0; j < DEEP; j++) out.set(resample(x, rows.map((r) => r[j]!), IX), j * ACROSS);
+  return out;
+}
+
 /** Temperature and strength through the section, drawn on the concrete of every cut, with a line every 10 °F or 500 psi. */
 export class Inside {
   readonly material: THREE.MeshStandardMaterial;
@@ -46,13 +78,12 @@ export class Inside {
   readonly strong = { value: 0 };
   /** Degrees above the limit, and thousands of psi. Half floats are fine near zero, but go by eighths at 160. */
   private readonly map = new THREE.DataTexture(new Uint16Array(ACROSS * DEEP * 2), ACROSS, DEEP, THREE.RGFormat, THREE.HalfFloatType);
-  private readonly hours: number[];
-  private readonly heat: Float32Array[] = [];
-  private readonly psi: Float32Array[] = [];
+  /** The solution that is shown. */
+  laid: Laid;
   constructor(private readonly rec: ColumnRecord) {
+    this.laid = new Laid(rec.cylinders, PLACED);
     this.map.minFilter = this.map.magFilter = THREE.LinearFilter;
     this.map.generateMipmaps = false;
-    this.hours = [0, ...rec.hours];
     const m = concrete("sawn", { coarse: true, own: true });
     const sawn = m.onBeforeCompile;
     m.name = "inside of the column";
@@ -84,32 +115,24 @@ export class Inside {
     m.customProgramCacheKey = () => "inside of the column";
     this.material = m;
   }
-  /** Lays smooth curves through the solution's lines, one kept field after the other. */
-  *read(): Generator<void, void> {
-    const { rec } = this;
-    const [ix, iz] = [Array.from({ length: ACROSS }, (_, i) => ((i + 0.5) / ACROSS) * X), Array.from({ length: DEEP }, (_, j) => ((j + 0.5) / DEEP) * Z)];
-    const [nx, nz] = [rec.x.length, rec.z.length];
-    const spread = (field: number[]) => {
-      const rows = Array.from({ length: nx }, (_, i) => resample(rec.z, field.slice(i * nz, (i + 1) * nz), iz));
-      const out = new Float32Array(ACROSS * DEEP);
-      for (let j = 0; j < DEEP; j++) out.set(resample(rec.x, rows.map((r) => r[j]!), ix), j * ACROSS);
-      return out;
-    };
-    this.heat.push(new Float32Array(ACROSS * DEEP).fill(PLACED));
-    this.psi.push(new Float32Array(ACROSS * DEEP));
+  /** Lays out the record's solution, and gives it back. */
+  *read(): Generator<void, Laid> {
+    const { rec, laid } = this;
     for (let k = 0; k < rec.hours.length; k++) {
-      this.heat.push(spread(rec.f[k]!).map((v) => v / 10));
-      this.psi.push(spread(rec.age[k]!).map((v) => strength(rec.cylinders, v / 10) / 1000));
+      laid.add(rec.hours[k]!, rec, rec.f[k]!, rec.age[k]!);
       yield;
     }
+    return laid;
   }
   /** Shows it so many hours after the pour. Between two kept fields it goes over from one to the other. */
   at(hour: number) {
-    const { hours } = this;
+    const { hours, heat, psi } = this.laid;
     let k = 0;
     while (k < hours.length - 2 && hours[k + 1]! <= hour) k++;
-    const t = clamp01((hour - hours[k]!) / (hours[k + 1]! - hours[k]!));
-    const [a, b, p, q] = [this.heat[k]!, this.heat[k + 1]!, this.psi[k]!, this.psi[k + 1]!];
+    // A solution that has only begun has nothing but the pour itself.
+    const n = Math.min(k + 1, hours.length - 1);
+    const t = n > k ? clamp01((hour - hours[k]!) / (hours[n]! - hours[k]!)) : 0;
+    const [a, b, p, q] = [heat[k]!, heat[n]!, psi[k]!, psi[n]!];
     const to = this.map.image.data as unknown as Uint16Array;
     for (let i = 0; i < a.length; i++) {
       to[i * 2] = THREE.DataUtils.toHalfFloat(a[i]! + (b[i]! - a[i]!) * t - LIMIT);
