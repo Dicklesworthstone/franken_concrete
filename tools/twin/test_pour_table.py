@@ -57,7 +57,8 @@ class Reports(unittest.TestCase):
         self.assertEqual([r["id"] for r in rows], [r["id"] for r in weather])
         self.assertEqual(len({r["id"] for r in rows}), 60)
         self.assertEqual([r["station"] for r in rows], [r["station"] for r in weather])
-        self.assertEqual({r["report"] for r in rows}, {k for k in p.REPORTS if k not in ("riding-2012", "gajda")})
+        self.assertEqual({r["report"] for r in rows}, {k for k in p.REPORTS
+                                                         if k not in ("reclamation-2016", "riding-2012", "gajda")})
         self.assertTrue(all(r["read_from"] for r in rows))
         for r in rows:
             self.assertTrue(r["analysis"] == "" or r["analysis"] in p.cements()[0], r["id"])
@@ -371,6 +372,53 @@ class Table(unittest.TestCase):
             self.assertEqual(mixed, q.few_mixed, name)
             same = [key for key in asked if key not in ("air", "soil", "placed", "placed_f")]
             self.assertEqual([asked[key] for key in same], [q.few[key] for key in same], name)
+
+    def test_nine_mixes_that_lost_no_heat(self):
+        found, rows = CHECKS["lossless"], p.rows("lossless.csv")
+        self.assertEqual([row["mix"] for row in found["mixes"]], [row["mix"] for row in rows])
+
+        def warms(mixed, fit, start, hours):
+            """In °F, without the program's tables, which end at 4,000 hours at 22.8 °C."""
+            first, age, step = (start - 32) / 1.8, 1e-9, 0.1
+            warm = first
+            for _ in range(10 * hours):
+                age += step * fit[1] / 100 * math.exp(-mixed["energy"] / ONE * (1 / (warm + 273.15) - 1 / 295.95))
+                warm = first + fit[0] / 100 * mixed["rise"] / 1e6 * math.exp(
+                    -(mixed["time"] / ONE / min(age, p.AGES * fit[1] / 100))**(mixed["shape"] / ONE))
+            return 1.8 * (warm - first)
+
+        off = {"command": [], "published": []}
+        for listed, row in zip(found["mixes"], rows):
+            c, a, s, w = (int(row[key]) for key in ("cement", "ash", "slag", "water"))
+            self.assertIn(c + a + s, (376, 384, 658, 659, 660, 671), "the mixes of table 5")
+            mix = {"cement": 10 * c, "ash": 10 * a, "slag": 10 * s, "water": 10 * w, "fume": 0}
+            mix["aggregate"] = p.filled(mix)
+            mixed = p.hardening(mix, USUAL, 9 * ONE // 100 if a else 0)
+            for name, fit in (("command", FIT), ("published", p.PUBLISHED)):
+                said = float(listed[name + "_rise_f"])
+                off[name].append(said - int(listed["measured_rise_f"]))
+                for start, room in ((50, 1.5), (73, 0.3), (90, 1.5)):
+                    self.assertAlmostEqual(said, warms(mixed, fit, start, 24 * int(row["days"])), delta=room,
+                                           msg=(row["mix"], name, start))
+        for name, misses in off.items():
+            self.assertAlmostEqual(float(found[name]["off"]), sum(misses) / 9, delta=0.051)
+            self.assertAlmostEqual(float(found[name]["rms"]), math.sqrt(sum(e * e for e in misses) / 9), delta=0.06)
+        # Without any loss the command is too hot for every mix, and the published numbers are far better.
+        self.assertGreater(min(off["command"]), 3)
+        self.assertLess(2 * float(found["published"]["rms"]), float(found["command"]["rms"]))
+        # Slag gives off nearly the heat of the cement that it replaces, ash much less.
+        measured = {row["mix"]: int(row["rise_f"]) for row in rows}
+        self.assertGreater(measured["70-percent-slag"], measured["quarter-ash"])
+        self.assertGreater(measured["half-slag"], measured["7-sacks"])
+        self.assertLess(measured["half-ash"], 0.75 * measured["7-sacks"])
+        # Measured pours beside their own mix without loss.
+        timed = [q for q in FOUND if q.sure and q.hour]
+        self.assertEqual(int(found["pours"]["pours"]), len(timed))
+        for name, hours in (("hotter_by_then", None), ("hotter_than_ever", 672)):
+            over = [(q.measured - q.asked["placed_f"]) / 10
+                    - warms(q.mixed, p.PUBLISHED, q.asked["placed_f"] / 10, hours or round(q.hour / 10)) for q in timed]
+            near = sum(abs(e) < 0.5 for e in over)  # half a degree of room for the coarser steps
+            self.assertAlmostEqual(int(found["pours"][name]), sum(e > 0 for e in over), delta=near, msg=name)
 
     def test_the_hours(self):
         off = sorted(abs(p.peak(p.solve(q.few, q.few_mixed, FIT)[0])[1] - q.hour / 10)

@@ -47,6 +47,13 @@ What the table holds:
 - `spread`: eight of ten pours were between these two numbers of °F hotter than was said. At each end it is the widest
   of what `told` and `command` give in Iowa and elsewhere, so at most one in ten of either group got hotter still.
   `worst_f` is how much the worst of them got hotter than either said.
+- `checks.lossless`: nine mixes that the Bureau of Reclamation let harden without losing heat, how much each warmed, and
+  what the command and the published equations say about it. Nothing is fitted to them. Both are asked as the command
+  asks: usual cement, class F ash, and the aggregate that fills the yard. The report does not say how warm the mixes
+  were at first; 73 °F is taken, and 50 or 90 °F would change no rise by more than 1.5 °F. The hardening that is
+  worked out ends at 4,000 hours at 22.8 °C, which hot concrete reaches in a month. `pours` sets the measured
+  pours beside their own mixes without loss, by the published equations: `hotter_by_then` were hotter at the hour of
+  their peak than the mix could be by then, `hotter_than_ever` hotter than it is after 28 days.
 - `tested`: the least and the most of each input among the pours that count, silica fume as cement.
 - `left_out`: measured pours of the same reports that are not in the table, with the reason.
 
@@ -101,11 +108,13 @@ NEAR = 5  # tenths of a °F
 TIGHT = 500  # percent: a blanket that holds back all of the R 5 that it is sold as
 LIMIT = 1600  # tenths of a °F: the usual limit
 CREDIT = ("Peak temperatures from reports of Iowa State University, the University of Texas at Austin, Auburn "
-          "University and North Carolina State University; weather from NOAA National Centers for Environmental "
-          "Information (GHCNh). Computed from their data by this project, and not reviewed by them")
+          "University and North Carolina State University; mixes that lost no heat from the Bureau of Reclamation; "
+          "weather from NOAA National Centers for Environmental Information (GHCNh). Computed from their data by "
+          "this project, and not reviewed by them")
 NOAA = {"url": "https://noaa-ghcnh-pds.s3.us-east-1.amazonaws.com/hourly/access/by-year/<year>/psv/"
                "GHCNh_<station>_<year>.psv", "captured_at": "2026-12-25T08:57:19Z"}
-FILES = [f"archive/twin/pour/{name}" for name in ("pours.csv", "cements.csv", "curves.json", "weather.csv")]
+FILES = [f"archive/twin/pour/{name}" for name in ("pours.csv", "cements.csv", "curves.json", "weather.csv",
+                                                  "lossless.csv")]
 REPORTS = {
     "iowa-2014": {
         "title": "Iowa Mass Concrete for Bridge Foundations Study - Phase II, Iowa State University, 2014",
@@ -133,6 +142,11 @@ REPORTS = {
         "title": "Crack Free Mass Concrete Footings on Bridges in Coastal Environments, FHWA/NC/2012-09, 2014",
         "url": "https://connect.ncdot.gov/projects/research/RNAProjDocs/2012-09FinalReport.pdf",
         "sha256": "bcf6f64a9bb4f7a344551bfe54b938375dba26786f7ade7a2b0af73de86dd4f1"},
+    "reclamation-2016": {
+        "title": "Updating Thermal Data Sets to Better Evaluate Thermal Effects of Concrete, DSO-2015-02, Bureau of "
+                 "Reclamation, 2016: the mixes that lost no heat",
+        "url": "https://www.usbr.gov/damsafety/TechDev/DSOTechDev/DSO-2015-02.pdf",
+        "sha256": "89192133535b57df0ee8915b25f2d5c49013491950faa6f5483366f25f1521bd"},
     "riding-2012": {
         "title": "Riding, Poole, Folliard, Juenger and Schindler, Modeling Hydration of Cementitious Systems, ACI "
                  "Materials Journal 109-M23, 2012: the equations",
@@ -390,6 +404,19 @@ def solve(pour, mixed, fit, fine=1, hours=None, seen=None):
     return curve, side
 
 
+def lossless(mixed, fit, placed, hours):
+    """By how many tenths of a °F concrete warms in these hours if it loses no heat."""
+    heat, speed, _ = fit
+    fast, done = speeds(mixed["energy"]), hardened(mixed["time"] * 100 // speed, mixed["shape"])
+    now, age, part = placed, 0, 0
+    for _ in range(8 * hours):
+        age += lookup(fast, now - COLD * 10**6, 10**6) // 8
+        after = lookup(done, age, ONE)
+        now += mixed["rise"] * heat // 100 * (after - part) // ONE
+        part = after
+    return half_up((now - placed) * 18, 10**6)
+
+
 def peak(curve):
     """The peak in tenths of °F and the hour of it."""
     most = max(curve)
@@ -522,6 +549,28 @@ def check_concreteworks(found, ways):
     return out
 
 
+def check_lossless(found, usual, fit):
+    """Nine mixes that lost no heat, by the command and by the published equations; and the pours beside these."""
+    listed, off = [], {"command": [], "published": []}
+    for row in rows("lossless.csv"):
+        mix = {key: 10 * int(row[key]) for key in ("cement", "ash", "slag", "water")} | {"fume": 0}
+        mix["aggregate"] = filled(mix)
+        mixed = hardening(mix, usual, scaled(CLASS_LIME["class F"], ONE) // 100 if mix["ash"] else 0)
+        rise = {name: lossless(mixed, by, celsius(730), 24 * int(row["days"]))
+                for name, by in (("command", fit), ("published", PUBLISHED))}
+        for name, n in rise.items():
+            off[name].append(n - 10 * int(row["rise_f"]))
+        listed.append({"mix": row["mix"], **{f"{key}_lb": row[key] for key in ("cement", "ash", "slag", "water")},
+                       "days": row["days"], "measured_rise_f": row["rise_f"],
+                       **{f"{name}_rise_f": ten(n) for name, n in rise.items()}})
+    timed = [p for p in found if p.sure and p.hour]
+    over = lambda p, hours: (  # noqa: E731
+        p.measured - p.asked["placed_f"] > lossless(p.mixed, PUBLISHED, p.asked["placed"], hours))
+    pours_ = {"pours": str(len(timed)), "hotter_by_then": str(sum(over(p, half_up(p.hour, 10)) for p in timed)),
+              "hotter_than_ever": str(sum(over(p, 24 * 28) for p in timed))}
+    return {**{name: error(e) for name, e in off.items()}, "pours": pours_, "mixes": listed}
+
+
 def check_limit(found, ways, hotter):
     """What each way would have said about the limit of 160 °F."""
     over = [p.measured > LIMIT for p in found]
@@ -614,7 +663,7 @@ def build():
             "hour": {"pours": str(len(hours)), "median": ten(hours[len(hours) // 2]), "most": ten(hours[-1])},
             "rules": [{"rule": name, **groups(found, of)} for name, of in rules.items()],
             "concreteworks": check_concreteworks(found, ways),
-            "limit": check_limit(found, ways, hotter),
+            "limit": check_limit(found, ways, hotter), "lossless": check_lossless(found, usual, best["all"]),
             "difference": check_difference(found, best["all"]), "left_out": LEFT_OUT,
         },
         "pours": listed,

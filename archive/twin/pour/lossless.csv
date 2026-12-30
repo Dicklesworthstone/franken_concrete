@@ -1,0 +1,10 @@
+mix,cement,ash,slag,water,days,rise_f,read_from
+4-sacks-4-in-stone,376,0,0,205,28,72,"reclamation-2016, tables 5 and 7"
+4-sacks,384,0,0,224,28,67,"reclamation-2016, tables 5 and 7"
+7-sacks,671,0,0,260,28,103,"reclamation-2016, tables 5 and 7"
+7-sacks-wet,671,0,0,389,7,103,"reclamation-2016, tables 5 and 7"
+half-slag,329,0,329,266,28,104,"reclamation-2016, tables 5 and 7"
+70-percent-slag,198,0,462,266,28,98,"reclamation-2016, tables 5 and 7"
+quarter-ash,494,165,0,280,28,92,"reclamation-2016, tables 5 and 7"
+half-ash,329,329,0,274,28,72,"reclamation-2016, tables 5 and 7"
+three-quarters-ash,165,494,0,260,28,48,"reclamation-2016, tables 5 and 7"

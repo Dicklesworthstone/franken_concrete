@@ -95,6 +95,20 @@ fn without_options_it_lists_the_measured_pours() {
         assert!(field(field(data, "reports"), text(field(row, "report"))).get("sha256").is_some());
         assert!((90.0..200.0).contains(&degrees(field(row, "command_f"))), "{}", row.encode());
     }
+    // Nine mixes that lost no heat: the rule is too hot for each, and slag warms concrete far more than ash does.
+    let lossless = field(field(data, "checks"), "lossless");
+    let mixes = items(field(lossless, "mixes"));
+    assert_eq!(mixes.len(), 9);
+    for row in mixes {
+        assert!(degrees(field(row, "command_rise_f")) > degrees(field(row, "measured_rise_f")), "{}", row.encode());
+    }
+    let measured = |name: &str| {
+        let row = mixes.iter().find(|row| text(field(row, "mix")) == name).expect("a mix of the report");
+        degrees(field(row, "measured_rise_f"))
+    };
+    assert!(measured("half-slag") > 1.4 * measured("half-ash"));
+    let rms = |name: &str| degrees(field(field(lossless, name), "rms"));
+    assert!(rms("command") > 2.0 * rms("published"));
     let epistemic = field(&response, "epistemic");
     assert_eq!(field(epistemic, "decision_grade"), &Json::Bool(false));
     assert_eq!(field(epistemic, "origins"), &Json::Arr(vec![Json::str("ObservedPublic")]));

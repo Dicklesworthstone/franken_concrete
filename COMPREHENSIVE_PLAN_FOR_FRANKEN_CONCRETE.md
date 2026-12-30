@@ -17501,6 +17501,19 @@ anybody knows how hot it gets. `fconc twin pour` answers that for a footing, a c
   The
   first way got from 6.9 to 5.7 °F in Iowa and from 5.1 to 5.2 °F elsewhere, the second to 6.9 and 8.8 °F. After 12
   hours neither helped at all. The first day shows when the concrete starts and not how much heat is still to come.
+- **Nine mixes that lost no heat** (2026-12-29). The Bureau of Reclamation measured how much nine mixes warm when no
+  heat gets away (DSO-2015-02; `checks.lossless`). None was used for a fit. The published equations are off by 8.0 °F
+  (as a root mean square) and in the mean 4.0 °F too hot; the command's numbers are off by 20.0 °F, in the mean 18.0
+  °F
+  too hot. Yet 49 of 55 members were hotter at the hour of their peak than the published equations allow without any
+  loss, and only seven were hotter than where these end after 28 days. So members on site harden faster than the
+  equations say, and the fitted 115% stands for more than the cement's heat. Nobody measured what.
+- **Slag and ash.** Half slag warmed the concrete as much as cement alone (104 and 103 °F), 70% slag to 98 °F; a
+  quarter, half and three quarters of class F ash gave 92, 72 and 48 °F. The rule tells too much for all of them.
+- **Fitting both together was tried and not taken** (2026-12-29). The three numbers were chosen on a group's pours and
+  the nine mixes at once, and judged on the other group. The bars, set before: 7.5 °F blind each way, and 10 °F on the
+  nine mixes with the numbers fitted on everything. It gave 7.5 °F in Iowa, 10.1 °F elsewhere, and 12.8 °F on the
+  mixes. So the command keeps its numbers and says that it runs hot where next to no heat escapes.
 - **How it is held.** `tools/twin/test_pour_table.py` compares cells with the reports, sets the solver against sums
   with exact answers, halves its cells for every pour, works out every error again and rebuilds the table. The command
   is held to the program's answers (`crates/fconc-cli/tests/twin_pour.rs`).

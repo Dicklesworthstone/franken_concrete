@@ -684,6 +684,12 @@ Iowa. With `--section` the answer also holds the temperatures all over the cross
   lets none of the seven pass, but holds back nine good pours. The command holds back three.
 - **It is no guarantee.** Up to one pour in ten got hotter than the upper end, and the worst was 22.9 °F hotter than
   told.
+- **Fly ash keeps thick concrete cooler, and slag hardly does.** The Bureau of Reclamation let nine mixes harden
+  without losing any heat (`checks.lossless`). With 671 pounds of cement in a yard the concrete warmed by 103 °F. With
+  half of that slag it was 104 °F, and with 70% slag 98 °F. A quarter of fly ash gave 92 °F, half of it 72 °F.
+- **It runs hot for very thick pours.** Next to no heat leaves the middle of those. For the nine mixes the command says
+  18.0 °F too much in the mean. The published equations without the fitted numbers miss them by only 8.0 °F. Why real
+  members up to 10 ft got hotter than these equations say is not known.
 - **Good blankets make a pour hotter.** Those in Iowa were sold as R 5 and held back far less. If the footing's
   blankets did what they are sold for, it would reach 154.3 °F (`tight_blanket_f`).
 - **It does not tell whether the surface cracks.** That depends on how much colder the surface is than the middle, and
