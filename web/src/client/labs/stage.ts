@@ -508,6 +508,12 @@ async function done(renderer: THREE.WebGLRenderer, most = 1000) {
   while (performance.now() < until && gl.clientWaitSync(mark, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) await new Promise((go) => setTimeout(go, 1));
   gl.deleteSync(mark);
 }
+/**
+ * How long a still picture stands in for one that the graphics card is late with, ms. In Firefox the page shows the canvas
+ * that a scene draws on, and what was rehearsed there has left it black. On a busy computer the first picture can take
+ * seconds, and nothing on the page tells that it isn't there yet.
+ */
+const LATEST = 20_000;
 let hall: THREE.WebGLRenderTarget | undefined;
 /**
  * Where a scene that is shown rehearses what joins it, when its canvas is the one that the page shows and would flash. three.js gives a picture its
@@ -932,7 +938,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     if (!blank || !ready || !width) return;
     blank = false;
     picture(performance.now());
-    await done(renderer);
+    await done(renderer, LATEST);
     await breathe();
     if (!blank) stage.classList.add("live");
   };
@@ -1271,7 +1277,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       blank = false;
       ready = true;
       picture((born = performance.now()));
-      if (alone) await done(renderer);
+      if (alone) await done(renderer, LATEST);
       // The first picture is on its canvas when the page hears of it, so the still one can fade into it.
       await breathe();
       // It may have been sent away in the meantime, and then its canvas is empty until it is back.

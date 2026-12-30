@@ -59,8 +59,9 @@ export const warmStages = () => void (drawer ??= start());
  * only when somebody looks. Until then the canvas is clear, and without the still picture behind it the stage would be black.
  *
  * Looking means reading a dot, and for that the page stands still until the graphics card has done all it was asked: up to
- * 110 ms in Chrome and 540 ms in Firefox. In those two a canvas takes its new size along with its first picture, so its
- * width tells the same at no cost.
+ * 110 ms in Chrome and 540 ms in Firefox. In Chrome a canvas takes its new size along with its first picture, so its width
+ * tells the same at no cost. In Firefox it does so seconds earlier, with what is rehearsed on it, and there the scene says
+ * that it shows only once the graphics card has drawn it (`LATEST` in labs/stage.ts).
  *
  * A computer with its hands full may need seconds. The still picture stands there for as long as that takes.
  */

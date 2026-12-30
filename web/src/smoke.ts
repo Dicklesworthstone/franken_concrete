@@ -1094,6 +1094,7 @@ async function lost(browser: Browser, name: string, path: string) {
  */
 async function tired(browser: Browser, name: string) {
   if (given && name === "Firefox") return void notes.push(`${name}: a slow graphics card can only be tried on a built folder`);
+  if (name === "Firefox") await late(browser, name);
   const context = await browser.newContext(DESK);
   const page = await context.newPage();
   page.on("pageerror", (e) => faults.push(`${name} tired: ${e.message}`));
@@ -1145,6 +1146,37 @@ async function tired(browser: Browser, name: string) {
     expect(fast > least, `${name}: a scene stayed at ${least} dots after the card had time again`);
     if (process.env.TELL) console.log(`  · ${name} tired: ${full} dots, late ${late}, busy ${busy}, weak ${weak}, fast ${fast}, of ${wanted}`);
   } else notes.push(`${name} tired: the scene did not start within 30 s`);
+  await context.close();
+}
+/**
+ * A graphics card that needs four seconds for a scene's first picture. In Firefox the page shows the canvas that the scene
+ * draws on, which is black until then, so the still picture has to stay for as long.
+ */
+async function late(browser: Browser, name: string) {
+  const context = await browser.newContext({ ...DESK, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => faults.push(`${name} late: ${e.message}`));
+  // Only the pictures as wide as the stage count. What is rehearsed before them is eight dots wide.
+  const line = `if (self.first === undefined) {
+    self.first = 0;
+    const G = WebGL2RenderingContext.prototype, { viewport, drawElements, drawElementsInstanced, clientWaitSync } = G, now = () => performance.timeOrigin + performance.now();
+    let wide = 0;
+    G.viewport = function (x, y, w, h) { wide = this.getParameter(this.DRAW_FRAMEBUFFER_BINDING) ? 0 : w; return viewport.call(this, x, y, w, h); };
+    const seen = (f) => function (...a) { if (wide > 300) self.first ||= now(); return f.apply(this, a); };
+    G.clientWaitSync = function (...a) { return self.first && now() - self.first < 4000 ? this.TIMEOUT_EXPIRED : clientWaitSync.apply(this, a); };
+    Object.assign(G, { drawElements: seen(drawElements), drawElementsInstanced: seen(drawElementsInstanced) });
+  }\n`;
+  await drawFirst(page, line);
+  await page.goto(`${base}/kiln/`, { waitUntil: "load" });
+  const shown = await page.locator("#fig-kiln [data-stage3]").evaluate(async (stage) => {
+    stage.scrollIntoView({ block: "center", behavior: "instant" });
+    for (const from = performance.now(); performance.now() - from < 90_000; await new Promise((go) => setTimeout(go, 20)))
+      if (stage.classList.contains("live")) return performance.timeOrigin + performance.now();
+    return 0;
+  });
+  const first = Math.max(...(await Promise.all(page.workers().map((w) => w.evaluate(() => Number((self as any).first ?? 0)).catch(() => 0)))));
+  expect(shown && first, `${name} late: the kiln ${shown ? "showed without a picture" : "never showed"}`);
+  if (shown && first) expect(shown - first > 3900, `${name} late: the still picture went ${((shown - first) / 1000).toFixed(1)} s after the first picture was asked for, and the card needed 4`);
   await context.close();
 }
 /** What a reader sets before a figure is listening counts as soon as it is. */
