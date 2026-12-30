@@ -5,7 +5,8 @@
 import { LATE, layOut } from "./later";
 
 const KEY = `place:${location.pathname}`;
-const sections = () => [...document.querySelectorAll<HTMLElement>("main > *, .sec")];
+/** A script among them has no box: its top is always 0, and as the last one it would be taken for where the reader is. */
+const sections = () => [...document.querySelectorAll<HTMLElement>("main > :not(script), .sec")];
 
 addEventListener("pagehide", () => {
   const list = sections();
