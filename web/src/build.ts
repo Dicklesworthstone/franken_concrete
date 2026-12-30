@@ -48,7 +48,7 @@ const wasmPath = `/engine/fconc.${hash(wasm)}.wasm`;
 emit(wasmPath, wasm);
 /**
  * Puts a module beside itself packed as small as it gets, for `worker.js` to send: 2.9 MB of the engine's 13, where Cloudflare
- * sends 3.8 when it packs in passing. That takes some 20 seconds, so what comes out is kept for the next build.
+ * sends 4.0 when it packs in passing. That takes some 20 seconds, so what comes out is kept for the next build.
  */
 function pack(path: string, data: Uint8Array) {
   const kept = join(engineDir, "packed", `${hash(data)}.br`);

@@ -12,7 +12,7 @@ export default {
     if (engine && /\bbr\b/.test(request.cf?.clientAcceptEncoding ?? request.headers.get("Accept-Encoding") ?? "")) {
       const packed = await env.ASSETS.fetch(new Request(`${url.origin}${url.pathname}.br`, { method: request.method }));
       if (packed.status === 200) {
-        // The build packed it as small as it gets. What Cloudflare makes of it in passing is nearly a third larger.
+        // The build packed it as small as it gets. What Cloudflare makes of it in passing is a third larger.
         const sent = new Response(packed.body, { status: 200, headers: packed.headers, encodeBody: "manual" });
         sent.headers.set("Content-Encoding", "br");
         sent.headers.set("Vary", "Accept-Encoding");
