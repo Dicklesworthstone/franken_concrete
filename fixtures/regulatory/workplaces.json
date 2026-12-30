@@ -1,0 +1,15 @@
+{
+  "schema": "fconc.reg.jurisdiction.v1",
+  "places": [
+    { "name": "quarry face", "activity": "quarry", "on_mine_property": true },
+    { "name": "crusher at the quarry", "activity": "stone_mill", "on_mine_property": true },
+    { "name": "kiln line and finish mills", "activity": "cement_plant", "on_mine_property": true, "agency_named": "MSHA" },
+    { "name": "batch plant on the quarry's land", "activity": "concrete_plant", "on_mine_property": true, "agency_named": "MSHA" },
+    { "name": "conveyor that brings its stone", "activity": "concrete_plant", "on_mine_property": true, "work": "before_stockpile" },
+    { "name": "its mixer and truck yard", "activity": "concrete_plant", "on_mine_property": true, "work": "after_stockpile" },
+    { "name": "cement terminal in the harbor", "activity": "cement_terminal", "on_mine_property": false, "agency_named": "OSHA" },
+    { "name": "silos for sale beside the kiln", "activity": "cement_terminal", "on_mine_property": true },
+    { "name": "terminal bought last year", "activity": "cement_terminal" },
+    { "name": "slag mill in town", "activity": "other", "on_mine_property": false }
+  ]
+}

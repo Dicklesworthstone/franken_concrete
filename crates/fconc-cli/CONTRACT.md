@@ -2256,6 +2256,26 @@ and asks no server. `tools/twin/rules_table.py` builds the table from `registrie
 - `tests/reg_binding.rs` holds the command to the answers in `fixtures/twin/rules_answers.json`, which `rules_table.py
   --write` works out from the dates alone, without `status`.
 
+## Which safety agency a workplace is under (BD-035)
+
+`reg jurisdiction --facts PATH` reads `fconc.reg.jurisdiction.v1` and emits `FMT-REG-JURISDICTION-OUT-1`, scope `Sim`.
+`fconc_core::jurisdiction` reads the agreement of March 29, 1979 between MSHA and OSHA. Its words come from
+`archive/twin/agreement.json`, compiled in, which `tools/twin/agreement_table.py` copies from the stored page.
+
+- The file has 1 to 200 `places`, each with a `name`, an `activity`, `on_mine_property` (true, false or null), for a
+  concrete plant the side of its stockpile (`work`), and perhaps the agency that somebody names (`agency_named`).
+- Each place gets MSHA, OSHA or Indeterminate, with the clause and its words. A missing fact is named in `needs`. Where
+  the agreement does not say, `basis` is paragraph B.8, on who settles it.
+- `--valid` and `--record`, given together, add the federal limits on silica dust under each agency that has a place in
+  the file. They are the same rows as in `reg binding`.
+- Refusals: 150 for an owner, an operator, a controller, a company or an industry code, 151 for an agency named without
+  the facts that decide, 175 for a file that is not canonical JSON (exit 3); 126 for one day without the other (exit 2).
+  Everything else is a usage error (exit 2); an unreadable file exits 5.
+- It is a reading of the agreement and no agency's decision. `limitation` says so, and names the states' own programs and
+  the rule for construction.
+- `crates/fconc-core/tests/jurisdiction.rs` holds the reading to a second one for all 63 combinations of facts, and
+  `tests/reg_jurisdiction.rs` holds the limits to `reg binding`.
+
 ## Units, bases and the ways between them (BD-032, BD-056)
 
 `units convert`, `units explain` and `units bridges` reach `fconc_core::units`, which only libraries and gates had used.

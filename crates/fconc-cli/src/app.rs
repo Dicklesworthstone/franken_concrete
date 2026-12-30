@@ -17,6 +17,7 @@ mod guide;
 mod gym;
 mod gym_day;
 mod investigation;
+mod jurisdiction;
 mod quality_season;
 mod kiln;
 mod kiln_ash;
@@ -597,6 +598,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::QualityTarget => target::target(args)?,
         Verb::QualityEarly => early::early(args)?,
         Verb::RegBinding => binding::binding(args)?,
+        Verb::RegJurisdiction => jurisdiction::run(args)?,
         Verb::UnitsConvert => units::convert(args)?,
         Verb::UnitsBridges => units::bridges(args)?,
         Verb::UnitsExplain => units::explain(args)?,

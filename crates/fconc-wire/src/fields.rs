@@ -5041,4 +5041,52 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
             ),
         ],
     ),
+    (
+        &["FMT-REG-JURISDICTION-IN-1"],
+        &[
+            (
+                "schema, places",
+                "`schema` is `fconc.reg.jurisdiction.v1`. `places` has 1 to 200 workplaces. Take a site apart where the work changes: a cement plant with a concrete plant on its land is two places.",
+            ),
+            ("name", "Yours to choose, and no name twice."),
+            (
+                "activity",
+                "`quarry`, `stone_mill` (crushing, grinding or drying what was mined), `cement_plant` (raw mill, kiln, finish mill, silos, packing), `concrete_plant`, `cement_terminal` or `other`. If it is left out, nothing can be said.",
+            ),
+            (
+                "on_mine_property",
+                "true or false, or null if nobody knows. It decides for a cement terminal and for work before a concrete plant's stockpile.",
+            ),
+            (
+                "work",
+                "Only for a `concrete_plant`: `before_stockpile` for what happens before sand and stone have arrived at the plant's stockpile, `after_stockpile` for what comes after. Left out, the answer is for the plant as a whole.",
+            ),
+            (
+                "agency_named",
+                "`MSHA` or `OSHA` if somebody holds the place to be under it. `agrees` then says whether the agreement has it so. Without the facts that decide, a named agency is refused (151).",
+            ),
+            (
+                "owner, operator, controller, company, naics, sic",
+                "Refused (150). The agreement goes by the work and the place, and a cement company's concrete plant is under OSHA like any other.",
+            ),
+        ],
+    ),
+    (
+        &["FMT-REG-JURISDICTION-OUT-1"],
+        &[
+            (
+                "msha, osha, open",
+                "How many places are under each agency, and how many the facts and the agreement leave open.",
+            ),
+            (
+                "places",
+                "Each place with the facts as they were read. `agency` is MSHA, OSHA or Indeterminate. `reason` is missing_facts if a fact is not told, which `needs` then names, or classification if the agreement does not say; then `basis` has the paragraph on who settles it. `basis` is the clause and its words. `line` is there for a concrete plant as a whole that lies on mine property or may do so: OSHA begins only where these words say, and what comes before is still MSHA's. `agrees` compares `agency_named` with the answer and is null where nobody named an agency or the agreement does not say.",
+            ),
+            (
+                "valid, record, silica",
+                "With --valid and --record: for each agency that has a place in the file, the federal limits on silica dust on the day `valid`, by what was known on the day `record`. Each row is one of the `rules` of `reg binding`. All three are null without the two days.",
+            ),
+            ("agreement", "The agreement's date, OSHA's page of it, and the digest of the page as it was read."),
+        ],
+    ),
 ];

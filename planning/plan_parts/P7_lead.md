@@ -2176,8 +2176,9 @@ and the day on which the greenhouse gas report is due, each with the words of it
   that burns waste is taken for a new one, though EPA counts it as old. That the data for 2024 are unpublished (§3.6)
   is not told. The registry does not refresh itself: `checked` is the last day on which the documents were looked
   through, and a question about what was known later is refused.
-- **What stays with BD-035.** The twelve fixtures and their gate, `reg status`, `reg paths`, `reg jurisdiction`, `reg
-  propose` and `reg watch`, stages and modifiers as values of their own, and classes of obligations.
+- **What stays with BD-035.** The twelve fixtures and their gate, `reg status`, `reg paths`, `reg propose` and `reg
+  watch`, stages and modifiers as values of their own, and classes of obligations. (`reg jurisdiction` is built; see
+  §23.9.)
 - **How it is held.** `tools/twin/rules_table.py` works the answers out from the dates alone, asking about every day
   that the registry names, and the command goes through the conditions and paths of `status`.
   `tools/twin/test_rules_table.py` looks up every quote in its document where that is on the machine, repeats the

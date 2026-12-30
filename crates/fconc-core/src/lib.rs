@@ -55,6 +55,8 @@ pub mod hos;
 /// Identity evidence scoring: the plan's one normative formula, per facet, with clusters and contradictions.
 pub mod identity;
 pub mod ids;
+/// Whether MSHA or OSHA looks after safety at a workplace, by their agreement of 1979 (plan §23.3, ADR-REG-05).
+pub mod jurisdiction;
 pub mod kernel;
 /// Exact rational CI-10 reconciler noise qualification (`KILL-CONS-1`, `FX-KILL-CONS-01`; plan §12.5).
 pub mod kill_cons;

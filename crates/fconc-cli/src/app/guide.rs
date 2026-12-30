@@ -144,6 +144,7 @@ const FILES: &[(&str, &str)] = compiled![
     "fixtures/rawmix/recipe.json",
     "fixtures/recon/costs.json",
     "fixtures/recon/morning.json",
+    "fixtures/regulatory/workplaces.json",
     "fixtures/returns/intake.json",
     "fixtures/returns/lifecycle.json",
     "fixtures/sources/attribution.json",

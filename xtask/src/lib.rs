@@ -39,6 +39,7 @@ pub mod head_gate;
 pub mod fq_schema_gate;
 pub mod capsule_gate;
 pub mod carbon_gate;
+pub mod jurisdiction_gate;
 pub mod fsize_gate;
 pub mod id_gate;
 pub mod anchor_gate;

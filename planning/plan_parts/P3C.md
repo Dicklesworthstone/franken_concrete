@@ -838,6 +838,13 @@ successful result (exit 0 or 4).
 - **GATE-REG-03** (jurisdiction). Fixtures: cement plant → MSHA (B.6.a); batch plant → OSHA; off-mine terminal →
   OSHA (B.6.b); ready-mix after the stockpile → OSHA (App. A); owner- or NAICS-based inference → 150. Zero
   mismatches. M1.
+  - *As built (2026-12-28).* `xtask check-jurisdiction` asks `fconc_core::jurisdiction`, the code behind `fconc reg
+    jurisdiction`, for these cases and for a quarry, a batch plant on mine property and a truck yard in town. The
+    clauses that the command quotes must stand word for word in OSHA's page of the agreement, stored with its
+    digest. An agency that somebody names without the facts that decide is refused as well. What the agreement does
+    not say stays open: a cement terminal on mine property, a slag mill, and stone on its way to a concrete plant
+    in town. A second reading in Python covers all 63 combinations of facts. MSHA's list of December 2026 fits: of
+    its 99 working cement sites none is named as a terminal (bar set before the look: at most 5%).
 - **GATE-REG-04** (exploits). PX-CON-16 and PX-REG-01…04 are refused or neutralized in 20/20 seeds. M2.
 - **GATE-REG-05** (three-valued logic; GPR R09). FX-REG-TRI-01 has five cases, each at two valid dates and two
   record times, and the pass rule is zero mismatches:

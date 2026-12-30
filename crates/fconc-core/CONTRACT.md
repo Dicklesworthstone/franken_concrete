@@ -147,6 +147,7 @@ use the codes below, each registered to this crate in `registries/refusals.toml`
 - 164 `MeasurandMismatch`, 165 `PopulationUnstated`, 166 `CapacityBasisUnstated`, 167 `VolumeWithoutMassBasis`.
 - 168 `NonAdditiveAggregation` (a CO₂ intensity summed), 169 `TimeOverflow`, 170 `PriceYearUnstated`,
   171 `SupportMismatch`.
+- 150 `JurisdictionFromOwnerOrNaics` and 151 `JurisdictionWithoutBoundary`, from `jurisdiction`.
 - 205 `StaleEvidence` for FX quotes outside their validity interval.
 - 231 `IdReuse` for exhausted ID sequences; 206 for an unavailable as-of record; 237/238 for unpinned or
   unresolved civil-time rules.
@@ -427,8 +428,21 @@ outside its period. An enforcement pause sets `enforcement` only. Dates in anoth
 give `missing_facts`.
 
 This toy folds each `StatusFact`'s validity into its input's date, reads a stay's scope as its period and uses
-opaque instrument references. The instrument registry, the bitemporal fact store, modifiers, jurisdiction claims,
-obligation classes and `EvidenceState` are M1 work (P3C §23). It emits no refusal.
+opaque instrument references. The instrument registry, the bitemporal fact store, modifiers, obligation classes and
+`EvidenceState` are M1 work (P3C §23). It emits no refusal.
+
+## Whose rules on safety count at a workplace (P3C §23.3 ADR-REG-05, INV-REG-7; GATE-REG-03)
+
+`jurisdiction::claim` reads the agreement of March 29, 1979 between MSHA and OSHA. Its inputs are the work, whether
+the place lies on mine property (a `Tri`), and for a concrete plant the side of its stockpile. The output is the
+agency and the clause that says so. A fact that is missing gives `Indeterminate(MissingFacts)` and no clause; a case
+that the agreement does not settle gives `Indeterminate(Classification)` and paragraph B.8, on who settles it.
+
+- `admits` refuses the fields that name an owner or an industry code (150). They are no inputs of `claim`.
+- `JurisdictionClaim::agrees_with` compares the agency that somebody names. It refuses 151 where the facts that decide
+  are missing.
+- It is a reading of the agreement and no agency's decision about a site. It knows no state's own program, no later
+  arrangement between the agencies and no rule for construction. It says nothing on whether a place meets a rule.
 
 ## The UnmodeledRisk wrapper and Good–Turing admission (P2 §7.3 ADR-CLAIM-06; GATE-UU-01 toy)
 

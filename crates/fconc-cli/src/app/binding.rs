@@ -26,6 +26,8 @@ const TABLE: &str = include_str!("../../../../archive/twin/rules.json");
 const VALUED: [&str; 7] = ["site", "valid", "record", "kiln-begun", "kiln-modified", "burns-waste", "rule"];
 /// What stands for every ready-mixed concrete plant: these rules ask nothing about a single one.
 const READY_MIX: &str = "ready-mix";
+/// The subject of the rules on silica dust.
+const SILICA: &str = "silica dust at work";
 /// The last class of kilns has no end.
 const OPEN: &str = "9999-12-31";
 /// The days on which the yearly report is due: March 31, or the Monday after if that is a Sunday or a Saturday.
@@ -641,11 +643,13 @@ impl<'a> Question<'a> {
     }
 }
 
-pub(super) fn binding(args: &[String]) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &VALUED, &[])?;
-    let table = Json::parse(TABLE).expect("the compiled table is JSON");
-    let site = opts.required("site")?;
-    let (Some(valid), Some(record)) = (opts.optional("valid"), opts.optional("record")) else {
+/// The calendar of the table, and the two days of a question, if the registry covers them.
+fn days<'a>(
+    table: &Json,
+    valid: Option<&'a str>,
+    record: Option<&'a str>,
+) -> Result<(CalendarRef, &'a str, &'a str), CliError> {
+    let (Some(valid), Some(record)) = (valid, record) else {
         return Err(CliError::domain(
             RefusalCode::SingleTimeQuery,
             "A rule can change after a day, and then the answer for that day changes too. Give both the day you ask \
@@ -654,7 +658,7 @@ pub(super) fn binding(args: &[String]) -> Result<VerbOutput, CliError> {
     };
     let source = IdMint::new(1).and_then(|mut mint| mint.mint::<Source>()).expect("one source has a number");
     let calendar = CalendarRef::Publisher(source);
-    let (first, checked) = (text(field(&table, "first")), text(field(&table, "checked")));
+    let (first, checked) = (text(field(table, "first")), text(field(table, "checked")));
     for (name, value) in [("valid", valid), ("record", record)] {
         if date(calendar, value).is_none() {
             return Err(CliError::usage(format!("--{name} {value:?} is no day; write it as 2026-12-25")));
@@ -669,6 +673,31 @@ pub(super) fn binding(args: &[String]) -> Result<VerbOutput, CliError> {
              out since is not in this build. Take --record {checked}"
         )));
     }
+    Ok((calendar, valid, record))
+}
+
+/// The federal limits on silica dust at a place under MSHA or under OSHA, as `fconc reg binding` tells them.
+pub(super) fn silica(mine: bool, valid: Option<&str>, record: Option<&str>) -> Result<Json, CliError> {
+    let table = Json::parse(TABLE).expect("the compiled table is JSON");
+    let (calendar, valid, record) = days(&table, valid, record)?;
+    // These rules ask nothing about a single plant, so the first cement plant stands for every place under MSHA.
+    let site = items(field(&table, "sites")).first().filter(|_| mine);
+    let question =
+        Question { table: &table, calendar, valid, record, site, begun: None, modified: None, burns: None, rule: None };
+    let kinds = question.kinds();
+    let ours = question.rows("rules").iter().filter(|rule| {
+        text(field(rule, "topic")) == SILICA
+            && text(field(rule, "who")) == question.who()
+            && question.facts(rule).next().is_some()
+    });
+    Ok(Json::Arr(ours.filter_map(|rule| question.row(rule, &kinds)).collect()))
+}
+
+pub(super) fn binding(args: &[String]) -> Result<VerbOutput, CliError> {
+    let opts = options(args, &VALUED, &[])?;
+    let table = Json::parse(TABLE).expect("the compiled table is JSON");
+    let site = opts.required("site")?;
+    let (calendar, valid, record) = days(&table, opts.optional("valid"), opts.optional("record"))?;
     let found = items(field(&table, "sites")).iter().find(|row| text(field(row, "id")) == site);
     if found.is_none() && site != READY_MIX {
         return Err(CliError::usage(format!(

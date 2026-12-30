@@ -122,6 +122,7 @@ Each line leads to a section with commands that you can copy. `fconc robot-docs 
 | [Grind when power is cheap](#choose-the-hours-for-grinding) | `mill hours` |
 | [Avoid the charge for the month's highest load](#avoid-the-charge-for-the-highest-load) | `mill bill` |
 | [See which federal rules bind a plant](#see-which-federal-rules-bind-a-plant) | `reg binding` |
+| [Tell which safety agency a workplace is under](#tell-which-safety-agency-a-workplace-is-under) | `reg jurisdiction` |
 | [See what inspectors found](#see-what-inspectors-found-at-a-cement-plant) | `twin air` |
 | [See how real kilns stop and start](#see-how-a-kiln-really-stops-and-starts) | `twin stops` |
 | [See how far physics is off for real kilns and columns](#compare-a-real-kiln-and-real-columns-with-physics) | `twin heat` |
@@ -2339,6 +2340,46 @@ The rules were written down from the Federal Register first and then compared wi
 Code of Federal Regulations. `python3 -I tools/twin/rules_table.py --check` rebuilds the table, and `python3 -I
 tools/twin/test_rules_table.py` repeats the comparison. The registry is `registries/regulatory_status.toml`.
 
+## Tell which safety agency a workplace is under
+
+A cement plant counts as a mine in American safety law. The concrete plant beside it does not, even on the same land.
+Two agencies share the work, MSHA for mines and OSHA for the rest, and they drew the line in an agreement in 1979.
+`reg jurisdiction` reads that agreement for each workplace of a site:
+
+```sh
+fconc reg jurisdiction --facts fixtures/regulatory/workplaces.json
+fconc reg jurisdiction --facts fixtures/regulatory/workplaces.json --valid 2026-12-25 --record 2026-12-25
+```
+
+The file has ten places of an invented company:
+
+| Place | Agency | By |
+|---|---|---|
+| Quarry, and the crusher in it | MSHA | Appendix A |
+| Kiln line and finish mills | MSHA | B.6.a |
+| Concrete batch plant on the quarry's land | OSHA | B.6.b |
+| The conveyor that brings stone to its stockpile | MSHA | Appendix A |
+| Its mixer and truck yard | OSHA | Appendix A |
+| Cement terminal in the harbor | OSHA | B.6.b |
+| Silos for sale beside the kiln; a slag mill in town | open | B.8 |
+| A terminal of which nobody told where it lies | open | a fact is missing |
+
+- **Every answer has the clause and its words,** copied from OSHA's own page of the agreement.
+- **It checks what somebody believes.** The file holds the batch plant on the quarry's land to be MSHA's (`agency_named`).
+  `agrees` is false there: batch plants are OSHA's "whether or not located on mine property".
+- **The agency decides the limit on silica dust.** The second command adds the federal limits of a day. On December 25,
+  2026, the kiln line has the mines' limit of 1973, about 100 micrograms in a cubic metre, and the truck yard OSHA's 50.
+- **What the agreement leaves open stays open.** It names cement terminals away from mine property only. For the others
+  the answer has the paragraph that says who settles it.
+- **Owners and industry codes are refused.** They decide nothing, and a cement company's concrete plant is under OSHA like
+  any other.
+- **MSHA's own list fits.** None of its 99 working cement sites is named as a terminal; eleven that were are abandoned.
+  All 30 working sites named after ready-mix are sand or stone pits.
+
+It reads an agreement and decides nothing. The agencies can settle a doubtful site between them, a state can run its own
+program in place of OSHA's, and work on a construction site has another rule for silica. This is no legal advice.
+`python3 -I tools/twin/agreement_table.py --check` copies the clauses out of the stored page again.
+
 ## See what inspectors found at a cement plant
 
 `twin air` prints what EPA, the states and local agencies recorded about the air at each cement plant: full
@@ -3724,7 +3765,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 57 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 58 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page

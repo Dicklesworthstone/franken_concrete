@@ -662,6 +662,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-TIME-01", "M1", "check-think-time"),
         ("GATE-MKT-02", "M1", "check-price-replay"),
         ("GATE-CO2-01", "M1", "check-process-co2"),
+        ("GATE-REG-03", "M1", "check-jurisdiction"),
         ("GATE-TWIN-RMX-01", "M1", "check-twin-rmx"),
         ("GATE-TAPE-SETTLE-01", "M1", "check-tape-settle"),
         ("GATE-SOLVE-01", "M1", "check-solve"),

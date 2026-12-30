@@ -1050,6 +1050,19 @@ kill = "none: a price that can't be replayed is no price book"
 fallback = "none: the arithmetic is repaired"
 
 [[gate]]
+id = "GATE-REG-03"
+leg = "M1"
+from = "M0"
+section = "§23.9"
+commands = ["check-jurisdiction"]
+pass_rule = "The code behind fconc reg jurisdiction gives the plan's agencies, each by its clause of the agreement of 1979 between MSHA and OSHA: a cement plant to MSHA (B.6.a), a batch plant to OSHA in town and on mine property (B.6.b), a terminal off mine property to OSHA (B.6.b), ready-mix after the stockpile to OSHA (App. A), and a quarry to MSHA (App. A). Six fields that name an owner or an industry code are refused with 150, and an agency named without the facts that decide with 151. The clauses that the command quotes stand word for word in OSHA's page of the agreement, whose SHA-256 is the one in the table. Zero mismatches. It says nothing about what the agencies decided for a real site."
+prerequisites = ["archive/twin/agreement.json", "archive/twin/extract-agreement/osha-mou-1979-03-29.html", "crates/fconc-core/src/jurisdiction.rs"]
+data_clock = "every change to the module, the table or the page"
+ie_allowed = false
+kill = "none: a wrong agency is a wrong limit on dust"
+fallback = "none: the reading is repaired"
+
+[[gate]]
 id = "GATE-CO2-01"
 leg = "M1"
 from = "M0"

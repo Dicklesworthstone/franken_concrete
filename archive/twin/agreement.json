@@ -1,0 +1,49 @@
+{
+ "schema": "fconc.twin.agreement.v1",
+ "credit": "U.S. Department of Labor, MSHA and OSHA, Interagency Agreement of March 29, 1979",
+ "source": {
+  "id": "OSHA-MOU-1979",
+  "url": "https://www.osha.gov/laws-regs/mou/1979-03-29",
+  "sha256": "1b01f5a1faa25c0d8b9d991288cf298978f252ce7e57001d0274b8552fa6b4d7",
+  "captured_at": "2026-12-29T02:04:31+00:00"
+ },
+ "dated": "1979-03-29",
+ "clauses": [
+  {
+   "id": "cement-plant",
+   "clause": "B.6.a",
+   "agency": "MSHA",
+   "words": "MSHA jurisdiction includes salt processing facilities on mine property; electrolytic plants where the plants are an integral part of milling operations; stone cutting and stone sawing operations on mine property where such operations do not occur in a stone polishing or finishing plant; and alumina and cement plants."
+  },
+  {
+   "id": "concrete-plant",
+   "clause": "B.6.b",
+   "agency": "OSHA",
+   "words": "OSHA jurisdiction includes the following, whether or not located on mine property: brick, clay pipe and refractory plants; ceramic plants; fertilizer product operations; concrete batch, asphalt batch, and not mix plants; smelters and refineries. OSHA jurisdiction also includes salt and cement distribution terminals not located on mine property, and milling operations associated with gypsum board plants not located on mine property."
+  },
+  {
+   "id": "doubt",
+   "clause": "B.8",
+   "agency": null,
+   "words": "When any question of jurisdiction between MSHA and OSHA arises, the appropriate MSHA District Manager and OSHA Regional Administrator or OSHA State Designee in those States with approved plans shall attempt to resolve it at the local level in accordance with this Memorandum and existing law and policy. Jurisdictional questions that can not be decided at the local level shall be promptly transmitted to the respective National Offices which will attempt to resolve the matter. If unresolved, the matter shall be referred to the Secretary of Labor for decision."
+  },
+  {
+   "id": "mining",
+   "clause": "App. A",
+   "agency": "MSHA",
+   "words": "Following is a list indicating mining operations and minerals for which MSHA has authority to regulate."
+  },
+  {
+   "id": "milling",
+   "clause": "App. A",
+   "agency": "MSHA",
+   "words": "Following is a list with general definitions of milling processes for which MSHA has authority to regulate subject to Paragraph B6 of the Agreement. Milling consists of one or more of the following processes: crushing, grinding, pulverizing, sizing, concentrating, washing, drying, roasting, pelletizing, sintering, evaporating, calcining, kiln treatment, sawing and cutting stone, heat expansion, retorting (mercury), leaching, and briquetting."
+  },
+  {
+   "id": "stockpile",
+   "clause": "App. A",
+   "agency": "OSHA",
+   "words": "Commences after arrival of sand and gravel or aggregate at the plant stockpile."
+  }
+ ]
+}

@@ -692,23 +692,27 @@ fix_source = "plan:7765"
 
 [[refusal]]
 code = "FCONC-REF-150"
+crate = "fconc-core"
 name = "JurisdictionFromOwnerOrNaics"
 meaning = "agency inferred from owner or NAICS"
 section = "§23.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+forwarded_by = ["xtask"]
 fix_cmd = "fconc reg jurisdiction --facts"
 fix_source = "plan:7430"
 
 [[refusal]]
 code = "FCONC-REF-151"
+crate = "fconc-core"
 name = "JurisdictionWithoutBoundary"
 meaning = "agency asserted without boundary or activity"
 section = "§23.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+forwarded_by = ["xtask"]
 fix_hint = "supply facts"
 fix_source = "plan:7431"
 
