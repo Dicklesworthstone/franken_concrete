@@ -42,7 +42,10 @@ test.each([...new Set(verbs.map((v) => v.cluster))])("every documented example o
     // The terminal shows the answer in words first, so there have to be some.
     if (!r.json.data) continue;
     const words = highlights(r.json.data).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    if (words.length < 40 || /undefined|NaN|\[object|reads best as JSON/.test(words)) bad.push(`${line} reads “${words.slice(0, 200)}”`);
+    // One refusal's own sentence speaks of NaN. A word that the answer doesn't have is a fault of ours.
+    const own = JSON.stringify(r.json.data);
+    const ours = ["undefined", "NaN", "[object", "reads best as JSON"].some((w) => words.split(w).length > own.split(w).length);
+    if (words.length < 40 || ours) bad.push(`${line} reads “${words.slice(0, 200)}”`);
   }
   expect(bad).toEqual([]);
 }, 180_000);

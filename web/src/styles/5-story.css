@@ -916,6 +916,11 @@
   cursor: pointer;
   transition: background 0.2s var(--ease), border-color 0.2s var(--ease);
 }
+@media (pointer: coarse) {
+  .every {
+    min-height: 2.75rem;
+  }
+}
 .every:hover {
   border-color: var(--line-3);
   background: rgb(255 255 255 / 0.08);
