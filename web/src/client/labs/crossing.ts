@@ -20,6 +20,7 @@ import { evening } from "./city-sky";
 import { MIRRORED } from "./city-water";
 import { traffic, type Lane } from "./city-traffic";
 import { crossing, gone, STIR, type Runner } from "./crossing-live";
+import { wayOut } from "./crossing-way";
 import { ridden } from "./mixer-live";
 import { breathe, clamp, mix, room, V, type Lab, type Look, type Pin, type Stage } from "./stage";
 
@@ -300,14 +301,21 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     shadow.autoUpdate = !light || view !== "bridge";
     shadow.needsUpdate = true;
     [boxed[0], boxed[1]] = [box[0]!, box[1]!];
+    const out = view === "bridge" && shown === "truck";
+    const gated = subject.north && (out || (view === "truck" && shown === "bridge"));
+    if (gated) gate.z = Math.sign(subject.place.z) * MIDDLE;
     shown = view;
-    r.go(look(view), jump, 2200);
+    r.go(look(view), jump, gated ? 2800 : 2200, gated ? (k, from, to) => (out ? wayOut(frame, gate, k, from, to) : wayOut(frame, gate, 1 - k, to, from)) : undefined);
     bend();
     drive();
     shade();
     pins();
     r.poke();
   };
+  /** The arch over the lane at the south end, as high as a camera flies through it. */
+  const gate = V(-SPAN - 2, height(-SPAN) + 4.7, 0);
+  /** Whether there is steel between two views, and no way round it. A truck that comes from downtown has its back to the far end. */
+  const barred = (a: View, b: View) => a !== b && [a, b].some((v) => v === "truck" || v === "walk") && !(subject.north && [a, b].includes("bridge") && [a, b].includes("truck"));
   /** Whether something is about to change behind a short black. */
   let turning = false;
   const cut = (change: () => void) => {
@@ -358,7 +366,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
       Object.assign(state, next);
       live.wish(state);
       if (!r.still && (state.lane !== was.lane || state.two !== was.two)) void cut(open);
-      else if (state.view !== was.view) place(state.view, false);
+      else if (state.view !== was.view) barred(was.view, state.view) ? void cut(() => {}) : place(state.view, false);
       const { show, scale } = bent;
       r.move("steel", 500, (t) => {
         bent.show = mix(show, +(state.colors || state.view === "truss"), t);

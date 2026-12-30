@@ -121,8 +121,11 @@ export interface Room {
   strained(): boolean;
   /** Whether anything may move by itself. */
   still: boolean;
-  /** Glides to a view, or jumps there. A function is asked again for every frame, so that the camera can follow something. */
-  go(look: Look | (() => Look), jump?: boolean, ms?: number): void;
+  /**
+   * Glides to a view, or jumps there. A function is asked again for every frame, so that the camera can follow something.
+   * `way` gives the look at a share of the way, where it can't go straight there.
+   */
+  go(look: Look | (() => Look), jump?: boolean, ms?: number, way?: (k: number, from: Look, to: Look) => Look): void;
   /** How far the last glide has come, 0 to 1, for what has to change along with it. */
   gliding(): number;
   /** How far the camera is from what it looks at in the picture that is being made. A step of `always` is told before it's drawn. */
@@ -1093,7 +1096,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     still,
     distance,
     gliding: () => (moves.has("look") ? smooth(clamp((passed - glideFrom) / glideFor)) : 1),
-    go(wanted, jump, ms = 1500) {
+    go(wanted, jump, ms = 1500, way) {
       const from = copied(look);
       const [t0, r0, z0] = [turned, raised, zoomed];
       const there = typeof wanted === "function" ? wanted : copied(wanted);
@@ -1118,6 +1121,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
         const k = smooth(t);
         aim = () => {
           const next = ask();
+          if (way) return void (look = way(k, from, next));
           const [over, distance] = high || steep
             ? flight(from.distance, next.distance, Math.max(1e-3, from.at.distanceTo(next.at))).at(k)
             : // A long way off, it rises on the way over.
