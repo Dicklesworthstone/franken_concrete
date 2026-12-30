@@ -305,6 +305,10 @@ li > code {
   background: rgb(255 255 255 / 0.045);
   overflow-wrap: anywhere;
 }
+/* An option in a caption stays whole. It would break after its hyphens. */
+figcaption code {
+  white-space: nowrap;
+}
 .ref {
   padding: 0.16em 0.5em;
   border: 1px solid color-mix(in srgb, var(--hold) 42%, transparent);
