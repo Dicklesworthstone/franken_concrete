@@ -243,7 +243,7 @@
   .place :is(.desk, .view) {
     isolation: isolate;
   }
-  .place .stage3 :is(img, canvas, .pins) {
+  .place .stage3 :is(img, canvas, .pins, .nudge) {
     translate: 0 calc(var(--gone, 0px) * var(--foot, 0.5));
   }
   @supports (animation-timeline: view()) {
@@ -253,10 +253,15 @@
       animation-timeline: --place !important;
       animation-range: exit-crossing 0px exit-crossing calc(var(--tall) - var(--left)) !important;
     }
+    /* The hint goes down with the scene as it fades, or the labels would slide into it. */
     .place .nudge {
-      animation: hush linear both;
-      animation-timeline: --place;
-      animation-range: exit-crossing 0px exit-crossing 6rem;
+      animation:
+        hush linear both,
+        settle linear both !important;
+      animation-timeline: --place !important;
+      animation-range:
+        exit-crossing 0px exit-crossing 6rem,
+        exit-crossing 0px exit-crossing calc(var(--tall) - var(--left)) !important;
     }
   }
   .place :is(input, select, button) {
