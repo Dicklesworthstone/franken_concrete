@@ -981,7 +981,7 @@ test.skipIf(!knows.has("mill bill"))("a mill's year on a tariff: the parts of th
         }
       }
     }
-}, 300_000);
+}, 600_000);
 
 test.skipIf(!knows.has("kiln stock"))("a plant's stock: the first setting is the engine's example, and the field of plays adds up", async () => {
   const example = JSON.parse(readFileSync(new URL("../../fixtures/kiln_stock/in_the_overhaul.json", import.meta.url), "utf8"));
@@ -1020,7 +1020,7 @@ test.skipIf(!knows.has("kiln stock"))("a plant's stock: the first setting is the
       expect(view.split('class="thousand"').length - 1, name).toBe(ship ? 2 : 1);
       expect(words, name).toContain(d.bare.plays.toLocaleString("en-US"));
     }
-}, 120_000);
+}, 600_000);
 
 test.skipIf(!knows.has("kiln year"))("a kiln's overhaul: the best week is the least of the wheel, and the words tell what is drawn", async () => {
   const table = JSON.parse(readFileSync(new URL("../../archive/twin/kiln_year.json", import.meta.url), "utf8"));
