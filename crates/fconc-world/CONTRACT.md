@@ -19,8 +19,9 @@ two dispatchers are compared on the same days.
 - `day::Day::with_thinking` gives a day on which thinking takes time (plan §28.6, BD-031). `play::Game::answer` takes
   the seconds that an answer cost. The world goes on for so long, and then the actions are carried out. `think::Pace`
   tells the seconds from the tokens, `think::tokens` counts them in a text, and `think::step` is the text that a
-  built-in dispatcher is charged for. `policy::Slow` lets one think longer. `play::Game::act` costs nothing, as
-  before.
+  built-in dispatcher is charged for. `policy::Slow` lets one think longer. `policy::allowing` gives a planner
+  that knows how long its answers take: it plans from the second in which this one takes effect, and sends what the next
+  one would send late. `play::Game::act` costs nothing, as before.
 - `think::read` reads a line of a program outside. A step may carry its `thoughts`, which count. It refuses a step
   that names its own latency, time or tokens. `think::replay` plays the lines of one day again.
 - `day::Day::busy` makes a day with some percent of the usual orders, and `day::Day::staffed` gives a day another number
@@ -135,8 +136,9 @@ Twelve days on real ground are held to the same rules, and `tests/ground.rs` req
 requires equal logs, cents, tickets and readings from the Python reference on such days. And so are 10,000 random days
 with late sites, with 12 full ones. `tests/reference.rs` requires equal logs and cents on 15 full days with late
 sites, on 15 that have US-sized orders too, on 15 that test the slump too, and on three with another future. Another
-10,000 random days are played with every pace of thinking. `tests/think.rs` requires equal logs and cents on 32 full
-days with each of three dispatchers, and the same times for each step of three transcripts.
+10,000 random days are played with every pace of thinking. `tests/think.rs` requires equal logs and cents on 48 full
+days with each of three dispatchers, 16 of them with planners that allow for their thinking, and the same times for each
+step of three transcripts.
 
 10,000 random supplied days, each with its own times, paces and limits, are held to the same rules, except for the
 ceiling, which is not worked out for them. On 2,000 of them the test requires that neither planning dispatcher ever loads for an order

@@ -427,6 +427,33 @@ fn a_comparison_can_give_each_side_its_thoughts() {
     assert!(at(&plain, &["data"]).get("thinking").is_none());
 }
 
+/// A planner that knows how long its answers take, beside the same one that does not. The cents are the reference's:
+/// `day.py think yes thoughts 5000 digests 10000 2`, and the same with `allows` after 5000.
+#[test]
+fn a_planner_can_allow_for_its_own_thinking() {
+    let tokens = ["--first-tokens", "5000", "--second-tokens", "5000"];
+    let both = |name: &str, allows: &[&str]| {
+        let args = [&["compare", "--days", "2", "--first", name, "--second", name][..], &tokens, &THINKING, allows];
+        let (_, answer) = run(&args.concat(), 0);
+        let days = items(at(&answer, &["data", "each_day"])).iter();
+        let cents = days.map(|day| [whole(&items(day)[1]), whole(&items(day)[2])]).collect::<Vec<_>>();
+        (cents, at(&answer, &["data", "thinking", "allows"]).encode())
+    };
+    let second = ["--second-allows", "yes"];
+    let punctual = vec![[2_297_819, 4_186_549], [3_933_744, 4_404_479]];
+    assert_eq!(both("punctual", &second), (punctual, "[false,true]".to_owned()));
+    let rolling = vec![[2_410_019, 3_525_627], [3_523_914, 4_259_447]];
+    assert_eq!(both("rolling", &second), (rolling, "[false,true]".to_owned()));
+    assert_eq!(both("rolling", &[]).0, [[2_410_019; 2], [3_523_914; 2]]);
+    for wrong in [
+        &["--second-allows", "yes"][..],
+        &["--think-time", "yes", "--first-allows", "yes"],
+        &["--think-time", "yes", "--second-allows", "5000"],
+    ] {
+        run(&[&["compare", "--days", "2"], wrong].concat(), 2);
+    }
+}
+
 /// GATE-TIME-01 at the pipe: the requests of `fixtures/gym/thinking.jsonl` have the times that the reference gave them.
 #[test]
 fn a_transcript_has_one_trace_of_times() {

@@ -1933,7 +1933,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
     }
     if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-COMPARE-OUT-1" | "FMT-GYM-ENV-OUT-1") {
         fields.push(("thinking", Json::str(
-            "Only with --think-time. `answers` were carried out after `seconds` of thinking in all, those of refused steps included. `lapsed` counts the loads that were not sent, because their order was called off or the plants closed while the dispatcher thought. In gym compare each is [first, second] over all days, and `tokens` is what each thought before an answer.",
+            "Only with --think-time. `answers` were carried out after `seconds` of thinking in all, those of refused steps included. `lapsed` counts the loads that were not sent, because their order was called off or the plants closed while the dispatcher thought. In gym compare each is [first, second] over all days, `tokens` is what each thought before an answer, and `allows` whether it planned for the second in which its answer takes effect instead of the one in which it was asked.",
         )));
     }
     if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-ENV-OUT-1") {
@@ -2008,7 +2008,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "`volume` is what was ordered, `sent` what is on its way or was poured, `poured` what is in the forms, and `wanted` what may still be sent. `start` is the time ordered, `called` when the order came in, and `pouring` the truck that pours now, or null. A plant's `line` are the trucks that wait for its loading bay, the first one first, without the one inside; `stopped` says that it cannot load now.",
         )));
         fields.push(("decisions", Json::str(
-            "A step's actions are taken together or not at all. An empty step waits. A truck that is leaving a site and is not mentioned drives back to the plant it came from. With --think-time the actions are checked against the view that was answered and carried out when the thinking is over; `last_answer` in the next view says after how many seconds that was, and which trucks' loads lapsed. A refused step changes nothing, and the next one takes its time too.",
+            "A step's actions are taken together or not at all. An empty step waits. A truck that is leaving a site and is not mentioned drives back to the plant it came from. With --think-time the actions are checked against the view that was answered and carried out when the thinking is over, so plan for that second and not for `now`; `last_answer` in the next view says after how many seconds that was, and which trucks' loads lapsed. A refused step changes nothing, and the next one takes its time too.",
         )));
     }
     if matches!(id, "FMT-MIX-COMPARE-IN-1" | "FMT-MIX-COMPARE-OUT-1") {

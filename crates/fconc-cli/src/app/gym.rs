@@ -28,7 +28,7 @@ use fconc_world::load::{
     EVERY, Known, Load, MIX, Reading, Setting, TARGET_UM, TOLERANCE_UM, Unknown, loads as read_loads,
 };
 use fconc_world::play::{Event, Game, Seen, Thought, What};
-use fconc_world::policy::{BUILT_IN, Dispatcher, Make, Slow, play as play_day};
+use fconc_world::policy::{BUILT_IN, Dispatcher, Make, Slow, allowing, play as play_day};
 use fconc_world::score::{
     COLD_JOINT, CREW_HOUR, DUMPING, MATERIAL, Money, OVERTIME_HOUR, PRICE, SHIFT, SHORT, TRUCK_HOUR, score,
 };
@@ -568,12 +568,19 @@ const COMPARE_OPTIONS: &[&str] = &[
     "second",
     "first-tokens",
     "second-tokens",
+    "first-allows",
+    "second-allows",
     "ground",
     "slump-test",
     "late-sites",
     "orders",
     "think-time",
 ];
+
+/// How one side of a comparison is made for each day. With `ahead` it knows how long its own answers take.
+fn side(name: &str, make: Make, count: i64, ahead: Option<Pace>) -> impl Fn() -> Box<dyn Dispatcher> {
+    move || ahead.and_then(|pace| allowing(name, pace, count)).unwrap_or_else(|| Box::new(Slow(make(), count)))
+}
 
 /// Dollars of two dispatchers on the same days: `fconc gym compare`.
 pub(super) fn compare(args: &[String], ctl: &KernelCtl<'_>) -> Result<VerbOutput, CliError> {
@@ -595,8 +602,21 @@ pub(super) fn compare(args: &[String], ctl: &KernelCtl<'_>) -> Result<VerbOutput
     if thoughts != [0, 0] && map.thinking.is_none() {
         return Err(CliError::usage("--first-tokens and --second-tokens cost nothing without --think-time"));
     }
-    let slow = |make: Make, count: i64| move || -> Box<dyn Dispatcher> { Box::new(Slow(make(), count)) };
-    let (first, second) = (slow(first, thoughts[0]), slow(second, thoughts[1]));
+    let allows = [
+        yes(opts.optional("first-allows"), "--first-allows")?,
+        yes(opts.optional("second-allows"), "--second-allows")?,
+    ];
+    if allows != [false, false] && map.thinking.is_none() {
+        return Err(CliError::usage("--first-allows and --second-allows change nothing without --think-time"));
+    }
+    if (0..2).any(|who| allows[who] && names[who] == "nearest") {
+        return Err(CliError::usage(
+            "nearest goes by the clock and plans nothing, so it cannot allow for its thinking",
+        ));
+    }
+    let ahead = allows.map(|allows| map.thinking.filter(|_| allows));
+    let first = side(names[0], first, thoughts[0], ahead[0]);
+    let second = side(names[1], second, thoughts[1], ahead[1]);
     let seeds = (from..end).map(|seed| map.day(seed));
     let keep = |games: [&Game; 2]| ((earned(games), limits(games)), games.map(Game::thought));
     let played = play_each(seeds, [&first, &second], keep, ctl).map_err(stopped)?;
@@ -639,6 +659,7 @@ pub(super) fn compare(args: &[String], ctl: &KernelCtl<'_>) -> Result<VerbOutput
             |of: &dyn Fn(&Thought) -> i64| list([0, 1], |who| num(thought.iter().map(|t| of(&t[who])).sum::<i64>()));
         let thinking = vec![
             ("tokens", list(thoughts, num)),
+            ("allows", list(allows, Json::Bool)),
             ("answers", both(&|t| t.answers)),
             ("seconds", both(&|t| t.seconds)),
             ("lapsed", both(&|t| t.lapsed)),

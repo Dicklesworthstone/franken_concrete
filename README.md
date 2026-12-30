@@ -3473,20 +3473,28 @@ fconc gym compare --days 200 --think-time yes
 fconc gym compare --days 200 --think-time yes --second punctual
 fconc gym compare --days 200 --think-time yes --first-tokens 5000 --second-tokens 5000
 fconc gym compare --days 200 --think-time yes --first-tokens 5000 --second punctual --second-tokens 5000
+fconc gym compare --days 200 --think-time yes --first rolling --first-tokens 5000 --second-tokens 5000 --second-allows yes
+fconc gym compare --days 200 --think-time yes --first punctual --first-tokens 5000 --second punctual --second-tokens 5000 --second-allows yes
 ```
 
 Over the 200 reported days, in dollars a day:
 
-| Dispatcher | The day waits | An answer takes 30 seconds | And 5,000 tokens of thought |
-|---|---|---|---|
-| `nearest` | 25,536 | 24,569 | 17,671 |
-| `rolling` | 39,252 | 38,632 | 12,754 |
-| `punctual` | 45,203 | 44,698 | 25,794 |
+| Dispatcher | The day waits | An answer takes 30 seconds | And 5,000 tokens of thought | And it allows for them |
+|---|---|---|---|---|
+| `nearest` | 25,536 | 24,569 | 17,671 | |
+| `rolling` | 39,252 | 38,632 | 12,754 | 31,902 |
+| `punctual` | 45,203 | 44,698 | 25,794 | 40,374 |
 
 Half a minute costs each of them less than a thousand dollars a day. With 5,000 tokens an answer takes nearly five
 minutes, and the order changes: `rolling` falls behind `nearest`. It sends each truck as late as it can, and now every
 truck leaves minutes after that. Most of what it loses goes to crews that wait and to pours that set before the next
 truck comes. So a program that thinks for long must decide better by more than the delay costs.
+
+**Most of that loss is avoidable.** In the last column the two planners think as long, but know it (`--second-allows
+yes`). They plan from the second in which their answer takes effect, and they also send what the next answer would send
+too late. That wins back about three quarters: 19,148 dollars a day for `rolling` and 14,579 for `punctual`. The rule
+was chosen on 40 other days. `nearest` goes by the clock and has no plan to move. So whoever dispatches here with a slow
+model should plan for the second in which the answer arrives, not for the one that the view shows.
 
 A program outside plays under the same rules with `fconc gym env --think-time yes`. It can send what it thought along
 with a step, and pays for each word of it:

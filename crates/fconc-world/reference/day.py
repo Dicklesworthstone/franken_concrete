@@ -16,6 +16,7 @@ exists so that the engine has a second implementation, and so that a policy can 
     python3 -I day.py trucks COUNT ...                     any of these, with so many trucks
     python3 -I day.py think half|yes|double ...            any of these, and the world goes on while a dispatcher thinks
     python3 -I day.py think yes thoughts COUNT ...         the same with so many tokens of thought before each answer;
+                                                           with `allows` after it the two planners allow for them;
                                                            the words go in this order: on GROUND, test, us, late,
                                                            busy PERCENT, trucks COUNT, think PACE, thoughts COUNT
     python3 -I day.py think PACE transcript SEED POLICY    a day's requests of a program outside, and their times
@@ -249,16 +250,18 @@ class Day:
     """Everything the dispatcher's choices cannot change."""
 
     def __init__(self, seed, later=None, ground=None, tests=False, us=False, late=False, busy=100, trucks=None,
-                 think=None, thoughts=0):
+                 think=None, thoughts=0, allows=False):
         """`later` = (time, seed2): the same day up to `time`, and another future after it. On real ground there are as
         many trucks and orders for each plant as on the toy's, and sites lie where homes were built. With `tests` a site
         takes only concrete within C94's tolerance for slump, and the plant aims at that (`slump.py`). With `us` the
         orders are as large as US loads suggest, and trucks hold 10 yd3. With `late` a site may be ready only some time
         after the ordered one, and nobody knows when until it is. `busy` is the percentage of the usual orders, and
         `trucks` how many there are in place of the usual ones. With `think`, one of `PACES`, the world goes on while the
-        dispatcher thinks, and it thinks `thoughts` tokens before each answer."""
+        dispatcher thinks, and it thinks `thoughts` tokens before each answer. With `allows` the two planners know how
+        long that takes."""
         self.seed, self.later, self.tests, self.late = seed, later, tests, late
         self.think, self.thoughts = think, thoughts
+        self.delay = seconds(PACES[think], tokens([]) + thoughts) if think and allows else 0
         self.opens, self.closes, self.varies = OPENS, CLOSES, True
         self.batch, self.yard, self.wash = BATCH, YARD, WASH
         self.holds, self.sizes, (low, high) = (US_HOLDS, US_SIZES, US_ORDERS) if us else (CAPACITY, SIZES, ORDERS)
@@ -276,7 +279,7 @@ class Day:
         long things take."""
         day = cls.__new__(cls)
         day.seed, day.later, day.tests, day.late, day.varies = seed, None, False, late, varies
-        day.think, day.thoughts = None, 0
+        day.think, day.thoughts, day.delay = None, 0, 0
         day.holds = half_yards(table["truck_holds_yd3"])
         day.batch, day.yard, day.wash = (int(table[key]) * 60 if key in table else usual for key, usual in (
             ("load_minutes", BATCH), ("yard_minutes", YARD), ("wash_minutes", WASH)))
@@ -749,15 +752,17 @@ def punctual(game):
 
 
 def planned(game, wise):
+    # Its answer takes effect `delay` seconds from now, and the next one as long after that.
+    then, latest = game.now + game.day.delay, game.now + 2 * game.day.delay
     now, plants, sites, holds = game.now, game.day.plants, game.sites, game.day.holds
     batch, yard, wash = game.day.batch, game.day.yard, game.day.wash
-    bay = [now] * len(plants)
+    bay = [then] * len(plants)
     for p, stopped in enumerate(game.stopped):
         if stopped:
             since = max(at for at, what, _, _, _, plant, _ in game.log if what == "stopped" and plant == p)
             # Only a supplied day has longer stops. Such a one is expected to last as long again as it has lasted.
             longer = 2 * now - since if now - since >= STOP_LASTS[1] else left_over(now, since, *STOP_LASTS)
-            bay[p] = longer if wise else now + STOP_GUESS
+            bay[p] = max(then, longer if wise else now + STOP_GUESS)
     arriving = {}  # booking: [(expected arrival, expected pour)] of the loads already on their way
     free = []  # (truck, when, plant or None, site) where the truck can next be loaded
     for n in sorted(game.trucks):
@@ -790,12 +795,13 @@ def planned(game, wise):
             bay[p] += batch
             arriving.setdefault(t.order, []).append(
                 (bay[p] + yard + out_mean(plants[p], sites[t.order].order.site), sites[t.order].order.pours(t.volume), n))
+    free = [(n, max(then, when), where, last) for n, when, where, last in free]
     # Three hours ahead, or an hour beyond the longest way to a supplied order.
     until = now + max([LOOK] + [s.order.reach(game.day) + EARLY + HOUR for s in sites.values() if game.wanted(s) > 0])
     want = []
     for b in sorted(sites):
         s = sites[b]
-        at = max(now, s.order.start)
+        at = max(then, s.order.start)
         if s.pouring is not None:
             t = game.trucks[s.pouring]
             mean = s.order.pours(t.volume)
@@ -831,7 +837,7 @@ def planned(game, wise):
             continue  # no truck at all, or on a supplied day none that may load for it
         (_, _, n, p), i, start, _, lead = best
         t = game.trucks[n]
-        if t.phase == "idle" and start <= now < game.day.closes:
+        if t.phase == "idle" and start <= latest and now < game.day.closes:
             actions.append(("load", n, b))
         if t.phase == "leaving" and n not in going:
             going[n] = p
@@ -1103,7 +1109,7 @@ def report(table, days, policy, late):
 
 def main(args):
     kind = {"ground": None, "tests": False, "us": False, "late": False, "busy": 100, "trucks": None, "think": None,
-            "thoughts": 0}
+            "thoughts": 0, "allows": False}
     if args[0] == "on":
         kind["ground"], args = read_ground(args[1]), args[2:]
     if args[0] == "test":
@@ -1115,6 +1121,8 @@ def main(args):
     for word in ("busy", "trucks", "think", "thoughts"):
         if args[0] == word:
             kind[word], args = args[1] if word == "think" else int(args[1]), args[2:]
+    if args[0] == "allows":
+        kind["allows"], args = True, args[1:]
     if args[0] == "transcript":
         transcript(int(args[1]), args[2], kind)
         return

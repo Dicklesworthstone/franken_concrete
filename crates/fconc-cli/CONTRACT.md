@@ -1480,7 +1480,9 @@ strings both ways.
   `answer_ms`, `token_ms` and `bytes_a_token`, and the `setting` of `gym loads` in `think_time`. `gym play`, `gym
   compare` and each finished day of `gym env` then have `thinking`: the answers, their seconds, and the loads that
   lapsed. In `gym compare`, `--first-tokens` and `--second-tokens` let a dispatcher think so many tokens before each
-  answer.
+  answer. `--first-allows yes` and `--second-allows yes` let `rolling` or `punctual` allow for that: it plans from the
+  second in which its answer takes effect. `thinking.allows` says so. For `nearest`, or without `--think-time`, either is
+  a usage error.
 - In `gym env` a step may then say what the program thought, `{"step":[ACTION, ...],"thoughts":"TEXT"}`. The next
   view's `last_answer` tells the seconds that were charged and the trucks whose loads lapsed. Without the option
   `thoughts` is an error, because nobody would count them. A step that names its own latency, time or tokens changes

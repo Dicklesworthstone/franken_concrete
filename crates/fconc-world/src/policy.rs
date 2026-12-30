@@ -4,7 +4,7 @@
 use crate::day::{DISPOSE, Day, HOUR, Leg, Plant, Point, STOP_LASTS};
 use crate::play::{Action, Game, Phase, Refused, Seen, Truck};
 use crate::score::{CREW_HOUR, TRUCK_HOUR};
-use crate::think;
+use crate::think::{self, Pace};
 use std::collections::BTreeMap;
 
 /// Somebody who decides what trucks do.
@@ -40,6 +40,19 @@ pub const BUILT_IN: [(&str, Make); 3] = [
     ("rolling", || Box::new(Rolling::default())),
     ("punctual", || Box::new(Punctual::default())),
 ];
+
+/// The built-in planner of this name, thinking `thoughts` tokens before each answer and knowing how long that takes.
+/// `None` for `nearest`, which looks at the clock alone and plans nothing.
+#[must_use]
+pub fn allowing(name: &str, pace: Pace, thoughts: i64) -> Option<Box<dyn Dispatcher>> {
+    let delay = pace.seconds(think::tokens(&think::step(&[])) + thoughts);
+    let planner: Box<dyn Dispatcher> = match name {
+        "rolling" => Box::new(Rolling { delay, ..Rolling::default() }),
+        "punctual" => Box::new(Punctual { delay, ..Punctual::default() }),
+        _ => return None,
+    };
+    Some(Box::new(Slow(planner, thoughts)))
+}
 
 /// Plays a whole day.
 ///
@@ -114,11 +127,14 @@ pub struct Rolling {
     pub early: i64,
     /// Seconds it expects a stopped plant to stay stopped.
     pub stop: i64,
+    /// Seconds that it expects each of its answers to take. It plans from when this one takes effect, and it also sends
+    /// what would have to start before the next one does.
+    pub delay: i64,
 }
 
 impl Default for Rolling {
     fn default() -> Self {
-        Self { look: 3 * HOUR, early: 6 * 60, stop: 45 * 60 }
+        Self { look: 3 * HOUR, early: 6 * 60, stop: 45 * 60, delay: 0 }
     }
 }
 
@@ -134,11 +150,13 @@ pub struct Punctual {
     pub look: i64,
     /// Seconds by which it wants a truck at the site before it is needed.
     pub early: i64,
+    /// Seconds that it expects each of its answers to take, as in [`Rolling`].
+    pub delay: i64,
 }
 
 impl Default for Punctual {
     fn default() -> Self {
-        Self { look: 3 * HOUR, early: 6 * 60 }
+        Self { look: 3 * HOUR, early: 6 * 60, delay: 0 }
     }
 }
 
@@ -208,6 +226,8 @@ struct Free {
 
 /// Where everything stands, on expected durations.
 struct Plan {
+    /// When the answer takes effect. Nothing can start before.
+    then: i64,
     /// When each plant's bay is free.
     bay: Vec<i64>,
     /// Loads on their way, by order: when each should arrive, how long it should pour, and its truck.
@@ -216,13 +236,16 @@ struct Plan {
 }
 
 impl Plan {
-    fn new(seen: Seen<'_>, guess: Guess) -> Self {
+    fn new(seen: Seen<'_>, guess: Guess, then: i64) -> Self {
         let (now, plants) = (seen.now(), seen.plants());
-        let free = |plant| seen.stopped_since(plant).map_or(now, |since| guess.resumes(now, since));
+        let free = |plant| seen.stopped_since(plant).map_or(then, |since| guess.resumes(now, since).max(then));
         let bay = (0..plants.len()).map(free).collect();
-        let mut plan = Self { bay, arriving: BTreeMap::new(), free: Vec::new() };
+        let mut plan = Self { then, bay, arriving: BTreeMap::new(), free: Vec::new() };
         for (number, truck) in seen.trucks().iter().enumerate() {
             plan.add(seen, guess, number, truck);
+        }
+        for free in &mut plan.free {
+            free.when = free.when.max(then);
         }
         let [batch, yard, _] = seen.means();
         for (plant, at_plant) in plants.iter().enumerate() {
@@ -279,7 +302,7 @@ impl Plan {
     fn wants(&mut self, seen: Seen<'_>, guess: Guess, until: i64) -> Vec<(i64, usize)> {
         let (mut wants, [_, _, wash]) = (Vec::new(), seen.means());
         for (number, order) in seen.orders() {
-            let mut at = seen.now().max(order.start);
+            let mut at = self.then.max(order.start);
             if let Some(truck) = order.pouring.map(|truck| &seen.trucks()[truck]) {
                 let mean = truck.load.map_or(0, |load| seen.pours(number, load.volume));
                 at = at.max(guess.end(seen.now(), truck.since, Leg::Pour, mean));
@@ -311,23 +334,24 @@ impl Plan {
 
 impl Dispatcher for Rolling {
     fn decide(&mut self, seen: Seen<'_>) -> Vec<Action> {
-        planned(seen, Guess::Means(self.stop), self.look, self.early)
+        planned(seen, Guess::Means(self.stop), self.look, self.early, self.delay)
     }
 }
 
 impl Dispatcher for Punctual {
     fn decide(&mut self, seen: Seen<'_>) -> Vec<Action> {
-        planned(seen, Guess::Odds, self.look, self.early)
+        planned(seen, Guess::Odds, self.look, self.early, self.delay)
     }
 }
 
 /// Plans every load due in the next `look` seconds and returns what must start now. If a supplied order is so far away
 /// that this is too short, it looks an hour beyond the longest way.
-fn planned(seen: Seen<'_>, guess: Guess, look: i64, early: i64) -> Vec<Action> {
+fn planned(seen: Seen<'_>, guess: Guess, look: i64, early: i64, delay: i64) -> Vec<Action> {
     let (now, plants, [batch, yard, wash]) = (seen.now(), seen.plants(), seen.means());
+    let latest = now + 2 * delay; // what starts later can wait for the next answer
     let wanted = seen.orders().filter(|(_, order)| order.wanted() > 0);
     let look = wanted.map(|(number, _)| seen.reach(number) + early + HOUR).fold(look, i64::max);
-    let mut plan = Plan::new(seen, guess);
+    let mut plan = Plan::new(seen, guess, now + delay);
     let wants = plan.wants(seen, guess, now + look);
     let sites: BTreeMap<usize, Point> = seen.orders().map(|(number, order)| (number, order.site)).collect();
     // The way back to each plant from where a truck comes free, looked up once.
@@ -337,10 +361,10 @@ fn planned(seen: Seen<'_>, guess: Guess, look: i64, early: i64) -> Vec<Action> {
     };
     let mut back_from: Vec<Vec<i64>> = plan.free.iter().map(|free| ways(free.place)).collect();
     let (mut actions, mut going) = (Vec::new(), BTreeMap::new());
-    // A load that starts later than now even from the farthest plant leads to no action. After the last one that might
+    // A load that starts later than that even from the farthest plant leads to no action. After the last one that might
     // start, the plan only goes on until every truck that is leaving a site knows its way.
     let farthest = |site: Point| plants.iter().map(|plant| plant.out_mean(site)).max().unwrap_or(0);
-    let last = wants.iter().rposition(|(due, order)| due - batch - yard - farthest(sites[order]) - early <= now);
+    let last = wants.iter().rposition(|(due, order)| due - batch - yard - farthest(sites[order]) - early <= latest);
     let leaving = seen.trucks().iter().filter(|truck| truck.phase == Phase::Leaving).count();
     for (number, (due, order)) in wants.into_iter().enumerate() {
         if going.len() == leaving && last.is_none_or(|last| number > last) {
@@ -382,7 +406,7 @@ fn planned(seen: Seen<'_>, guess: Guess, look: i64, early: i64) -> Vec<Action> {
         // No truck at all, or on a supplied day none that may load for this order.
         let Some(((_, _, truck, plant), at, start, lead)) = best else { continue };
         match seen.trucks()[truck].phase {
-            Phase::Idle if start <= now && now < seen.closes() => actions.push(Action::Load { truck, order }),
+            Phase::Idle if start <= latest && now < seen.closes() => actions.push(Action::Load { truck, order }),
             Phase::Leaving => {
                 going.entry(truck).or_insert(plant);
             }

@@ -10664,7 +10664,15 @@ world counts the tokens itself, one for every 4 bytes of the step it is sent and
 model's own tokenizer is bound yet. Then the actions are carried out, and a load that is no longer wanted lapses. A
 refused answer is paid for by the next one. `xtask check-think-time` plays a kept transcript again on the engine and
 requires the times that the Python reference gave it; the declared zero is refused, and an answer without a thought
-takes the 30 s. Still to come: the envelope's `world.clock` and `data.perishability`, executed work, cancellation and
+takes the 30 s.
+
+*A planner that allows for its delay (2026-12-29).* `gym compare --second-allows yes` lets the two planners know how
+long their answers take. The rule and the bar were written down first: win back a third of the loss at 5,000 tokens,
+with a 95% range above zero, and lose at most 1% without them. Of two forms the better one on seeds 0 to 39 was played
+once on the 200 reported days. `rolling` won back 72% of its loss ($19,148 ± 2,830 a day) and `punctual` 75%
+($14,579 ± 2,154); without tokens the differences were −175 ± 468 and +61 ± 328.
+
+Still to come: the envelope's `world.clock` and `data.perishability`, executed work, cancellation and
 timeouts, and the charge for thoughts that a program does not send.
 
 ### 28.7 The OT boundary

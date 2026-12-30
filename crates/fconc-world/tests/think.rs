@@ -4,7 +4,7 @@
 use fconc_core::gaterec::json::Json;
 use fconc_world::day::{CAPACITY, Day, HOUR, Order, Plant, Point, Shift, Sizes};
 use fconc_world::play::{Action, Game, Phase, Thought, What};
-use fconc_world::policy::{BUILT_IN, Slow, play};
+use fconc_world::policy::{BUILT_IN, Slow, allowing, play};
 use fconc_world::score::score;
 use fconc_world::think::{Pace, Replayed, Request, Wrong, read, replay, step, tokens};
 use std::fmt::Write as _;
@@ -32,17 +32,23 @@ fn digest(game: &Game) -> String {
 #[test]
 fn days_on_which_thinking_takes_time_equal_the_reference() {
     let kinds = [
-        (Pace::Half, 0, Sizes::Saudi, false, &["think", "half"][..]),
-        (Pace::Full, 0, Sizes::Us, true, &["us", "late", "think", "yes"][..]),
-        (Pace::Full, 2_000, Sizes::Saudi, true, &["late", "think", "yes", "thoughts", "2000"][..]),
-        (Pace::Double, 5_000, Sizes::Saudi, false, &["think", "double", "thoughts", "5000"][..]),
+        (Pace::Half, 0, Sizes::Saudi, false, false, &["think", "half"][..]),
+        (Pace::Full, 0, Sizes::Us, true, false, &["us", "late", "think", "yes"][..]),
+        (Pace::Full, 2_000, Sizes::Saudi, true, false, &["late", "think", "yes", "thoughts", "2000"][..]),
+        (Pace::Double, 5_000, Sizes::Saudi, false, false, &["think", "double", "thoughts", "5000"][..]),
+        // And with planners that allow for what they think.
+        (Pace::Half, 0, Sizes::Us, true, true, &["us", "late", "think", "half", "allows"][..]),
+        (Pace::Full, 5_000, Sizes::Saudi, false, true, &["think", "yes", "thoughts", "5000", "allows"][..]),
     ];
-    for (pace, thoughts, sizes, late, words) in kinds {
+    for (pace, thoughts, sizes, late, allows, words) in kinds {
         let mut ours = String::new();
         for seed in 1..9 {
             for (name, make) in BUILT_IN {
                 let day = Day { late, ..Day::sized(seed, None, sizes).with_thinking(pace) };
-                let game = play(day, &mut Slow(make(), thoughts)).expect("every dispatcher keeps the rules");
+                let ahead = if allows { allowing(name, pace, thoughts) } else { None };
+                assert_eq!(ahead.is_some(), allows && name != "nearest");
+                let mut who = ahead.unwrap_or_else(|| Box::new(Slow(make(), thoughts)));
+                let game = play(day, who.as_mut()).expect("every dispatcher keeps the rules");
                 let cents = score(game.day(), game.log()).total();
                 writeln!(ours, "{seed} {name} {cents} {}", digest(&game)).expect("a string takes text");
             }
