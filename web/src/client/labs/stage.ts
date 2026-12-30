@@ -647,8 +647,9 @@ export function room(stage: Stage, o: RoomOptions): Room {
   const [near, far] = o.zoom ?? [0.4, 1.5];
   const moves = new Map<string, { from: number; ms: number; step: (t: number) => void }>();
   /**
-   * What moves goes by the stage's own time, in milliseconds. That goes on with each picture and never far at once: after
-   * a picture that came late a flight goes on from where it was, and doesn't leap to where it would have been.
+   * What moves goes by the stage's own time, in milliseconds. That goes on with each picture, and not far at once if the
+   * picture came later than they usually do: a flight goes on from where it was, and doesn't leap to where it would have
+   * been. Where all pictures take long, it keeps to the clock.
    */
   let passed = 0;
   const loops: ((s: number) => void)[] = [];
@@ -814,7 +815,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       } else if (counted > patience && (usual < 1 / 50 || !heavy) && sharp < 1) [sharp, counted, tried] = [Math.min(1, sharp / 0.78), 0, true];
     }
     stuck = false;
-    passed += last ? Math.min(70, now - last) : 16;
+    passed += last ? Math.min(Math.max(70, usual * 1500), now - last) : 16;
     last = now;
     for (const [name, m] of moves) {
       const t = clamp((passed - m.from) / m.ms);
