@@ -385,7 +385,10 @@ export function riding(ahead = false): Riding {
       if (sim?.stopped && again-- > 0) this.onto(way!, asked!);
       const next = sim?.read();
       if (!next) {
-        if (ahead) went += (asked?.speed ?? 0) * seconds;
+        if (!ahead || !asked) return;
+        went += asked.speed * seconds;
+        // The speed that is told is the one that is seen.
+        if (now && now.speed !== asked.speed) now = { ...now, speed: asked.speed };
         return;
       }
       went += Math.max(0, next.distance - (last ?? next.distance));
