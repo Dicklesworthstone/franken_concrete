@@ -5,7 +5,8 @@
 import * as THREE from "three";
 import { noiseTexture } from "../../models/kit";
 import { rng } from "../../models/maths";
-import { makeForest, prepareTrees, SPECIES, type ForestOptions, type Species } from "../../models/trees";
+import { slowly } from "../../models/slowly";
+import { type Forest, type ForestOptions, makeForest, type Placement, prepareTrees, SPECIES, type Species } from "../../models/trees";
 import { points } from "../../records";
 import { squares } from "./city-blocks";
 import type { Survey, XY } from "./city-ground";
@@ -54,13 +55,16 @@ function canopy(): THREE.MeshStandardMaterial {
 varying vec3 vMap;
 uniform sampler2D uNoise;
 vec3 dice3(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
+float tuftAt(vec2 p) { return texture2D(uNoise, p * .11).g * .4 + texture2D(uNoise, p.yx * .29).b * .35 + texture2D(uNoise, p * .83).g * .25; }
 vec3 wCrown;`,
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
 {
-  vec2 g = vMap.xz / 8.2, home = floor(g);
+  // No crown has a straight edge: the limbs of one reach in between those of the next.
+  vec2 bent = vMap.xz + (texture2D(uNoise, vMap.xz * .043).rg - .5) * 7. + (texture2D(uNoise, vMap.zx * .21).gb - .5) * 3.4;
+  vec2 g = bent / 8.2, home = floor(g);
   float best = 9., next = 9.;
   vec2 off = vec2(0.);
   vec3 own = vec3(.5);
@@ -73,12 +77,14 @@ vec3 wCrown;`,
   }
   // Crowns melt into one tone where a pixel holds more than one of them.
   float seen = 1. - smoothstep(.25, .9, length(fwidth(g)));
-  float tuft = texture2D(uNoise, vMap.xz * .11).g * .6 + texture2D(uNoise, vMap.zx * .29).b * .4;
-  float gap = smoothstep(.0, .3, next - best);
-  vec3 tone = mix(vec3(.82, .9, .74), vec3(1.34, 1.2, .92), own.y) * (.62 + .76 * tuft) * mix(.38, 1.08, gap) * mix(1.15, .8, best * best);
+  float tuft = tuftAt(vMap.xz);
+  // Sprays of leaves catch the light on one side, so a crown isn't smooth either.
+  vec2 lean = vec2(tuft - tuftAt(vMap.xz + vec2(.45, 0.)), tuft - tuftAt(vMap.xz + vec2(0., .45)));
+  float gap = smoothstep(-.12, .34, next - best + (tuft - .5) * .7);
+  vec3 tone = mix(vec3(.82, .9, .74), vec3(1.34, 1.2, .92), own.y) * (.3 + 1.4 * tuft) * mix(.42, 1.06, gap) * mix(1.15, .8, best * best);
   if (own.z > .972) tone *= vec3(2.6, 1.25, .8);
   diffuseColor.rgb *= mix(vec3(.86, .87, .74), tone, seen);
-  wCrown = vec3(off.x, 0., off.y) * 1.5 * seen + vec3(tuft - .5, 0., .5 - tuft) * .5 * seen;
+  wCrown = (vec3(off.x, 0., off.y) * 1.3 - vec3(lean.x, 0., lean.y) * 4.) * seen;
 }`,
       )
       .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(normal + mat3(viewMatrix) * wCrown);");
@@ -99,8 +105,28 @@ const GREENS = ["#46562a", "#4f5f2d", "#3f5129", "#59652f", "#384a27", "#5f6a33"
 const TURNED = ["#a08a35", "#a8702f"];
 const KINDS: Species[] = ["redoak", "redmaple", "blackcherry", "whiteoak"];
 const GROWN: ForestOptions = { small: true, lod: "far", variants: 1, smooth: true };
-/** They are grown this far from the place looked at, m. */
+/** They are grown this far from a place that is looked at from nowhere in particular, m. */
 const GROVE = 340;
+/**
+ * Round a view, whole woods are grown: full trees this near to the camera or its subject, m, then some with a quarter of
+ * the leaves, and out to the last distance tufts with a tenth, that throw no shadows.
+ */
+const RINGS: Record<"phone" | "desk", [ForestOptions, number][]> = {
+  phone: [
+    [GROWN, 75],
+    [{ ...GROWN, lod: "speck", shadows: false, share: 0.62 }, 230],
+    [{ ...GROWN, lod: "mote", shadows: false, share: 0.62 }, 560],
+  ],
+  desk: [
+    [GROWN, 130],
+    [{ ...GROWN, lod: "speck" }, 330],
+    [{ ...GROWN, lod: "mote", shadows: false, share: 0.62 }, 620],
+  ],
+};
+/** The map is searched for trees in squares of this size, m. */
+const CELL = 14;
+/** How far the painted roof of a wood goes down where its trees are grown, m: under the ground wherever it was. */
+const DEEP = 20;
 
 function crown(detail: number): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(0.5, detail);
@@ -123,10 +149,31 @@ function crown(detail: number): THREE.BufferGeometry {
 
 export interface Trees {
   parts: THREE.Object3D[];
-  /** Paints and grows the species. Wait for it once, before `near`. */
-  ready(): Promise<void>;
-  /** Grows the trees round a place. What it returns makes them look again as they do from afar. */
-  near(x: number, y: number, reach: number): () => void;
+  /** Paints and grows the species. Wait for it once, before `near`. `visits`: whether views will be given to that. */
+  ready(visits: boolean): Promise<void>;
+  /**
+   * Grows the trees round a place. Given a view of it, whole woods, but no tree in its way. What it returns makes them look
+   * again as they do from afar.
+   */
+  near(x: number, y: number, reach: number, view?: View): Generator<void, () => void>;
+  /** Takes away what stands in the way of a view. What it returns puts it back. */
+  open(view: View): () => void;
+}
+
+/** A camera and what it looks at, on the map: x east, y up from its floor, z south. */
+export interface View {
+  eye: THREE.Vector3;
+  at: THREE.Vector3;
+}
+/** Whether a tree hides the subject from the camera, or stands right in front of it. */
+function inTheWay({ eye, at }: View, x: number, y: number, top: number, wide: number): boolean {
+  const [dx, dz] = [at.x - eye.x, at.z - eye.z];
+  const long = Math.hypot(dx, dz) || 1;
+  const along = ((x - eye.x) * dx + (-y - eye.z) * dz) / long;
+  if (along < -wide || along > long - 12) return false;
+  const across = Math.abs((x - eye.x) * dz - (-y - eye.z) * dx) / long;
+  // It may stand at the sides and reach into the lowest part of the picture.
+  return across < wide / 2 + 4 + Math.max(0, along) * 0.17 && top > mix(eye.y, at.y, clamp(along / long)) - Math.max(5, along * 0.13);
 }
 
 /** Where a tree can stand: not on a street or a building, nor right under a bridge. */
@@ -166,7 +213,9 @@ function* clearings(s: Survey): Generator<void, (x: number, y: number) => boolea
   }
   yield;
   const px = g.getImageData(0, 0, width, height).data;
-  return (x, y) => !px[(clamp(Math.floor(height - y * k), 0, height - 1) * width + clamp(Math.floor(x * k), 0, width - 1)) * 4 + 3];
+  const taken = new Uint8Array(width * height);
+  for (let i = 0; i < taken.length; i++) taken[i] = px[i * 4 + 3]!;
+  return (x, y) => !taken[clamp(Math.floor(height - y * k), 0, height - 1) * width + clamp(Math.floor(x * k), 0, width - 1)];
 }
 
 /** The woods themselves: one lumpy roof of leaves over the ground, that comes down to it at the edges. */
@@ -210,16 +259,28 @@ export function* trees(s: Survey, light: boolean): Generator<void, Trees> {
   const free = yield* clearings(s);
   yield;
   const r = rng(77);
+  /** The tree in a square of the map, if there is one. */
+  const seed = (r: () => number, cell: number, u: number, v: number): Tree | undefined => {
+    const [x, y] = [u + (r() - 0.5) * cell, v + (r() - 0.5) * cell];
+    const c = s.cover(x, y);
+    // In the thick of a wood only the crowns that rise above the rest are drawn one by one.
+    if (r() > (c > 0.62 ? 0.4 : c * 1.25) || s.wet(x, y) || !free(x, y)) return;
+    const high = mix(8, 17, clamp(c * 0.8 + r() * 0.5));
+    return { x, y, high, wide: high * mix(0.62, 0.95, r()), up: c > 0.62 ? 3.5 : 0 };
+  };
+  /** The tree that a square in the thick of a wood has for certain, if there is room. */
+  const within = (r: () => number, i: number, j: number): Tree | undefined => {
+    const [x, y] = [(i + r()) * CELL, (j + r()) * CELL];
+    if (s.cover(x, y) < 0.56 || s.wet(x, y) || !free(x, y)) return;
+    return { x, y, high: mix(9, 15, r()), wide: 0, up: 0 };
+  };
   const all: Tree[] = [];
-  const cell = light ? 31 : 14;
+  // A phone's stand farther apart from afar, and are larger for it.
+  const cell = light ? 31 : CELL;
   for (let v = cell / 2; v < city.tall; v += cell) {
     for (let u = cell / 2; u < city.wide; u += cell) {
-      const [x, y] = [u + (r() - 0.5) * cell, v + (r() - 0.5) * cell];
-      const c = s.cover(x, y);
-      // In the thick of a wood only the crowns that rise above the rest are drawn one by one.
-      if (r() > (c > 0.62 ? 0.4 : c * 1.25) || s.wet(x, y) || !free(x, y)) continue;
-      const high = mix(8, 17, clamp(c * 0.8 + r() * 0.5)) * (light ? 1.25 : 1);
-      all.push({ x, y, high, wide: high * mix(0.62, 0.95, r()) * (light ? 1.5 : 1), up: c > 0.62 ? 3.5 : 0 });
+      const t = seed(r, cell, u, v);
+      if (t) all.push(light ? { ...t, high: t.high * 1.25, wide: t.wide * 1.25 * 1.5 } : t);
     }
     yield;
   }
@@ -251,46 +312,125 @@ export function* trees(s: Survey, light: boolean): Generator<void, Trees> {
     else for (let k = i * 16; k < i * 16 + 16; k++) at[k] = kept[c]![k]!;
     mesh.instanceMatrix.needsUpdate = true;
   };
-  /** Puts grown trees in the place of the crowns round a point. Call what it returns to take them out again. */
-  const plant = (x: number, y: number, round: number) => {
+  /** The crowns round a point that something is true of. */
+  const which = (x: number, y: number, round: number, holds = (_: Tree) => true) => {
     const some: [c: number, i: number, tree: Tree][] = [];
     crowns.forEach(({ mesh, all: own }, c) => {
       const { center, radius } = mesh.boundingSphere!;
       if (Math.hypot(center.x - x, center.z + y) > round + radius) return;
-      own.forEach((t, i) => Math.hypot(t.x - x, t.y - y) < round && some.push([c, i, t]));
+      own.forEach((t, i) => Math.hypot(t.x - x, t.y - y) < round && holds(t) && some.push([c, i, t]));
     });
-    const grown = makeForest(
-      some.map(([c, i, t]) => {
-        // The same tree whenever a reader comes back.
-        const species = KINDS[(c * 7 + i * 5) % KINDS.length]!;
-        return { species, x: t.x, y: s.land(t.x, t.y), z: -t.y, yaw: (i * 2.4) % 6.28, height: SPECIES[species].height * clamp(t.high / 14, 0.55, 1.1) };
-      }),
-      GROWN,
-    );
-    for (const [c, i] of some) show(c, i, 1);
-    grove.add(grown.group);
-    return () => {
-      for (const [c, i] of some) show(c, i, -1);
-      grove.remove(grown.group);
-      grown.dispose();
-    };
+    return some;
   };
+  // The same tree whenever a reader comes back.
+  const placed = (t: Tree, kind: number, turn: number): Placement & { height: number; y: number } => {
+    const species = KINDS[kind % KINDS.length]!;
+    return { species, x: t.x, y: s.land(t.x, t.y), z: -t.y, yaw: (turn * 2.4) % 6.28, height: SPECIES[species].height * clamp(t.high / 14, 0.55, 1.1) };
+  };
+  const roofs = roof.geometry.getAttribute("position") as THREE.BufferAttribute;
+  /** How many of the places being looked at have this corner of the woods' roof in the ground. */
+  const sunk = new Uint8Array(roofs.count);
+  /** Lowers the roof of leaves round a place where the woods are grown. */
+  const sink = (x: number, y: number, round: number, by: 1 | -1) => {
+    let [first, last] = [roofs.count, -1];
+    for (let i = 0; i < sunk.length; i++) {
+      if (Math.hypot(roofs.getX(i) - x, roofs.getZ(i) + y) > round) continue;
+      const was = sunk[i]!;
+      sunk[i] = was + by;
+      if (!was === !sunk[i]) continue;
+      roofs.setY(i, roofs.getY(i) - by * DEEP);
+      first = Math.min(first, i);
+      last = i;
+    }
+    if (last < first) return;
+    roofs.addUpdateRange(first * 3, (last - first + 1) * 3);
+    roofs.needsUpdate = true;
+  };
+  /** Every tree round a place, as thick as a computer has them from the start, and one in every square of a wood. */
+  function* grown(x: number, y: number, round: number, from: readonly [c: number, i: number, tree: Tree][]): Generator<void, Placement[]> {
+    const out: (Placement & { height: number; y: number })[] = [];
+    const has = new Set<number>();
+    const square = (i: number, j: number) => j * 4096 + i;
+    // The trees that a computer showed as crowns stay where they were.
+    if (!light) {
+      for (const [c, i, t] of from) {
+        out.push(placed(t, c * 7 + i * 5, i));
+        has.add(square(Math.floor(t.x / CELL), Math.floor(t.y / CELL)));
+      }
+    }
+    for (let j = Math.max(0, Math.floor((y - round) / CELL)); j <= Math.min(y + round, city.tall) / CELL; j++) {
+      for (let i = Math.max(0, Math.floor((x - round) / CELL)); i <= Math.min(x + round, city.wide) / CELL; i++) {
+        if (has.has(square(i, j))) continue;
+        const own = rng(i * 7919 + j * 104_729);
+        const t = (light && seed(own, CELL, (i + 0.5) * CELL, (j + 0.5) * CELL)) || within(own, i, j);
+        if (t && Math.hypot(t.x - x, t.y - y) < round) out.push(placed(t, i * 7 + j * 5, i + j));
+      }
+      if (j % 12 === 0) yield;
+    }
+    return out;
+  }
+  /** Puts grown trees in the place of the crowns round a point. Call what it returns to take them out again. */
+  function* plant(x: number, y: number, round: number, view?: View): Generator<void, () => void> {
+    const some = which(x, y, round);
+    const forests: Forest[] = [];
+    if (view) {
+      const { eye } = view;
+      const rings = RINGS[light ? "phone" : "desk"];
+      const lists = rings.map((): Placement[] => []);
+      for (const p of yield* grown(x, y, round, some)) {
+        const k = p.height! / SPECIES[p.species].height;
+        if (inTheWay(view, p.x, -p.z, p.y! + p.height!, SPECIES[p.species].crown * 2 * k)) continue;
+        const away = Math.min(Math.hypot(p.x - x, p.z + y), Math.hypot(p.x - eye.x, p.z - eye.z));
+        const ring = rings.findIndex(([, far], i) => away < far || i === rings.length - 1);
+        lists[ring]!.push({ ...p, dim: rings[ring]![0].share });
+      }
+      yield;
+      for (const [i, [how]] of rings.entries()) {
+        forests.push(makeForest(lists[i]!, how));
+        yield;
+      }
+      sink(x, y, round, 1);
+    } else forests.push(makeForest(some.map(([c, i, t]) => placed(t, c * 7 + i * 5, i)), GROWN));
+    for (const [c, i] of some) show(c, i, 1);
+    for (const f of forests) grove.add(f.group);
+    return () => {
+      if (view) sink(x, y, round, -1);
+      for (const [c, i] of some) show(c, i, -1);
+      for (const f of forests) {
+        grove.remove(f.group);
+        f.dispose();
+      }
+    };
+  }
   return {
     parts: [...crowns.map((c) => c.mesh), roof, grove],
-    async ready() {
-      if (light) return;
-      await prepareTrees(KINDS, GROWN);
+    async ready(visits) {
+      if (light && !visits) return;
+      await Promise.all((visits ? RINGS[light ? "phone" : "desk"].map(([how]) => how) : [GROWN]).map((how) => prepareTrees(KINDS, how)));
       // A few on the Point from the start, so that the graphics card knows them before a reader comes close.
-      plant(3010, 2790, 60);
+      await slowly(plant(3010, 2790, 60));
     },
-    near(x, y, reach) {
+    open(view) {
+      const { eye, at } = view;
+      const blocks = (t: Tree) => inTheWay(view, t.x, t.y, s.land(t.x, t.y) + t.up + t.high, t.wide);
+      const some = which((eye.x + at.x) / 2, -(eye.z + at.z) / 2, eye.distanceTo(at) / 2 + 20, blocks);
+      for (const [c, i] of some) show(c, i, 1);
+      return () => {
+        for (const [c, i] of some) show(c, i, -1);
+      };
+    },
+    *near(x, y, reach, view) {
+      const grownTo = view ? RINGS[light ? "phone" : "desk"].at(-1)![1] : GROVE;
+      // Behind the grown trees the crowns are rounder than those of the rest of the city.
+      const rounder = view ? grownTo + 500 : reach + (light ? 60 : 390);
       const some = crowns.flatMap(({ mesh }, c) => {
         const { center } = mesh.boundingSphere!;
-        return Math.hypot(center.x - x, center.z + y) < reach + (light ? 60 : 390) ? [c] : [];
+        return Math.hypot(center.x - x, center.z + y) < rounder ? [c] : [];
       });
       const each = (by: 1 | -1) => some.forEach((c) => (crowns[c]!.mesh.geometry = (close[c]! += by) ? finer : coarse));
       each(1);
-      const fell = light ? undefined : plant(x, y, GROVE);
+      // On a phone only for a view that says where it is seen from.
+      const fell = light && !view ? undefined : yield* plant(x, y, grownTo, view);
       return () => {
         each(-1);
         fell?.();

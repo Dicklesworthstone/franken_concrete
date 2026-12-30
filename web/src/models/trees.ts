@@ -1386,6 +1386,8 @@ export interface ForestOptions {
   open?: boolean;
   /** Whether they throw shadows. Yes, if left out. */
   shadows?: boolean;
+  /** The share of the light that gets to their leaves, for a wood that throws no shadows on itself. All of it, if left out. */
+  share?: number;
   /** Smooth leaf edges with multisampling. Leave off on a see-through canvas. */
   smooth?: boolean;
   /** The wind they stand in, worked out in the background. Without one they keep still until `sway` is called. */
@@ -1467,7 +1469,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     const wide = Math.min(1.35 * k, Math.max(0.65 * k, p.crown ? p.crown / s.crown : k)) * lerp(0.92, 1.1, r());
     const matrix = new THREE.Matrix4().compose(v3(p.x, p.y ?? 0, p.z), new THREE.Quaternion().setFromAxisAngle(UP, p.yaw ?? r() * TAU), v3(wide, k, wide));
     // Trees differ in depth of green first and in warmth second.
-    const deep = lerp(0.84, 1.12, r());
+    const deep = lerp(0.84, 1.12, r()) * (o.share ?? 1);
     const warm = (r() - 0.5) * 0.16;
     const tint = new THREE.Color().setRGB(deep * (1 + warm), deep, deep * (1 - warm));
     return { p, matrix, tint, variant: Math.floor(r() * variants), height: p.height ?? s.height, wide, lod: o.lod ?? ("far" as Lod), at: v3(p.x, (p.y ?? 0) + (s.height * k) / 2, p.z), round: Math.hypot((s.height * k) / 2, s.crown * wide) + 1, shown: true, sway: [0, 0] as [number, number], slot: 0, set: undefined as Batch | undefined };

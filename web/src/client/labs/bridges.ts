@@ -40,7 +40,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const light = r.detail === "light";
   const air = r.air!;
   openAir(r);
-  const pgh = await city(record, { light, origin: [record.wide / 2, record.tall / 2] });
+  const pgh = await city(record, { light, origin: [record.wide / 2, record.tall / 2], visits: true });
   const { position: zero } = pgh.group;
   r.scene.add(pgh.group);
   const sky = evening(r, 24_000);
@@ -225,9 +225,12 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let leave: (() => void) | undefined;
   let trip = 0;
   const visit = async (from: string) => {
+    // One that a newer trip cuts short is finished first, so that nothing is left half done.
+    unfinished();
     const mine = ++trip;
     const i = index.get(scene.at);
     const to = i === undefined ? undefined : visitOf(i);
+    const view = to && { eye: spot(to.look).sub(zero), at: to.look.at.clone().sub(zero) };
     const was = beside;
     r.move("beside", 600, (t) => {
       beside = mix(was, to ? 1 : 0, smooth(t));
@@ -245,20 +248,22 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       flow.hold(first + i!, to.route.back);
       flow.near(to.look.at.x - zero.x, zero.z - to.look.at.z, 1100, r.still);
       drive(0);
+      undo.push(pgh.open(view!));
     };
     // Seen from over the city a truck is less than a dot, so it can be there at once. From beside another bridge it waits
     // until that one is out of view.
     const at = { settle: !from ? 0 : to ? 0.45 : 0.6, shade: to ? 0.45 : 0.3, leave: 0.7 };
     const old = leave;
-    leave = undefined;
+    const undo: (() => void)[] = [];
+    leave = () => {
+      for (const back of undo.splice(0)) back();
+    };
     const jobs: [number, () => void][] = [
       [at.settle, settle],
       [at.shade, () => (to ? shade(to.look.at, clamp(all[i!]!.long * 0.6, 170, 340)) : shade(whole, 2700))],
       [at.leave, () => old?.()],
     ];
     r.go(to?.look ?? home(), false, FLIGHT);
-    // One that a newer trip cuts short is finished first, so that nothing is left half done.
-    unfinished();
     unfinished = () => {
       for (const [, job] of jobs.splice(0)) job();
     };
@@ -266,9 +271,10 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       for (let k = 0; k < jobs.length; k++) if (t >= jobs[k]![0]) jobs.splice(k--, 1)[0]![1]();
     });
     if (!to) return;
-    const done = await pgh.close(to.look.at.x - zero.x, zero.z - to.look.at.z, 620);
+    // A phone's painting of the ground has half the dots to a side, so it covers half as much.
+    const done = await pgh.close(to.look.at.x - zero.x, zero.z - to.look.at.z, light ? 330 : 620, view);
     if (mine !== trip) return done();
-    leave = done;
+    undo.push(done);
     r.poke();
   };
   let unfinished = () => {};

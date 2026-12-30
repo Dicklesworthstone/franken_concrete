@@ -15,7 +15,7 @@ import { type City, points } from "../../records";
 import { houses, towers } from "./city-blocks";
 import { away, ground, survey, type Survey, type XY } from "./city-ground";
 import { within } from "./city-parts";
-import { trees } from "./city-trees";
+import { trees, type View } from "./city-trees";
 import { MIRRORED } from "./city-water";
 import type { Room } from "./stage";
 
@@ -29,22 +29,32 @@ export interface Pittsburgh {
   roof(x: number, y: number): number;
   /**
    * Makes the ground and the trees round a place fine enough to stand near, `half` meters to each side. What it returns
-   * lets the trees go again, for when nobody looks there any more.
+   * lets the trees go again, for when nobody looks there any more. Given the view of it, in the map's meters, whole woods
+   * are grown, and nothing in its way.
    */
-  close(x: number, y: number, half: number): Promise<() => void>;
+  close(x: number, y: number, half: number, view?: View): Promise<() => void>;
+  /** Takes away the trees in the way of a view. What it returns puts them back. */
+  open(view: View): () => void;
   /** Share of the windows with a light on. */
   lamps: { value: number };
   /** Moves the rivers on by some seconds. */
   flow(seconds: number): void;
 }
 
-export async function city(record: City, o: { light: boolean; /** Where the scene's zero lies on the map. */ origin: XY }): Promise<Pittsburgh> {
+interface Options {
+  light: boolean;
+  /** Where the scene's zero lies on the map. */
+  origin: XY;
+  /** The camera goes to places all over the map, and `close` is given the view of each. */
+  visits?: boolean;
+}
+export async function city(record: City, o: Options): Promise<Pittsburgh> {
   const s = await slowly(survey(record));
   const land = await slowly(ground(s, o.light));
   const lamps = { value: 0.1 };
   const built = [...(await slowly(towers(s, lamps, o.light))), ...(await slowly(houses(s, lamps, o.light)))];
   const wood = await slowly(trees(s, o.light));
-  await wood.ready();
+  await wood.ready(!!o.visits);
   const roof = await slowly(roofs(s));
   const group = new THREE.Group();
   const [ox, oy] = o.origin;
@@ -55,10 +65,13 @@ export async function city(record: City, o: { light: boolean; /** Where the scen
     survey: s,
     at: (x, y, up = 0) => new THREE.Vector3(x - ox, s.land(x, y) - POOL + up, oy - y),
     roof,
-    async close(x, y, half) {
+    async close(x, y, half, view) {
+      // The trees first, which show from farther away.
+      const back = await slowly(wood.near(x, y, half, view));
       await slowly(land.close(x, y, half));
-      return wood.near(x, y, half);
+      return back;
     },
+    open: wood.open,
     lamps,
     flow: land.flow,
   };
