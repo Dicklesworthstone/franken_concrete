@@ -602,6 +602,12 @@ async function rehearse(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
 }
 
 interface Label {
+  /** The number under which the page knows it. */
+  i: number;
+  /** What it names. */
+  name: string;
+  /** Whether the scene has it now. */
+  on: boolean;
   html: string;
   cls: string;
   /** Which words the page last got, and whether it has measured them. */
@@ -661,16 +667,25 @@ export function room(stage: Stage, o: RoomOptions): Room {
   };
 
   /* ---------- Labels ---------- */
-  const list: Label[] = [];
+  /** In the order the scene gave them. A later one makes way for those before it. */
+  let list: Label[] = [];
+  /** All there ever were. One that is gone is left for a new one to take. */
+  const known: Label[] = [];
   const spot = V(0, 0, 0);
   /** Where each label was last put: x, y, lift, shown. */
   let spots = new Float32Array(0);
   const taken: Box[] = [];
   let placed = 0;
+  /** New words wait for the next picture and go to the page with their places, or they would stand at the old ones first. */
+  const words = new Map<number, Extract<ToPage, { labels: unknown }>["labels"][number]>();
   const place = (now: number) => {
     const share = 1 - Math.exp(-clamp(now - placed, 0, 100) / 80);
     placed = now;
-    if (spots.length !== list.length * 4) spots = new Float32Array(list.length * 4).fill(-1);
+    if (spots.length !== known.length * 4) {
+      const were = spots;
+      spots = new Float32Array(known.length * 4).fill(-1);
+      spots.set(were);
+    }
     taken.length = 0;
     let moved = false;
     const put = (at: number, v: number, by: number) => {
@@ -678,7 +693,12 @@ export function room(stage: Stage, o: RoomOptions): Room {
       spots[at] = v;
       moved = true;
     };
-    list.forEach((p, i) => {
+    for (const p of known) {
+      if (p.on) continue;
+      put(p.i * 4 + 3, 0, 0);
+      p.lift = -1;
+    }
+    for (const p of list) {
       spot.copy(typeof p.at === "function" ? p.at() : p.at).project(camera);
       const over = (spot.x * 0.5 + 0.5) * width;
       // One without room over its place moves in from the edge, for as long as its place is in the picture.
@@ -696,18 +716,23 @@ export function room(stage: Stage, o: RoomOptions): Room {
         y = under.top - 7;
       }
       if (shown) taken.push({ left, right, top: y - p.h, bottom: y });
-      put(i * 4 + 3, shown ? 1 : 0, 0);
+      put(p.i * 4 + 3, shown ? 1 : 0, 0);
       // A hidden one stays where it was, so that it fades out in its place.
-      if (!shown) return void (p.lift = -1);
+      if (!shown) {
+        p.lift = -1;
+        continue;
+      }
       // One that has to make way, or no longer has to, slides there.
       const rest = foot - y - p.lift;
       p.lift = still || p.lift < 0 || Math.abs(rest) < 0.5 ? foot - y : p.lift + rest * share;
       if (p.lift !== foot - y) poke();
-      put(i * 4, x, 0.05);
-      put(i * 4 + 1, foot - p.lift, 0.05);
-      put(i * 4 + 2, p.lift, 0.05);
-    });
-    if (moved) stage.say({ spots });
+      put(p.i * 4, x, 0.05);
+      put(p.i * 4 + 1, foot - p.lift, 0.05);
+      put(p.i * 4 + 2, p.lift, 0.05);
+    }
+    if (words.size) stage.say({ labels: [...words.values()], spots });
+    else if (moved) stage.say({ spots });
+    words.clear();
   };
 
   /** Share of the full resolution. */
@@ -1009,7 +1034,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       asleep = true;
       renderer.forceContextLoss();
     } else if ("sizes" in m) {
-      for (const [i, words, w, h] of m.sizes) if (list[i]?.words === words) Object.assign(list[i]!, { w, h, sized: true });
+      for (const [i, words, w, h] of m.sizes) if (known[i]?.words === words) Object.assign(known[i]!, { w, h, sized: true });
       poke();
     } else if ("press" in m) pressed(m);
     else if ("pinch" in m) {
@@ -1087,21 +1112,30 @@ export function room(stage: Stage, o: RoomOptions): Room {
       });
     },
     pins(next) {
-      const fresh: Extract<ToPage, { labels: unknown }>["labels"] = [];
-      const fewer = list.length > next.length;
-      list.length = Math.min(list.length, next.length);
+      // A label is the same one for as long as it names the same thing, wherever the scene lists it.
+      const free = new Set(known);
+      const take = (l: Label | undefined) => (l && free.delete(l) ? l : undefined);
+      const names = next.map((p) => /<b>(.*?)<\/b>/.exec(p.html)?.[1] ?? p.html);
+      const same = names.map((name) => take(known.find((l) => l.name === name && free.has(l))));
+      const were = list;
+      list = next.map((p, i) => {
+        const fresh = (): Label => ({ i: known.length, name: "", on: true, html: "", cls: "", words: 0, sized: false, form: "", at: p.at, w: 0, h: 0, side: false, lift: -1 });
+        let l = same[i] ?? take(were[i]) ?? take([...free].find((l) => !l.on));
+        if (!l) known.push((l = fresh()));
+        if (l.name !== names[i]) [l.name, l.lift] = [names[i]!, -1];
+        return Object.assign(l, { at: p.at, on: true });
+      });
+      for (const l of free) l.on = false;
       next.forEach((p, i) => {
         const cls = `pin ${p.cls ?? ""}`;
-        const l = (list[i] ??= { html: "", cls: "", words: 0, sized: false, form: "", at: p.at, w: 0, h: 0, side: false, lift: -1 });
-        l.at = p.at;
+        const l = list[i]!;
         if (l.html === p.html && l.cls === cls) return;
         const form = `${cls} ${p.html.replace(/\d/g, "0")}`;
         const measure = form !== l.form;
         Object.assign(l, { html: p.html, cls, form, side: cls.includes("side") });
-        if (measure) [l.words, l.lift] = [++said, -1];
-        fresh.push({ i, words: l.words, html: p.html, cls, measure });
+        if (measure) l.words = ++said;
+        words.set(l.i, { i: l.i, words: l.words, html: p.html, cls, measure: measure || !!words.get(l.i)?.measure });
       });
-      if (fresh.length || fewer) stage.say({ labels: fresh, count: next.length });
       poke();
     },
     move,

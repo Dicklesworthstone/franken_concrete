@@ -37,8 +37,8 @@ export type ToRoom =
   /** What the scene shows now, and the names of what in it is as it was sent before. */
   | { update: Record<string, unknown>; same: string[] };
 export type ToPage =
-  /** The labels that changed, and how many there are now. `measure` when the words may have another length. */
-  | { labels: { i: number; words: number; html: string; cls: string; measure: boolean }[]; count: number }
+  /** The labels that are new or changed, and where all of them are now. `measure` when the words may have another length. */
+  | { labels: { i: number; words: number; html: string; cls: string; measure: boolean }[]; spots: Float32Array }
   /** Four numbers a label: x, y, how far it was lifted off its place, and whether it shows. */
   | { spots: Float32Array }
   | { cls: string; on: boolean }

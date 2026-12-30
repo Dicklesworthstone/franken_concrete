@@ -151,6 +151,8 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
     x: number;
     y: number;
     shown: boolean;
+    /** When it was hidden. It takes a moment to fade. */
+    hidden: number;
     size: [width: number, height: number];
   }
   const labels: Label[] = [];
@@ -159,29 +161,40 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   const show = ({ el, x, y, shown, size: [w, h] }: Label) => void (el.style.opacity = shown && x - w / 2 >= 0 && x + w / 2 <= wide && y - h >= 0 ? "1" : "0");
   /** Beside the controls the stage shows only a part of itself. A label that it would cut, or that slides under the bar, is marked, and fades. */
   let whole: IntersectionObserver | undefined;
-  const relabel = ({ labels: fresh, count }: Extract<ToPage, { labels: unknown }>) => {
+  /** A label fades out where it is, with the words it has. */
+  const leave = ({ el }: Label) => {
+    whole!.unobserve(el);
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), 300);
+  };
+  const relabel = ({ labels: fresh, spots }: Extract<ToPage, { labels: unknown }>) => {
     whole ??= new IntersectionObserver((changes) => changes.forEach((c) => c.target.toggleAttribute("data-cut", c.intersectionRatio < 0.97)), {
       rootMargin: `-${document.querySelector<HTMLElement>("header.top")?.offsetHeight ?? 0}px 0px 100% 0px`,
       threshold: 0.97,
     });
-    while (labels.length > count) {
-      const { el } = labels.pop()!;
-      whole.unobserve(el);
-      el.remove();
-    }
     const measure: [number, number][] = [];
     for (const l of fresh) {
-      const known = labels[l.i];
-      const { el } = (labels[l.i] ??= { el: tags.appendChild(document.createElement("span")), lift: -1, x: 0, y: 0, shown: false, size: [0, 0] });
-      if (!known) whole.observe(el);
+      let known: Label | undefined = labels[l.i];
+      const [x, y, , shown] = [...spots.subarray(l.i * 4, l.i * 4 + 4)] as [number, number, number, number];
+      // Words for something elsewhere come up there, while the old ones fade out here.
+      if (known && (known.shown ? !shown || Math.hypot(x - known.x, y - known.y) > 40 : performance.now() - known.hidden < 300)) {
+        leave(known);
+        known = undefined;
+      }
+      if (!known) {
+        known = { el: tags.appendChild(document.createElement("span")), lift: -1, x: 0, y: 0, shown: false, hidden: 0, size: labels[l.i]?.size ?? [0, 0] };
+        labels[l.i] = known;
+        whole.observe(known.el);
+      }
+      const { el } = known;
       if (el.className !== l.cls) el.className = l.cls;
       el.innerHTML = l.html;
       if (l.measure) measure.push([l.i, l.words]);
     }
     // Measuring makes the browser lay the page out, so it is done once for all of them, and only for words of a new length.
-    if (!measure.length) return;
+    if (!measure.length) return put(spots);
     for (const [i] of measure) labels[i]!.size = [labels[i]!.el.offsetWidth, labels[i]!.el.offsetHeight];
-    for (const [i] of measure) show(labels[i]!);
+    put(spots);
     send({ sizes: measure.map(([i, words]) => [i, words, ...labels[i]!.size]) });
   };
   const put = (spots: Float32Array) => {
@@ -191,6 +204,7 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
       const [x, y, lift, shown] = [spots[i * 4]!, spots[i * 4 + 1]!, spots[i * 4 + 2]!, spots[i * 4 + 3]!];
       style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%)`;
       if (lift !== l.lift) style.setProperty("--drop", `${(l.lift = lift).toFixed(1)}px`);
+      if (l.shown && !shown) l.hidden = performance.now();
       [l.x, l.y, l.shown] = [x, y, !!shown];
       show(l);
     }
@@ -201,9 +215,9 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   let live = false;
   const opened = new Promise<void>((done, fail) => {
     port.onmessage = ({ data }: MessageEvent<ToPage>) => {
-      if ("spots" in data) put(data.spots);
+      if ("labels" in data) relabel(data);
+      else if ("spots" in data) put(data.spots);
       else if ("tell" in data) tell(data.tell);
-      else if ("labels" in data) relabel(data);
       else if ("cls" in data && data.cls === "live") {
         live = data.on;
         // The picture may take a while to arrive, and the scene may be gone again by then.
