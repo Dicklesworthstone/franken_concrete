@@ -24,11 +24,15 @@ export function keepSeat() {
   const line = () => innerHeight / 3;
   /** The piece of the page that the line crosses, and the section it is in for when that piece is drawn anew. */
   let seats: Seat[] = [];
-  const most = matchMedia("(hover: hover)").matches ? 0.1 : 0.25;
+  /** A window that can be dragged narrower while the page still moves. A phone is turned when it is at rest. */
+  const desk = matchMedia("(hover: hover)").matches;
+  const most = desk ? 0.1 : 0.25;
   let width = innerWidth;
   const tall = () => document.documentElement.scrollHeight;
   /** How far down the page was, and how long, when the reader's line was looked up. */
   let [down, long] = [0, 1];
+  /** How far down it was when the seat was chosen. */
+  let sat = 0;
   let [still, rest] = [0, 0];
   /** Whether the browser had lost the place this time. Then the last step is exact too. */
   let lost = false;
@@ -36,6 +40,7 @@ export function keepSeat() {
   const sit = () => {
     seats = [];
     [down, long] = [scrollY, tall()];
+    sat = scrollY;
     // Between two pieces there is only the section, which is too tall to go by. The next piece is a little further down.
     for (let y = line(); y < innerHeight * 0.75; y += 30) {
       const hit = document.elementFromPoint(innerWidth / 2, y);
@@ -100,10 +105,19 @@ export function keepSeat() {
       // While the window is changing, it is the browser that scrolls, not the reader. Safari does so before it says that
       // the width is another.
       if (rest || innerWidth !== width) return;
-      // Something grew above, and the browser made up for it: the page is further down, and the reader sees what they saw.
       const off = strayed();
-      if (off !== undefined && Math.abs(off) < 1) return void ([down, long] = [scrollY, tall()]);
-      seats = [];
+      const went = scrollY - down;
+      [down, long] = [scrollY, tall()];
+      // Something grew above, and the browser made up for it: the page is further down, and the reader sees what they saw.
+      if (off !== undefined && Math.abs(off) < 1) return void (sat += went);
+      // On a desktop the place is known while the page moves too: up to a screen away, the old seat still tells it.
+      if (!desk) seats = [];
+      else if (Math.abs(down - sat) > (off === undefined ? 30 : innerHeight)) sit();
+      else
+        for (const seat of seats) {
+          const box = boxOf(seat.el);
+          if (box.height) seat.part = (line() - box.top) / box.height;
+        }
       clearTimeout(still);
       still = window.setTimeout(sit, 150);
     },
