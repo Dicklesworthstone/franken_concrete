@@ -16,7 +16,7 @@ const RIDDEN =
 
 /** Whether it knows what it costs to bring cement somewhere. */
 const prices = knows.has("twin route");
-const COST = "Trucks and barges have the rates that USDA collects for grain, and trains those of the waybills for cement. What a terminal charges is not public, so you set it. This is what the way costs, without the price of the cement.";
+const COST = "Trucks and barges have the rates that USDA collects for grain, and trains those of the waybills for cement. What a terminal charges is seldom published, so you set it. This is what the way costs, without the price of the cement.";
 const COSTED =
   "Rates of the year chosen, a metric ton. The engine adds up the cheapest way by truck alone, or by barge or train to one of 268 terminals and on by truck. Roads, rivers and tracks were measured on federal maps. Barges and trains are drawn on theirs, and trucks to a county as arcs. Between two counties the colour is blended. Each state’s cement is spread over its counties by the people living there. U.S. Department of Agriculture, Agricultural Marketing Service; Surface Transportation Board; U.S. Department of Transportation, Bureau of Transportation Statistics, with the Federal Railroad Administration, the Federal Highway Administration and the U.S. Army Corps of Engineers; U.S. Geological Survey; Mine Safety and Health Administration; U.S. Environmental Protection Agency; U.S. Census Bureau.";
 
