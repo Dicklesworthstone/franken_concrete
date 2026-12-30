@@ -8,12 +8,14 @@
 //! With `--ground` a day has real plants, sites and roads (plan §44.28, BD-115). `tools/twin/ground_table.py` builds
 //! `archive/twin/ground.json`, which is compiled in. With `--slump-test` its sites take only concrete with about the
 //! ordered slump (plan §44.29, BD-116). With `--orders us` orders are as large as US loads suggest, and with
-//! `--late-sites yes` a site is not always ready at the ordered time (plan §44.10, BD-099).
+//! `--late-sites yes` a site is not always ready at the ordered time (plan §44.10, BD-099). With `--think-time yes` the
+//! world goes on while a dispatcher thinks (plan §28.6, BD-031).
 
 use super::plants::{field, items, text};
 use super::{CliError, Options, options, tickets, weather};
 use fconc_core::gaterec::json::Json;
 use fconc_core::kernel::KernelCtl;
+use fconc_core::refusal::RefusalCode;
 use fconc_core::units::parse_exact_integer;
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
@@ -25,12 +27,13 @@ use fconc_world::ground::Ground;
 use fconc_world::load::{
     EVERY, Known, Load, MIX, Reading, Setting, TARGET_UM, TOLERANCE_UM, Unknown, loads as read_loads,
 };
-use fconc_world::play::{Action, Event, Game, Seen, What};
-use fconc_world::policy::{BUILT_IN, Make, play as play_day};
+use fconc_world::play::{Event, Game, Seen, Thought, What};
+use fconc_world::policy::{BUILT_IN, Dispatcher, Make, Slow, play as play_day};
 use fconc_world::score::{
     COLD_JOINT, CREW_HOUR, DUMPING, MATERIAL, Money, OVERTIME_HOUR, PRICE, SHIFT, SHORT, TRUCK_HOUR, score,
 };
 use fconc_world::slump::{HELD, MIXING};
+use fconc_world::think::{Pace, Request, TOKEN_BYTES, Wrong, read as read_request, step, tokens};
 use std::collections::BTreeSet;
 use std::io::{BufRead, Read, Write};
 
@@ -40,6 +43,8 @@ const FIRST_REPORT_SEED: u64 = 10_000;
 const MOST_DAYS: u64 = 5_000;
 /// The longest request line, in bytes.
 const LONGEST_LINE: u64 = 1 << 20;
+/// The most tokens that a dispatcher of a comparison thinks before each answer.
+const MOST_TOKENS: i64 = 100_000;
 const LIMITATION: &str = "A toy: the costs are assumptions and no number is evidence about a real plant. Seeds are public, so anyone can look a day up with gym play before dispatching it; a result shows what a dispatcher did, not what it could do without knowing the day.";
 
 const GROUND: &str = include_str!("../../../../archive/twin/ground.json");
@@ -49,15 +54,18 @@ const SLUMP_LIMITATION: &str = " The sites know one concrete, which lost slump m
 
 const US_LIMITATION: &str = " The order sizes are assumed: they give the average US load of 2023, 8.5 cubic yards, in trucks that hold 10, but no US source that was found says how large orders are.";
 
+const THINK_LIMITATION: &str = " What an answer costs in time is assumed: 30 seconds and 0.05 seconds for each token, one token for every 4 bytes of the text that is sent. No model was timed, and a program that keeps its reasoning to itself pays for its actions alone.";
+
 const LATE_LIMITATION: &str = " How late a site is ready is one assumed curve for every site. Its mean is set by measured pours in Hong Kong of 1999 and 2000; no US measurement was found that says why trucks wait.";
 
 /// What the days are played on, the toy's square or real ground with the table it was read from, whether the sites test
-/// the slump and whether they may be late, and whose order sizes they have.
+/// the slump and whether they may be late, whose order sizes they have, and what thinking costs.
 struct Map {
     ground: Option<(Json, Ground)>,
     tests: bool,
     late: bool,
     sizes: Sizes,
+    thinking: Option<Pace>,
 }
 
 impl Map {
@@ -69,7 +77,8 @@ impl Map {
         };
         let tests = yes(opts.optional("slump-test"), "--slump-test")?;
         let late = yes(opts.optional("late-sites"), "--late-sites")?;
-        Ok(Self { ground: Self::ground(opts.optional("ground"))?, tests, late, sizes })
+        let thinking = pace(opts.optional("think-time"))?;
+        Ok(Self { ground: Self::ground(opts.optional("ground"))?, tests, late, sizes, thinking })
     }
 
     fn ground(name: Option<&str>) -> Result<Option<(Json, Ground)>, CliError> {
@@ -85,7 +94,7 @@ impl Map {
 
     fn day(&self, seed: u64) -> Day {
         let ground = self.ground.as_ref().map(|(_, ground)| ground);
-        Day { tests: self.tests, late: self.late, ..Day::sized(seed, ground, self.sizes) }
+        Day { tests: self.tests, late: self.late, thinking: self.thinking, ..Day::sized(seed, ground, self.sizes) }
     }
 
     /// Where the real ground comes from, with its plants in the order of their numbers. Null for the toy's.
@@ -109,7 +118,37 @@ impl Map {
     /// What is assumed about the orders and their sites.
     fn sites_limitation(&self) -> String {
         let sizes = if self.sizes == Sizes::Us { US_LIMITATION } else { "" };
-        [sizes, if self.late { LATE_LIMITATION } else { "" }].concat()
+        let late = if self.late { LATE_LIMITATION } else { "" };
+        [sizes, late, if self.thinking.is_some() { THINK_LIMITATION } else { "" }].concat()
+    }
+
+    /// What thinking costs, for the rules of an answer.
+    fn think_time(&self) -> Vec<(&'static str, Json)> {
+        let mut rules = vec![("think_time", Json::str(self.thinking.map_or("no", Pace::word)))];
+        if let Some(pace) = self.thinking {
+            rules.extend([
+                ("answer_ms", num(pace.answer_ms())),
+                ("token_ms", num(pace.token_ms())),
+                ("bytes_a_token", num(TOKEN_BYTES)),
+            ]);
+        }
+        rules
+    }
+}
+
+/// What `--think-time` says. Its words choose among the world's rules; how long an answer took is nobody's to say.
+fn pace(word: Option<&str>) -> Result<Option<Pace>, CliError> {
+    match word {
+        None | Some("no") => Ok(None),
+        Some(word) if word.starts_with(|first: char| first.is_ascii_digit()) => Err(CliError::domain(
+            RefusalCode::CallerDeclaredLatency,
+            "--think-time takes no, half, yes or double: the world counts the time of an answer, and nobody tells it",
+        )),
+        Some(word) => Pace::ALL
+            .into_iter()
+            .find(|pace| pace.word() == word)
+            .map(Some)
+            .ok_or_else(|| CliError::usage("--think-time takes no, half, yes or double")),
     }
 }
 
@@ -162,14 +201,21 @@ fn money(money: &Money) -> Json {
 }
 
 /// A finished day's money, and the most that anybody could have earned on it (plan §44.21). Both extra numbers are whole
-/// cents: the ceiling rounded up and the bad luck down, so that total plus bad luck stays at or below the ceiling.
-fn result(game: &Game) -> [(&'static str, Json); 3] {
+/// cents: the ceiling rounded up and the bad luck down, so that total plus bad luck stays at or below the ceiling. Where
+/// thinking takes time, what it came to follows.
+fn result(game: &Game) -> Vec<(&'static str, Json)> {
     let (day, log) = (game.day(), game.log());
-    [
+    let mut fields = vec![
         ("money", money(&score(day, log))),
         ("ceiling", num(-(-ceiling(day)).div_euclid(TWELFTHS))),
         ("bad_luck", num(bad_luck(day, log).div_euclid(TWELFTHS))),
-    ]
+    ];
+    if day.thinking.is_some() {
+        let Thought { answers, seconds, lapsed } = game.thought();
+        let thinking = vec![("answers", num(answers)), ("seconds", num(seconds)), ("lapsed", num(lapsed))];
+        fields.push(("thinking", Json::obj(thinking)));
+    }
+    fields
 }
 
 /// What every day has in common, in the units of the answers.
@@ -197,6 +243,7 @@ fn rules(map: &Map) -> Json {
         ("slump_test", Json::Bool(map.tests)),
         ("late_sites", Json::Bool(map.late)),
     ];
+    rules.extend(map.think_time());
     if map.late {
         rules.push(("mean_late_s", num(LATE_MEAN)));
     }
@@ -228,7 +275,8 @@ fn event(event: &Event) -> Json {
 
 /// One finished day: `fconc gym play`.
 pub(super) fn play(args: &[String]) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &["seed", "dispatcher", "ground", "slump-test", "late-sites", "orders"], &[])?;
+    let opts =
+        options(args, &["seed", "dispatcher", "ground", "slump-test", "late-sites", "orders", "think-time"], &[])?;
     let map = Map::read(&opts)?;
     let seed = whole(opts.required("seed")?, "--seed")?;
     let name = opts.optional("dispatcher").unwrap_or("rolling");
@@ -375,6 +423,7 @@ const LOAD_OPTIONS: &[&str] = &[
     "slump-test",
     "late-sites",
     "orders",
+    "think-time",
     "events",
 ];
 
@@ -471,6 +520,7 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
                 ("orders", Json::str(map.sizes.word())),
                 ("slump_test", Json::Bool(map.tests)),
                 ("late_sites", Json::Bool(map.late)),
+                ("think_time", Json::str(map.thinking.map_or("no", Pace::word))),
                 ("water_kept_back_yd3", num(if map.tests { HELD } else { 0 })),
             ]),
         ),
@@ -511,10 +561,23 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
     Ok(VerbOutput::GymLoads(JsonDocument(Json::obj(output))))
 }
 
+const COMPARE_OPTIONS: &[&str] = &[
+    "days",
+    "from",
+    "first",
+    "second",
+    "first-tokens",
+    "second-tokens",
+    "ground",
+    "slump-test",
+    "late-sites",
+    "orders",
+    "think-time",
+];
+
 /// Dollars of two dispatchers on the same days: `fconc gym compare`.
 pub(super) fn compare(args: &[String], ctl: &KernelCtl<'_>) -> Result<VerbOutput, CliError> {
-    let opts =
-        options(args, &["days", "from", "first", "second", "ground", "slump-test", "late-sites", "orders"], &[])?;
+    let opts = options(args, COMPARE_OPTIONS, &[])?;
     let map = Map::read(&opts)?;
     let count = whole(opts.required("days")?, "--days")?;
     let from = opts.optional("from").map_or(Ok(FIRST_REPORT_SEED), |from| whole(from, "--from"))?;
@@ -524,14 +587,26 @@ pub(super) fn compare(args: &[String], ctl: &KernelCtl<'_>) -> Result<VerbOutput
     let end = from.checked_add(count).ok_or_else(|| CliError::usage("--from plus --days must stay below 2^64"))?;
     let names = [opts.optional("first").unwrap_or("nearest"), opts.optional("second").unwrap_or("rolling")];
     let [first, second] = [dispatcher(names[0])?, dispatcher(names[1])?];
+    let thoughts = |option: &str| {
+        let what = format!("--{option}");
+        within(opts.optional(option), &what, 0, MOST_TOKENS).map(|count| count.unwrap_or(0))
+    };
+    let thoughts = [thoughts("first-tokens")?, thoughts("second-tokens")?];
+    if thoughts != [0, 0] && map.thinking.is_none() {
+        return Err(CliError::usage("--first-tokens and --second-tokens cost nothing without --think-time"));
+    }
+    let slow = |make: Make, count: i64| move || -> Box<dyn Dispatcher> { Box::new(Slow(make(), count)) };
+    let (first, second) = (slow(first, thoughts[0]), slow(second, thoughts[1]));
     let seeds = (from..end).map(|seed| map.day(seed));
-    let played = play_each(seeds, [&first, &second], |games| (earned(games), limits(games)), ctl).map_err(stopped)?;
+    let keep = |games: [&Game; 2]| ((earned(games), limits(games)), games.map(Game::thought));
+    let played = play_each(seeds, [&first, &second], keep, ctl).map_err(stopped)?;
+    let (played, thought): (Vec<_>, Vec<[Thought; 2]>) = played.into_iter().unzip();
     let (days, limits): (Vec<Both>, Vec<_>) = played.into_iter().unzip();
     let result = paired(&days).expect("two days or more, each of ordinary money");
     let reach = reach(&days, &limits).expect("as many limits as days");
     let sum = |line: usize, who: usize| days.iter().map(|(_, m)| m[who].lines()[line].1).sum::<i64>();
     let lines = Money::default().lines();
-    let output = vec![
+    let mut output = vec![
         ("scope", Json::str("ToyFixture")),
         ("ground", map.shown()),
         ("first", Json::str(names[0])),
@@ -559,6 +634,17 @@ pub(super) fn compare(args: &[String], ctl: &KernelCtl<'_>) -> Result<VerbOutput
         ("rules", rules(&map)),
         ("limitation", map.limitation()),
     ];
+    if map.thinking.is_some() {
+        let both =
+            |of: &dyn Fn(&Thought) -> i64| list([0, 1], |who| num(thought.iter().map(|t| of(&t[who])).sum::<i64>()));
+        let thinking = vec![
+            ("tokens", list(thoughts, num)),
+            ("answers", both(&|t| t.answers)),
+            ("seconds", both(&|t| t.seconds)),
+            ("lapsed", both(&|t| t.lapsed)),
+        ];
+        output.push(("thinking", Json::obj(thinking)));
+    }
     Ok(VerbOutput::GymCompare(JsonDocument(Json::obj(output))))
 }
 
@@ -613,54 +699,6 @@ fn seen(seen: Seen<'_>) -> Json {
     ])
 }
 
-enum Request {
-    Reset(u64),
-    Step(Vec<Action>),
-}
-
-/// The one key of an object and its value.
-fn only<'a>(value: &'a Json, what: &str) -> Result<(&'a str, &'a Json), String> {
-    match value {
-        Json::Obj(pairs) if pairs.len() == 1 => Ok((&pairs[0].0, &pairs[0].1)),
-        _ => Err(format!("{what} is an object with one key")),
-    }
-}
-
-fn number(value: &Json, key: &str) -> Result<usize, String> {
-    let Some(Json::Str(text)) = value.get(key) else { return Err(format!("{key} is missing or not a string")) };
-    parse_exact_integer(text)
-        .ok()
-        .and_then(|number| usize::try_from(number).ok())
-        .ok_or_else(|| format!("{key} is not a whole number from 0"))
-}
-
-fn action(value: &Json) -> Result<Action, String> {
-    let (kind, fields) = only(value, "an action")?;
-    let other = match kind {
-        "load" => "order",
-        "return" => "plant",
-        _ => return Err(format!("there is no action {kind:?}; use load or return")),
-    };
-    if fields.keys().len() != 2 {
-        return Err(format!("{kind} takes truck and {other}"));
-    }
-    let (truck, other) = (number(fields, "truck")?, number(fields, other)?);
-    Ok(if kind == "load" { Action::Load { truck, order: other } } else { Action::Return { truck, plant: other } })
-}
-
-fn request(line: &str) -> Result<Request, String> {
-    let value = Json::parse(line).map_err(|error| format!("not one JSON value: {error}"))?;
-    match only(&value, "a request")? {
-        ("reset", Json::Str(seed)) => parse_exact_integer(seed)
-            .ok()
-            .and_then(|seed| u64::try_from(seed).ok())
-            .map(Request::Reset)
-            .ok_or_else(|| "reset takes a seed from 0 to 2^64 - 1".to_owned()),
-        ("step", Json::Arr(actions)) => actions.iter().map(action).collect::<Result<_, _>>().map(Request::Step),
-        _ => Err("a request is {\"reset\":\"SEED\"} or {\"step\":[ACTION, ...]}".to_owned()),
-    }
-}
-
 /// One day that somebody else dispatched.
 struct Played {
     seed: u64,
@@ -669,13 +707,19 @@ struct Played {
     /// Whether this session had played the seed before, so that its times were known.
     repeat: bool,
     /// How it ended: none while it is being played.
-    result: Option<[(&'static str, Json); 3]>,
+    result: Option<Vec<(&'static str, Json)>>,
 }
 
-/// Runs to the next decision, or to the end of the day.
-fn go_on(game: &mut Game, day: &mut Played) -> (&'static str, Json) {
+/// Runs to the next decision, or to the end of the day. A view tells how long the last answer took, and the trucks that it
+/// did not send any more, where thinking takes time.
+fn go_on(game: &mut Game, day: &mut Played, seconds: i64, lapsed: &[usize]) -> (&'static str, Json) {
     if game.advance() {
-        return ("seen", seen(game.seen()));
+        let mut view = seen(game.seen());
+        if let (Json::Obj(fields), true) = (&mut view, game.day().thinking.is_some()) {
+            let last = vec![("seconds", num(seconds)), ("lapsed", list(lapsed, num))];
+            fields.push(("last_answer".to_owned(), Json::obj(last)));
+        }
+        return ("seen", view);
     }
     let ended = result(game);
     day.result = Some(ended.clone());
@@ -701,23 +745,36 @@ impl Session {
     }
 
     fn answer(&mut self, line: &str) -> (&'static str, Json) {
-        match request(line) {
-            Err(why) => ("error", Json::Str(why)),
+        match read_request(line) {
+            Err(why @ Wrong::TimeDeclared(_)) => {
+                ("error", Json::Str(format!("{}: {why}", RefusalCode::CallerDeclaredLatency)))
+            }
+            Err(why) => ("error", Json::Str(why.to_string())),
             Ok(Request::Reset(seed)) => {
                 self.settle();
                 let repeat = !self.seeds.insert(seed);
                 self.days.push(Played { seed, decisions: 0, refused: 0, repeat, result: None });
                 let day = self.days.last_mut().expect("one was just added");
-                go_on(self.game.insert(Game::new(self.map.day(seed))), day)
+                go_on(self.game.insert(Game::new(self.map.day(seed))), day, 0, &[])
             }
-            Ok(Request::Step(actions)) => match (self.game.as_mut(), self.days.last_mut()) {
+            Ok(Request::Step { thoughts: Some(_), .. }) if self.map.thinking.is_none() => {
+                ("error", Json::str("thoughts count only with --think-time, so leave them out"))
+            }
+            Ok(Request::Step { actions, thoughts }) => match (self.game.as_mut(), self.days.last_mut()) {
                 (Some(game), Some(day)) if day.result.is_none() => {
-                    if let Err(why) = game.act(&actions) {
-                        day.refused += 1;
-                        return ("refused", Json::Str(why.to_string()));
+                    let count = tokens(&step(&actions)) + tokens(&thoughts.unwrap_or_default());
+                    let before = game.thought().seconds;
+                    match game.answer(&actions, self.map.thinking.map_or(0, |pace| pace.seconds(count))) {
+                        Err(why) => {
+                            day.refused += 1;
+                            ("refused", Json::Str(why.to_string()))
+                        }
+                        Ok(lapsed) => {
+                            day.decisions += 1;
+                            let seconds = game.thought().seconds - before;
+                            go_on(game, day, seconds, &lapsed)
+                        }
                     }
-                    day.decisions += 1;
-                    go_on(game, day)
                 }
                 _ => ("error", Json::str("no day is being played; send a reset first")),
             },
@@ -768,7 +825,7 @@ fn next_line(input: &mut impl BufRead) -> std::io::Result<Option<String>> {
 
 /// Answers requests until the input ends: `fconc gym env`.
 pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl Write) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &["ground", "slump-test", "late-sites", "orders"], &[])?;
+    let opts = options(args, &["ground", "slump-test", "late-sites", "orders", "think-time"], &[])?;
     let mut session = Session::new(Map::read(&opts)?);
     let broken = |error: std::io::Error| CliError {
         exit: 5,
@@ -785,7 +842,7 @@ pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl W
     }
     session.settle();
     let (alarm, ground, limitation) = (session.alarm(), session.map.shown(), session.map.limitation());
-    let rules = rules(&session.map);
+    let (rules, thinking) = (rules(&session.map), session.map.thinking);
     let played = list(session.days, |day| {
         let mut fields = vec![
             ("seed", num(day.seed)),
@@ -794,7 +851,11 @@ pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl W
             ("refused", num(day.refused)),
             ("repeat", Json::Bool(day.repeat)),
         ];
-        fields.extend(day.result.unwrap_or(["money", "ceiling", "bad_luck"].map(|key| (key, Json::Null))));
+        fields.extend(day.result.unwrap_or_else(|| {
+            let mut nothing = ["money", "ceiling", "bad_luck"].map(|key| (key, Json::Null)).to_vec();
+            nothing.extend(thinking.map(|_| ("thinking", Json::Null)));
+            nothing
+        }));
         Json::obj(fields)
     });
     Ok(VerbOutput::GymEnv(JsonDocument(Json::obj(vec![

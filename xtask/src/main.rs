@@ -39,7 +39,7 @@
 //! (GATE-TWIN-WX-01), `check-twin-haul` (GATE-TWIN-HAUL-01), `check-twin-heat` (GATE-TWIN-HEAT-01), `check-twin-kiln`
 //! (GATE-TWIN-KILN-01), `check-twin-rmx` (GATE-TWIN-RMX-01), `check-tape-settle`
 //! (GATE-TAPE-SETTLE-01), `check-solve` (GATE-SOLVE-01, the exact solver against HiGHS and against fractions),
-//! `check-rec-keep` (GATE-REC-KEEP-01, the records kept from whole runs) and `check-all`.
+//! `check-think-time` (GATE-TIME-01, a kept transcript played again), `check-rec-keep` (GATE-REC-KEEP-01, the records kept from whole runs) and `check-all`.
 //! Nine checks are not part of `check-all`:
 //! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
 //! made, `check-all` included;
@@ -76,7 +76,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-heat|check-twin-kiln|check-twin-rmx|check-tape-settle|check-solve|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-certificates|check-seal-live|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-heat|check-twin-kiln|check-twin-rmx|check-tape-settle|check-solve|check-think-time|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-certificates|check-seal-live|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -214,6 +214,7 @@ fn run() -> Result<i32, String> {
         "check-twin-haul" => &["check-twin-haul"],
         "check-twin-heat" => &["check-twin-heat"],
         "check-twin-kiln" => &["check-twin-kiln"],
+        "check-think-time" => &["check-think-time"],
         "check-twin-rmx" => &["check-twin-rmx"],
         "check-tape-settle" => &["check-tape-settle"],
         "check-solve" => &["check-solve"],
@@ -297,6 +298,7 @@ fn run() -> Result<i32, String> {
             "check-twin-haul",
             "check-twin-heat",
             "check-twin-kiln",
+            "check-think-time",
             "check-twin-rmx",
             "check-tape-settle",
             "check-solve",
@@ -449,6 +451,7 @@ fn run() -> Result<i32, String> {
             "check-tape-settle" => "GATE-TAPE-SETTLE-01",
             "check-solve" => "GATE-SOLVE-01",
             "check-rights-ev" => "GATE-RIGHTS-EV-01",
+            "check-think-time" => "GATE-TIME-01",
             "check-gym-loop" => "GATE-LOOP-01",
             "check-day-rules" => "GATE-DSP-INVAR-01",
             "check-twin-load" => "GATE-TWIN-LOAD-01",
@@ -1257,6 +1260,17 @@ fn run() -> Result<i32, String> {
                     inputs.push(input(&root, &root.join(p))?);
                 }
                 inputs.push(problems);
+                run
+            }
+            ("check-think-time", _) => {
+                use xtask::think_gate::{REFERENCE, TRANSCRIPT, check_think_time};
+                let transcript = input(&root, &root.join(TRANSCRIPT))?;
+                let run = check_think_time(&String::from_utf8_lossy(&transcript.1));
+                for p in ["think.rs", "play.rs", "day.rs"] {
+                    inputs.push(input(&root, &root.join("crates/fconc-world/src").join(p))?);
+                }
+                inputs.push(input(&root, &root.join(REFERENCE))?);
+                inputs.push(transcript);
                 run
             }
             ("check-gym-loop" | "check-day-rules" | "check-twin-load" | "check-day-ceiling", _) => {

@@ -8,9 +8,10 @@ use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
 use fconc_world::day::{BATCH, CAPACITY, DISPOSE, Day, HOUR, Job, Order, Own, Plant, Point, SPARE, Shift, Sizes, Stop};
 use fconc_world::ground::Ground;
 use fconc_world::play::{Action, Event, Game, Phase, Seen, What};
-use fconc_world::policy::{Dispatcher, Nearest, Punctual, Rolling, play};
+use fconc_world::policy::{Dispatcher, Nearest, Punctual, Rolling, play, spent};
 use fconc_world::score::score;
 use fconc_world::slump;
+use fconc_world::think::Pace;
 use std::collections::{BTreeMap, BTreeSet};
 
 const SCENARIOS: u64 = 10_000;
@@ -78,6 +79,7 @@ fn scenario(seed: u64) -> Day {
         stops,
         tests: false,
         late: false,
+        thinking: None,
         holds,
         own: None,
     }
@@ -218,7 +220,11 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
                 let in_yard = previous == Some(What::Loaded);
                 in_yard && cancelled[order].is_some() || matches!(previous, Some(What::Arrived | What::Watered))
             }
-            What::Returning => since == 0 && (previous == Some(What::Washed) || previous == Some(What::Refused)),
+            What::Returning => {
+                // At once, or when somebody has thought about it.
+                let in_time = day.thinking.map_or(since == 0, |pace| since >= pace.seconds(0));
+                in_time && matches!(previous, Some(What::Washed | What::Refused))
+            }
             What::Back => {
                 mean = Some(day.plants[event.plant.expect("a plant")].back_mean(site));
                 previous == Some(What::Returning)
@@ -467,6 +473,9 @@ fn shrink(mut day: Day, fails: &dyn Fn(&Day) -> bool) -> Day {
         if day.late {
             smaller.push(Day { late: false, ..day.clone() });
         }
+        if day.thinking.is_some() {
+            smaller.push(Day { thinking: None, ..day.clone() });
+        }
         let Some(next) = smaller.into_iter().find(|less| fails(less)) else { return day };
         day = next;
     }
@@ -489,7 +498,8 @@ fn lawful(day: &Day) -> Result<(), String> {
     let mut dispatcher = dispatcher(day.seed);
     while game.advance() {
         let actions = dispatcher.decide(game.seen());
-        game.act(&actions).map_err(|refused| refused.to_string())?;
+        let seconds = spent(&game, dispatcher.as_ref(), &actions);
+        game.answer(&actions, seconds).map_err(|refused| refused.to_string())?;
         // At every decision, what was ordered is poured, on its way, or still wanted.
         for (number, order) in game.seen().orders() {
             let busy =
@@ -582,8 +592,12 @@ fn renames(day: &Day) -> Result<(), String> {
         if !twin.advance() || twin.seen().now() != game.seen().now() {
             return Err(format!("the renamed day has no decision at {}", game.seen().now()));
         }
-        game.act(&actions).map_err(|refused| refused.to_string())?;
-        twin.act(&other).map_err(|refused| format!("renamed: {refused}"))?;
+        let seconds = spent(&game, dispatcher.as_ref(), &actions);
+        let lapsed = game.answer(&actions, seconds).map_err(|refused| refused.to_string())?;
+        let others = twin.answer(&other, seconds).map_err(|refused| format!("renamed: {refused}"))?;
+        if others != lapsed.into_iter().map(truck_name).collect::<Vec<_>>() {
+            return Err(format!("other loads lapsed on the renamed day before {}", game.seen().now()));
+        }
     }
     if twin.advance() {
         return Err("the renamed day goes on".into());
@@ -799,6 +813,29 @@ fn every_rule_holds_where_sites_are_late() {
     }
 }
 
+/// A dispatcher whose thinking takes time (plan §28.6) finds the same rules, and learns nothing in advance by it.
+#[test]
+fn every_rule_holds_while_the_dispatcher_thinks() {
+    for (n, pace) in Pace::ALL.into_iter().enumerate() {
+        let mine = move |day: &Day| day.seed % 3 == n as u64;
+        let days = || (0..SCENARIOS).map(scenario).filter(mine).map(|day| day.with_thinking(pace));
+        for property in [lawful, shifts, renames] {
+            holds(days(), &property);
+        }
+        holds(days(), &|day| below_the_ceiling(day).map(|_| ()));
+        holds(days().map(Day::with_late_sites).map(Day::tested), &lawful);
+        holds(varying().filter(mine).map(|day| day.with_thinking(pace)), &|day| {
+            no_foresight(day, &|day| dispatcher(day.seed)).map(|_| ())
+        });
+    }
+    let thought = (0..SCENARIOS).map(|seed| played(&scenario(seed).with_thinking(Pace::Double)).thought());
+    let (slowed, lapsed) = thought.fold((0, 0), |(slowed, lapsed), thought| {
+        (slowed + u64::from(thought.seconds > 0), lapsed + u64::from(thought.lapsed > 0))
+    });
+    assert!(slowed > SCENARIOS / 2, "only {slowed} days have a decision");
+    assert!(lapsed > SCENARIOS / 250, "a load lapsed on only {lapsed} days, so the test sees little");
+}
+
 /// The seeded full-size day is under the same rules, and its other-future twin agrees with it up to the parting. After
 /// that they differ, unless the day was over by then (day 59 has 12 orders, all served by 15:23).
 #[test]
@@ -892,6 +929,7 @@ fn small_days() -> impl Iterator<Item = Day> {
                     stops: stop.iter().copied().collect(),
                     tests: false,
                     late: false,
+                    thinking: None,
                     holds: CAPACITY,
                     own: None,
                 });
@@ -958,6 +996,7 @@ fn one_plant(trucks: usize, orders: Vec<Order>, stops: Vec<Stop>) -> Day {
         stops,
         tests: false,
         late: false,
+        thinking: None,
         holds: CAPACITY,
         own: None,
     }

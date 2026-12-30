@@ -4,12 +4,31 @@
 use crate::day::{DISPOSE, Day, HOUR, Leg, Plant, Point, STOP_LASTS};
 use crate::play::{Action, Game, Phase, Refused, Seen, Truck};
 use crate::score::{CREW_HOUR, TRUCK_HOUR};
+use crate::think;
 use std::collections::BTreeMap;
 
 /// Somebody who decides what trucks do.
 pub trait Dispatcher {
     /// Chooses actions from what has been revealed. An empty list waits.
     fn decide(&mut self, seen: Seen<'_>) -> Vec<Action>;
+
+    /// Tokens that it thinks before each answer, on a day where thinking takes time.
+    fn thoughts(&self) -> i64 {
+        0
+    }
+}
+
+/// A dispatcher that decides as another one does, after thinking so many tokens each time.
+pub struct Slow(pub Box<dyn Dispatcher>, pub i64);
+
+impl Dispatcher for Slow {
+    fn decide(&mut self, seen: Seen<'_>) -> Vec<Action> {
+        self.0.decide(seen)
+    }
+
+    fn thoughts(&self) -> i64 {
+        self.1
+    }
 }
 
 /// Makes a dispatcher that remembers nothing yet.
@@ -31,9 +50,16 @@ pub fn play(day: Day, dispatcher: &mut dyn Dispatcher) -> Result<Game, Refused> 
     let mut game = Game::new(day);
     while game.advance() {
         let actions = dispatcher.decide(game.seen());
-        game.act(&actions)?;
+        let seconds = spent(&game, dispatcher, &actions);
+        game.answer(&actions, seconds)?;
     }
     Ok(game)
+}
+
+/// Seconds that this answer of a dispatcher takes on this day. None are charged while the day waits for it.
+pub fn spent(game: &Game, dispatcher: &dyn Dispatcher, actions: &[Action]) -> i64 {
+    let tokens = || think::tokens(&think::step(actions)) + dispatcher.thoughts();
+    game.day().thinking.map_or(0, |pace| pace.seconds(tokens()))
 }
 
 /// The plant nearest a site, the lowest number on a tie.

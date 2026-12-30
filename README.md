@@ -159,6 +159,7 @@ Each line leads to a section with commands that you can copy. `fconc robot-docs 
 | [Let the sites test the slump](#let-the-sites-test-the-concrete) | `gym play` |
 | [Take orders as large as in the United States](#give-the-day-us-sized-orders) | `gym play` |
 | [Let sites be late](#let-sites-be-late) | `gym play` |
+| [Make slow thinking cost time](#let-thinking-take-time) | `gym compare` |
 
 **Forecasts.** If you want to see or beat one:
 
@@ -3239,6 +3240,43 @@ If every crew is ready on time, that last row is only 19%, 5% and 8%. The compar
 `rolling` $37,736 and `punctual` $42,662. How the delays spread is assumed, and no US source was found that says why
 trucks wait.
 
+## Let thinking take time
+
+On the toy day everything stands still while the dispatcher thinks, so a slow one loses nothing by it. With
+`--think-time yes` the day goes on. An answer takes 30 seconds, and 0.05 seconds more for each of its tokens. Only then
+do the trucks leave, and a load whose order was called off in the meantime stays behind.
+
+```sh
+fconc gym compare --days 200 --think-time yes
+fconc gym compare --days 200 --think-time yes --second punctual
+fconc gym compare --days 200 --think-time yes --first-tokens 5000 --second-tokens 5000
+fconc gym compare --days 200 --think-time yes --first-tokens 5000 --second punctual --second-tokens 5000
+```
+
+Over the 200 reported days, in dollars a day:
+
+| Dispatcher | The day waits | An answer takes 30 seconds | And 5,000 tokens of thought |
+|---|---|---|---|
+| `nearest` | 25,536 | 24,569 | 17,671 |
+| `rolling` | 39,252 | 38,632 | 12,754 |
+| `punctual` | 45,203 | 44,698 | 25,794 |
+
+Half a minute costs each of them less than a thousand dollars a day. With 5,000 tokens an answer takes nearly five
+minutes, and the order changes: `rolling` falls behind `nearest`. It sends each truck as late as it can, and now every
+truck leaves minutes after that. Most of what it loses goes to crews that wait and to pours that set before the next
+truck comes. So a program that thinks for long must decide better by more than the delay costs.
+
+A program outside plays under the same rules with `fconc gym env --think-time yes`. It can send what it thought along
+with a step, and pays for each word of it:
+
+```text
+{"step":[{"load":{"truck":"0","order":"2"}}],"thoughts":"Order 2 is the furthest away, so its truck goes first."}
+```
+
+It cannot say how long it took: a step that names its own time gets an error with code 328 and changes nothing. What a
+program thinks and does not send is not counted. The 30 seconds and the 0.05 are assumptions; no model was timed.
+`--think-time half` and `double` try half and twice of them.
+
 ## Inspect the public forecast lanes
 
 `fconc forecast lanes --json` lists eleven public lanes: nine planned ones, and two that forecast cement a second
@@ -4009,7 +4047,7 @@ python3 -I tools/quick_types.py                 # wrong types and unknown names 
 python3 -I tools/head_green.py                  # all of this block but its last line at one commit, as one remote rch job (GATE-HEAD-GREEN-01); --keep saves its gate records
 python3 -I tools/readme_examples.py --build     # every `fconc` command in this file, and the results stated beside them
 python3 -I tools/one_point.py run ledger --seed 7  # puts one small mistake at a time into the ledger's code, 59 drawn at random, and counts those that no test notices; also seal, conservation, rights, witness, calibration
-cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer killed mid-publish and after each step, and the states a power failure may leave), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0, no verdict types in fconc-wire, Sim-only values stay in Sim), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -DATA-02 (M0, both dates of each core source), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation), -TWIN-TABLE-01, -TWIN-CLOSE-01 (M1 leg), -TWIN-TERM-01, -SNAP-01 (in part: fly ash, cement, trends, bids and air records), -TWIN-WX-01, -TWIN-HAUL-01, -TWIN-HEAT-01, -TWIN-KILN-01, -TWIN-RMX-01, -TAPE-SETTLE-01, -SOLVE-01 (M1, the exact solver against HiGHS on 120 mixes and against fractions on 120 hard problems), -RIGHTS-EV-01 (M0, the real source rights and the terms behind them), -REC-KEEP-01 (M0, a kept record of a whole run for every closed gate); records in target/gate-records/
+cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer killed mid-publish and after each step, and the states a power failure may leave), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0, no verdict types in fconc-wire, Sim-only values stay in Sim), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -DATA-02 (M0, both dates of each core source), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation), -TWIN-TABLE-01, -TWIN-CLOSE-01 (M1 leg), -TWIN-TERM-01, -SNAP-01 (in part: fly ash, cement, trends, bids and air records), -TWIN-WX-01, -TWIN-HAUL-01, -TWIN-HEAT-01, -TWIN-KILN-01, -TWIN-RMX-01, -TAPE-SETTLE-01, -TIME-01 (M1, a kept transcript has one trace of virtual time), -SOLVE-01 (M1, the exact solver against HiGHS on 120 mixes and against fractions on 120 hard problems), -RIGHTS-EV-01 (M0, the real source rights and the terms behind them), -REC-KEEP-01 (M0, a kept record of a whole run for every closed gate); records in target/gate-records/
 cargo run -p xtask -- check-gym-loop            # GATE-LOOP-01: the 200 reported dispatch days; its record holds the comparison
 cargo run -p xtask -- check-day-rules           # GATE-DSP-INVAR-01: the day engine's property tests
 cargo run -p xtask -- check-twin-load           # GATE-TWIN-LOAD-01: each load's concrete against its sources and the Python reference

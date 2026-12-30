@@ -1024,6 +1024,19 @@ kill = "none: a settlement that does not recompute is not a result"
 fallback = "none: the pair stays open"
 
 [[gate]]
+id = "GATE-TIME-01"
+leg = "M1"
+from = "M0"
+section = "§28.6"
+commands = ["check-think-time"]
+pass_rule = "The requests of fixtures/gym/thinking.jsonl, a day that a program outside dispatched while thinking took time, give on the engine the trace that crates/fconc-world/reference/day.py wrote beside them: when each step was asked for, its seconds, and the loads that lapsed; and the same end, down to the digest of the day's log. A second play gives the same trace. The transcript holds steps with thoughts, refused steps and a lapsed load. A step that names its own latency, time or tokens is refused, a declared zero too. No step takes less than 30 s, and a clock that stands still, runs at half the pace or at twice gives another trace. The record of x86_64 Linux and the one of aarch64 macOS hold the same digest"
+prerequisites = ["fixtures/gym/thinking.jsonl", "crates/fconc-world"]
+data_clock = "every change to fconc-world"
+ie_allowed = false
+kill = "none: a clock that depends on the machine scores nobody"
+fallback = "--think-time no: the day waits for the dispatcher, and says so"
+
+[[gate]]
 id = "GATE-LOOP-01"
 leg = "M1"
 from = "M0"

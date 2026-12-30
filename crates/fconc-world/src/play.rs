@@ -312,7 +312,18 @@ enum Due {
 /// truck's number decides nothing.
 type Future = (i64, Due, usize, u64, usize);
 
-/// A day being played: call [`Game::advance`] until it returns false, and [`Game::act`] after each.
+/// What a dispatcher's thinking came to so far.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Thought {
+    /// Answers that were carried out.
+    pub answers: i64,
+    /// Seconds that they took, those of refused answers included.
+    pub seconds: i64,
+    /// Loads that were not sent, because the order was called off or the plants closed in the meantime.
+    pub lapsed: i64,
+}
+
+/// A day being played: call [`Game::advance`] until it returns false, and [`Game::act`] or [`Game::answer`] after each.
 #[derive(Clone, Debug)]
 pub struct Game {
     day: Day,
@@ -324,6 +335,11 @@ pub struct Game {
     stopped: Vec<bool>,
     future: BinaryHeap<Reverse<Future>>,
     log: Vec<Event>,
+    /// Whether anything happened while the dispatcher was thinking, so that it is asked again at once.
+    passed: bool,
+    /// Seconds of refused answers, which the next one pays for.
+    owed: i64,
+    thought: Thought,
 }
 
 /// What a dispatcher may see: everything that has happened, and nothing that has not.
@@ -453,6 +469,9 @@ impl Game {
             stopped: vec![false; day.plants.len()],
             future: BinaryHeap::new(),
             log: Vec::new(),
+            passed: false,
+            owed: 0,
+            thought: Thought::default(),
             day,
         };
         for number in 0..game.trucks.len() {
@@ -497,23 +516,40 @@ impl Game {
         Seen(self)
     }
 
+    /// What the dispatcher's thinking came to so far.
+    #[must_use]
+    pub fn thought(&self) -> Thought {
+        self.thought
+    }
+
     /// Runs to the next moment when the dispatcher could do something. False at the end of the day.
     pub fn advance(&mut self) -> bool {
-        while let Some(Reverse((at, ..))) = self.future.peek() {
-            self.now = *at;
-            while let Some(Reverse((at, due, _, _, who))) = self.future.peek().copied() {
-                if at != self.now {
-                    break;
-                }
-                self.future.pop();
-                self.happen(due, who);
-            }
-            self.start_everything();
+        if std::mem::take(&mut self.passed) && self.could_act() {
+            return true;
+        }
+        while self.next_second(i64::MAX) {
             if self.could_act() {
                 return true;
             }
         }
         false
+    }
+
+    /// Runs the next second in which something happens. False if there is none until `last`.
+    fn next_second(&mut self, last: i64) -> bool {
+        let Some(Reverse((next, ..))) = self.future.peek().copied().filter(|Reverse((at, ..))| *at <= last) else {
+            return false;
+        };
+        self.now = next;
+        while let Some(Reverse((at, due, _, _, who))) = self.future.peek().copied() {
+            if at != self.now {
+                break;
+            }
+            self.future.pop();
+            self.happen(due, who);
+        }
+        self.start_everything();
+        true
     }
 
     fn could_act(&self) -> bool {
@@ -529,20 +565,55 @@ impl Game {
     ///
     /// The first action that the rules do not allow. Nothing has changed then, and the dispatcher may try again.
     pub fn act(&mut self, actions: &[Action]) -> Result<(), Refused> {
-        self.check(actions)?;
+        self.answer(actions, 0).map(|_| ())
+    }
+
+    /// The same `spent` seconds later. Until then the world goes on. The actions are checked against what the dispatcher
+    /// saw. Returns the trucks whose loads lapsed: their order was called off in the meantime, or the plants closed. A
+    /// truck that became ready to leave a site in the meantime waits, and the dispatcher is asked about it next.
+    ///
+    /// # Errors
+    ///
+    /// The first action that the rules do not allow. Nothing has changed then, and the dispatcher may try again. The next
+    /// answer takes these seconds too.
+    pub fn answer(&mut self, actions: &[Action], spent: i64) -> Result<Vec<usize>, Refused> {
+        let spent = self.owed + spent;
+        if let Err(why) = self.check(actions) {
+            self.owed = spent;
+            return Err(why);
+        }
+        self.owed = 0;
+        let asked = self.now;
+        if spent > 0 {
+            while self.next_second(asked + spent) {
+                self.passed = true;
+            }
+            self.now = asked + spent;
+        }
+        let mut lapsed = Vec::new();
         for action in actions {
             match *action {
-                Action::Load { truck, order } => self.send(truck, order),
                 Action::Return { truck, plant } => self.drive_back(truck, plant),
+                Action::Load { truck, order } => {
+                    if self.now < self.day.closes && self.sites[order].wanted() > 0 {
+                        self.send(truck, order);
+                    } else {
+                        lapsed.push(truck);
+                    }
+                }
             }
         }
         for number in 0..self.trucks.len() {
-            if self.trucks[number].phase == Phase::Leaving {
-                self.drive_back(number, self.trucks[number].plant);
+            let Truck { phase, since, plant, .. } = self.trucks[number];
+            if phase == Phase::Leaving && since <= asked {
+                self.drive_back(number, plant);
             }
         }
         self.start_everything();
-        Ok(())
+        self.thought.answers += 1;
+        self.thought.seconds += spent;
+        self.thought.lapsed += lapsed.len() as i64;
+        Ok(lapsed)
     }
 
     fn check(&self, actions: &[Action]) -> Result<(), Refused> {

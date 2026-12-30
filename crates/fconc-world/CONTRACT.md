@@ -16,6 +16,13 @@ two dispatchers are compared on the same days.
 - `day::Day::with_late_sites` gives a day sites that may be ready only some time after the ordered one (plan §44.10).
   Trucks wait until then, and the crew's waiting counts from then. `day::Day::ready` says when. A dispatcher sees it
   when it happens, in `play::Site::ready`.
+- `day::Day::with_thinking` gives a day on which thinking takes time (plan §28.6, BD-031). `play::Game::answer` takes
+  the seconds that an answer cost. The world goes on for so long, and then the actions are carried out. `think::Pace`
+  tells the seconds from the tokens, `think::tokens` counts them in a text, and `think::step` is the text that a
+  built-in dispatcher is charged for. `policy::Slow` lets one think longer. `play::Game::act` costs nothing, as
+  before.
+- `think::read` reads a line of a program outside. A step may carry its `thoughts`, which count. It refuses a step
+  that names its own latency, time or tokens. `think::replay` plays the lines of one day again.
 - `day::Day::busy` makes a day with some percent of the usual orders, and `day::Day::staffed` gives a day another number
   of trucks (plan §44.43, BD-130). `fleet::row` plays one day of `archive/twin/fleet/days.csv`: what it earns before
   drivers and trucks are paid, how long the drivers are paid, and what was poured.
@@ -45,6 +52,7 @@ two dispatchers are compared on the same days.
 | Share of orders called in on the day 20%, stops 10% per plant and day | | assumed |
 | Cancelled orders | 10% | the same Saudi plant |
 | How late a site is ready, on a day with late sites | 10 minutes on average, exponential, an hour at most | the mean from 176 Hong Kong pours under 20 m³, on 37% of which trucks waited more than 10 minutes; the shape is assumed |
+| What an answer costs, on a day on which thinking takes time | 30 s and 0.05 s for each token, one token for every 4 bytes of text; half and twice of it | assumed (OPEN-GYM-3); no model was timed |
 | Refusal of a load | 90 minutes from the start of loading | a purchaser's term, assumed; ASTM C94 no longer sets it |
 
 - `load::loads(day, log, setting)` takes a day, its log and a `load::Setting`: drum speed, retarder, the air at the 24
@@ -111,16 +119,24 @@ Days with late sites and US-sized orders, set against the 118 pours of more than
   whole second of a drawn time counts as equally likely; with 32-bit draws that is so to within a millionth of a second.
 - **Alarm.** A bet is fixed by the events up to the second in which its time begins, bets are settled in that order, and
   rounding only takes from the stake (`tests/alarm.rs`).
+- **Thinking.** The actions of an answer are checked against the view that it answers, and carried out when its
+  seconds are over. A load whose order was called off meanwhile, or that would leave after closing, lapses: its truck
+  stays where it is, and `answer` returns it. A truck that became ready to leave a site meanwhile waits until the
+  dispatcher has seen it. If anything happened meanwhile, the dispatcher is asked again at once. A refused answer
+  changes nothing, and its seconds are added to the next one's. The seconds come from the text alone, so one
+  transcript gives one day on every machine.
 - **Time shift.** Moving every clock by an amount moves every event by that amount.
 - **Renaming.** Other numbers for the trucks and orders change nothing but the numbers.
 - **One use at a time.** One truck in a bay, one load on a truck, one pour at a site. `fconc_core::dispatch::plan`, which
   shares no code with this engine, accepts every day as played.
 
-Twelve days on real ground are held to the same rules, and `tests/ground.rs` requires them to equal `reference/day.py`.
-So are 10,000 random days and all the small ones with sites that test the slump; `tests/slump.rs` requires equal logs,
-cents, tickets and readings from the Python reference on such days. And so are 10,000 random days with late sites, with
-12 full ones. `tests/reference.rs` requires equal logs and cents on 15 full days with late sites, on 15 that have
-US-sized orders too, on 15 that test the slump too, and on three with another future.
+Twelve days on real ground are held to the same rules, and `tests/ground.rs` requires them to equal
+`reference/day.py`. So are 10,000 random days and all the small ones with sites that test the slump; `tests/slump.rs`
+requires equal logs, cents, tickets and readings from the Python reference on such days. And so are 10,000 random days
+with late sites, with 12 full ones. `tests/reference.rs` requires equal logs and cents on 15 full days with late
+sites, on 15 that have US-sized orders too, on 15 that test the slump too, and on three with another future. Another
+10,000 random days are played with every pace of thinking. `tests/think.rs` requires equal logs and cents on 32 full
+days with each of three dispatchers, and the same times for each step of three transcripts.
 
 10,000 random supplied days, each with its own times, paces and limits, are held to the same rules, except for the
 ceiling, which is not worked out for them. On 2,000 of them the test requires that neither planning dispatcher ever loads for an order
@@ -261,6 +277,9 @@ which the overhauls of several kilns should begin.
 the reason, and nothing changes; the dispatcher may try again.
 
 ## What it does not claim
+
+The seconds of an answer are assumed, and no model was timed. The world counts what it is sent. A program that keeps
+its reasoning to itself pays for its actions alone, so two programs are comparable only if both say what they thought.
 
 Everything about the day is a toy (`ToyFixture`). The two implementations have one author, so they catch slips, not
 wrong assumptions. A result says how two dispatchers compare in this made-up world. It is no evidence about a real

@@ -1980,9 +1980,9 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-303": {
-"score": 50,
+"score": 38,
 "seed": "BD-031",
-"why": "12 ids near its mentions in the plan belong to it"
+"why": "9 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-304": {
 "score": 4,
@@ -2050,9 +2050,9 @@
 "why": "shared terms: unknown"
 },
 "FCONC-REF-328": {
-"score": 16.78,
+"score": 12.78,
 "seed": "BD-031",
-"why": "3 ids near its mentions in the plan belong to it; shared terms: time"
+"why": "2 ids near its mentions in the plan belong to it; shared terms: time"
 },
 "FCONC-REF-329": {
 "score": 8,
@@ -4205,24 +4205,24 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: demandsystem, scope"
 },
 "INV-OT-2": {
+"score": 32.0,
+"seed": "BD-031",
+"why": "5 ids near its mentions in the plan belong to it; it owns other OT ids"
+},
+"INV-OT-3": {
 "score": 40.0,
 "seed": "BD-031",
 "why": "7 ids near its mentions in the plan belong to it; it owns other OT ids"
 },
-"INV-OT-3": {
-"score": 48.0,
-"seed": "BD-031",
-"why": "9 ids near its mentions in the plan belong to it; it owns other OT ids"
-},
 "INV-OT-4": {
-"score": 52.0,
-"seed": "BD-031",
-"why": "10 ids near its mentions in the plan belong to it; it owns other OT ids"
-},
-"INV-OT-5": {
 "score": 44.0,
 "seed": "BD-031",
 "why": "8 ids near its mentions in the plan belong to it; it owns other OT ids"
+},
+"INV-OT-5": {
+"score": 36.0,
+"seed": "BD-031",
+"why": "6 ids near its mentions in the plan belong to it; it owns other OT ids"
 },
 "INV-PRE-1": {
 "score": 21.9,
@@ -4815,9 +4815,9 @@
 "why": "8 ids near its mentions in the plan belong to it; it owns other GYM ids"
 },
 "OPEN-GYM-3": {
-"score": 20.46,
+"score": 24.46,
 "seed": "BD-037",
-"why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: think, time"
+"why": "4 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: think, time"
 },
 "OPEN-GYM-4": {
 "score": 5.68,
@@ -5320,9 +5320,9 @@
 "why": "25 ids near its mentions in the plan belong to it; it owns other ACC ids"
 },
 "PX-AUTH-01": {
-"score": 30,
+"score": 26,
 "seed": "BD-031",
-"why": "6 ids near its mentions in the plan belong to it"
+"why": "5 ids near its mentions in the plan belong to it"
 },
 "PX-CO2-02": {
 "score": 8.2,

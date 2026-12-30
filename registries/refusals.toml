@@ -2326,6 +2326,7 @@ fix_source = "plan:10632"
 
 [[refusal]]
 code = "FCONC-REF-328"
+crate = "fconc-cli"
 name = "CallerDeclaredLatency"
 name_authored = true
 meaning = "Caller-declared latency or think time"

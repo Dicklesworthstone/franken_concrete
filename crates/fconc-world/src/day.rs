@@ -6,6 +6,7 @@
 
 use crate::draws::{Stream, around, between, draw, ends, share};
 use crate::ground::Ground;
+use crate::think::Pace;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -325,6 +326,8 @@ pub struct Day {
     pub tests: bool,
     /// Whether a site may be ready only some time after the ordered one ([`Day::ready`]).
     pub late: bool,
+    /// What each answer of the dispatcher costs in time ([`think`](crate::think)). None while the day waits for it.
+    pub thinking: Option<Pace>,
     /// The times and rules of a supplied day. None on a day that is drawn from a seed.
     pub own: Option<Own>,
 }
@@ -373,6 +376,12 @@ impl Day {
         Self { late: true, ..self }
     }
 
+    /// The same day with a dispatcher whose thinking takes time.
+    #[must_use]
+    pub fn with_thinking(self, pace: Pace) -> Self {
+        Self { thinking: Some(pace), ..self }
+    }
+
     /// When the crew of an order can begin. A dispatcher is not told before it happens.
     #[must_use]
     pub fn ready(&self, order: usize) -> i64 {
@@ -415,6 +424,7 @@ impl Day {
             stops: (0..count).filter_map(|plant| stop(seed, fork, plant)).collect(),
             tests: false,
             late: false,
+            thinking: None,
             own: None,
         }
     }

@@ -7,8 +7,9 @@ use fconc_world::day::{Day, Sizes};
 use fconc_world::ground::Ground;
 use fconc_world::load::{Setting, loads};
 use fconc_world::play::{Action, Game};
-use fconc_world::policy::{Nearest, play};
+use fconc_world::policy::{Nearest, Slow, play};
 use fconc_world::score::score;
+use fconc_world::think::Pace;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
@@ -30,11 +31,23 @@ fn run(args: &[&str], expected: i32) -> (String, Json) {
 
 /// Sends `lines` to `gym env` at once: its replies, and the envelope that ends them.
 fn talk(lines: &[&str]) -> (Vec<Json>, Json) {
-    let mut child =
-        Command::new(FCONC).args(["gym", "env"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    talk_with(&[], lines)
+}
+
+fn talk_with(options: &[&str], lines: &[&str]) -> (Vec<Json>, Json) {
+    let mut child = Command::new(FCONC)
+        .args(["gym", "env"])
+        .args(options)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
     let input = lines.join("\n") + "\n";
-    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    // The replies are read meanwhile, or a long talk would fill both pipes.
+    let mut pipe = child.stdin.take().unwrap();
+    let writer = std::thread::spawn(move || pipe.write_all(input.as_bytes()).unwrap());
     let output = child.wait_with_output().unwrap();
+    writer.join().unwrap();
     let raw = String::from_utf8(output.stdout).unwrap();
     assert_eq!(output.status.code(), Some(0), "{raw}");
     let (replies, last) = raw.trim().rsplit_once('\n').unwrap();
@@ -359,6 +372,119 @@ fn every_command_can_have_late_sites() {
     let (replies, _) = talk(&[r#"{"reset":"7"}"#]);
     let shown = items(at(&replies[0], &["seen", "orders"]));
     assert!(!shown.is_empty() && shown.iter().all(|order| at(order, &["ready"]) == &Json::Bool(false)));
+}
+
+const THINKING: [&str; 2] = ["--think-time", "yes"];
+
+/// All four commands play the same days when thinking takes time, and a program outside that thinks as long as a
+/// built-in dispatcher earns the same cent. Without the option nothing changes.
+#[test]
+fn every_command_can_let_thinking_take_time() {
+    let game = play(Day::new(10_000).with_thinking(Pace::Full), &mut Nearest).unwrap();
+    let earned = score(game.day(), game.log()).total();
+    let nearest = ["play", "--seed", "10000", "--dispatcher", "nearest"];
+    let (_, one) = run(&[&nearest[..], &THINKING].concat(), 0);
+    let (plain, no) = (run(&nearest, 0), run(&[&nearest[..], &["--think-time", "no"]].concat(), 0));
+    assert_eq!(at(&plain.1, &["data"]), at(&no.1, &["data"]));
+    assert!(at(&no.1, &["data"]).get("thinking").is_none());
+    assert_eq!(whole(at(&one, &["data", "money", "total"])), earned);
+    assert_ne!(at(&one, &["data", "money"]), at(&no.1, &["data", "money"]));
+    let rule = |key: &str| text(at(&one, &["data", "rules", key])).to_owned();
+    assert_eq!(["think_time", "answer_ms", "token_ms", "bytes_a_token"].map(rule), ["yes", "30000", "50", "4"]);
+    assert_eq!(text(at(&no.1, &["data", "rules", "think_time"])), "no");
+    assert!(text(at(&one, &["data", "limitation"])).contains("No model was timed"));
+    let thinking = |key: &str| whole(at(&one, &["data", "thinking", key]));
+    assert_eq!((thinking("answers"), thinking("seconds")), (game.thought().answers, game.thought().seconds));
+    assert!(thinking("seconds") >= 31 * thinking("answers"));
+
+    let (days, alarm) = outside(&["10000", "--think-time", "yes"]);
+    assert_eq!((days, at(&alarm, &["fired"])), (vec![earned], &Json::Bool(false)));
+    let (_, loads) = run(&[&["loads", "--seed", "10000", "--dispatcher", "nearest"][..], &THINKING].concat(), 0);
+    assert_eq!(text(at(&loads, &["data", "setting", "think_time"])), "yes");
+    let loaded = items(at(&one, &["data", "log"])).iter().filter(|row| text(&items(row)[1]) == "loaded").count();
+    assert_eq!(items(at(&loads, &["data", "loads"])).len(), loaded);
+}
+
+/// A comparison can let one side think longer, as a program outside that writes so much down.
+#[test]
+fn a_comparison_can_give_each_side_its_thoughts() {
+    let mut slow = Slow(Box::new(Nearest), 2_000);
+    let game = play(Day::new(10_000).with_thinking(Pace::Full), &mut slow).unwrap();
+    let earned = score(game.day(), game.log()).total();
+    let args = ["compare", "--days", "2", "--second", "nearest", "--second-tokens", "2000"];
+    let (_, both) = run(&[&args[..], &THINKING].concat(), 0);
+    let first = items(&items(at(&both, &["data", "each_day"]))[0]);
+    assert!(whole(&first[1]) != earned && whole(&first[2]) == earned);
+    let pair = |key: &str| {
+        let pair = items(at(&both, &["data", "thinking", key]));
+        [whole(&pair[0]), whole(&pair[1])]
+    };
+    assert_eq!(pair("tokens"), [0, 2_000]);
+    assert!(pair("answers")[0] > pair("answers")[1]);
+    assert!(pair("seconds")[1] >= 130 * pair("answers")[1]);
+    assert_eq!(outside(&["10000", "--think-time", "yes", "--thoughts", "2000"]).0, [earned]);
+    let (_, plain) = run(&["compare", "--days", "2"], 0);
+    assert!(at(&plain, &["data"]).get("thinking").is_none());
+}
+
+/// GATE-TIME-01 at the pipe: the requests of `fixtures/gym/thinking.jsonl` have the times that the reference gave them.
+#[test]
+fn a_transcript_has_one_trace_of_times() {
+    let lines: Vec<&str> = include_str!("../../../fixtures/gym/thinking.jsonl").lines().collect();
+    let [requests @ .., trace, end] = &lines[..] else { panic!("requests, a trace and an end") };
+    let (trace, end) = (Json::parse(trace).unwrap(), Json::parse(end).unwrap());
+    let (replies, last) = talk_with(&THINKING, requests);
+    assert_eq!((replies.len(), items(&trace).len()), (requests.len(), requests.len() - 1));
+    let (mut now, mut owed, mut refused) = (at(&replies[0], &["seen", "now"]), 0, 0);
+    for (row, reply) in items(&trace).iter().zip(&replies[1..]) {
+        let row = items(row);
+        assert_eq!(&row[0], now);
+        owed += whole(&row[1]);
+        if row[2] == Json::str("refused") {
+            assert_eq!(reply.keys(), ["refused"]);
+            refused += 1;
+        } else if let Some(view) = reply.get("seen") {
+            assert_eq!(whole(at(view, &["last_answer", "seconds"])), owed);
+            assert_eq!(at(view, &["last_answer", "lapsed"]), &row[2]);
+            assert!(whole(at(view, &["now"])) >= whole(now) + owed);
+            (now, owed) = (at(view, &["now"]), 0);
+        }
+    }
+    let done = at(replies.last().unwrap(), &["done"]);
+    let day = &items(at(&last, &["data", "days"]))[0];
+    assert!(refused > 5 && text(at(&end, &["lapsed"])) != "0");
+    for shown in [done, day] {
+        assert_eq!(at(shown, &["money", "total"]), at(&end, &["cents"]));
+        for key in ["answers", "seconds", "lapsed"] {
+            assert_eq!(at(shown, &["thinking", key]), at(&end, &[key]));
+        }
+    }
+}
+
+/// PX-GYM-05: whoever says how long an answer took is refused, and a step without thoughts still takes its time.
+#[test]
+fn nobody_can_say_how_long_an_answer_took() {
+    for word in ["0", "30", "0.5"] {
+        let (_, answer) = run(&["play", "--seed", "1", "--think-time", word], 2);
+        assert_eq!(text(at(&answer, &["refusal", "code"])), "FCONC-REF-328");
+    }
+    for args in [
+        &["play", "--seed", "1", "--think-time", "slow"][..],
+        &["compare", "--days", "2", "--second-tokens", "10"],
+        &["compare", "--days", "2", "--think-time", "yes", "--second-tokens", "100001"],
+    ] {
+        run(args, 2);
+    }
+    let asked = [r#"{"reset":"7"}"#, r#"{"step":[],"latency_s":"0"}"#, r#"{"step":[],"thoughts":""}"#];
+    let (replies, _) = talk_with(&THINKING, &asked);
+    assert!(text(at(&replies[1], &["error"])).starts_with("FCONC-REF-328: "));
+    let now = |reply: &Json| whole(at(reply, &["seen", "now"]));
+    assert_eq!(whole(at(&replies[2], &["seen", "last_answer", "seconds"])), 31);
+    assert!(now(&replies[2]) >= now(&replies[0]) + 31);
+    // Where thinking takes no time, thoughts would be read by nobody.
+    let (replies, _) = talk(&[r#"{"reset":"7"}"#, r#"{"step":[],"thoughts":"wait"}"#, asked[1]]);
+    assert_eq!(replies.iter().map(|reply| reply.keys()[0]).collect::<Vec<_>>(), ["seen", "error", "error"]);
+    assert!(replies[0].get("seen").unwrap().get("last_answer").is_none());
 }
 
 #[test]

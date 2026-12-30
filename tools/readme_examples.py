@@ -42,6 +42,11 @@ ELSEWHERE = {
     "Give a long command its time": {
         "300": "`default_timeout_s` of the three commands in registries/verbs.toml",
     },
+    "Let thinking take time": {
+        "25,536": "the section 'Dispatch a simulated ready-mix day', whose commands print it",
+        "39,252": "the same section",
+        "45,203": "the same section",
+    },
     "Find how many trucks are worth having": {
         "4,937": "https://www.materialmotion.ai/resources/the-other-half-of-the-record, a vendor's"
                  " page, which names NRMCA's fleet benchmarking for 2025",

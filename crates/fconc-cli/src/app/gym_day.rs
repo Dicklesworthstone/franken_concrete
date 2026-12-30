@@ -205,6 +205,7 @@ impl Supplied {
             stops,
             tests: false,
             late: false,
+            thinking: None,
             own: Some(own),
         };
         let supplied = Self { plants, shifts, orders: ids, gaps, day };

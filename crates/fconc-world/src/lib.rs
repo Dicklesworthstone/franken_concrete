@@ -15,6 +15,9 @@
 //! Everything about the day is a toy: the costs are assumptions, and no result is evidence about a real plant. With
 //! [`ground`] its plants, sites and roads are real, and nothing else.
 //!
+//! The day waits while a dispatcher thinks, or it does not: with [`think`] each answer takes seconds, and the world goes
+//! on.
+//!
 //! [`own`] is about a supplied day: a file says what there is to do and the seed draws only how long it takes. `fconc
 //! gym day` reads such a file.
 //!
@@ -49,4 +52,5 @@ pub mod play;
 pub mod policy;
 pub mod score;
 pub mod slump;
+pub mod think;
 pub mod weather;

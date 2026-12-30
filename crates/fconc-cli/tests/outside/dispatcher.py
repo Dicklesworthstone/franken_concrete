@@ -12,6 +12,9 @@ With `--looks-up` it cheats. The seeds are public, so before each day it reads i
 every trip will take, and sends each truck so that it arrives on time.
 
 With `--ground` its days have the real plants and roads of `fconc gym env --ground`.
+
+With `--think-time yes` the world goes on while it thinks, and with `--thoughts COUNT` it sends so many tokens of thought
+with each step. The world counts them; a step cannot say how long it took.
 """
 import argparse
 import json
@@ -66,11 +69,15 @@ def main():
     parser.add_argument("--slump-test")
     parser.add_argument("--late-sites")
     parser.add_argument("--orders", choices=TRUCKS, default="saudi")
+    parser.add_argument("--think-time")
+    parser.add_argument("--thoughts", type=int, default=0)
     args = parser.parse_args()
     fconc, given = args.fconc, (("--ground", args.ground), ("--slump-test", args.slump_test),
-                               ("--late-sites", args.late_sites), ("--orders", args.orders))
+                               ("--late-sites", args.late_sites), ("--orders", args.orders),
+                               ("--think-time", args.think_time))
     world = [word for option, value in given if value for word in (option, value)]
     seeds, ended = range(args.seed, args.seed + args.count), []
+    aloud = {"thoughts": "hmm " * args.thoughts} if args.thoughts else {}
     with subprocess.Popen([fconc, "gym", "env", *world], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as game:
         def ask(request):
             print(json.dumps(request), file=game.stdin, flush=True)
@@ -81,7 +88,7 @@ def main():
             known = looked_up(fconc, world, seed) if args.looks_up else {}
             kind, value = ask({"reset": str(seed)})
             while kind == "seen":
-                kind, value = ask({"step": decide(value, known, TRUCKS[args.orders])})
+                kind, value = ask({"step": decide(value, known, TRUCKS[args.orders]), **aloud})
             if kind != "done":
                 sys.exit(f"{kind}: {value}")
             ended.append(value["money"])

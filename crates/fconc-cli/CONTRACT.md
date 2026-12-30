@@ -1450,6 +1450,17 @@ strings both ways.
   `ready` is the second when its crew can begin. In a view it is false until then. The event `ready` marks a site that
   was late.
   Without the option nothing changes.
+- `--think-time yes` on any of the four lets the world go on while a dispatcher thinks (plan §28.6, BD-031). An answer
+  costs 30 s and 0.05 s for each token; `half` and `double` are half and twice that. `rules` says so in `think_time`,
+  `answer_ms`, `token_ms` and `bytes_a_token`, and the `setting` of `gym loads` in `think_time`. `gym play`, `gym
+  compare` and each finished day of `gym env` then have `thinking`: the answers, their seconds, and the loads that
+  lapsed. In `gym compare`, `--first-tokens` and `--second-tokens` let a dispatcher think so many tokens before each
+  answer.
+- In `gym env` a step may then say what the program thought, `{"step":[ACTION, ...],"thoughts":"TEXT"}`. The next
+  view's `last_answer` tells the seconds that were charged and the trucks whose loads lapsed. Without the option
+  `thoughts` is an error, because nobody would count them. A step that names its own latency, time or tokens changes
+  nothing and gets an error that begins with FCONC-REF-328. `--think-time 30`, or any other number, refuses 328 (exit
+  2). This crate owns the code. Without the option nothing changes.
 - `--events yes` adds `load_events` to `gym loads`: what happened to each load as `FMT-LOADEV-1`, which `load tickets`
   reads. Its purchasers state the day's own limit, 90 minutes from first contact. It has no drum turns, because the day
   does not count them while a truck loads. Without the option nothing changes.
@@ -1457,8 +1468,9 @@ strings both ways.
   not a canonical decimal refuses 172 or 175 (exit 3).
 
 `tests/outside/dispatcher.py` is a program outside the process that plays a day through the pipe and must earn exactly
-what `gym play --dispatcher nearest` reports, on real ground, with the slump test, with US-sized orders and with late
-sites too. With `--looks-up` it reads each day's trips in `gym play` first, and must set off the alarm within 8 days.
+what `gym play --dispatcher nearest` reports, on real ground, with the slump test, with US-sized orders, with late
+sites and when thinking takes time too. With `--thoughts COUNT` it sends so many tokens with each step. With
+`--looks-up` it reads each day's trips in `gym play` first, and must set off the alarm within 8 days.
 
 ## The plant table (BD-102)
 

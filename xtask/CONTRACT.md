@@ -15,8 +15,9 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-mirror` (GATE-DATA-02), `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-close` (GATE-TWIN-CLOSE-01's M1 leg), `check-twin-term` (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part),
 `check-twin-wx` (GATE-TWIN-WX-01), `check-twin-haul` (GATE-TWIN-HAUL-01), `check-twin-heat` (GATE-TWIN-HEAT-01),
 `check-twin-kiln` (GATE-TWIN-KILN-01), `check-twin-rmx` (GATE-TWIN-RMX-01),
-`check-tape-settle` (GATE-TAPE-SETTLE-01), `check-solve` (GATE-SOLVE-01), `check-rec-keep` (GATE-REC-KEEP-01), and
-`check-all`. Outside
+`check-tape-settle` (GATE-TAPE-SETTLE-01), `check-solve` (GATE-SOLVE-01), `check-think-time` (GATE-TIME-01: a kept
+transcript of a program outside is played again on the engine, and has the times that the reference gave it),
+`check-rec-keep` (GATE-REC-KEEP-01), and `check-all`. Outside
 `check-all` are `check-head-green`, `check-tape-ops`, `check-gym-loop` (GATE-LOOP-01),
 `check-day-rules` (GATE-DSP-INVAR-01), `check-twin-load` (GATE-TWIN-LOAD-01),
 `check-day-ceiling` (GATE-DSP-CEIL-01), `check-ot-egress` (GATE-OT-01), `check-certificates` (GATE-LEDGER-01) and

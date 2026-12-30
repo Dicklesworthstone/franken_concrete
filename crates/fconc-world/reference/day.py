@@ -13,8 +13,12 @@ exists so that the engine has a second implementation, and so that a policy can 
     python3 -I day.py us ...                               any of these, with US-sized orders in 10-yard trucks
     python3 -I day.py late ...                             any of these, with sites that are not always ready on time
     python3 -I day.py busy PERCENT ...                     any of these, with so many of the usual orders
-    python3 -I day.py trucks COUNT ...                     any of these, with so many trucks; the words go in this
-                                                           order: on GROUND, test, us, late, busy PERCENT, trucks COUNT
+    python3 -I day.py trucks COUNT ...                     any of these, with so many trucks
+    python3 -I day.py think half|yes|double ...            any of these, and the world goes on while a dispatcher thinks
+    python3 -I day.py think yes thoughts COUNT ...         the same with so many tokens of thought before each answer;
+                                                           the words go in this order: on GROUND, test, us, late,
+                                                           busy PERCENT, trucks COUNT, think PACE, thoughts COUNT
+    python3 -I day.py think PACE transcript SEED POLICY    a day's requests of a program outside, and their times
     python3 -I day.py [late] own FILE average POLICY       a supplied day (the input of `fconc gym day`) on mean times
     python3 -I day.py [late] own FILE log POLICY SEED      the same with drawn times
     python3 -I day.py [late] own FILE COUNT POLICY         what so many draws of it do to each order
@@ -223,17 +227,38 @@ class Order:
             if self.own else 0
 
 
+# What an answer costs: so many milliseconds, and so many more for each token of it (plan 27.16, OPEN-GYM-3). The world
+# counts the tokens itself, one for every four bytes, and the dispatcher cannot say how long it took.
+ANSWER_MS, TOKEN_MS, TOKEN_BYTES = 30_000, 50, 4
+PACES = {"half": 1, "yes": 2, "double": 4}  # halves of that cost
+
+
+def tokens(actions):
+    """Of the step that a program outside would send for these actions, without blanks."""
+    named = [{kind: {"truck": str(truck), {"load": "order", "return": "plant"}[kind]: str(other)}}
+             for kind, truck, other in actions]
+    return -(-len(json.dumps({"step": named}, separators=(",", ":"))) // TOKEN_BYTES)
+
+
+def seconds(pace, count):
+    """What an answer of `count` tokens costs, rounded up."""
+    return -(-(ANSWER_MS + TOKEN_MS * count) * pace // 2000)
+
+
 class Day:
     """Everything the dispatcher's choices cannot change."""
 
-    def __init__(self, seed, later=None, ground=None, tests=False, us=False, late=False, busy=100, trucks=None):
+    def __init__(self, seed, later=None, ground=None, tests=False, us=False, late=False, busy=100, trucks=None,
+                 think=None, thoughts=0):
         """`later` = (time, seed2): the same day up to `time`, and another future after it. On real ground there are as
         many trucks and orders for each plant as on the toy's, and sites lie where homes were built. With `tests` a site
         takes only concrete within C94's tolerance for slump, and the plant aims at that (`slump.py`). With `us` the
         orders are as large as US loads suggest, and trucks hold 10 yd3. With `late` a site may be ready only some time
         after the ordered one, and nobody knows when until it is. `busy` is the percentage of the usual orders, and
-        `trucks` how many there are in place of the usual ones."""
+        `trucks` how many there are in place of the usual ones. With `think`, one of `PACES`, the world goes on while the
+        dispatcher thinks, and it thinks `thoughts` tokens before each answer."""
         self.seed, self.later, self.tests, self.late = seed, later, tests, late
+        self.think, self.thoughts = think, thoughts
         self.opens, self.closes, self.varies = OPENS, CLOSES, True
         self.batch, self.yard, self.wash = BATCH, YARD, WASH
         self.holds, self.sizes, (low, high) = (US_HOLDS, US_SIZES, US_ORDERS) if us else (CAPACITY, SIZES, ORDERS)
@@ -251,6 +276,7 @@ class Day:
         long things take."""
         day = cls.__new__(cls)
         day.seed, day.later, day.tests, day.late, day.varies = seed, None, False, late, varies
+        day.think, day.thoughts = None, 0
         day.holds = half_yards(table["truck_holds_yd3"])
         day.batch, day.yard, day.wash = (int(table[key]) * 60 if key in table else usual for key, usual in (
             ("load_minutes", BATCH), ("yard_minutes", YARD), ("wash_minutes", WASH)))
@@ -391,6 +417,9 @@ class Game:
         self.lines = [[] for _ in day.plants]
         self.stopped = [False] * len(day.plants)
         self.future = []
+        self.passed = False  # whether anything happened while the dispatcher thought
+        self.owed = 0  # seconds of refused answers, which the next one pays for
+        self.answers = self.thought = self.lapsed = 0
         for t in self.trucks.values():
             self._later(t.on_duty, "on duty", t.number)
         for o in day.orders:
@@ -421,15 +450,22 @@ class Game:
 
     def seen(self):
         """Runs to the next moment at which the dispatcher could do something, or to the end of the day (None)."""
+        passed, self.passed = self.passed, False
+        if passed and self._could_act():
+            return self
         while self.future:
-            self.now = self.future[0][0]
-            while self.future and self.future[0][0] == self.now:
-                _, what, _, _, key = heapq.heappop(self.future)
-                getattr(self, "_" + self.ORDER[what].replace(" ", "_"))(key)
-            self._start_everything()
+            self._next_second()
             if self._could_act():
                 return self
         return None
+
+    def _next_second(self):
+        """The next second in which something happens."""
+        self.now = self.future[0][0]
+        while self.future and self.future[0][0] == self.now:
+            _, what, _, _, key = heapq.heappop(self.future)
+            getattr(self, "_" + self.ORDER[what].replace(" ", "_"))(key)
+        self._start_everything()
 
     def _could_act(self):
         if any(t.phase == "leaving" for t in self.trucks.values()):
@@ -442,8 +478,38 @@ class Game:
         """Half cubic yards of a known order that no truck has been given yet."""
         return site.order.volume - site.sent if site.known and not site.cancelled else 0
 
-    def act(self, actions):
-        """("load", truck, booking) or ("return", truck, plant). All of them are checked before any is applied."""
+    def answer(self, actions, spent=0):
+        """("load", truck, booking) or ("return", truck, plant). All of them are checked before any is applied. They are
+        applied `spent` seconds later, and until then the world goes on. Returns the trucks whose loads lapsed: their
+        order was called off meanwhile, or the plants closed. A refused answer changes nothing, and the next one takes
+        its seconds too."""
+        spent, self.owed = self.owed + spent, 0
+        try:
+            self._check(actions)
+        except Refused:
+            self.owed = spent
+            raise
+        asked, lapsed = self.now, []
+        if spent > 0:
+            while self.future and self.future[0][0] <= asked + spent:
+                self._next_second()
+                self.passed = True
+            self.now = asked + spent
+        for kind, truck, what in actions:
+            if kind == "return":
+                self._drive_back(self.trucks[truck], what)
+            elif self.now >= self.day.closes or self.wanted(self.sites[what]) <= 0:
+                lapsed.append(truck)
+            else:
+                self._send(self.trucks[truck], self.sites[what])
+        for t in self.trucks.values():
+            if t.phase == "leaving" and t.since <= asked:  # whoever came since then is asked about next
+                self._drive_back(t, t.plant)
+        self._start_everything()
+        self.answers, self.thought, self.lapsed = self.answers + 1, self.thought + spent, self.lapsed + len(lapsed)
+        return lapsed
+
+    def _check(self, actions):
         used, left = set(), {}
         for kind, truck, what in actions:
             t = self.trucks.get(truck)
@@ -467,15 +533,10 @@ class Game:
                     raise Refused(f"there is no plant {what}")
             else:
                 raise Refused(f"unknown action {kind}")
-        for kind, truck, what in actions:
-            if kind == "load":
-                self._send(self.trucks[truck], self.sites[what])
-            else:
-                self._drive_back(self.trucks[truck], what)
-        for t in self.trucks.values():
-            if t.phase == "leaving":
-                self._drive_back(t, t.plant)
-        self._start_everything()
+
+    def act(self, actions):
+        """The same without a pause."""
+        self.answer(actions)
 
     def _set(self, t, phase):
         t.phase, t.since = phase, self.now
@@ -790,7 +851,8 @@ POLICIES = {"nearest": nearest, "rolling": rolling, "punctual": punctual}
 def play(day, policy):
     game = Game(day)
     while game.seen() is not None:
-        game.act(policy(game))
+        actions = policy(game)
+        game.answer(actions, seconds(PACES[day.think], tokens(actions) + day.thoughts) if day.think else 0)
     return game
 
 
@@ -840,6 +902,36 @@ def score(day, log):
         if b not in cancelled:
             out["short"] -= (o.volume - poured.get(b, 0)) * SHORT // 2
     return out
+
+
+def transcript(seed, policy, kind):
+    """Requests of a program outside that thinks aloud for one day, then what each of them must do to the clock:
+    [second when asked, seconds of this answer, trucks whose loads lapsed or "refused"]. How much it says differs from
+    answer to answer. The last line has the seconds of the whole day, its cents and the digest of its log."""
+    day, trace, lines = Day(seed, **kind), [], [{"reset": str(seed)}]
+    game = Game(day)
+    while game.seen() is not None:
+        actions, n = POLICIES[policy](game), len(trace)
+        if n % 60 == 30:  # a step that the rules forbid: there is no such truck
+            lines.append({"step": [{"load": {"truck": "999", "order": "0"}}]})
+            spent = seconds(PACES[day.think], tokens([("load", 999, 0)]))
+            trace.append([str(game.now), str(spent), "refused"])
+            try:
+                game.answer([("load", 999, 0)], spent)
+                raise SystemExit("the rules allowed truck 999")
+            except Refused:
+                pass
+        thoughts = "so " * (0 if n % 4 == 0 else 300 + 37 * n % 300 if n % 25 == 1 else 37 * n % 60)
+        named = [{kind: {"truck": str(truck), {"load": "order", "return": "plant"}[kind]: str(other)}}
+                 for kind, truck, other in actions]
+        lines.append({"step": named, **({"thoughts": thoughts} if thoughts else {})})
+        spent = seconds(PACES[day.think], tokens(actions) + -(-len(thoughts) // TOKEN_BYTES))
+        trace.append([str(game.now), str(spent), [str(truck) for truck in game.answer(actions, spent)]])
+    for request in lines:
+        print(json.dumps(request, separators=(",", ":")))
+    print(json.dumps(trace, separators=(",", ":")))
+    print(json.dumps({"answers": str(game.answers), "seconds": str(game.thought), "lapsed": str(game.lapsed),
+                      "cents": str(sum(score(day, game.log).values())), "log": digest(game.log)}, separators=(",", ":")))
 
 
 def line(entry):
@@ -1010,7 +1102,8 @@ def report(table, days, policy, late):
 
 
 def main(args):
-    kind = {"ground": None, "tests": False, "us": False, "late": False, "busy": 100, "trucks": None}
+    kind = {"ground": None, "tests": False, "us": False, "late": False, "busy": 100, "trucks": None, "think": None,
+            "thoughts": 0}
     if args[0] == "on":
         kind["ground"], args = read_ground(args[1]), args[2:]
     if args[0] == "test":
@@ -1019,9 +1112,12 @@ def main(args):
         kind["us"], args = True, args[1:]
     if args[0] == "late":
         kind["late"], args = True, args[1:]
-    for word in ("busy", "trucks"):
+    for word in ("busy", "trucks", "think", "thoughts"):
         if args[0] == word:
-            kind[word], args = int(args[1]), args[2:]
+            kind[word], args = args[1] if word == "think" else int(args[1]), args[2:]
+    if args[0] == "transcript":
+        transcript(int(args[1]), args[2], kind)
+        return
     if args[0] == "own":
         with open(args[1], encoding="utf-8") as f:
             table = json.load(f)

@@ -1872,6 +1872,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
         fields.push(("late_sites", Json::str(
             "In `rules`, or in the `setting` of gym loads. With --late-sites yes a site is ready some time after the ordered one, about 10 minutes on average and an hour at most. Trucks that come before wait, and the crew's waiting counts from then. The event `ready` tells it, and nothing before.",
         )));
+        fields.push(("think_time", Json::str(
+            "In `rules`, or in the `setting` of gym loads. `no`: the day waits while a dispatcher thinks. Otherwise the world goes on for `answer_ms` and `token_ms` for each token before an answer is carried out, rounded up to a second. A token is `bytes_a_token` bytes of the step as JSON without blanks, and of its `thoughts`; a part counts whole. These are assumptions, and no model was timed.",
+        )));
     }
     if id == "FMT-GYM-FLEET-OUT-1" {
         fields.push(("costs", Json::str(
@@ -1891,6 +1894,11 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "`measured` is what US producers and one study of US deliveries report; the share of paid time is worked out from the survey. `without_seasons` is the best fleet if every month were alike. `planning` holds the best fleets of three dispatchers on usual days and what each pours; `rolling` plans too, but less well than `punctual`. With the best fleet of `punctual`, `nearest` earns so many dollars a day less, and so many of them go to waiting crews and cold joints. `nation` is cubic yards for each truck and year if the concrete of every area were delivered by businesses of the usual size with their best fleets, then the mean of the areas' numbers by their cement, and the first number with the other dispatcher and with other costs. `quarters_of_the_days` gives the answers of 50 days each, and for two areas what four trucks fewer and four more than the best fleet of all days lose by them. `single_months` lets a fleet meet every month of twelve years, each against its own year, in place of their mean. `seasons_of_2004_to_2013` tells by how many percent an area's yards for each truck change at most with the seasons of those years.",
+        )));
+    }
+    if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-COMPARE-OUT-1" | "FMT-GYM-ENV-OUT-1") {
+        fields.push(("thinking", Json::str(
+            "Only with --think-time. `answers` were carried out after `seconds` of thinking in all, those of refused steps included. `lapsed` counts the loads that were not sent, because their order was called off or the plants closed while the dispatcher thought. In gym compare each is [first, second] over all days, and `tokens` is what each thought before an answer.",
         )));
     }
     if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-ENV-OUT-1") {
@@ -1959,7 +1967,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "VIEW has now, closes, plants (x, y, stopped, line), trucks (phase, since, plant, on_duty, full, load) and orders (order, x, y, volume, start, ready, called, cancelled, sent, poured, wanted, pouring, and road_m, the metres by road to each plant). `ready` is false until the crew can begin. It holds only what has happened. Whole numbers are strings: seconds since midnight, metres and half cubic yards.",
         )));
         fields.push(("decisions", Json::str(
-            "A step's actions are taken together or not at all. An empty step waits. A truck that is leaving a site and is not mentioned drives back to the plant it came from.",
+            "A step's actions are taken together or not at all. An empty step waits. A truck that is leaving a site and is not mentioned drives back to the plant it came from. With --think-time the actions are checked against the view that was answered and carried out when the thinking is over; `last_answer` in the next view says after how many seconds that was, and which trucks' loads lapsed. A refused step changes nothing, and the next one takes its time too.",
         )));
     }
     if matches!(id, "FMT-MIX-COMPARE-IN-1" | "FMT-MIX-COMPARE-OUT-1") {
@@ -1997,6 +2005,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
 fn conditional_fields(id: &str) -> &'static [(&'static str, &'static [&'static str])] {
     match id {
         "FMT-GYM-LOADS-OUT-1" => &[("--hours names a file", &["input_digest"]), ("--events yes", &["load_events"])],
+        "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-COMPARE-OUT-1" => {
+            &[("--think-time half, yes or double", &["thinking"])]
+        }
         "FMT-MIX-SOLVE-OUT-1" => &[
             ("the least cost is proved (solve_status VerifiedOptimal)", &["minimum_cost_usd", "certificate"]),
             (
