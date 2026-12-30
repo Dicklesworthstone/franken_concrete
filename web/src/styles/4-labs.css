@@ -208,11 +208,21 @@
   .place:has(:is([data-value="line"], [data-value="water"], [data-value="pump"])[aria-pressed="true"]) {
     --foot: 0.2;
   }
+  .place:has([data-value="all"][aria-pressed="true"]) {
+    --foot: 0.14;
+  }
+  /* The cube has its label above it. */
+  .place:has([data-value="cube"][aria-pressed="true"]) {
+    --foot: 0.8;
+  }
   .place .stage3 {
     position: sticky;
     top: calc(var(--bar) - var(--tall) + var(--left));
     z-index: 1;
     box-shadow: 0 1.1rem 1.6rem -1.1rem #000;
+  }
+  .place .pin[data-cut] {
+    opacity: 0 !important;
   }
   /* Nothing in the controls or the answer may rise above the scene they pass under. */
   .place :is(.desk, .view) {
@@ -246,6 +256,9 @@
     display: grid;
     grid-template: var(--tall) auto / minmax(0, 1fr) minmax(0, 1fr);
     background: linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat;
+  }
+  .place:has([data-value="all"][aria-pressed="true"]) {
+    --foot: 0.3;
   }
   .place .stage3 {
     grid-area: 1 / 1 / 3 / 3;

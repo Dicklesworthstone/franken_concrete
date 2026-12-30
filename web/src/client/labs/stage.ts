@@ -669,14 +669,19 @@ export function room(stage: Stage, o: RoomOptions): Room {
     };
     list.forEach((p, i) => {
       spot.copy(p.at).project(camera);
-      const x = (spot.x * 0.5 + 0.5) * width + (p.side ? -p.w / 2 - 12 : 0);
+      const over = (spot.x * 0.5 + 0.5) * width;
+      // One without room over its place moves in from the edge, for as long as its place is in the picture.
+      const x = p.side ? over - p.w / 2 - 12 : over > 0 && over < width ? clamp(over, p.w / 2 + 6, width - p.w / 2 - 6) : over;
       let y = (-spot.y * 0.5 + 0.5) * height + (p.side ? p.h / 2 : 0);
       const [left, right] = [x - p.w / 2, x + p.w / 2];
-      const shown = p.sized && spot.z < 1 && left > 0 && right < width && y > p.h + 8 && y < height && !layout.covers.some((c) => right > c.left - 6 && left < c.right + 6 && y > c.top && y - p.h < c.bottom + 6);
+      const slid = !p.side && Math.abs(x - over) >= 8;
+      let shown = p.sized && spot.z < 1 && left > 0 && right < width && y > p.h + 8 && y < height && !layout.covers.some((c) => right > c.left - 6 && left < c.right + 6 && y > c.top && y - p.h < c.bottom + 6);
       const foot = y;
       for (let tries = 0; shown && tries < 8; tries++) {
         const under = taken.find((t) => left < t.right + 6 && right > t.left - 6 && y > t.top - 6 && y - p.h < t.bottom + 6);
         if (!under) break;
+        // Moved in from the edge and up as well, it would be too far from its place.
+        if (slid) shown = false;
         y = under.top - 7;
       }
       if (shown) taken.push({ left, right, top: y - p.h, bottom: y });
