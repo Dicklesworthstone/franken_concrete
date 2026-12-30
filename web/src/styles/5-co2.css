@@ -1,0 +1,163 @@
+/* What a plant gives off for a tonne of cement, on one scale with the other plants. */
+.co2 {
+  display: grid;
+  gap: 0.9rem;
+}
+.co2 .stone {
+  --f: #dfe5ec;
+}
+.co2 .solid {
+  --f: #5b6470;
+}
+.co2 .gas {
+  --f: #5cb8f2;
+}
+.co2 .rest {
+  --f: #b58a55;
+}
+.co2 .scale {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.4rem;
+}
+/* The plant's own amount goes down through the others' band. */
+.co2 .scale::after {
+  content: "";
+  position: absolute;
+  top: 3.2rem;
+  bottom: 1.5rem;
+  left: var(--now);
+  width: 0;
+  border-left: 2px dotted var(--text);
+  transition: left 0.5s var(--ease);
+}
+.co2 .scale p {
+  position: relative;
+  margin: 0;
+}
+.co2 .ours {
+  display: flex;
+  align-items: center;
+  height: 3.2rem;
+}
+.co2 .bar {
+  display: flex;
+  flex: none;
+  width: 100%;
+  height: 100%;
+}
+.co2 .bar i {
+  flex: none;
+  box-sizing: border-box;
+  border-right: 2px solid var(--panel);
+  background: var(--f);
+  transition: width 0.5s var(--ease);
+}
+.co2 .bar i:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.co2 .ours b {
+  position: absolute;
+  left: calc(var(--now) + 0.7rem);
+  font: 700 1.35rem / 1 var(--mono);
+  color: var(--text);
+  transition: left 0.5s var(--ease);
+}
+.co2 .filed {
+  height: 1.1rem;
+  transition: opacity 0.3s;
+}
+.co2 .filed.same {
+  opacity: 0;
+}
+.co2 .filed span {
+  display: block;
+  height: 0.35rem;
+  border-radius: 2px;
+  background: var(--line-3);
+}
+.co2 .filed em {
+  position: absolute;
+  top: -0.42rem;
+  z-index: 1;
+  padding-inline: 0.6rem 0.3rem;
+  background: var(--panel);
+  font-style: normal;
+  font-size: 0.78rem;
+  line-height: 1.2rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.co2 .others {
+  height: 2.1rem;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.04);
+}
+.co2 .others span {
+  position: absolute;
+  inset: 0 auto;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--c) 45%, #1b2027);
+}
+.co2 .others i {
+  position: absolute;
+  inset: 0 auto;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+}
+.co2 .marks {
+  height: 1rem;
+  font: 500 0.72rem / 1rem var(--mono);
+  color: var(--muted);
+}
+.co2 .marks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.co2 .marks span:first-child {
+  transform: none;
+}
+.co2 .among {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--soft);
+}
+.co2 .from {
+  display: grid;
+  gap: 0.4rem 1.6rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  font-size: 0.86rem;
+  color: var(--soft);
+  list-style: none;
+}
+.co2 .from li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.co2 .from i {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 0.2rem;
+  background: var(--f);
+}
+.co2 .from b {
+  margin-left: auto;
+  font: 600 0.82rem / 1.4 var(--mono);
+  color: var(--text);
+}
+@media (min-width: 640px) {
+  .co2 .from {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1200px) {
+  .co2 .from {
+    grid-template-columns: repeat(4, auto);
+  }
+}

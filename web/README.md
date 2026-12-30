@@ -157,6 +157,7 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | Lime from slag | The three feeds worked out in [US patent 5,421,880](https://patents.google.com/patent/US5421880A/en); 40 CFR 98.83 for the CO₂ |
 | Where ships land cement | `archive/twin/docks.json`: NOAA's ship positions of 2023; the Corps of Engineers' navigation facilities; USGS's monthly imports by customs district |
 | Where the money of a yard goes | `archive/twin/cost.json`: US Census Bureau, Economic Census 2022; USGS Minerals Yearbook |
+| A plant's CO2 by EPA's rule | `fixtures/kiln_carbon/average_dry_kiln.json`: a kiln with the fuels of US dry kilns in 2023 (USGS Minerals Yearbook), its lime and raw material assumed; 40 CFR 98; EPA 430-F-21-004 for the plants it lies among. A test holds the page to the engine's recorded answer |
 | What each load left over | `fixtures/recon/plan_loads.json`, `plan_billing.json` and `plan_costs.json`, which are made up. A test holds the page to the engine's recorded answers |
 | Who owned which plant | `archive/twin/owners.json`: MSHA's history of controllers and operators; USGS Minerals Yearbook |
 | A target strength, and day 28 from an early break | `archive/twin/strength.json` and `early.json`: weekly cylinder breaks of the Tennessee Department of Transportation |

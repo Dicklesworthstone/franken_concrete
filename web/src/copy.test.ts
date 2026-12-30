@@ -64,6 +64,8 @@ import wait from "./figures/wait";
 import stops from "./figures/stops";
 import dollar from "./figures/dollar";
 import leftover from "./figures/leftover";
+import co2, { BEFORE } from "./figures/co2";
+import { args as co2Args, files as co2Files } from "./scenarios/co2";
 import { site, stateName } from "./names";
 import { points, records, skies } from "./records";
 import { allowed, groups, limitOf, most, weigh } from "./scenarios/axles";
@@ -1235,6 +1237,35 @@ test.skipIf(!knows.has("recon run"))("each entry of the bills that is put right 
     if (!k) expect([d.missing, d.over, d.ask]).toEqual([914, 60.5, 25]);
   }
 }, 400_000);
+
+test("a plant's CO2 reads as the recorded answer does, and its parts make up the whole", async () => {
+  const kept = JSON.parse(readFileSync(join(import.meta.dir, "../../fixtures/kiln_carbon/answers.json"), "utf8"))["average_dry_kiln.json"];
+  const filed = JSON.parse(readFileSync(join(import.meta.dir, "../../fixtures/kiln_carbon/average_dry_kiln.json"), "utf8"));
+  // With the sliders where they start, the engine gets the file itself.
+  expect(co2Files(co2.state)).toEqual({ "plant.json": filed });
+  const d = await co2.run(async () => ({ data: kept }) as any, co2.state);
+  expect(co2.say(co2.state, d)).toStartWith("<b>777 kg of CO₂ for a tonne of cement.</b> More than half of the plants that measured their stacks in 2019 gave off less.");
+  says("and gets 777 kg for a tonne of cement");
+  expect(BEFORE).toBe(Math.round(d.cement));
+  const { stone, solid, gas, rest } = d.parts;
+  expect(Math.abs(stone + solid + gas + rest - d.cement)).toBeLessThan(1);
+});
+
+test.skipIf(!knows.has("kiln carbon"))("less heat, more gas and less clinker each bring a plant's CO2 down, and the parts always make up the whole", async () => {
+  for (const [key, values] of [["gas", [0, 50, 100]], ["heat", [6, 3.65, 2.75]], ["clinker", [95, 91, 60]]] as const) {
+    let before = Infinity;
+    for (const value of values) {
+      const s = { ...co2.state, [key]: value };
+      const d = await co2.run(ask, s);
+      expect(d.cement, `${key} ${value}`).toBeLessThan(before);
+      before = d.cement;
+      const { stone, solid, gas, rest } = d.parts;
+      expect(Math.abs(stone + solid + gas + rest - d.cement), `${key} ${value}`).toBeLessThan(1);
+      expect(`${co2.say(s, d)}${co2.view(s, d)}`, `${key} ${value}`).not.toMatch(/NaN|undefined|null/);
+    }
+  }
+  expect((await ask(co2Args, co2Files(co2.state))).exit).toBe(0);
+}, 120_000);
 
 test("what the loads left over and where the money goes read as the recorded answers do", async () => {
   const plan = JSON.parse(readFileSync(join(import.meta.dir, "../../fixtures/recon/margin_answers.json"), "utf8")).plan;

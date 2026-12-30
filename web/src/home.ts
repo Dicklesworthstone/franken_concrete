@@ -42,6 +42,7 @@ import aimPanel from "./panels/aim";
 import earlyPanel from "./panels/early";
 import billsPanel from "./panels/bills";
 import dollarPanel from "./panels/dollar";
+import co2Panel from "./panels/co2";
 import leftoverPanel from "./panels/leftover";
 import ownersPanel from "./panels/owners";
 import barePanel from "./panels/bare";
@@ -111,6 +112,7 @@ const billed = knows.has("mill bill");
 const rests = knows.has("kiln year");
 /** Whether it can play a cement plant’s stock from today on yet. */
 const lasts = knows.has("kiln stock");
+const counts = knows.has("kiln carbon");
 /** Whether it can tell who had which plant yet. */
 const owned = knows.has("twin owners");
 /** Whether it knows the docks yet. */
@@ -545,7 +547,7 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
       label: kiln.label,
       title: kiln.headline,
       lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Follow the heat and the carbon from the rock to the stack, then stop the kiln and see whether the silos last.",
-      jumps: [moves && ["kiln-line", "Inside a kiln"], traces && ["joules", "Where the heat goes"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], rests && ["overhaul", "When to stop it"], lasts && ["lasting", "Will the stock last?"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], ["slag", "Lime without carbon"], burns && ["fuel", "Swap the fuel"]],
+      jumps: [moves && ["kiln-line", "Inside a kiln"], traces && ["joules", "Where the heat goes"], stands && ["stops", "Two kilns by the hour"], stocks && ["stock", "Stop a kiln"], rests && ["overhaul", "When to stop it"], lasts && ["lasting", "Will the stock last?"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"], counts && ["co2", "A plant’s CO₂"], ["slag", "Lime without carbon"], burns && ["fuel", "Swap the fuel"]],
       sections: [
         moves &&
           {
@@ -628,6 +630,15 @@ export function pages(calm: Played, broken: Played, worked: Worked, answers: Lan
             note: "Fuel comes on top, and at most plants it adds less than the rock does.",
           }),
         },
+        counts &&
+          {
+            id: "co2",
+            verb: "kiln carbon",
+            title: "Add up a plant’s CO₂ *by EPA’s own rule*.",
+            text: "US cement plants work out their greenhouse gases by a federal rule, line by line. The engine does those sums for a kiln that burns what dry kilns burned in 2023, and gets 777 kg for a tonne of cement. Give it gas for coal, save heat or grind in less clinker, and see where that puts it among real plants.",
+            to: tryIt("kiln carbon"),
+            body: co2Panel(),
+          },
         {
           id: "slag",
           verb: "kiln clinker",
