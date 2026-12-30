@@ -32,6 +32,8 @@ const FULL = 60e6;
 /** ISO 8608: class B, a city street in fair shape. */
 const STREETS = 64;
 const EASE = 1.4;
+/** Seconds of the crossing that lead up to a moment which is shown standing still, so that the panel has a curve to draw. */
+const RUNUP = 4;
 
 interface Place {
   x: number;
@@ -284,7 +286,8 @@ export function crossing(hero: Hero, seen: (x: number, z: number) => boolean): C
       const [a, b] = trucks;
       since = 0;
       past.length = 0;
-      const ahead = want.mph * MPH * (x === undefined ? 6 : EASE * 1.5);
+      // Both trucks have as far to go to that moment, so neither may set out from beyond the bridge's end.
+      const ahead = x === undefined ? want.mph * MPH * 6 : Math.min(want.mph * MPH * (EASE * 1.5 + RUNUP), x + SPAN + 8);
       const meet = x ?? SPAN / 2;
       const put = (t: Runner, from: number) => {
         [t.on, t.s] = [true, t.route.to(from)];

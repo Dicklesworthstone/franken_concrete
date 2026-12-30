@@ -346,7 +346,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     const start = performance.now();
     posing = setInterval(() => {
       live.step(1 / 30);
-      const late = performance.now() - start > 9000;
+      const late = performance.now() - start > 12_000;
       if (!late && !(live.now() && subject.place.x >= x)) return;
       clearInterval(posing);
       live.run(false);
