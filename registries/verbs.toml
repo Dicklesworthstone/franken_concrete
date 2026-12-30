@@ -2196,6 +2196,40 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "ReconMargin"
+name = "recon margin"
+cluster = "recon"
+summary = "Tell what each batch of concrete, each order and each customer left over after its materials, its truck time and its other costs, by the invoices or by the contract's prices."
+input_schema = "FMT-RECON-MARGIN-IN-1"
+output_schema = "FMT-RECON-MARGIN-OUT-1"
+arguments = ["--loads PATH (UTF-8 FMT-LOADEV-1 JSON, or a saved answer of gym loads --events yes, at most 4 MiB)", "--billing PATH (contracts, invoices and credit memos as for recon run, at most 4 MiB)", "--costs PATH (your prices of materials, of a truck's hour and of the rest, at most 4 MiB)", "[--revenue billed (default)|agreed (the contract's prices and charges; invoices and credits are left aside)]"]
+examples = ["fconc recon margin --loads fixtures/tickets/morning.json --billing fixtures/recon/morning.json --costs fixtures/recon/costs.json", "fconc recon margin --loads fixtures/tickets/morning.json --billing fixtures/recon/morning.json --costs fixtures/recon/costs.json --revenue agreed"]
+mistakes = ["Reading what is left as profit: the plant, the office and everything else that costs the same without this batch still have to be paid from it.", "Dropping the order at the top of the list: it left the least for an hour of a truck, which matters on days when trucks are short, and it may still have left money.", "Forgetting the open batches: something about them is not known, not_known says what, and no sum has them.", "Giving a material no price: a batch that holds it stays open; write 0 for water that costs you nothing."]
+refusals = ["102", "172", "175", "229", "230", "231", "320"]
+exits = ["0", "2", "3", "5", "8"]
+release_contract = "None: a calculation from supplied simulated records; no price is advised and nothing is billed"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-RECON-MARGIN-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "supplied load, order, customer, truck and lot ids and the names of your contracts and materials; nothing is looked up"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure replay: the same three files give the same rows"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+
+[[verb]]
 rust_name = "DriverClocks"
 name = "driver clocks"
 cluster = "driver"

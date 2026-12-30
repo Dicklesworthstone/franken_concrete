@@ -660,6 +660,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-TWIN-HEAT-01", "M1", "check-twin-heat"),
         ("GATE-TWIN-KILN-01", "M1", "check-twin-kiln"),
         ("GATE-TIME-01", "M1", "check-think-time"),
+        ("GATE-MKT-02", "M1", "check-price-replay"),
         ("GATE-TWIN-RMX-01", "M1", "check-twin-rmx"),
         ("GATE-TAPE-SETTLE-01", "M1", "check-tape-settle"),
         ("GATE-SOLVE-01", "M1", "check-solve"),

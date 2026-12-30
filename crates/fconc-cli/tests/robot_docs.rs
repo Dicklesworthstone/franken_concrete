@@ -43,7 +43,7 @@ fn next(answer: &Json) -> String {
 }
 
 /// The options for the file whose fields a command's help tells one by one.
-const DESCRIBED: [&str; 3] = ["--input", "--artifact", "--billing"];
+const DESCRIBED: [&str; 4] = ["--input", "--artifact", "--billing", "--costs"];
 
 #[test]
 fn one_read_holds_the_guide_and_it_names_every_command() {

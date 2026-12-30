@@ -4118,6 +4118,11 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
                 "Every number is a text in quotes, from 0 to less than a billion: prices with up to four decimals (`\"121.50\"`), dollar amounts with up to two, volumes in cubic yards with up to three. A bare JSON number is refused (175). Every field has to be there: null where the contract has no such clause, `[]` where there is nothing. An unknown field is an error (exit 8).",
             ),
             ("schema, world", "Always `fconc.recon.billing.v1` and `Sim`. Real records are refused (320)."),
+        ],
+    ),
+    (
+        &["FMT-RECON-RUN-IN-1", "FMT-RECON-MARGIN-IN-1"],
+        &[
             (
                 "clock[]",
                 "What clocks at the sites showed. `at_us` is an instant in microseconds since 1970-01-01T00:00Z, and `local` the local time then, `YYYY-MM-DDThh:mm`. A row holds until the next, so a year with daylight saving time needs three. The first must not lie after any ticket. Local days decide on prices and winter, local hours on odd hours.",
@@ -4897,6 +4902,89 @@ pub(crate) const EXPLAINED: &[(&[&str], Texts)] = &[
                 "residence_minutes, turns_a_minute",
                 "How long the material stays in the kiln, by the published formula 1.77 √A · L / (S · D · N) with the angle of repose and the slope in degrees.",
             ),
+        ],
+    ),
+    (
+        &["FMT-RECON-MARGIN-IN-1"],
+        &[
+            (
+                "--loads, --billing, --costs",
+                "`--loads`: what happened to the loads, as for `fconc load tickets`, or a saved answer of `fconc gym loads --events yes`. `--billing`: what was agreed, charged and given back, as for `fconc recon run`; its fields are `clock[]`, `contracts[]`, `invoices[]` and `credits[]`. `--costs`: what the concrete costs you; its fields are `materials[]`, `truck`, `each_batch[]` and `each_yd3[]`.",
+            ),
+            (
+                "--revenue",
+                "`billed`: the invoice lines that name a batch's tickets, less the credits. `agreed`: the least that the contract gives for its tickets, whatever was billed. With `agreed` a file may have `[]` for invoices and credits, so it can tell what the same loads would have brought under other prices.",
+            ),
+            (
+                "numbers",
+                "In the file with the costs every number is a text in quotes, from 0 to less than a billion with up to four decimals (`\"0.95\"`). A bare JSON number is refused (175). Every field has to be there; an unknown one is an error (exit 8).",
+            ),
+            (
+                "schema, world",
+                "`fconc.recon.costs.v1` for the costs, and `Sim` in all three files. Real records are refused (320).",
+            ),
+            (
+                "materials[]",
+                "`usd` for one unit (`per`: `short_ton`, `tonne`, `lb` or `kg`) of what the batch record weighed. Either `name`, as the batch record writes it, or the `lot_id` of one lot, and null for the other; a lot's own price comes first. An admixture that was added on the way has only a lot. If the list is `[]` weights do not count: give the materials' cost in `each_yd3`. Otherwise everything that was weighed needs a price, water too, or its batch stays open.",
+            ),
+            (
+                "truck",
+                "`usd_per_hour`: a truck with its driver, fuel and wear. `plant_min`: the minutes at the plant that each batch takes besides, such as waiting for the next load and washing out.",
+            ),
+            (
+                "each_batch[]",
+                "What every batch costs besides, whatever its size: `cost` is a name of your own, `usd` the amount.",
+            ),
+            (
+                "each_yd3[]",
+                "What every cubic yard costs besides, by the size that the ticket states: `cost`, `usd`, and the `mix_code` that has this cost, or null for all mixes. A batch that never got a ticket has no size, so it stays open when this list is not `[]`.",
+            ),
+        ],
+    ),
+    (
+        &["FMT-RECON-MARGIN-OUT-1"],
+        &[
+            (
+                "left_usd",
+                "`charged_usd` less `credited_usd`, `materials_usd`, `truck_usd` and `other_usd`: what the batch, order or customer left to pay for the plant, the office and the owners. A minus sign means that it cost more than it brought. `other_usd` is the costs from `each_batch` and `each_yd3`.",
+            ),
+            (
+                "left_usd_per_truck_hour, left_usd_per_yd3",
+                "What is left for each hour of a truck and each cubic yard delivered. On a day when trucks are short an hour is what you run out of, so the first tells which order made the most of it; on a slack day `left_usd` itself counts. Null where there is no hour or no yard.",
+            ),
+            (
+                "batches[]",
+                "One row for each load that was batched, with everything that became of it: its parts if it was divided, and every ticket if it went on to a second site. `order_ids`: the orders that its tickets name, or the order that it was batched for if it never got one.",
+            ),
+            (
+                "truck_min, site_min",
+                "`truck_min`: from the batching until the truck is back, plus `plant_min`. Nobody records the way back, so it is taken to last as long as the longest way out, but not past the time when the truck was loaded again. If a second truck took a part, its time counts too. `site_min`: the minutes of it from arrival to the end of unloading or to the refusal.",
+            ),
+            (
+                "batches[].not_known",
+                "Why the batch is open: no end of the trip on record, a truck that was loaded again before it was done, a material without a price, no ticket with a size. With `agreed` also a ticket without a contract or a mix without a price. An open batch shows what is known, has null for `left_usd` and is in no sum.",
+            ),
+            (
+                "orders[], customers[]",
+                "The sums of the batches, the least for an hour of a truck first. `batches` counts all and `open` those that the sums leave out. A batch whose tickets name two orders is in neither list. `customer_id` is null for orders whose records name no customer, or two.",
+            ),
+            (
+                "open_order_charges",
+                "With `agreed`: charges for a small order that nobody can work out, because one of its loads is open or came under another contract. A charge for a whole order that is known is in the order's sums and in no batch.",
+            ),
+            (
+                "summary",
+                "All batches together. `nothing_delivered`: batches of which no site took anything, and what they left, mostly a loss. `between_orders`: batches that went to two orders, or to none; the orders' `left_usd` and this one add up to the summary's. `not_counted`: invoice lines and credits for open batches or for tickets that no load has, so that all invoices are accounted for; null with `agreed`.",
+            ),
+            (
+                "rounding",
+                "Materials, truck and other costs are rounded to the cent for each batch, a half upwards, and the sums add these cents. Minutes are shown to the tenth, and the cents come from the exact time.",
+            ),
+            (
+                "scope, input_digest, billing_digest, costs_digest, revenue",
+                "`scope` is always `Sim`. The digests are fingerprints of the exact bytes of the three files, `revenue` the option that was used.",
+            ),
+            ("limitation", "What is assumed, and what the answer does not show."),
         ],
     ),
 ];

@@ -45,6 +45,7 @@ mod ash;
 mod bids;
 mod haul;
 mod heat;
+mod margin;
 mod market;
 mod mill;
 mod mill_bill;
@@ -610,6 +611,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::LoadReturns => load_returns::run(args)?,
         Verb::LoadTickets => tickets::run(args)?,
         Verb::ReconRun => recon::run(args)?,
+        Verb::ReconMargin => margin::run(args)?,
         Verb::DriverClocks => driver_clocks::run(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,

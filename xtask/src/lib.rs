@@ -70,6 +70,7 @@ pub mod readymix_gate;
 pub mod solve_gate;
 pub mod weather_gate;
 pub mod post_gate;
+pub mod price_gate;
 pub mod post_monitor;
 pub mod prov_gate;
 pub mod qcprot_gate;

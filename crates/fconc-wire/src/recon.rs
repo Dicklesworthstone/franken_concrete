@@ -228,7 +228,7 @@ pub struct Report {
 }
 
 /// How a trip ended.
-enum End {
+pub(crate) enum End {
     /// The site signed for so many thousandths of a cubic yard.
     Delivered(u32),
     /// It took nothing, for this reason.
@@ -238,40 +238,40 @@ enum End {
 }
 
 /// One ticket, its load's events and the contract that covers it.
-struct Trip<'a> {
-    each: &'a Projected,
-    record: &'a LoadRecord,
-    end: End,
-    contract: Option<usize>,
+pub(crate) struct Trip<'a> {
+    pub(crate) each: &'a Projected,
+    pub(crate) record: &'a LoadRecord,
+    pub(crate) end: End,
+    pub(crate) contract: Option<usize>,
     /// The local day of the ticket, counted from 1970-01-01.
     day: i64,
 }
 
 /// What was due, and why.
-struct Due {
-    low: i128,
+pub(crate) struct Due {
+    pub(crate) low: i128,
     high: i128,
     why: String,
     events: &'static [&'static str],
 }
 
 /// What was due, or what is missing to say it.
-type Told = std::result::Result<Due, String>;
+pub(crate) type Told = std::result::Result<Due, String>;
 
 /// What a charge is counted for.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-enum Group {
+pub(crate) enum Group {
     Ticket(TicketId),
     /// An order under one of the contracts.
     Order(usize, OrderId),
 }
 
 /// The accounts, by what they are counted for and the name of the charge.
-type Accounts<'a> = BTreeMap<(Group, &'a str), Account<'a>>;
+pub(crate) type Accounts<'a> = BTreeMap<(Group, &'a str), Account<'a>>;
 
 #[derive(Default)]
-struct Account<'a> {
-    due: Option<Told>,
+pub(crate) struct Account<'a> {
+    pub(crate) due: Option<Told>,
     lines: Vec<&'a Line>,
     /// Credits that take back a wrong charge.
     settled: Vec<&'a Credit>,
@@ -319,7 +319,7 @@ fn charged(rate: i128, per: Per, volume: i128) -> (i128, i128) {
 }
 
 impl Trip<'_> {
-    fn ticket(&self) -> TicketId {
+    pub(crate) fn ticket(&self) -> TicketId {
         self.each.ticket.ticket
     }
 
@@ -589,9 +589,9 @@ fn all_told(lines: &[&Line], settled: &[&Credit]) -> String {
 }
 
 /// The books of one call.
-struct Desk<'a> {
+pub(crate) struct Desk<'a> {
     billing: &'a Billing,
-    trips: Vec<Trip<'a>>,
+    pub(crate) trips: Vec<Trip<'a>>,
     by_ticket: BTreeMap<TicketId, usize>,
     /// The trips of each order under each contract.
     orders: BTreeMap<(usize, OrderId), Vec<usize>>,
@@ -601,7 +601,7 @@ struct Desk<'a> {
 }
 
 impl<'a> Desk<'a> {
-    fn new(book: &'a LoadBook, billing: &'a Billing, all: &'a [Projected]) -> Result<Self> {
+    pub(crate) fn new(book: &'a LoadBook, billing: &'a Billing, all: &'a [Projected]) -> Result<Self> {
         let records: BTreeMap<_, _> = book.loads.iter().map(|record| (record.load, record)).collect();
         let mut desk = Self {
             billing,
@@ -649,7 +649,7 @@ impl<'a> Desk<'a> {
     }
 
     /// What is due for every ticket and order that can be checked.
-    fn accounts(&self) -> Result<Accounts<'a>> {
+    pub(crate) fn accounts(&self) -> Result<Accounts<'a>> {
         let billing = self.billing;
         let mut accounts = Accounts::new();
         for trip in &self.trips {

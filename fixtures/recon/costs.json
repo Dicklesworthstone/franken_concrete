@@ -1,0 +1,16 @@
+{
+ "schema": "fconc.recon.costs.v1",
+ "world": "Sim",
+ "materials": [
+  {"name": "cement", "lot_id": null, "usd": "155.00", "per": "short_ton"},
+  {"name": "slag cement", "lot_id": null, "usd": "120.00", "per": "short_ton"},
+  {"name": "sand", "lot_id": null, "usd": "18.00", "per": "short_ton"},
+  {"name": "stone", "lot_id": null, "usd": "22.00", "per": "short_ton"},
+  {"name": "water", "lot_id": null, "usd": "1.50", "per": "short_ton"},
+  {"name": "air entrainer", "lot_id": null, "usd": "0.95", "per": "lb"},
+  {"name": null, "lot_id": "lot:00000000000000010000000000000010", "usd": "1.60", "per": "lb"}
+ ],
+ "truck": {"usd_per_hour": "78.00", "plant_min": "10"},
+ "each_batch": [{"cost": "plant", "usd": "30.00"}],
+ "each_yd3": []
+}

@@ -12,15 +12,24 @@ use fconc_wire::verbs::Verb;
 
 const LIMITATION: &str = "This compares records that you supplied, and nobody has checked them. An item says that a bill and a contract, as they were typed in, do not fit a ticket; whether to bill, credit or ask is for people to decide. Water, mixes and strength are not judged here, and a charge for a cancelled order is not known to it. Only simulated loads are read.";
 
-fn wire(error: WireDecodeError) -> CliError {
+pub(super) fn wire(error: WireDecodeError) -> CliError {
     CliError { exit: error.exit, code: error.refusal, also: Vec::new(), what: error.detail }
 }
 
-fn read(option: &str, path: &str) -> Result<(String, ContentHash), CliError> {
+pub(super) fn read(option: &str, path: &str) -> Result<(String, ContentHash), CliError> {
     let bytes = scenario::bytes(option, path)?;
     let digest = hash_bytes(&bytes);
     let text = String::from_utf8(bytes).map_err(|_| CliError::usage(format!("--{option} must contain UTF-8 JSON")))?;
     Ok((text, digest))
+}
+
+/// The loads of a `FMT-LOADEV-1` document, or those that a saved answer of `fconc gym loads --events yes` holds in its
+/// data.
+pub(super) fn simulated(text: &str) -> Result<LoadBook, CliError> {
+    let value = parse_strict_json(text).map_err(wire)?;
+    let of_a_day = value.get("verb") == Some(&Json::str(Verb::GymLoads.spec().name));
+    let saved = of_a_day.then(|| value.get("data")?.get("load_events")).flatten();
+    LoadBook::from_json(saved.unwrap_or(&value)).map_err(wire)
 }
 
 /// `fconc recon run`.
@@ -28,11 +37,7 @@ pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
     let opts = options(args, &["loads", "billing"], &[])?;
     let (loads, loads_digest) = read("loads", opts.required("loads")?)?;
     let (billing, billing_digest) = read("billing", opts.required("billing")?)?;
-    let value = parse_strict_json(&loads).map_err(wire)?;
-    // A saved answer of `fconc gym loads --events yes` holds the events in its data.
-    let of_a_day = value.get("verb") == Some(&Json::str(Verb::GymLoads.spec().name));
-    let saved = of_a_day.then(|| value.get("data")?.get("load_events")).flatten();
-    let book = LoadBook::from_json(saved.unwrap_or(&value)).map_err(wire)?;
+    let book = simulated(&loads)?;
     let billing = Billing::decode_json(&billing).map_err(wire)?;
     if book.world != World::Sim || billing.world != World::Sim {
         return Err(CliError::domain(
@@ -81,7 +86,7 @@ fn usd(cents: i128) -> Json {
 }
 
 /// Thousandths as a decimal without zeros at its end.
-fn decimal(thousandths: u64) -> Json {
+pub(super) fn decimal(thousandths: u64) -> Json {
     let text = format!("{}.{:03}", thousandths / 1000, thousandths % 1000);
     Json::Str(text.trim_end_matches('0').trim_end_matches('.').to_owned())
 }

@@ -136,6 +136,19 @@ complete JSON Schema.
   mix, water added against the rules. A truck that waited behind another one of its order is due the charge by the
   contract, and the item says so. What became of returned concrete is not looked at. A site that signed in cubic
   metres, leftovers of a ticket in cubic metres, a mix code without a price and an open trip are `unsettled`.
+- `margin`: `margin` tells what each batch of a `LoadBook` left over, by a `Billing` and by `Costs`, prices of
+  materials, trucks and the rest (`fconc.recon.costs.v1`; every field must be there, prices have at most four decimals).
+  One batch is one row with all its parts and all its tickets. Materials are what the scale weighed and what was added
+  on the way, a lot's own price before its name's; water from the site costs nothing. A truck counts from its loading
+  (a part's truck from its allocation) to the end of its last trip with the batch, then as long again as its longest way
+  out, and the truck that loaded also the minutes at the plant; but never past its next loading for another batch.
+  Materials, trucks and other costs are rounded to the cent for each batch, a half upwards, and sums add these cents. A
+  batch is open, and in no sum, when a trip has no end, a truck was loaded again before it was done, a material has no
+  price, a cost by the cubic yard meets no ticket in cubic yards or, by the contracts, a charge can't be worked out. A
+  charge for a whole order is in the order's sums and in no batch. Two contracts for an order on one day exit 8, and a
+  cost beyond 128 bits refuses 172.
+- `margin` does not say what a truck could have earned elsewhere in its hours, what returned concrete was worth, or
+  what the plant and the office cost.
 
 `evidence::DeriveOutput` is a typed explanation of hypothetical class inputs. Its constructor computes the
 result from the exact supplied inputs and transform; callers cannot substitute a different computed label.

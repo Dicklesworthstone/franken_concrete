@@ -30,44 +30,44 @@
 "site": "P5A.md:1566"
 },
 "books change": {
-"at": "P3C.md:1581",
+"at": "P3C.md:1588",
 "seed": "BD-071",
-"site": "P3C.md:1593"
+"site": "P3C.md:1600"
 },
 "books close": {
-"at": "P3C.md:1591",
+"at": "P3C.md:1598",
 "seed": "BD-071",
-"site": "P3C.md:1591"
+"site": "P3C.md:1598"
 },
 "books covenant": {
-"at": "P3C.md:1569",
+"at": "P3C.md:1576",
 "seed": "BD-044",
-"site": "P3C.md:1594"
+"site": "P3C.md:1601"
 },
 "books fa-matrix": {
-"at": "P3C.md:1585",
+"at": "P3C.md:1592",
 "seed": "BD-082",
-"site": "P3C.md:1594"
+"site": "P3C.md:1601"
 },
 "books fidelity": {
-"at": "P3C.md:1592",
+"at": "P3C.md:1599",
 "seed": "BD-044",
-"site": "P3C.md:1592"
+"site": "P3C.md:1599"
 },
 "books ic": {
-"at": "P3C.md:1571",
+"at": "P3C.md:1578",
 "seed": "BD-044",
-"site": "P3C.md:1592"
+"site": "P3C.md:1599"
 },
 "books invariance": {
 "at": "P01_lead.md:342",
 "seed": "BD-044",
-"site": "P3C.md:1591"
+"site": "P3C.md:1598"
 },
 "books lane": {
-"at": "P3C.md:1595",
+"at": "P3C.md:1602",
 "seed": "BD-077",
-"site": "P3C.md:1595"
+"site": "P3C.md:1602"
 },
 "books outbox": {
 "at": "P5A.md:1567",
@@ -75,19 +75,19 @@
 "site": "P5A.md:1567"
 },
 "books policy": {
-"at": "P3C.md:1577",
+"at": "P3C.md:1584",
 "seed": "BD-071",
-"site": "P3C.md:1591"
+"site": "P3C.md:1598"
 },
 "books runoff": {
-"at": "P3C.md:1564",
+"at": "P3C.md:1571",
 "seed": "BD-044",
-"site": "P3C.md:1592"
+"site": "P3C.md:1599"
 },
 "books tax": {
-"at": "P3C.md:1582",
+"at": "P3C.md:1589",
 "seed": "BD-077",
-"site": "P3C.md:1593"
+"site": "P3C.md:1600"
 },
 "campaign certify": {
 "at": "P3A.md:609",
@@ -120,39 +120,39 @@
 "site": "P3A.md:1003"
 },
 "capital abatement": {
-"at": "P3C.md:1160",
+"at": "P3C.md:1167",
 "seed": "BD-050",
-"site": "P3C.md:1160"
+"site": "P3C.md:1167"
 },
 "capital deal": {
-"at": "P3C.md:2080",
+"at": "P3C.md:2087",
 "seed": "BD-050",
-"site": "P3C.md:2080"
+"site": "P3C.md:2087"
 },
 "capital liquidity": {
-"at": "P3C.md:2062",
+"at": "P3C.md:2069",
 "seed": "BD-083",
-"site": "P3C.md:2074"
+"site": "P3C.md:2081"
 },
 "capital option": {
-"at": "P3C.md:2065",
+"at": "P3C.md:2072",
 "seed": "BD-083",
-"site": "P3C.md:2073"
-},
-"capital plan": {
-"at": "P3C.md:2080",
-"seed": "BD-050",
 "site": "P3C.md:2080"
 },
-"capital share": {
-"at": "P3C.md:1149",
+"capital plan": {
+"at": "P3C.md:2087",
 "seed": "BD-050",
-"site": "P3C.md:1161"
+"site": "P3C.md:2087"
+},
+"capital share": {
+"at": "P3C.md:1156",
+"seed": "BD-050",
+"site": "P3C.md:1168"
 },
 "capital stagegate": {
-"at": "P3C.md:1135",
+"at": "P3C.md:1142",
 "seed": "BD-050",
-"site": "P3C.md:1159"
+"site": "P3C.md:1166"
 },
 "cas get": {
 "at": "P2.md:1878",
@@ -210,29 +210,29 @@
 "site": "P3A.md:612"
 },
 "company boundary": {
-"at": "P3C.md:2060",
+"at": "P3C.md:2067",
 "seed": "BD-071",
-"site": "P3C.md:2076"
+"site": "P3C.md:2083"
 },
 "company card": {
-"at": "P3C.md:2074",
+"at": "P3C.md:2081",
 "seed": "BD-083",
-"site": "P3C.md:2074"
+"site": "P3C.md:2081"
 },
 "company diverge": {
-"at": "P3C.md:1468",
+"at": "P3C.md:1475",
 "seed": "BD-083",
-"site": "P3C.md:2077"
+"site": "P3C.md:2084"
 },
 "company por": {
-"at": "P3C.md:2056",
+"at": "P3C.md:2063",
 "seed": "BD-083",
-"site": "P3C.md:2075"
+"site": "P3C.md:2082"
 },
 "company terminal": {
-"at": "P3C.md:2076",
+"at": "P3C.md:2083",
 "seed": "BD-077",
-"site": "P3C.md:2076"
+"site": "P3C.md:2083"
 },
 "config diff": {
 "at": "P4.md:1832",
@@ -302,7 +302,7 @@
 "effect reconcile": {
 "at": "P01_lead.md:179",
 "seed": "BD-040",
-"site": "P3C.md:1597"
+"site": "P3C.md:1604"
 },
 "effect show": {
 "at": "P4.md:1801",
@@ -382,7 +382,7 @@
 "genealogy back": {
 "at": "P2.md:2010",
 "seed": "BD-069",
-"site": "P3C.md:1596"
+"site": "P3C.md:1603"
 },
 "genealogy diverge": {
 "at": "P2.md:2012",
@@ -392,12 +392,12 @@
 "genealogy forward": {
 "at": "P2.md:2010",
 "seed": "BD-069",
-"site": "P3C.md:1596"
+"site": "P3C.md:1603"
 },
 "genealogy overlay": {
 "at": "P2.md:2011",
 "seed": "BD-069",
-"site": "P3C.md:1596"
+"site": "P3C.md:1603"
 },
 "genealogy regenerate": {
 "at": "P2.md:1629",
@@ -875,34 +875,34 @@
 "site": "P3B.md:1066"
 },
 "reg fixtures": {
-"at": "P3C.md:788",
-"seed": "BD-035",
-"site": "P3C.md:804"
-},
-"reg jurisdiction": {
 "at": "P3C.md:795",
 "seed": "BD-035",
-"site": "P3C.md:803"
+"site": "P3C.md:811"
+},
+"reg jurisdiction": {
+"at": "P3C.md:802",
+"seed": "BD-035",
+"site": "P3C.md:810"
 },
 "reg paths": {
-"at": "P3C.md:793",
-"seed": "BD-035",
-"site": "P3C.md:801"
-},
-"reg propose": {
-"at": "P3C.md:784",
-"seed": "BD-035",
-"site": "P3C.md:802"
-},
-"reg status": {
 "at": "P3C.md:800",
 "seed": "BD-035",
-"site": "P3C.md:800"
+"site": "P3C.md:808"
+},
+"reg propose": {
+"at": "P3C.md:791",
+"seed": "BD-035",
+"site": "P3C.md:809"
+},
+"reg status": {
+"at": "P3C.md:807",
+"seed": "BD-035",
+"site": "P3C.md:807"
 },
 "reg watch": {
-"at": "P3C.md:803",
+"at": "P3C.md:810",
 "seed": "BD-035",
-"site": "P3C.md:803"
+"site": "P3C.md:810"
 },
 "release check": {
 "at": "P3B.md:2121",
@@ -972,7 +972,7 @@
 "score explain": {
 "at": "P01_lead.md:489",
 "seed": "BD-025",
-"site": "P3C.md:2081"
+"site": "P3C.md:2088"
 },
 "score variance": {
 "at": "P4.md:1835",
@@ -1070,29 +1070,29 @@
 "site": "P5A.md:1567"
 },
 "sustain attribute": {
-"at": "P3C.md:1146",
+"at": "P3C.md:1153",
 "seed": "BD-043",
-"site": "P3C.md:1156"
+"site": "P3C.md:1163"
 },
 "sustain comparable": {
-"at": "P3C.md:1133",
+"at": "P3C.md:1140",
 "seed": "BD-043",
-"site": "P3C.md:1157"
+"site": "P3C.md:1164"
 },
 "sustain eligibility": {
-"at": "P3C.md:1158",
+"at": "P3C.md:1165",
 "seed": "BD-043",
-"site": "P3C.md:1158"
+"site": "P3C.md:1165"
 },
 "sustain intensity": {
-"at": "P3C.md:1134",
+"at": "P3C.md:1141",
 "seed": "BD-043",
-"site": "P3C.md:1156"
+"site": "P3C.md:1163"
 },
 "sustain ledger": {
-"at": "P3C.md:1132",
+"at": "P3C.md:1139",
 "seed": "BD-043",
-"site": "P3C.md:1155"
+"site": "P3C.md:1162"
 },
 "switchback certify": {
 "at": "P3A.md:613",

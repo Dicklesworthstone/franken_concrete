@@ -24,3 +24,9 @@ credit.
 `drawn_loads.json` and `drawn_billing.json` are drawn at random by `tools/recon/leaks.py`, also with rare turns such as
 a load that is divided on its way or goes to a second site. The files whose names end in `answer.json` are what that
 program finds. `python3 -I tools/recon/leaks.py --check` makes them again.
+
+**Costs.** `costs.json` has made-up prices of materials, trucks and a batch; no producer gave them. The three
+`plan_*.json` are the worked example of the project's plan (§22.1): loads at $185 a cubic yard, with $112 of materials
+and a truck at $78 an hour. `busy_loads.json` are thirty of the drawn loads, moved to two days and four trucks, so that
+trucks are loaded again and again. `margin_answers.json` is what `tools/recon/margin.py` finds for all of them, and
+`python3 -I tools/recon/margin.py --check` makes these files again.

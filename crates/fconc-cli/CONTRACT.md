@@ -202,6 +202,20 @@ bills, credits and claims nothing. `tests/recon_run.rs` holds it to the answers 
 other code, and to a simulated day of 58 loads with right bills and with 20 planted mistakes. That is the test of
 GATE-RMX-RECON-01, whose record belongs to M2 and does not exist yet.
 
+### What each batch left over (BD-035)
+
+`fconc recon margin --loads PATH --billing PATH --costs PATH [--revenue billed|agreed]` reads the first two files as
+`recon run` does, and prices of materials, of a truck's hour and of the rest as one `fconc.recon.costs.v1` document.
+`batches` has a row for each batch with what it was sold for, what its materials, trucks and other costs came to, and
+what is left, also for an hour of the truck. `orders` and `customers` have the sums, the least for an hour first.
+`billed` counts invoice lines less credits; `agreed` the least that the contracts give for the tickets, so that the
+same loads can be put under other prices. `not_known` says why a batch is open; an open batch has no `left_usd` and is
+in no sum, and `summary.not_counted` has the invoices and credits for it. `fconc-wire`'s contract has the rules.
+
+A world other than Sim in any of the three files refuses 320. The answer adds up records that nobody has checked. It is
+no profit, and it advises no price. `tests/recon_margin.rs` holds it to the plan's three loads and to the answers of
+`tools/recon/margin.py`, which is other code, for four books by both ways.
+
 
 ### In-place core calculations
 

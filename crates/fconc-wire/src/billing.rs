@@ -225,7 +225,7 @@ pub struct Billing {
 }
 
 /// A decimal from 0 to less than a billion with at most `places` places, in units of the last one.
-fn decimal(f: &Fields<'_>, key: &str, places: u32) -> Result<i128> {
+pub(crate) fn decimal(f: &Fields<'_>, key: &str, places: u32) -> Result<i128> {
     let Json::Str(text) = f.get(key)? else {
         let what = format!("{key} must be a decimal number in quotes");
         return Err(WireDecodeError::refused(RefusalCode::NonCanonicalExactInteger, what));
@@ -248,7 +248,8 @@ fn cents(f: &Fields<'_>, key: &str) -> Result<i128> {
     decimal(f, key, 2)
 }
 
-fn rate(f: &Fields<'_>, key: &str) -> Result<i128> {
+/// A decimal with at most four places, in ten-thousandths.
+pub(crate) fn rate(f: &Fields<'_>, key: &str) -> Result<i128> {
     decimal(f, key, 4)
 }
 

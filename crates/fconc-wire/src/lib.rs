@@ -14,6 +14,7 @@ pub mod exchange;
 pub mod fa_intent;
 mod fields;
 pub mod forecast;
+pub mod margin;
 pub mod output;
 pub mod quality;
 pub mod quantity;

@@ -7224,6 +7224,13 @@ After a 707: `["fconc fence contrast <receipt>", "fconc gym request --rival-fami
   change expected awarded demand by exactly 0; PX-CON-06 and PX-MKT-03 are neutralized in 20/20 seeds. M2.
 - **GATE-MKT-02** (price-book replay). KAT-CON-13 reproduces to the cent: $491.80 per load (§22.1), and a short-load
   ticket billed $913 records $883 revenue and a $30 concession (R4 KAT-CON-13). M1.
+  - *As built (2026-12-28).* `xtask check-price-replay` gives the example's tickets, contracts, bills and costs
+    (`fixtures/recon/plan_*.json`) to the code behind `fconc recon margin` and requires $491.80 for the base load,
+    $323.80 for the adverse one, and $913.00 billed with $30.00 conceded for the short one, which leaves $267.30. It
+    then takes every invoice and credit away, and the contracts and tickets alone must give the same bills, also after
+    a later price was added to the book. The command does the same for any simulated loads: what each batch, order and
+    customer left over after materials by the batch record, the truck's hours and other costs, by the bills or by the
+    contracts. It reads Sim only and recommends no price.
 - **GATE-MKT-03** (orthogonal scope balances; GPR R05; DERIVATION at $185/yd³, the KAT-CON-13 price, with 10%
   retainage ASSUMED).
   - FX-MKT-SCOPE-01: a 100 yd³ scope with Award 100, six loads delivered totalling 60, 40 scheduled, 60 invoiced at

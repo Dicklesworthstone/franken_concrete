@@ -972,6 +972,11 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "input_digest", "billing_digest", "summary", "contracts", "plants", "items", "conceded",
             "unsettled", "limitation",
         ],
+        "FMT-RECON-MARGIN-IN-1" => &["schema", "world", "materials", "truck", "each_batch", "each_yd3"],
+        "FMT-RECON-MARGIN-OUT-1" => &[
+            "scope", "input_digest", "billing_digest", "costs_digest", "revenue", "summary", "customers", "orders",
+            "batches", "limitation",
+        ],
         "FMT-LOAD-RETURNS-IN-1" => &["schema", "as_of_us", "money", "opening_lots", "events"],
         "FMT-LOAD-RETURNS-OUT-1" => &[
             "scope", "input_digest", "input_digest_scope", "evaluation", "permission_to_release",

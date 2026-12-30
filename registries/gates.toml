@@ -1037,6 +1037,19 @@ kill = "none: a clock that depends on the machine scores nobody"
 fallback = "--think-time no: the day waits for the dispatcher, and says so"
 
 [[gate]]
+id = "GATE-MKT-02"
+leg = "M1"
+from = "M0"
+section = "§22.9"
+commands = ["check-price-replay"]
+pass_rule = "The code behind fconc recon margin takes the tickets, contracts, bills and costs of KAT-CON-13 from fixtures/recon/plan_*.json. Three loads come out to the cent as the gate's own whole-number arithmetic has them: 8.5 yd3 leave $491.80, 7 yd3 leave $323.80, and the short load is billed $913.00 with $30.00 conceded, so $883.00 of revenue. With every invoice and credit taken away the contracts and tickets alone give the same bills, also after a price that begins later was added to the book. A dollar less for concrete, six dollars more for a truck's hour and a dollar less conceded each move every load by exactly their cents"
+prerequisites = ["fixtures/recon/plan_loads.json", "fixtures/recon/plan_billing.json", "fixtures/recon/plan_costs.json", "crates/fconc-wire"]
+data_clock = "every change to fconc-wire's billing, recon or margin"
+ie_allowed = false
+kill = "none: a price that can't be replayed is no price book"
+fallback = "none: the arithmetic is repaired"
+
+[[gate]]
 id = "GATE-LOOP-01"
 leg = "M1"
 from = "M0"

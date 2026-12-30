@@ -1,0 +1,17 @@
+{
+ "schema": "fconc.recon.costs.v1",
+ "world": "Sim",
+ "materials": [],
+ "truck": {
+  "usd_per_hour": "78.00",
+  "plant_min": "10"
+ },
+ "each_batch": [],
+ "each_yd3": [
+  {
+   "cost": "materials",
+   "mix_code": null,
+   "usd": "112.00"
+  }
+ ]
+}

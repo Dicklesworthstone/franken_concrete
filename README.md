@@ -83,6 +83,7 @@ Each line leads to a section with commands that you can copy. `fconc robot-docs 
 | [Choose the size of a fleet](#find-how-many-trucks-are-worth-having) | `gym fleet` |
 | [Write the delivery ticket of every load](#get-every-loads-delivery-ticket) | `load tickets` |
 | [Hold invoices against tickets](#check-the-invoices-against-the-tickets) | `recon run` |
+| [Know what each load, order and customer leaves over](#see-what-a-load-leaves-over) | `recon margin` |
 | [Check batch weights against the truck scale and the silo](#reconcile-measured-batch-yield) | `yield audit` |
 | [Find out why cement goes missing](#find-out-where-a-plants-cement-goes) | `yield causes` |
 | [Check a load against its discharge limit](#check-a-simulated-load-ticket) | `load check` |
@@ -1050,6 +1051,50 @@ the records leave open stands under `unsettled`, such as a truck that nobody sig
 An item is no claim. People decide what to bill, and there may be good reasons for a lower bill. The command reads
 simulated loads only. No producer's records have been compared, so nothing here says how much money producers lose in
 this way.
+
+## See what a load leaves over
+
+An invoice says what a load brought in, not what was left of it. `recon margin` takes three things off: the materials
+that the scale weighed, the hours that the truck was away, and whatever else a batch costs you. It gives the rest for
+each batch, each order and each customer:
+
+```sh
+fconc recon margin --loads fixtures/recon/plan_loads.json --billing fixtures/recon/plan_billing.json --costs fixtures/recon/plan_costs.json
+```
+
+These are three made-up loads at $185.00 a cubic yard. Materials cost $112.00 a cubic yard, and a truck with its driver
+$78.00 an hour. The small load also pays for its size and for the time that the truck had to wait:
+
+| Load | Truck back after | Left over | For a cubic yard | For an hour of the truck |
+|---|---|---|---|---|
+| 8.5 cubic yards | 99 minutes | $491.80 | $57.86 | $298.06 |
+| 7 cubic yards | 144 minutes | $323.80 | $46.26 | $134.92 |
+| 4 cubic yards | 129 minutes | $267.30 | $66.83 | $124.33 |
+
+By the cubic yard the small load looks like the best of the three. By the hour of its truck it is the worst, and on a
+busy day a plant runs out of trucks first. The answer therefore lists orders and customers by the hour, the least first.
+On a slack day every load that leaves something over is welcome.
+
+Now the invented Saturday morning, whose bills the section above checks. Its costs are in a file of the same form, with
+a price for each material on the batch records:
+
+```sh
+fconc recon margin --loads fixtures/tickets/morning.json --billing fixtures/recon/morning.json --costs fixtures/recon/costs.json
+fconc recon margin --loads fixtures/tickets/morning.json --billing fixtures/recon/morning.json --costs fixtures/recon/costs.json --revenue agreed
+```
+
+- One order had two batches. The first left $246.94. The second was called off after it had been loaded, and lost
+  $254.96. The order as a whole cost more than it brought.
+- One of the five batches stays open, because nobody wrote down when its truck was done. `not_known` says so, and no
+  sum has that batch.
+- The other four left $611.99, by what was billed. With `--revenue agreed` the command leaves the invoices aside and
+  takes what the contracts say: $729.49. The difference is what those bills left out, charged too much or gave back.
+
+With other prices in the contracts, `agreed` tells what the same loads would have brought under them.
+
+What is left still has to pay for the plant, the office and the owners, so it is no profit. Nobody writes down a truck's
+way back; it is taken to last as long as the way out. The command reads simulated loads only. It advises no price and
+drops no customer.
 
 ## Reconcile measured batch yield
 

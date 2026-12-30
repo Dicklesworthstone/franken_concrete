@@ -1,0 +1,139 @@
+{
+ "schema": "fconc.recon.billing.v1",
+ "world": "Sim",
+ "clock": [
+  {
+   "at_us": "1781326800000000",
+   "local": "2026-06-13T00:00"
+  }
+ ],
+ "contracts": [
+  {
+   "contract_id": "P-1",
+   "orders": [
+    "order:00000000000000010000000000000032",
+    "order:00000000000000010000000000000038"
+   ],
+   "from": "2026-06-13",
+   "until": "2026-06-14",
+   "prices": [
+    {
+     "mix_code": "4000-AE",
+     "from": "2026-06-13",
+     "usd_per_yd3": "185.00"
+    }
+   ],
+   "short_load": null,
+   "waiting": null,
+   "winter": null,
+   "after_hours": null,
+   "returned": null,
+   "each_load": []
+  },
+  {
+   "contract_id": "P-2",
+   "orders": [
+    "order:0000000000000001000000000000003e"
+   ],
+   "from": "2026-06-13",
+   "until": "2026-06-14",
+   "prices": [
+    {
+     "mix_code": "4000-AE",
+     "from": "2026-06-13",
+     "usd_per_yd3": "185.00"
+    }
+   ],
+   "short_load": {
+    "per": "load",
+    "below_yd3": "6",
+    "steps": [],
+    "usd_per_missing_yd3": "40.00"
+   },
+   "waiting": {
+    "free_min": "30",
+    "free_min_per_yd3": "0",
+    "usd": "100.00",
+    "per": "hour"
+   },
+   "winter": null,
+   "after_hours": null,
+   "returned": null,
+   "each_load": [
+    {
+     "charge": "fuel",
+     "usd": "12.00"
+    },
+    {
+     "charge": "environmental",
+     "usd": "6.00"
+    }
+   ]
+  }
+ ],
+ "invoices": [
+  {
+   "invoice_id": "I-1",
+   "lines": [
+    {
+     "ticket_id": "ticket:00000000000000010000000000000033",
+     "charge": "concrete",
+     "quantity": "8.5",
+     "usd_each": "185.00",
+     "usd": "1572.50"
+    },
+    {
+     "ticket_id": "ticket:00000000000000010000000000000039",
+     "charge": "concrete",
+     "quantity": "7",
+     "usd_each": "185.00",
+     "usd": "1295.00"
+    },
+    {
+     "ticket_id": "ticket:0000000000000001000000000000003f",
+     "charge": "concrete",
+     "quantity": "4",
+     "usd_each": "185.00",
+     "usd": "740.00"
+    },
+    {
+     "ticket_id": "ticket:0000000000000001000000000000003f",
+     "charge": "short_load",
+     "quantity": "2",
+     "usd_each": "40.00",
+     "usd": "80.00"
+    },
+    {
+     "ticket_id": "ticket:0000000000000001000000000000003f",
+     "charge": "waiting",
+     "quantity": "0.75",
+     "usd_each": "100.00",
+     "usd": "75.00"
+    },
+    {
+     "ticket_id": "ticket:0000000000000001000000000000003f",
+     "charge": "fuel",
+     "quantity": "1",
+     "usd_each": "12.00",
+     "usd": "12.00"
+    },
+    {
+     "ticket_id": "ticket:0000000000000001000000000000003f",
+     "charge": "environmental",
+     "quantity": "1",
+     "usd_each": "6.00",
+     "usd": "6.00"
+    }
+   ]
+  }
+ ],
+ "credits": [
+  {
+   "credit_id": "K-1",
+   "ticket_id": "ticket:0000000000000001000000000000003f",
+   "charge": "waiting",
+   "usd": "30.00",
+   "cause": "goodwill"
+  }
+ ]
+}
