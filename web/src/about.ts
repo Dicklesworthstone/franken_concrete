@@ -42,7 +42,7 @@ export const ABOUT: Record<string, string> = {
   "kiln carbon": "Work out a year of your kilns’ carbon dioxide by EPA’s rule, and see which measurements are still missing.",
   "kiln calcine": "Burn the limestone on paper: lime, magnesia, gas up the stack and gas captured.",
   "kiln stock": "Play a cement plant’s next 365 days from what is in its stores today, and see how often and when cement runs short.",
-  "kiln year": "Find the week in which a kiln’s yearly overhaul leaves the fewest tons short, over 200 made-up years of stops and sales.",
+  "kiln year": "Find the week in which a kiln’s yearly overhaul leaves the fewest tons short, over 200 simulated years of stops and sales.",
   "kiln line": "Follow the heat through a whole kiln line, and see what another stage, a better cooler or less false air would save.",
   "kiln ash": "See what the ash of your fuels does to the clinker, and how much lime the feed needs to make up for it.",
   "mill hours": "Pick the cheapest hours of the coming days to run a mill, with the silo never below the level you set.",
