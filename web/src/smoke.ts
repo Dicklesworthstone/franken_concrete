@@ -882,19 +882,24 @@ async function follows(browser: Browser, name: string, on: string, viewport: { w
         await page.evaluate(async () => {
           for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
         });
-        const { seen, off, under, wide, apart } = await control.evaluate((e) => {
+        const { seen, off, hint, under, wide, apart } = await control.evaluate((e) => {
           const stage = e.closest(".place")!.querySelector(".stage3")!;
           const bar = document.querySelector(".barrow")!.getBoundingClientRect().bottom;
           const [s, c, b] = [stage, stage.querySelector("canvas")!, e].map((x) => x.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
           const [controls, beside] = [".desk", ".view"].map((q) => stage.parentElement!.querySelector(q)!.getBoundingClientRect()) as [DOMRect, DOMRect];
           const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
           const foot = Number(getComputedStyle(e.closest(".place")!).getPropertyValue("--foot") || 0.5);
-          return { seen: s.bottom - bar, off: c.bottom - s.bottom - (bar - s.top) * foot, under: !!hit && stage.contains(hit), wide: s.width / s.height, apart: beside.top >= controls.bottom - 1 || beside.left >= controls.right - 1 };
+          const nudge = stage.querySelector(".nudge");
+          // How far the hint stands from where it is at rest, just above the foot of the picture.
+          const hint = nudge ? c.bottom - nudge.getBoundingClientRect().bottom - parseFloat(getComputedStyle(nudge).bottom) : 0;
+          return { seen: s.bottom - bar, off: c.bottom - s.bottom - (bar - s.top) * foot, hint, under: !!hit && stage.contains(hit), wide: s.width / s.height, apart: beside.top >= controls.bottom - 1 || beside.left >= controls.right - 1 };
         });
         tried++;
         expect(seen > 190, `${name} ${id}: only ${seen.toFixed(0)} px of the scene are in sight of its controls on ${on}`);
         // WebKit says a few pixels too little of how far a scene has moved that stays where it is.
         expect(Math.abs(off) < 12, `${name} ${id}: the scene stands ${off.toFixed(0)} px off what should be in sight of it`);
+        // One that stays behind has the scene's labels slide into it.
+        expect(Math.abs(hint) < 12, `${name} ${id}: the hint stays ${hint.toFixed(0)} px behind its scene on ${on}`);
         expect(!under, `${name} ${id}: a control is hidden under the scene`);
         expect(apart, `${name} ${id}: the answer lies on the controls on ${on}`);
         const words = await sliced(page, id);
