@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """The object store: what `verify` reports for good, missing, truncated, altered and lost objects."""
+import contextlib
 import datetime as dt
 import hashlib
+import io
 import json
 from pathlib import Path
 import sys
@@ -100,6 +102,58 @@ class Store(unittest.TestCase):
         for digest, name in (("../up", "x"), ("a" * 64, ".."), ("A" * 64, "x")):
             with self.assertRaises(ValueError):
                 objects.place(self.stores[0], digest, name)
+
+    def test_a_second_store_that_takes_nothing_costs_the_copy_and_not_the_object(self):
+        body = b"only today" * 50
+        source, digest = self.root / "new.zip", hashlib.sha256(body).hexdigest()
+        source.write_bytes(body)
+        shut = self.root / "shut"
+        shut.mkdir()
+        shut.chmod(0o500)
+        self.addCleanup(shut.chmod, 0o700)
+        told = io.StringIO()
+        with contextlib.redirect_stderr(told):
+            done = objects.put(source, digest, "new.zip", [self.stores[0], shut / "store", self.stores[1]])
+        self.assertEqual(done, [objects.place(root, digest, "new.zip") for root in self.stores])
+        self.assertIn(f"NO COPY in {shut / 'store'}", told.getvalue())
+        with self.assertRaises(OSError):
+            objects.put(source, digest, "new.zip", [shut / "store", self.stores[0]])
+
+    def test_objects_that_no_row_names_are_mirrored_and_checked_by_their_folder_name(self):
+        body = b"a table was built from this" * 40
+        digest = hashlib.sha256(body).hexdigest()
+        first, second = (objects.place(root, digest, "prices.csv") for root in self.stores)
+        first.parent.mkdir()
+        first.write_bytes(body)
+        self.assertEqual(self.check()[0], 8)
+        self.assertEqual(self.check()[1]["-"], ("Bad", 1))
+        self.assertEqual(objects.mirror(self.stores, self.manifest), (4, 4))
+        self.assertEqual(second.read_bytes(), body)
+        self.assertEqual((self.check(full=True)[0], self.check()[1]["-"]), (0, ("Good", 2)))
+        changed = b"b" + body[1:]
+        for store, wrong, words in ((second, body[:-1], "1079 bytes, not 1080, in"), (first, body[:-1], "1079 bytes, not 1080, in"),
+                                    (second, changed, "altered in"), (first, changed, "altered in")):
+            with self.subTest(words, store=store):
+                self.damage(store, wrong)
+                code, states, doc = self.check(full=True)
+                self.assertEqual((code, states["-"]), (8, ("Bad", 1)))
+                problem = next(o["problems"] for o in doc["objects"] if o["source_id"] == "-")
+                self.assertEqual(problem, [f"{words} {store.parents[1]}"])
+                self.damage(store, body)
+        # A damaged original is not copied over a good one, and a damaged copy is told, not kept quiet.
+        self.damage(first, changed)
+        with self.assertRaisesRegex(ValueError, "unexpected bytes"):
+            objects.mirror(self.stores, self.manifest)
+        self.assertEqual(second.read_bytes(), body)
+
+    def test_a_store_that_is_not_there_is_one_line_and_other_faults_stay_visible(self):
+        self.stores[1].rename(self.root / "unplugged")
+        self.damage(self.path("two.zip"), b"cut")
+        doc = self.check()[2]
+        self.assertEqual((doc["exit"], doc["volumes"]), (8, 1))
+        self.assertEqual(objects.problems(doc, self.stores), [
+            f"the store {self.stores[1]} is not there: is its disk attached?",
+            f"two two.zip: 3 bytes, not 700, in {self.stores[0]}"])
 
     def test_the_committed_store_list_is_not_scratch_and_its_objects_are_read_by_digest(self):
         for root in objects.roots():

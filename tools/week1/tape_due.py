@@ -398,9 +398,9 @@ def main(argv=None):
     now = pl.instant(args.now) if args.now else clock
     doc = report(Archive(now), now)
     if not args.now:
-        bad = [o for o in objects.verify(now)["objects"] if o["state"] == "Bad"]
-        doc["archive_problems"] = [f"{o['source_id']} {o['name']}: {'; '.join(o['problems'])}" for o in bad]
-        doc["exit"] = 8 if bad else doc["exit"]
+        checked = objects.verify(now)
+        doc["archive_problems"] = objects.problems(checked)
+        doc["exit"] = checked["exit"] or doc["exit"]
     print(json.dumps(doc, sort_keys=True) if args.json else text(doc))
     return doc["exit"]
 
