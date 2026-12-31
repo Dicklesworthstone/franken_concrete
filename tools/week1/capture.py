@@ -276,6 +276,14 @@ def append_manifest(row):
         os.fsync(out.fileno())
 
 
+def atlas_period(url, outcome, last_modified):
+    """The files of the transportation atlas hold no date of their own: each is a register, as it was when the atlas last
+    changed it. None for any other capture. `verify_capture.py` reads the period by the same rule."""
+    if not url.startswith(ATLAS) or outcome != "Records" or not last_modified:
+        return None
+    return {"valid_period": f"../{email.utils.parsedate_to_datetime(last_modified).date()}"}
+
+
 def record(source_id, lane, url, name, body=None, content_type=None, check=None, note=None):
     """Fetch one observation. Capture time is when the response has finished arriving."""
     if name in {"", ".", ".."} or pathlib.Path(name).name != name:
@@ -302,10 +310,7 @@ def record(source_id, lane, url, name, body=None, content_type=None, check=None,
             row.update({"bytes": size, "sha256": digest, "blake3": b3(staged)})
             outcome, detail, fields = check(staged) if check and size else inspect_payload(source_id, name, staged)
             refreshed, basis = refresh_time_with_basis(source_id, meta.get("last_modified"), fields)
-            if url.startswith(ATLAS) and outcome == "Records" and meta["last_modified"]:
-                # These files hold no date of their own: a register, as it was when the atlas last changed it.
-                changed = email.utils.parsedate_to_datetime(meta["last_modified"]).date()
-                fields = {"valid_period": f"../{changed}"}
+            fields = atlas_period(url, outcome, meta.get("last_modified")) or fields
             row.update({"fetch_outcome": outcome, "detail": detail, **(fields or {}),
                         "refreshed_at": refreshed, "refreshed_at_basis": basis})
             source = re.sub(r"[^A-Za-z0-9._-]", "_", source_id)

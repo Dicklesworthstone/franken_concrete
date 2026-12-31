@@ -54,6 +54,35 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual([r["store"] for r in rows], ["repo", "local", "local"])
         self.assertEqual(self.read({**local_row, "path": "/etc/obj"})[1][0]["error"].split(":")[0], "FCONC-REF-272")
 
+    def test_an_atlas_file_has_the_period_of_its_last_change_and_no_other_date(self):
+        (self.archive / "obj").write_bytes(self.raw)
+        changed = "Tue, 04 Aug 2026 13:05:00 GMT"
+        period = verifier.capture.atlas_period(verifier.capture.ATLAS + "x.csv", "Records", changed)
+        self.assertEqual(period, {"valid_period": "../2026-08-04"})
+        refreshed, basis = verifier.capture.refresh_time_with_basis("TRN-04", changed, period)
+        row = {**self.row, "source_id": "TRN-04", "url": verifier.capture.ATLAS + "x.csv", "last_modified": changed,
+               "valid_period": "../2026-08-04", "published_at": None, "refreshed_at": refreshed, "refreshed_at_basis": basis}
+        with patch.object(verifier.capture, "inspect_payload", return_value=("Records", None, None)):
+            self.assertEqual(self.read(row)[0], 0)
+            for wrong in ({"valid_period": "../2026-08-05"}, {"valid_period": None}, {"url": "https://example.org/x.csv"}):
+                with self.subTest(wrong):
+                    code, rows = self.read({**row, **wrong})
+                    self.assertEqual((code, rows[0]["error"].split(":")[0]), (3, "FCONC-REF-273"))
+
+    def test_a_recorded_loss_is_told_with_its_cause_and_only_while_the_object_is_gone(self):
+        row = {**self.row, "store": "local", "path": f"objects/{self.digest}/obj"}
+        record = {self.digest: {"cause": "scratch was cleaned", "replaced_by": "e" * 64}}
+        with patch.object(verifier.capture.objects, "losses", return_value=record):
+            code, rows = self.read(row)
+            self.assertEqual((code, rows[0]["lost"], rows[0]["replaced_by"]), (0, "scratch was cleaned", "e" * 64))
+            (self.local / self.digest).mkdir()
+            (self.local / self.digest / "obj").write_bytes(b"tampered")
+            code, rows = self.read(row)
+            self.assertEqual((code, rows[0]["error"].split(":")[0]), (8, "FCONC-REF-222"))
+        with patch.object(verifier.capture.objects, "losses", return_value={"f" * 64: record[self.digest]}):
+            (self.local / self.digest / "obj").unlink()
+            self.assertEqual(self.read(row)[0], 8)
+
     def test_corrupt_or_out_of_store_objects_and_conflated_dates_refused(self):
         (self.archive / "obj").write_bytes(b"tampered")
         code, rows = self.read(self.row, dict(self.row, path="outside.txt"))

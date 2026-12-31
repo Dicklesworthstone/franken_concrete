@@ -7,7 +7,8 @@
 Writes one JSON line per raw capture, including repeat observations of identical bytes. SHA-256 and
 byte length are checked against the manifest. Poll failures without a response retain their diagnostic and observation time. The result separates the publisher period, publisher
 release, HTTP refresh, and actual capture instant. A date-only R6 sample has no capture instant.
-No network is used. Files too large for git are read from the object store by digest (objects.py).
+No network is used. Files too large for git are read from the object store by digest (objects.py). One that is gone and has
+a loss record there is given as `lost`, with the cause and what replaces it, and is no error.
 --require-dates additionally requires an evidenced reporting period and HTTP refresh time.
 """
 import argparse
@@ -72,6 +73,7 @@ def verify(row, require_dates):
         if not pl.DIGEST.fullmatch(digest) or path.stat().st_size != row["bytes"] or capture.sha256(path) != digest:
             raise pl.Refusal(222, "capture bytes differ from the length or SHA-256 in the manifest")
         outcome, detail, fields = capture.inspect_payload(source, path.name, path)
+        fields = capture.atlas_period(row.get("url") or "", outcome, row.get("last_modified")) or fields
         if row["fetch_outcome"] != outcome:
             raise MetadataError(f"FCONC-REF-276: recorded {row['fetch_outcome']}, observed {outcome}: {detail}")
     refreshed, refreshed_basis = capture.refresh_time_with_basis(source, row.get("last_modified"), fields)
@@ -117,10 +119,16 @@ def run(digest=None, require_dates=False):
         raise pl.Refusal(272, "raw capture manifest unavailable") from e
     if not rows:
         raise pl.Refusal(272, "no matching raw capture in manifest")
-    exit_class = 0
+    exit_class, losses = 0, capture.objects.losses()
     for row in rows:
+        lost = losses.get(row.get("sha256")) if row.get("store") == "local" else None
         try:
-            result = verify(row, require_dates)
+            if lost and capture.objects.find(row) is None:
+                # What is said about it is the record of its loss (objects.py lose). It is no error a second time.
+                result = {"sha256": row["sha256"], "source_id": row["source_id"], "path": row["path"], "lost": lost["cause"],
+                          "replaced_by": lost["replaced_by"]}
+            else:
+                result = verify(row, require_dates)
         except (pl.Refusal, MetadataError) as e:
             result = {"sha256": row.get("sha256"), "source_id": row.get("source_id"), "path": row.get("path"),
                       "error": str(e), "exit": e.exit_class}
