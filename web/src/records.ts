@@ -122,12 +122,14 @@ export interface Town {
 /**
  * The mile round a plant of San Antonio as it was measured from the air, on December 23, 2026 from:
  *
- * - Ground, roofs, trees and bridges: USGS 3D Elevation Program, laser survey of central Texas of 2017, in the public domain.
+ * - Ground, roofs, what stands on the large ones, trees and bridges: USGS 3D Elevation Program, laser survey of central Texas
+ *   of 2017, in the public domain.
  *   https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_TX_Central_B2_2017_LAS_2019/ept.json
  *   Round plant 5 it is that of 2018, TX_Hurricane_2018_D18_SUPPLEMENTAL_DRRA, by way of The National Map.
- * - Outlines of the buildings, and the height of those built since: USA Structures, by Oak Ridge National Laboratory and FEMA's
+ * - Outlines of the buildings, what they are used for, and the height of those built since: USA Structures, by Oak Ridge National Laboratory and FEMA's
  *   Geospatial Response Office. https://gis-fema.hub.arcgis.com/pages/usa-structures
  * - Which of the trees still stand: the near infrared of the same aerial photographs.
+ * - The ground, 60 cm a point, and the cars in its car parks: the same photographs, of June 7, 2022, fetched on January 1, 2027.
  */
 export interface Surroundings {
   /** Tenths of a metre above the lowest ground, ten metres to a cell. */
@@ -137,6 +139,8 @@ export interface Surroundings {
   trees: string;
   /** What is lower than the survey's least tree, read off the photograph by `data/bushes.py`. San Antonio has it. */
   bushes?: string;
+  /** The cars that stood there when the photograph was taken, read off it by `data/parked.py`. */
+  cars?: string;
   decks: string;
 }
 /**

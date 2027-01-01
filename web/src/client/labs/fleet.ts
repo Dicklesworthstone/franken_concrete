@@ -830,7 +830,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const rounds = new Map<number, Promise<{ picture: THREE.Texture; round: Around; trees: Promise<Wood | void> }>>();
   const survey = async (i: number) => {
     void pictured();
-    const [picture, record] = await Promise.all([photo(`san-antonio-${i}`), records.load(ROUNDS[i]!)]);
+    const [picture, record] = await Promise.all([photo(`san-antonio-${i}`, light ? 2048 : undefined), records.load(ROUNDS[i]!)]);
     const round = await slowly(makeRound(record, i, YARDS[i]!, plants[i]!, land, light));
     await r.send(picture);
     await r.send(round.under);
@@ -885,6 +885,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
         }, () => {});
     }
     land.fade(smooth(shown));
+    if (around?.cars) around.cars.scale.y = Math.max(0.001, land.shown);
     if (!trees_) return;
     trees_.forest?.step(s);
     trees_.up = clamp(trees_.up + (r.still ? 1 : s * 1.1));

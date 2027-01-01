@@ -4,9 +4,10 @@ import { bring } from "../sure";
 
 /** Where the photographs in `media/air` are, by name. */
 declare const AIR: Record<string, string>;
-/** One of them, with the north in its first row. */
-export async function photo(name: string): Promise<THREE.Texture> {
-  const t = new THREE.Texture(await createImageBitmap(await bring(AIR[name]!, (r) => r.blob())));
+/** One of them, with the north in its first row, and no more than so many points wide. */
+export async function photo(name: string, most?: number): Promise<THREE.Texture> {
+  const file = await bring(AIR[name]!, (r) => r.blob());
+  const t = new THREE.Texture(await (most ? createImageBitmap(file, { resizeWidth: most, resizeHeight: most, resizeQuality: "high" }) : createImageBitmap(file)));
   t.flipY = false;
   t.colorSpace = THREE.SRGBColorSpace;
   t.minFilter = THREE.LinearMipmapLinearFilter;

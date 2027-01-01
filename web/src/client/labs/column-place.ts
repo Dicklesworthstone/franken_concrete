@@ -16,7 +16,7 @@ import { OUTLINE } from "../../models/bridge-column";
 import { HIGH } from "../../scenarios/column";
 import { back, numbers } from "./fleet-net";
 import { type ForestOptions, makeForest, prepareTrees, type Placement, type Species } from "../../models/trees";
-import { CONCRETE, faces, HOUSE, NOISE, SHOP, WALL } from "./fleet-walls";
+import { CONCRETE, faces, front, NOISE, SHOP, WALL } from "./fleet-walls";
 import { photo } from "./photo";
 import { clamp, mix, smooth } from "./stage";
 
@@ -674,8 +674,9 @@ export async function place(o: {
     return here(qx / 4 - ROUND, qy / 4 - ROUND);
   };
   for (let count = 0; ; count++) {
-    const kind = next();
-    if (Number.isNaN(kind)) break;
+    const mark = next();
+    if (Number.isNaN(mark)) break;
+    const [kind, use] = [mark % 16, mark >> 4];
     const id = 0.02 + 0.96 * ((count * 0.61803399) % 1);
     let ring: (readonly [number, number])[];
     let [eave, rise] = [0, 0];
@@ -697,7 +698,7 @@ export async function place(o: {
     if (area > 0) ring = ring.reverse();
     const [mx, mz] = [ring.reduce((v, q) => v + q[0], 0) / ring.length, ring.reduce((v, q) => v + q[1], 0) / ring.length];
     const base = ground(mx, mz);
-    const what = (Math.abs(area) > 420 || eave > 5.5 ? SHOP : HOUSE) + id;
+    const what = front(use, Math.abs(area), eave) + id;
     const top = base + eave;
     const gabled = kind > 0 && kind < 4 && rise > 0.4;
     ring.forEach((q, i) => built.wall(q, ring[(i + 1) % ring.length]!, base, 1.5, top, top, what));

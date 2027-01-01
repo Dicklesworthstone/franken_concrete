@@ -252,13 +252,9 @@ vec3 roofing(vec2 at, vec2 m, float dot_, float turn) {
   float sheet = hash(vec2(floor(over), floor(turn * 40.0))) - 0.5;
   return c * (1.0 + 0.07 * sheet * seen(3.0, dot_) + 0.12 * (noise(m * 0.31) - 0.5) * seen(3.2, dot_) + 0.07 * (noise(m * 1.9) - 0.5) * seen(0.5, dot_) - 0.20 * smoothstep(0.05 + dot_, 0.02, lap) * seen(0.7, dot_));
 }
-/** A raised road without the cars that the photograph has on it: of five places nine metres apart the middle value, which is the road wherever three of them are. */
+/** A raised road. Its cars have been taken out of the photograph. */
 vec3 driven(vec2 at, vec2 m, float dot_) {
-  float e = 0.045 / uNear.z;
-  vec3 a = textureLod(uClose, at + vec2(e, 0.0), 1.0).rgb, b = textureLod(uClose, at - vec2(e, 0.0), 1.0).rgb;
-  vec3 c = textureLod(uClose, at + vec2(0.0, e), 1.0).rgb, d = textureLod(uClose, at - vec2(0.0, e), 1.0).rgb;
-  vec3 low = max(min(a, b), min(c, d)), high = min(max(a, b), max(c, d)), o = textureLod(uClose, at, 1.0).rgb;
-  c = max(min(low, high), min(max(low, high), o));
+  vec3 c = texture2D(uClose, at).rgb;
   c = mix(c, vec3(grey(c)) * vec3(1.03, 0.985, 0.985), 0.85);
   return c * (1.0 + 0.10 * (noise(m * 0.42) - 0.5) * seen(2.4, dot_) + 0.16 * (noise(m * 7.0) - 0.5) * seen(0.14, dot_));
 }
@@ -312,7 +308,7 @@ void main() {
     if (roof) at += vWall.xy * 0.01 / uNear.z * 0.5;
     #endif
     vec3 c = texture2D(uClose, at).rgb;
-    // The photograph has 78 cm to a dot. Nearer than that its edges are drawn harder, and turf, soil and tar carry it on.
+    // The photograph has 60 cm to a dot. Nearer than that its edges are drawn harder, and turf, soil and tar carry it on.
     float nearer = smoothstep(0.014, 0.004, px);
     #ifdef ROUND
     if (lane) c = driven(at, vAt.xz * 100.0, px * 100.0);

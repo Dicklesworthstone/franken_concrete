@@ -25,7 +25,7 @@ export type CarKind = "sedan" | "wagon" | "pickup" | "van";
 /** How close a car is seen: beside the camera, along a street, or small in the distance. */
 export type Sight = "near" | "street" | "far";
 
-type Curve = readonly (readonly [number, number])[];
+export type Curve = readonly (readonly [number, number])[];
 type P = [number, number, number];
 /** A window's or a panel's edges along the side: where it begins and ends at the belt, and at the roof. */
 type Bay = { of: "glass" | "paint" | "black"; foot: [number, number]; head: [number, number] };
@@ -64,6 +64,8 @@ interface Shape {
 
 /** How long a car is, and half as wide, m. */
 export const sizeOf = (kind: CarKind): { long: number; half: number } => SHAPES[kind];
+/** Everything about its form, for `cars-far.ts`. */
+export const shapeOf = (kind: CarKind): Shape => SHAPES[kind];
 const SHAPES: Record<CarKind, Shape> = {
   sedan: {
     long: 4.9, half: 0.92, houseFoot: 0.8, houseHead: 0.585, square: [5, 5.6], sill: 0.2, shoulder: 0.07,

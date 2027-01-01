@@ -14,7 +14,8 @@ Names of steps after CACHE run only those: pittsburgh, country, yards, rails, wa
 import base64, collections, concurrent.futures, csv, functools, importlib.util, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
 
 import bushes
-from emptied import emptied
+import parked
+import tops
 import contourpy
 import laspy
 import numpy as np
@@ -46,14 +47,14 @@ def fetch(name, url, **query):
         path.parent.mkdir(parents=True, exist_ok=True)
         if query:
             url += "?" + urllib.parse.urlencode(query, doseq=True)
-        # The map servers are sometimes too busy to answer. That passes.
-        for wait in (5, 20, 60, 0):
+        # The map servers are sometimes too busy to answer, or have had too many questions. That passes.
+        for wait in (5, 20, 60, 300, 600, 0):
             try:
                 with urllib.request.urlopen(url, timeout=120) as r:
                     path.write_bytes(r.read())
                 break
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-                if not wait or getattr(e, "code", 500) < 500:
+                if not wait or (getattr(e, "code", 500) < 500 and getattr(e, "code", 500) != 429):
                     raise
                 time.sleep(wait)
     return path
@@ -1453,15 +1454,12 @@ def san_antonio():
     east, north = metres(gt.MIDDLE[0], gt.MIDDLE[1] + 1)[0], metres(gt.MIDDLE[0] + 1, gt.MIDDLE[1])[1]
     x0, y0, x1, y1 = LAND
     box = tuple(round(v, 6) for v in (gt.MIDDLE[1] + x0 / east, gt.MIDDLE[0] + y0 / north, gt.MIDDLE[1] + x1 / east, gt.MIDDLE[0] + y1 / north))
-    # What the ground looks like: the whole map, and the mile round each plant, which is only sent when somebody goes there.
+    # What the ground looks like. The mile round each plant is in `rounds`, and only sent when somebody goes there.
     air = HERE.parent / "media/air"
     air.mkdir(parents=True, exist_ok=True)
     whole = aerial("air/san-antonio.png", box, 3072, round(3072 * (y1 - y0) / (x1 - x0)))
     whole.save(air / "san-antonio.webp", quality=58, method=6)
     whole.resize((1536, whole.height // 2), PIL.Image.LANCZOS).save(air / "san-antonio-small.webp", quality=58, method=6)
-    for i, (x, y) in enumerate(p["at"] for p in table["plants"]):
-        near = [gt.MIDDLE[1] + (x - ROUND_PLANT) / east, gt.MIDDLE[0] + (y - ROUND_PLANT) / north, gt.MIDDLE[1] + (x + ROUND_PLANT) / east, gt.MIDDLE[0] + (y + ROUND_PLANT) / north]
-        emptied(i, aerial(f"air/plant-{i}.png", near, 2048, 2048)).save(air / f"san-antonio-{i}.webp", quality=50, method=6)
     # Each freeway gets its name once, as far as can be from the other names and the plants.
     ways = collections.defaultdict(list)
     for s in shapes("roads/48029.zip", gt.SOURCES["CEN-15"]["url"]).iterShapeRecords():
@@ -1641,6 +1639,10 @@ def decks(deck, low, floor):
     return out
 
 
+# What a building is used for, by FEMA's record: what its front looks like goes by it. Sixteen times this is added to its kind.
+USES = {"Residential": 1, "Education": 2, "Assembly": 2, "Government": 2, "Commercial": 3}
+
+
 def measured(name, box, place, points, only_seen=False, apart=lambda x, y: False):
     """
     The half mile round a place as it was measured from the air, into `round-NAME.json`: ground, buildings, raised roads and
@@ -1667,34 +1669,34 @@ def measured(name, box, place, points, only_seen=False, apart=lambda x, y: False
         taken[rows, cols] = True
         h = over["roof"][rows, cols]
         seen = h > 1.8
-        said = f["attributes"]["HEIGHT"] or 0
+        said, use = f["attributes"]["HEIGHT"] or 0, USES.get(f["attributes"]["OCC_CLS"], 0)
         # Without points of a roof it was built after the survey. Then FEMA's own height counts, if it has one.
         if seen.sum() < max(4, 0.3 * len(h)):
             if not only_seen:
-                bare.append((outline, area, said))
+                bare.append((outline, area, said, use))
             continue
         rect = slab(outline)
         tall = float(np.median(h[seen]))
         form = roof_form(cols[seen] + 0.5, rows[seen] + 0.5, h[seen], rect) if area > 0.74 * rect[1] * rect[2] and max(rect[1:3]) < 70 else (0, tall, tall)
-        built.append((outline, rect, area, form))
+        built.append((outline, rect, area, form, use))
     # The rest are as high as the measured ones of their size nearest to them.
     guessed = 0
-    for outline, area, said in bare:
+    for outline, area, said, use in bare:
         if not said:
             alike = sorted((b for b in built if 0.5 < b[2] / area < 2), key=lambda b: math.dist(b[0][0], outline[0]))[:5]
             said, guessed = float(np.median([b[3][1] for b in alike])) if alike else 4, guessed + 1
-        built.append((outline, slab(outline), area, (0, said, said)))
+        built.append((outline, slab(outline), area, (0, said, said), use))
     built.sort(key=lambda b: (b[1][0][1] // 100, b[1][0][0] * (-1) ** (b[1][0][1] // 100)))
     blocks, last, kinds = [], (0, 0), collections.Counter()
-    for outline, ((cx, cy), w, d, turn), area, (kind, eave, ridge) in built:
+    for outline, ((cx, cy), w, d, turn), area, (kind, eave, ridge), use in built:
         kinds[kind] += 1
         if kind:
             x, y = fine(cx), fine(cy)
-            blocks += [kind, signed(x - last[0]), signed(y - last[1]), fine(w), fine(d), round(turn / math.pi * 256) % 256, round(eave * 10), round((ridge - eave) * 10)]
+            blocks += [kind + 16 * use, signed(x - last[0]), signed(y - last[1]), fine(w), fine(d), round(turn / math.pi * 256) % 256, round(eave * 10), round((ridge - eave) * 10)]
             last = x, y
             continue
         corners = [(fine(x), fine(y)) for x, y in ring(outline + outline[:1], 0.5)[:-1]]
-        blocks += [0, len(corners), round(eave * 10)]
+        blocks += [16 * use, len(corners), round(eave * 10)]
         for x, y in corners:
             blocks += [signed(x - last[0]), signed(y - last[1])]
             last = x, y
@@ -1735,6 +1737,25 @@ def measured(name, box, place, points, only_seen=False, apart=lambda x, y: False
     return air, built, trees, spans
 
 
+def dense(place, points, reach):
+    """Every point of a survey over the ground that lies within `reach` of a plant: x, y, height over the sea, whether it is taken for a building's; and the ground to the metre."""
+    n = 2 * ROUND_PLANT
+    low, kept = np.full(n * n, np.inf), []
+    for lon, lat, z, kind in points:
+        x, y = place(lon, lat)
+        ok = (abs(x - ROUND_PLANT) < reach) & (abs(y - ROUND_PLANT) < reach)
+        ground = ok & (kind == GROUND)
+        np.minimum.at(low, y[ground].astype(int) * n + x[ground].astype(int), z[ground])
+        # Some of what stands on a roof is of no kind, and some has been taken for leaves.
+        over = ok & np.isin(kind, (1, *LEAVES, ROOF))
+        kept.append(np.stack([x[over], y[over], z[over], kind[over] == ROOF]))
+    low = low.reshape(n, n)
+    low = nd.gaussian_filter(nd.median_filter(low[tuple(nd.distance_transform_edt(np.isinf(low), return_distances=False, return_indices=True))], 5), 1.5)
+    x, y, z, hard = np.concatenate(kept, 1)
+    over = z > low[y.astype(int), x.astype(int)] + 1.5
+    return x[over], y[over], z[over], hard[over] > 0, low
+
+
 def rounds():
     """The half mile round each plant of San Antonio as it was measured from the air: ground, buildings, raised roads and trees."""
     table = json.loads((REPO / "archive/twin/ground.json").read_text())
@@ -1745,6 +1766,7 @@ def rounds():
     metres = gt.flat()
     east, north = metres(gt.MIDDLE[0], gt.MIDDLE[1] + 1)[0], metres(gt.MIDDLE[0] + 1, gt.MIDDLE[1])[1]
     n = 2 * ROUND_PLANT
+    _, links = streets_of(json.loads((HERE / "san-antonio.json").read_text()))
     for i, (px, py) in enumerate(p["at"] for p in table["plants"]):
         # PLANTS=5,6 does no more than those.
         if str(i) not in os.environ.get("PLANTS", "0,1,2,3,4,5,6").split(","):
@@ -1758,7 +1780,7 @@ def rounds():
             shown = PIL.Image.fromarray(air[..., :3].clip(0, 255).astype(np.uint8))
             draw, k = PIL.ImageDraw.Draw(shown), 2048 / n
             at = lambda x, y: (x * k, (n - y) * k)
-            for outline, ((cx, cy), w, d, turn), _, (kind, *_h) in built:
+            for outline, ((cx, cy), w, d, turn), _, (kind, *_h), _u in built:
                 draw.polygon([at(*q) for q in outline], outline=["#ffffff", "#ff3b30", "#ff9f0a", "#ffd60a", "#64d2ff", "#64d2ff", "#0a84ff", "#0a84ff"][kind])
             for x, y, h, w in trees:
                 (a, b), r = at(x, y), w * k
@@ -1767,6 +1789,11 @@ def rounds():
                 for r in rings:
                     draw.polygon([at(*q[:2]) for q in r], outline="#ff2fd0")
             shown.save(pathlib.Path(LOOK) / f"round-{i}.png")
+        # Steps of the large roofs and what stands on them, from all of the survey's points. The one after Harvey has too few.
+        if i != 5:
+            tops.add(i, dense(place, cloud(f"lidar-sa/{survey}", survey, [gt.MIDDLE[1] + (px - 560) / east, gt.MIDDLE[0] + (py - 560) / north, gt.MIDDLE[1] + (px + 560) / east, gt.MIDDLE[0] + (py + 560) / north], (0, 12)), 560))
+        # The photograph as sharp as it was taken, 60 cm to a point, and the cars that it shows.
+        parked.add(i, aerial(f"air/fine-{i}.png", box, 2667, 2667), [(kind, line + [ROUND_PLANT - px, ROUND_PLANT - py]) for _, _, kind, line, _ in links], LOOK)
         # What is lower than the survey's least tree shows in the photograph only.
         bushes.add(i, LOOK)
 

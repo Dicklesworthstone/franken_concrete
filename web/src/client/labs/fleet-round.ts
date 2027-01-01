@@ -7,22 +7,28 @@
 import * as THREE from "three";
 import { YARD as STOCK } from "../../models/plant-yard";
 import type { Card } from "../../models/tree-cards";
+import { carsStanding, type Standing } from "../../models/cars-far";
 import type { Placement, Species } from "../../models/trees";
 import { cells, type Surroundings } from "../../records";
 import { M, type Land } from "./fleet-land";
 import { YARD } from "./fleet-marks";
 import { back, numbers } from "./fleet-net";
-import { CONCRETE, faces, HOUSE, inset, LAMP, type P, ROAD, SHOP } from "./fleet-walls";
+import { MIX, shining } from "./fleet-others";
+import { CONCRETE, faces, front, inset, LAMP, type P, ROAD } from "./fleet-walls";
 import type { Yard } from "./fleet-yards";
 import { clamp, mix, smooth } from "./stage";
 
-/** How far inside its edge a roof has its colour from, and how high and how thick the wall round a large flat one is, m. */
-const [INSIDE, RAIL, THICK] = [3.5, 0.7, 0.35];
+/** How far inside its edge a roof has its colour from, m. */
+const INSIDE = 3.5;
+/** How high and how thick the wall round a large flat roof is, and the flashing round a small one, m. */
+const [WALLED, FLASHED] = [[0.7, 0.35], [0.2, 0.2]] as const;
 /** Half the side of the piece of ground, m, as `data/make.py` cuts it, and the squares that it is drawn in. */
 const HALF = 800;
 const SQUARES = 128;
 /** How finely it is known where a road hides the ground, and how the lamps on it shine: 1.6 m. */
 const CELLS = 1024;
+/** The mark of a cooler on the roof before it, where a building has its kind (`data/tops.py`). */
+const BOX = 8;
 /** The lamps along a raised road, m: how far apart, how high, how far their arms reach, and how far their light does. */
 const LAMPS = { every: 48, high: 12, arm: 2.4, reach: 42 };
 type Point = readonly [number, number];
@@ -54,6 +60,8 @@ export interface Around {
   readonly woods: Card[];
   /** The trees at the fence, which are near enough to be modelled leaf by leaf. */
   readonly near: Placement[];
+  /** The cars that stand round it, which rise with its ground. */
+  readonly cars?: THREE.Group;
   /** Where its ground lies under a raised road, and the light of that road's lamps, over the same square as its photograph. */
   readonly under: THREE.Texture;
   /** Height of its ground at a place of the map, in map units, or nothing outside of it. */
@@ -152,9 +160,32 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
     qy += back(next());
     return [qx / 4 - HALF - ox, HALF + oy - qy / 4];
   };
+  /** What goes round a roof that ends level with its walls: so high over each corner, and so thick. Returns the corners inside it. */
+  const edged = (ring: readonly (readonly [number, number])[], tops: readonly number[], [up, thick]: readonly [number, number]) => {
+    const within = inset(ring, thick);
+    ring.forEach((q, i) => {
+      const j = (i + 1) % ring.length;
+      const [r, u, v] = [ring[j]!, within[i]!, within[j]!];
+      const [a, b] = [tops[i]!, tops[j]!];
+      built.lid([[q[0], a + up, q[1]], [r[0], b + up, r[1]], [v[0], b + up, v[1]], [u[0], a + up, u[1]]], CONCRETE);
+      built.face([[v[0], b, v[1]], [u[0], a, u[1]], [u[0], a + up, u[1]], [v[0], b + up, v[1]]], [0, 1, 2, 3].map(() => [0, 0, 0, CONCRETE] as const));
+    });
+    return within;
+  };
+  // The height of the last flat roof, for what stands on it. None if the plant's own yard is there.
+  let roof = NaN;
   for (let count = 0; ; count++) {
-    const kind = next();
-    if (Number.isNaN(kind)) break;
+    const mark = next();
+    if (Number.isNaN(mark)) break;
+    // What it is used for is in the same number as the form of its roof.
+    const [kind, use] = [mark % 16, mark >> 4];
+    if (kind === BOX) {
+      const where = spot();
+      const [w, d, turn, high] = [next() / 4, next() / 4, (next() / 256) * Math.PI, next() / 10];
+      if (!Number.isNaN(roof)) built.cooler(where, w, d, turn, roof, high, 0.02 + 0.96 * ((count * 0.61803399) % 1));
+      continue;
+    }
+    roof = NaN;
     if (count % 60 === 59) yield;
     // What tells one building from the next, from 0.02 to 0.98.
     const id = 0.02 + 0.96 * ((count * 0.61803399) % 1);
@@ -173,14 +204,16 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
       const low = base + eave;
       const top = low + rise;
       const tops = kind === 4 ? [low, top, top, low] : kind === 5 ? [top, low, low, top] : kind === 6 ? [low, low, top, top] : kind === 7 ? [top, top, low, low] : [low, low, low, low];
-      const what = (w * d > 420 || eave > 5.5 ? SHOP : HOUSE) + id;
+      const what = front(use, w * d, eave) + id;
       const at = (i: number) => [corner[i]![0], tops[i]!, corner[i]![1]] as const;
       for (let i = 0; i < 4; i++) {
         const j = (i + 1) % 4;
         // The ends under a gable run up to its ridge.
         const end = (kind === 1 && i % 2 === 1) || (kind === 2 && i % 2 === 0);
-        built.wall(corner[i]!, corner[j]!, base, 1.5, tops[i]!, tops[j]!, what, end ? top : undefined);
+        const rim = kind >= 4 ? FLASHED[0] : 0;
+        built.wall(corner[i]!, corner[j]!, base, 1.5, tops[i]! + rim, tops[j]! + rim, what, end ? top : undefined);
       }
+      if (kind >= 4) edged(corner, tops, FLASHED);
       // The colours of its corners, and of a place on its ridge.
       const clean = inset(corner, INSIDE);
       const [ca, cb] = [Math.max(0, a - INSIDE), Math.max(0, b - INSIDE)];
@@ -213,19 +246,12 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
     const [mx, mz] = [ring.reduce((v, q) => v + q[0], 0) / many, ring.reduce((v, q) => v + q[1], 0) / many];
     const base = foot(mx, mz);
     const top = base + tall;
-    const what = (Math.abs(turned) / 2 > 420 || tall > 5.5 ? SHOP : HOUSE) + id;
-    const wide = Math.abs(turned) / 2 > 420;
-    // A large flat roof lies behind a low wall.
-    const edge = wide ? top + RAIL : top;
-    const lid = wide ? inset(ring, THICK) : ring;
-    ring.forEach((q, i) => {
-      const j = (i + 1) % many;
-      built.wall(q, ring[j]!, base, 1.5, edge, edge, what);
-      if (!wide) return;
-      const [u, v] = [lid[i]!, lid[j]!];
-      built.lid([[q[0], edge, q[1]], [ring[j]![0], edge, ring[j]![1]], [v[0], edge, v[1]], [u[0], edge, u[1]]], CONCRETE);
-      built.wall(v, u, top, 0, edge, edge, CONCRETE);
-    });
+    roof = top;
+    const area = Math.abs(turned) / 2;
+    const what = front(use, area, tall) + id;
+    const rim = area > 420 ? WALLED : FLASHED;
+    ring.forEach((q, i) => built.wall(q, ring[(i + 1) % many]!, base, 1.5, top + rim[0], top + rim[0], what));
+    const lid = edged(ring, ring.map(() => top), rim);
     const clean = inset(ring, INSIDE);
     // Its sheets lie along its longest side.
     const sides = ring.map((q, i) => [ring[(i + 1) % many]![0] - q[0], q[1] - ring[(i + 1) % many]![1]] as const);
@@ -414,6 +440,25 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
     woods.push({ kind, x, y: foot(x, z), z, height: Math.min(2.5, crown * (1.05 + 0.4 * ((count * 0.5698403) % 1))), crown: crown * 1.12, yaw: count * 2.399963 });
     if (count % 2000 === 1999) yield;
   }
+  /* ---------- Parked cars ---------- */
+  read = numbers(rec.cars ?? "");
+  [qx, qy] = [0, 0];
+  const standing: Standing[] = [];
+  for (let count = 0; ; count++) {
+    const a = next();
+    if (Number.isNaN(a)) break;
+    const [x, z] = ((qx += back(a)), (qy += back(next())), [qx / 4 - HALF - ox, HALF + oy - qy / 4]);
+    const [turn, paint] = [(next() / 128) * Math.PI, next()];
+    if (off(x, z) < 4 || onWay(x, z, 4)) continue;
+    // A point of 0.6 m tells neither the body of a car nor which end is its front.
+    const [which, way_] = [(count * 0.7548777) % 1, (count * 0.5698403) % 1];
+    let left = which;
+    const kind = MIX.find(([, share]) => (left -= share) < 0)?.[0] ?? "sedan";
+    const color = new THREE.Color().setRGB((paint >> 8) / 15.5, ((paint >> 4) & 15) / 15.5, (paint & 15) / 15.5, THREE.SRGBColorSpace);
+    standing.push({ kind, x, y: foot(x, z), z, yaw: turn + Math.PI / 2 + (way_ < 0.5 ? Math.PI : 0), color });
+  }
+  const cars = standing.length ? carsStanding(standing) : undefined;
+  if (cars) shining(cars, land.sky.uSky!, land.sky.uDim!);
   near.sort((a, b) => a.off - b.off);
   for (const t of near.splice(60)) woods.push({ kind: KINDS.findIndex((k) => k.species === t.species), x: t.x, y: t.y!, z: t.z, height: t.height!, crown: t.crown!, yaw: t.yaw! });
 
@@ -425,6 +470,7 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
   ground.receiveShadow = stones.receiveShadow = stones.castShadow = true;
   ground.frustumCulled = stones.frustumCulled = false;
   group.add(ground, stones);
+  if (cars) group.add(cars);
   const shaded = new THREE.DataTexture(under, cellsOf, cellsOf, THREE.RGFormat);
   shaded.magFilter = shaded.minFilter = THREE.LinearFilter;
   shaded.needsUpdate = true;
@@ -432,6 +478,7 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
     group,
     woods,
     near,
+    cars,
     under: shaded,
     at(X, Z) {
       const [x, z] = [(X - place.x) / M, (Z - place.z) / M];
@@ -442,6 +489,7 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
       floor.dispose();
       blocks.dispose();
       shaded.dispose();
+      cars?.traverse((o) => o instanceof THREE.InstancedMesh && (o.geometry.dispose(), o.dispose()));
     },
   };
 }

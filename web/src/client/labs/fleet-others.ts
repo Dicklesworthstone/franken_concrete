@@ -7,7 +7,7 @@ import { M } from "./fleet-land";
 import type { meets, Net } from "./fleet-net";
 
 /** What people drive in Texas, roughly: the share of each body. */
-const MIX: readonly (readonly [CarKind, number])[] = [["pickup", 0.3], ["wagon", 0.35], ["sedan", 0.27], ["van", 0.08]];
+export const MIX: readonly (readonly [CarKind, number])[] = [["pickup", 0.3], ["wagon", 0.35], ["sedan", 0.27], ["van", 0.08]];
 /** Where those wait that nobody drives: too far down to be seen, m. */
 const AWAY = -4000;
 
@@ -25,7 +25,7 @@ export interface Others {
  * Lacquer and glass give back some of the sky over them: 4 % of it from straight above, and more the flatter one looks at
  * them (Schlick's formula for a layer with an index of refraction of 1.5). Without it a black car is a hole in the street.
  */
-function shining(group: THREE.Group, sky: THREE.IUniform, dim: THREE.IUniform) {
+export function shining(group: THREE.Group, sky: THREE.IUniform, dim: THREE.IUniform) {
   const made = new Map<THREE.Material, THREE.Material>();
   group.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || Array.isArray(o.material) || !["lacquer", "car glass"].includes(o.material.name)) return;
