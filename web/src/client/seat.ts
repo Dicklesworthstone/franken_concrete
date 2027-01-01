@@ -72,6 +72,8 @@ export function keepSeat() {
     if (off === undefined || Math.abs(off) <= (lost ? 2 : innerHeight * most)) return;
     lost = true;
     scrollBy({ top: off, behavior: "instant" });
+    // From now on this is as far down as a browser would leave the page.
+    [down, long] = [scrollY, tall()];
   };
   /**
    * On a slow computer the page hears of a new width before it hears that the reader has scrolled, and then the seat is an
@@ -85,7 +87,8 @@ export function keepSeat() {
   };
   const settled = () => {
     if (main.querySelector(`:is(${LATE}):not(.laid)`)) return void (rest = window.setTimeout(settled, 100));
-    back();
+    // The reader may have jumped somewhere and the page not have heard of it yet. They stay there.
+    if (!moved()) back();
     lost = false;
     rest = 0;
     sit();

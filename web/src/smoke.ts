@@ -1482,7 +1482,10 @@ async function ways(browser: Browser, name: string) {
   await Promise.all(
     ([[DESK, 40, [[1300, 900], [1200, 900], [1100, 900], [1440, 900]]], [PHONE, 200, [[844, 390], [390, 844]]]] as const).map(async ([size, most, steps]) => {
       const wide = size.viewport!.width;
-      const turned = await visit(browser, `${name} new width ${wide}`, "/", size);
+      // While `holds` is set, no script of the page hears that it has scrolled, as on a computer too busy to draw a picture.
+      const turned = await visit(browser, `${name} new width ${wide}`, "/", size, () =>
+        addEventListener("scroll", (e) => (window as any).holds && e.stopImmediatePropagation(), { capture: true }),
+      );
       const laid = () => turned.page.waitForFunction(() => !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)"));
       await laid();
       const top = () => turned.page.evaluate(() => Math.round(document.querySelector("#agents")!.getBoundingClientRect().top));
@@ -1544,6 +1547,23 @@ async function ways(browser: Browser, name: string) {
       });
       if (typeof strayed === "string") faults.push(`${name}: at ${wide} a reader who jumps down right after a new width is taken ${strayed}px`);
       else expect(Math.abs(strayed) < most, `${name}: at ${wide} the reader is ${strayed}px from their place when something above grew and shrank`);
+      // Who jumps down right after a new width stays there, even if the page comes to rest before it hears of the jump.
+      const taken = await turned.page.evaluate(async () => {
+        const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+        const agents = document.querySelector("#agents")!;
+        document.documentElement.style.overflowAnchor = "";
+        scrollTo({ top: 0, behavior: "instant" });
+        await wait(900);
+        Object.defineProperty(window, "innerWidth", { configurable: true, value: innerWidth - 20 });
+        dispatchEvent(new Event("resize"));
+        (window as any).holds = true;
+        agents.scrollIntoView({ block: "start", behavior: "instant" });
+        const aim = agents.getBoundingClientRect().top;
+        await wait(1600);
+        (window as any).holds = false;
+        return Math.round(agents.getBoundingClientRect().top - aim);
+      });
+      expect(Math.abs(taken) < most, `${name}: at ${wide} a reader who jumps down right after a new width is taken back ${taken}px when the page hears of it late`);
       await turned.done();
     }),
   );
