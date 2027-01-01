@@ -253,10 +253,13 @@ export interface Rail {
   /** The share of the drive's time that has gone by there, and the speed, m/s, if the drive took as long as it should. */
   t: Float32Array;
   v: Float32Array;
+  /** The kind of street. */
+  kind: Uint8Array;
   /** The height of the road, m, where it was surveyed, and otherwise NaN. Worked out when a truck is seen from near. */
   z?: Float32Array;
-  /** Metres. */
+  /** Metres, and the seconds it would take by the speeds above. The engine has its own time for it. */
   long: number;
+  took: number;
 }
 
 /** A line of places, each the mean of those up to `reach` steps to either side. Its ends stay where they are. */
@@ -327,8 +330,11 @@ export function rail(w: Way, gate: Gate, home: boolean): Rail {
   let time = 0;
   for (let i = 1; i < n; i++) t[i] = time += (2 * apart[i]!) / Math.max(0.3, v[i]! + v[i - 1]!);
   for (let i = 1; i < n; i++) t[i] = t[i]! / time;
-  return { at, t, v, long: (n - 1) * STEP };
+  return { at, t, v, kind, long: (n - 1) * STEP, took: time };
 }
+
+/** The kind of street so many metres along. */
+export const kindAt = (r: Rail, s: number) => r.kind[Math.round(clamp(s / STEP, 0, r.kind.length - 1))]!;
 
 export interface Ridden {
   /** The truck's own middle, metres east and north, and the way it faces. */
@@ -345,8 +351,10 @@ export interface Ridden {
   steer: number;
   /** The height of its road, m, or NaN where that is the ground's. */
   z: number;
+  /** The kind of its street, as in `Net.kind`. */
+  kind: number;
 }
-export const parked = (): Ridden => ({ x: 0, y: 0, dx: 0, dy: 1, gone: 0, v: 0, gain: 0, pull: 0, steer: 0, z: NaN });
+export const parked = (): Ridden => ({ x: 0, y: 0, dx: 0, dy: 1, gone: 0, v: 0, gain: 0, pull: 0, steer: 0, z: NaN, kind: 3 });
 
 const place = (r: Rail, s: number, out: [number, number]) => {
   const n = r.t.length;
@@ -377,6 +385,16 @@ export function standing(r: Rail, s: number, out: Ridden): Ridden {
   out.steer = Math.max(-MIXER.steerMax, Math.min(MIXER.steerMax, Math.atan2(Math.sin(turn), Math.cos(turn))));
   out.v = out.gain = out.pull = 0;
   out.z = r.z?.[Math.round(clamp(s / STEP, 0, r.z.length - 1))] ?? NaN;
+  out.kind = kindAt(r, s);
+  return out;
+}
+
+/** Where it goes from there: places every `leg` metres from `back` metres behind it on. */
+export function onwards(r: Rail, s: number, leg: number, back: number, out: Float32Array): Float32Array {
+  for (let i = 0; i < out.length / 2; i++) {
+    place(r, s - back + i * leg, ahead);
+    [out[i * 2], out[i * 2 + 1]] = ahead;
+  }
   return out;
 }
 

@@ -433,7 +433,8 @@ void main() {
   float shoulder = smoothstep(0.80 - w, 0.80 + w, x);
   float divide = big * (1.0 - smoothstep(0.05, 0.05 + w * 1.5, x)) * smoothstep(0.5, 0.12, w);
   vec3 c = mix(vec3(0.50, 0.47, 0.42), vec3(0.19, 0.18, 0.165), max(shoulder, divide * 0.8)) * mix(0.74, 1.0, big);
-  c = c * (uBeam + uSky) * 0.86 * uDim + mix(vec3(1.0, 0.50, 0.18), vec3(1.0, 0.66, 0.34), big) * (0.62 + 0.75 * big) * uNight * (1.0 - 0.6 * x * x);
+  // After dark it lies under its lamps, and what is brighter on it are the cars.
+  c = c * (uBeam + uSky) * 0.86 * uDim + mix(vec3(1.0, 0.50, 0.18), vec3(1.0, 0.58, 0.25), big) * (0.62 + 0.16 * big) * uNight * (1.0 - 0.6 * x * x);
   float a = (1.0 - smoothstep(1.0 - 1.4 * w, 1.0, x)) * mix(0.72, 0.95, big);
   // The fine photograph has the roads themselves in it.
   gl_FragColor = vec4(c, a * inside(vAt) * (1.0 - close(vAt)));

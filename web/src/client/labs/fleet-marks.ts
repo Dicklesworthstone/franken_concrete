@@ -156,10 +156,10 @@ export function paving() {
   const f = (v: number) => v.toFixed(1);
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uTrue, uRaise });
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOwn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOwn = position;");
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aCut; varying vec3 vOwn, vCut;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOwn = position; vCut = aCut;");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
-uniform float uTrue, uRaise; varying vec3 vOwn; float wet;
+uniform float uTrue, uRaise; varying vec3 vOwn, vCut; float wet;
 float yh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float yn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(yh(i), yh(i + vec2(1.0, 0.0)), f.x), mix(yh(i + vec2(0.0, 1.0)), yh(i + 1.0), f.x), f.y); }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
@@ -194,6 +194,8 @@ float yn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     c *= 1.0 - joint;
     // Its edge crumbles into gravel.
     float edge = min(min(p.x - ${f(YARD.west)}, ${f(YARD.east)} - p.x), min(p.y - ${f(YARD.south)}, ${f(YARD.north)} - p.y));
+    // A road that passes takes a corner of it.
+    if (vCut.z > 0.0) edge = min(edge, vCut.z - dot(p, vCut.xy));
     float left = edge - (yn(p * 0.35) * 2.6 + yn(p * 1.9) * 0.9) * uTrue;
     // Gravel lies over it there, thinner and thinner, so that nobody could say where it ends.
     if (uTrue > 0.0) diffuseColor.a = mix(1.0, smoothstep(0.0, 1.0, (left + 1.5 * (yn(p * 2.3) - 0.5)) / 3.4), uTrue);
@@ -226,7 +228,7 @@ export function pools(most: number) {
   const shape = new THREE.InstancedBufferGeometry();
   shape.setAttribute("position", plane.getAttribute("position"));
   shape.setIndex(plane.index);
-  // Middle and heading, then the size along and across and whether it is long, then the light.
+  // Middle and heading, then the size along and across, whether it is long and how much it climbs, then the light.
   const own = (["aPlace", "aSize", "aLight"] as const).map((name, i) => {
     const a = new THREE.InstancedBufferAttribute(new Float32Array(most * [4, 4, 3][i]!), [4, 4, 3][i]!).setUsage(THREE.DynamicDrawUsage);
     shape.setAttribute(name, a);
@@ -242,12 +244,14 @@ export function pools(most: number) {
       vertexShader: `
 attribute vec4 aPlace, aSize; attribute vec3 aLight; varying vec2 vAt; varying float vLong; varying vec3 vLight;
 void main() {
-  // aPlace: x, y, z and the turn about the vertical. aSize: half its width, half its length, and 1 for a beam.
+  // aPlace: x, y, z and the turn about the vertical. aSize: half its width, half its length, 1 for a beam, and how much the ground climbs along it.
   vAt = position.xz; vLong = aSize.z; vLight = aLight;
   float s = sin(aPlace.w), c = cos(aPlace.w);
   vec2 p = position.xz * aSize.xy;
-  vec4 at = vec4(aPlace.x + p.x * c + p.y * s, aPlace.y, aPlace.z - p.x * s + p.y * c, 1.0);
-  gl_Position = projectionMatrix * modelViewMatrix * at; gl_Position.z -= 0.0010 * gl_Position.w;
+  vec4 at = vec4(aPlace.x + p.x * c + p.y * s, aPlace.y + p.y * aSize.w, aPlace.z - p.x * s + p.y * c, 1.0);
+  gl_Position = projectionMatrix * modelViewMatrix * at;
+  // Over the map it must clear the hills, and on a street it must stay under the cars.
+  gl_Position.z -= (aSize.x < 0.07 ? 0.00025 : 0.0010) * gl_Position.w;
 }`,
       fragmentShader: `
 varying vec2 vAt; varying float vLong; varying vec3 vLight;
@@ -266,10 +270,10 @@ void main() {
   let n = 0;
   return {
     mesh,
-    put(x: number, y: number, z: number, turn: number, wide: number, long: number, beam: boolean, color: THREE.Color, strength: number) {
+    put(x: number, y: number, z: number, turn: number, wide: number, long: number, beam: boolean, color: THREE.Color, strength: number, climb = 0) {
       if (n >= most || strength < 0.004) return;
       place.setXYZW(n, x, y, z, turn);
-      size.setXYZW(n, wide, long, beam ? 1 : 0, 0);
+      size.setXYZW(n, wide, long, beam ? 1 : 0, climb);
       light.setXYZ(n, color.r * strength, color.g * strength, color.b * strength);
       n++;
     },

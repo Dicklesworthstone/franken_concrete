@@ -1858,24 +1858,33 @@ def streets_of(town):
 
 
 def driven(town):
-    """Places ten metres apart along every street that the shortest way from a plant to a home takes, and along all streets."""
+    """
+    Places ten metres apart along every street that a truck takes from a plant to a home or back, and along all streets.
+    Trucks keep to the way that each road is driven, as `shortest` in `fleet-net.ts` has them do: see `traffic.py`.
+    """
     xy, links = streets_of(town)
     n = len(xy)
+    only = np.frombuffer(base64.b64decode(json.loads((HERE / "traffic.json").read_text())["flow"]), "uint8") >> 6
+    assert len(only) == len(links)
     best = {}
-    for i, (a, b, *_, long) in enumerate(links):
-        for pair in ((a, b), (b, a)):
-            if pair not in best or links[best[pair]][4] > long:
-                best[pair] = i
+    for i, (a, b, kind, _, long) in enumerate(links):
+        for way, pair in ((1, (a, b)), (2, (b, a))):
+            wrong = only[i] not in (0, way)
+            cost = long * (25 if wrong else 1) + (4000 if wrong and kind == 4 else 0)
+            if pair not in best or best[pair][0] > cost:
+                best[pair] = cost, i
     rows, cols = np.array(list(best)).T
-    net = scipy.sparse.csr_matrix(([links[i][4] for i in best.values()], (rows, cols)), shape=(n, n))
+    net = scipy.sparse.csr_matrix(([cost for cost, _ in best.values()], (rows, cols)), shape=(n, n))
     roots = [p[0] for p in town["plants"]]
-    _, before = scipy.sparse.csgraph.dijkstra(net, indices=roots, return_predecessors=True)
     used = set()
-    for root, to in zip(roots, before):
-        for home in {h[0] for h in town["homes"]}:
-            while home != root:
-                used.add(best[int(to[home]), home])
-                home = int(to[home])
+    for home_, lines in ((False, net), (True, net.T.tocsr())):
+        _, before = scipy.sparse.csgraph.dijkstra(lines, indices=roots, return_predecessors=True)
+        for root, to in zip(roots, before):
+            for home in {h[0] for h in town["homes"]}:
+                while home != root:
+                    came = int(to[home])
+                    used.add(best[(home, came) if home_ else (came, home)][1])
+                    home = came
 
     def dots(line):
         gone = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])

@@ -264,12 +264,18 @@ export interface Tape {
   months: string[];
   series: Record<string, { past: number[]; empirical: number[]; naive?: number[]; values: string[]; sha: string; at: string; month: string; cutoff: string }>;
 }
+/** How many vehicles a day go over each of the streets in `Town.links`, and the share of them in each hour. `data/traffic.py` names the sources. */
+export interface Counts {
+  hours: number[];
+  flow: string;
+}
 /** The plants of San Antonio, by their number in `Town.plants`. */
 export const ROUNDS = ["round-0", "round-1", "round-2", "round-3", "round-4", "round-5", "round-6"] as const;
 interface Files extends Record<(typeof ROUNDS)[number], Surroundings> {
   pittsburgh: City;
   country: Country;
   "san-antonio": Town;
+  traffic: Counts;
   tape: Tape;
   /** `archive/twin/plants.json`, `terminals.json`, `ash.json`, `weather.json` and `haul.json`, and the published kiln `workers/fsim/reference/kiln-mugher.json`. */
   plants: any;

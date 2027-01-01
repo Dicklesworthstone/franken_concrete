@@ -4,11 +4,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { daylight } from "./client/labs/fleet-land";
 import { slabOf } from "./client/labs/fleet-marks";
-import { gateway, lineOf, meets, nearest, registered, shortest, type Spot, unpack, way } from "./client/labs/fleet-net";
+import { gateway, lineOf, meets, nearest, registered, shortest, type Spot, type Tree, unpack, way } from "./client/labs/fleet-net";
 import { gatesOf, HALF, parked, rail, ridden, setBack, standing } from "./client/labs/fleet-rail";
 import { fence, fromStone } from "./client/labs/fleet-round";
 import { YARDS } from "./client/labs/fleet-yards";
 import { MIXER } from "./models/mixer-size";
+import { bytes } from "./records";
 
 const read = (path: string) => JSON.parse(readFileSync(join(import.meta.dir, path), "utf8"));
 const finish = <T>(steps: Generator<void, T>): T => {
@@ -22,7 +23,9 @@ const table = read("../../archive/twin/ground.json");
 const net = finish(unpack(town));
 const joints = meets(net);
 const gates = town.plants.map(([, , x, y]: number[], p: number) => gateway(net, YARDS[p]!.out.map(([a, b]) => [x! + a, y! + b] as const)));
-const trees = gates.map(({ starts }: ReturnType<typeof gateway>) => finish(shortest(net, joints, starts)));
+const flow = bytes(read("../data/traffic.json").flow);
+/** As the scene draws them: with the traffic, out from each plant and home to it. */
+const [trees, homeward] = [false, true].map((back) => gates.map(({ starts }: ReturnType<typeof gateway>) => finish(shortest(net, joints, starts, flow, back)))) as [Tree[], Tree[]];
 
 test("the drawn way from every plant to every home is as long as the engine’s", () => {
   expect([town.plants.length, town.homes.length]).toEqual([table.plants.length, table.homes.length]);
@@ -38,6 +41,31 @@ test("the drawn way from every plant to every home is as long as the engine’s"
   expect(most).toBeLessThan(2);
 });
 
+test("no truck drives against the traffic, neither out nor home, and its way is hardly longer for it", () => {
+  const longer: number[] = [];
+  town.plants.forEach((_: unknown, p: number) => {
+    const { starts } = gates[p] as ReturnType<typeof gateway>;
+    const any = finish(shortest(net, joints, starts));
+    for (const [tree, back] of [[trees[p]!, false], [homeward[p]!, true]] as const)
+      for (const home of town.homes) {
+        let at = home[0];
+        for (let i = tree.by[at]!; i >= 0; i = tree.by[at]!) {
+          const before = net.from[i] === at ? net.to[i]! : net.from[i]!;
+          const only = flow[i]! >> 6;
+          // 1 is the way that its line runs, and on the way home it is driven towards the plant.
+          expect(!only || (only === 1) === ((net.from[i] === before) !== back), `plant ${p}, ${home}, ${back ? "home" : "out"}, street ${i}`).toBe(true);
+          at = before;
+        }
+        longer.push(tree.far[home[0]]! / any.far[home[0]]!);
+        // A few short ones have to go round by the next crossing of a divided road.
+        expect(tree.far[home[0]]! - any.far[home[0]]!, `plant ${p} and ${home}`).toBeLessThan(3000);
+      }
+  });
+  longer.sort((a, b) => a - b);
+  expect(longer[longer.length >> 1]).toBeLessThan(1.01);
+  expect(longer[Math.floor(longer.length * 0.98)]).toBeLessThan(1.06);
+});
+
 test("a truck leaves by its plant's own drive, and from there on it keeps to the pavement", () => {
   const length = (line: readonly Spot[]) => line.reduce((sum, p, k) => sum + (k ? Math.hypot(p[0] - line[k - 1]![0], p[1] - line[k - 1]![1]) : 0), 0);
   town.plants.forEach(([, , px, py]: number[], p: number) => {
@@ -51,7 +79,7 @@ test("a truck leaves by its plant's own drive, and from there on it keeps to the
       for (let k = 1; k < line.length; k++) near.push([line[k - 1]!, line[k]!, HALF[net.kind[i]!]!]);
     }
     for (let k = p; k < town.homes.length; k += 23) {
-      const w = way(net, trees[p], starts, town.homes[k]);
+      const w = way(net, trees[p]!, starts, town.homes[k]);
       const r = rail(w, gatesOf(net, joints, [town.homes[k]])[0]!, false);
       const o = parked();
       for (let s = length(drive) + 9; s < Math.min(500, r.long / 2); s += 4) {
@@ -96,9 +124,9 @@ test("a drive never jumps, never asks for more than the front wheels turn, and s
   for (let k = 0; k < town.homes.length; k += 7) {
     const p = k % town.plants.length;
     const home = town.homes[k];
-    const w = way(net, trees[p], gates[p].starts, home);
     const [gate] = gatesOf(net, joints, [home]);
     for (const back of [false, true]) {
+      const w = way(net, (back ? homeward : trees)[p]!, gates[p].starts, home);
       const r = rail(w, gate!, back);
       const name = `plant ${p} and ${home}${back ? ", on the way back" : ""}`;
       let step = 0;

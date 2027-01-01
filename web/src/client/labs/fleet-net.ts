@@ -159,7 +159,13 @@ export function meets(net: Net): { start: Uint32Array; list: Uint32Array } {
   }
   return { start, list };
 }
-export function* shortest(net: Net, { start, list }: ReturnType<typeof meets>, starts: readonly Pick<Start, "node" | "gap">[]): Generator<void, Tree> {
+/** What it costs to go against the traffic, in lengths of the street, and through a joint of a freeway the wrong way, m. */
+const [AGAINST, THROUGH] = [25, 4000];
+/**
+ * With `flow`, the bytes of `traffic.json`, trucks keep to the way that each road is driven, `back` on the ways that lead to
+ * the start. Against it is dear and not forbidden, so that a gap in the map leaves no place without a way. `far` is then that cost.
+ */
+export function* shortest(net: Net, { start, list }: ReturnType<typeof meets>, starts: readonly Pick<Start, "node" | "gap">[], flow?: Uint8Array, back = false): Generator<void, Tree> {
   const far = new Float64Array(net.x.length).fill(Infinity);
   const by = new Int32Array(net.x.length).fill(-1);
   // A heap of places by distance. A place may be in it several times, and only the nearest counts.
@@ -199,8 +205,11 @@ export function* shortest(net: Net, { start, list }: ReturnType<typeof meets>, s
     if (d > far[a]!) continue;
     for (let k = start[a]!; k < start[a + 1]!; k++) {
       const i = list[k]!;
-      const b = net.from[i] === a ? net.to[i]! : net.from[i]!;
-      const there = d + net.long[i]!;
+      const on = net.from[i] === a;
+      const b = on ? net.to[i]! : net.from[i]!;
+      const only = flow ? flow[i]! >> 6 : 0;
+      const wrong = only > 0 && (only === 1) !== (on !== back);
+      const there = d + net.long[i]! * (wrong ? AGAINST : 1) + (wrong && net.kind[i] === 4 ? THROUGH : 0);
       if (there >= far[b]!) continue;
       far[b] = there;
       by[b] = i;
@@ -228,9 +237,11 @@ type Door = [node: number, gap: number, x: number, y: number];
 /** From a plant to a site: out by one of the ways it may start, along the streets, and across to the site. */
 export function way(net: Net, tree: Tree, starts: readonly Start[], site: Door): Way {
   const streets: number[] = [];
+  let long = site[1];
   let at = site[0];
   for (let i = tree.by[at]!; i >= 0; i = tree.by[at]!) {
     streets.push(i);
+    long += net.long[i]!;
     at = net.to[i] === at ? net.from[i]! : net.to[i]!;
   }
   const start = starts.find((s) => s.node === at && s.gap === tree.far[at]);
@@ -252,7 +263,7 @@ export function way(net: Net, tree: Tree, starts: readonly Start[], site: Door):
   step([site[2], site[3]], 3);
   const time = t.at(-1)! || 1;
   const roads = start.street < 0 ? streets : [start.street, ...streets];
-  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t, (v) => v / time), kind: Uint8Array.from(kind), roads, long: tree.far[site[0]]! + site[1] };
+  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t, (v) => v / time), kind: Uint8Array.from(kind), roads, long: long + start.gap };
 }
 
 /** Where a drive has got to after a share of its time, and which way it heads, as metres and a unit step. */

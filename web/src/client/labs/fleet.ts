@@ -17,16 +17,19 @@ import { feeding, type Yard as Stock, yardInSteps } from "../../models/plant-yar
 import { type Book, pictureBook } from "../../models/tree-cards";
 import { type Forest, type ForestOptions, makeForest, prepareTrees } from "../../models/trees";
 import { slowly } from "../../models/slowly";
-import { records, ROUNDS } from "../../records";
+import { bytes, records, ROUNDS } from "../../records";
 import { DAWN, DUSK, ends, type Fleet } from "../../scenarios/fleet";
 import { columns } from "./country-marks";
 import { poursOf, siteAt, stayAt, staysOf, type Site, type Stay } from "./fleet-day";
+import { BACK, LEG, type Mixer, PLACES } from "./fleet-cars";
+import { type Flow, flowInSteps } from "./fleet-flow";
 import { M, makeLand } from "./fleet-land";
 import { makeMiddle } from "./fleet-middle";
 import { EMPTY, frame, FULL, herd, paving, pools, route, slabOf, smallMixer, stamps, trails, YARD, yard } from "./fleet-marks";
 import { along, gateway, meets, shortest, unpack, way, type Tree, type Way } from "./fleet-net";
-import { gatesOf, parked, type Rail, rail, ridden, type Ridden, setBack, standing } from "./fleet-rail";
-import { climbs } from "./fleet-rise";
+import { gatesOf, onwards, parked, type Rail, rail, ridden, type Ridden, setBack, standing } from "./fleet-rail";
+import { type Others, othersInSteps } from "./fleet-others";
+import { climbs, heightOn } from "./fleet-rise";
 import { type Lot, makeRide, type Ride } from "./fleet-ride";
 import { type Around, KINDS, makeRound } from "./fleet-round";
 import { CHUTE_AT, type SiteWorks, siteInSteps, TRUCK_AT } from "./fleet-site";
@@ -73,14 +76,16 @@ const yards = (halves: number) => (halves / 2).toFixed(1).replace(".0", "");
 export default async function (stage: Stage, choose: (values: Record<string, unknown>) => void, tell: (now: Record<string, unknown>) => void): Promise<Lab> {
   const r = room(stage, { fov: 28, sway: 1.2, rise: [12, 84], offset: (narrow) => (narrow ? [0, 0.02] : [0.004, 0.03]), exposure: 1.12, zoom: [0.22, 1.25], depth: 1600 });
   const light = r.detail === "light";
-  const [town, above_] = await Promise.all([records.load("san-antonio"), photo(light ? "san-antonio-small" : "san-antonio")]);
+  const [town, counts, above_] = await Promise.all([records.load("san-antonio"), records.load("traffic"), photo(light ? "san-antonio-small" : "san-antonio")]);
   const net = await slowly(unpack(town));
   const land = await slowly(makeLand(town, net, above_, light));
   const between = makeMiddle(town, land, above_, r, light);
   const joints = meets(net);
   const gates = town.plants.map(([, , x, y], i) => gateway(net, YARDS[i]!.out.map(([dx, dy]) => [x + dx, y + dy] as const)));
-  const trees: Tree[] = [];
-  for (const { starts } of gates) trees.push(await slowly(shortest(net, joints, starts)));
+  /** From each plant to everywhere, and back to it: a freeway has a side for each. */
+  const trees: [out: Tree, home: Tree][] = [];
+  const driven = bytes(counts.flow);
+  for (const { starts } of gates) trees.push([await slowly(shortest(net, joints, starts, driven)), await slowly(shortest(net, joints, starts, driven, true))]);
   const sun = new THREE.DirectionalLight("#fff", 1);
   const air = new THREE.HemisphereLight("#b3c4e0", "#6a5a46", 1);
   const [blue, sodium] = [air.color.clone(), new THREE.Color("#a08262")];
@@ -128,12 +133,13 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const doors = new Map(town.homes.map((h) => [`${h[2]},${h[3]}`, h]));
   const ways = new Map<string, Way>();
   let day: Fleet;
-  const wayOf = (plant: number, order: number): Way => {
+  const wayOf = ({ plant, order, phase }: Stay): Way => {
+    const home = phase === "home" ? 1 : 0;
     const [x, y] = day.orders[order]!;
-    const name = `${plant} ${x},${y}`;
+    const name = `${plant} ${home} ${x},${y}`;
     let w = ways.get(name);
     if (!w) {
-      ways.set(name, (w = way(net, trees[plant]!, gates[plant]!.starts, doors.get(`${x},${y}`)!)));
+      ways.set(name, (w = way(net, trees[plant]![home], gates[plant]!.starts, doors.get(`${x},${y}`)!)));
     }
     return w;
   };
@@ -243,6 +249,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let railed = 0;
   const rails = new Map<string, Rail>();
   const [rolled, spare] = [parked(), parked()];
+  /** The rail of the truck that was placed last. */
+  let under: Rail | undefined;
   const onRail = (m: Ridden, out: Pose) => {
     [out.x, out.z, out.dx, out.dz, out.k] = [land.X(m.x), land.Z(m.y), m.dx, -m.dy, size.truck];
     out.deck = Number.isNaN(m.z) ? undefined : m.z;
@@ -254,9 +262,9 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const home = s.phase === "home";
     const name = `${s.phase} ${s.plant} ${s.order}`;
     let own = rails.get(name);
-    if (!own) rails.set(name, (own = rail(wayOf(s.plant, s.order), lots[s.order]!.gate, home)));
+    if (!own) rails.set(name, (own = rail(wayOf(s), lots[s.order]!.gate, home)));
     if (!own.z && ride?.rises.size) {
-      const { roads } = wayOf(s.plant, s.order);
+      const { roads } = wayOf(s);
       own.z = climbs(own.at, home ? [...roads].reverse() : roads, net, ride.rises);
     }
     const rear = home || !after ? 0 : Math.min(0.2, 30 / (s.to - s.from));
@@ -269,6 +277,9 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       return out;
     }
     ridden(own, run, rolled);
+    // The drive takes as long as the engine says, which is often less than these streets would have it, and the cars must know how fast a mixer comes.
+    rolled.v *= own.took / ((s.to - s.from) * (1 - rear));
+    under = own;
     // The curves between the drive and a place in the yard, where a truck comes onto it and where it leaves it.
     const [out_, in_] = YARDS[s.plant]!.turns;
     const lead = Math.min(home ? 24 : out_, own.long * 0.4);
@@ -302,7 +313,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     }
     const [before, after] = [stays[i - 1], stays[i + 1]];
     if (driving(s)) {
-      const w = wayOf(s.plant, s.order);
+      const w = wayOf(s);
       const share = clamp((second - s.from) / (s.to - s.from));
       // Out of the yard and in at the gate, over the size that these are drawn.
       const reach = Math.min(0.42, (75 * size.place) / w.long);
@@ -323,6 +334,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const small = herd(smallMixer(), metal, trucks);
   const paved = paving();
   const yards_ = herd(yard(), paved.material, plants.length);
+  yards_.mesh.geometry.setAttribute("aCut", new THREE.InstancedBufferAttribute(Float32Array.from(plants.flatMap((_, i) => YARDS[i]!.cut ?? [0, 0, 0])), 3));
   const model = await slowly(plantInSteps({ detail: "light", bare: true, noWash: true }));
   const works = stamps(model.group, plants.length);
   const most = 48;
@@ -331,7 +343,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const edges = herd(frame(0.055), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false }), most + plants.length, true);
   edges.mesh.renderOrder = 3;
   yards_.mesh.renderOrder = 2.5;
-  const lamps = pools(trucks * 2 + most + plants.length);
+  const lamps = pools(trucks * 2 + most + plants.length + 6 * (light ? 26 : 90));
   const tails = trails(trucks, light ? 12 : 20);
   const road = route(1600);
   r.scene.add(yards_.mesh, works.group, small.mesh, forms.mesh, poured.mesh, edges.mesh, lamps.mesh, tails.mesh, road.mesh);
@@ -344,6 +356,27 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const [REAL, PLAIN] = light ? [4, 0] : [7, 18];
   /** Sites at their true size, with their forms, their pump and their crew: the one that the truck goes to, and the nearest of the others. */
   const grounds: { made: SiteWorks; at: number }[] = [];
+  /** The cars round the truck that the camera rides along with, once they are built, and the mixers that they make way for. */
+  let others: Others | undefined;
+  const mixers: Mixer[] = [];
+  /** The trucks on the road near the one that the camera rides with, and the second that the cars have got to. */
+  const company: number[] = [];
+  let carried = NaN;
+  const mixersAt = (second: number) => {
+    mixers.length = 0;
+    for (const i of company) {
+      under = undefined;
+      locate(all[i]!, now[i]!, second, past, true);
+      const on = under as Rail | undefined;
+      if (on) mixers.push({ x: past.x / M, y: -past.z / M, dx: past.dx, dy: -past.dz, v: rolled.v, apart: rolled.kind % 2 === 0, way: onwards(on, rolled.gone, LEG, BACK, new Float32Array(PLACES * 2)) });
+    }
+  };
+  const heightAt = (x: number, y: number, street: number, share: number) => {
+    const z = ride && heightOn(ride.rises, street, share);
+    return ground(land.X(x), land.Z(y), z === undefined ? undefined : ride!.level(z));
+  };
+  /** The city's other traffic, once it has come, and how far it has come in. */
+  let [flow, flows]: [Flow | undefined, number] = [undefined, 0];
   /** The stone of the plant that the camera is at: its bays, the hopper, and the loader at work between them. */
   let stock: { made: Stock; group: THREE.Group; clock: number; lit: boolean } | undefined;
 
@@ -394,6 +427,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const upright = V(0, 1, 0);
   const tone = new THREE.Color();
   const [go, wait, done, faint, white, wet, dry] = ["#2ee6c0", "#ff4a2e", "#8fb7b0", "#4d5a66", "#ffe9c8", "#7c817f", "#c4c6c1"].map((c) => new THREE.Color(c)) as [THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color];
+  const rear = new THREE.Color("#ff2a14");
   const line = new Float32Array(tails.steps * 3);
   const past = pose();
   const eye = V(0, 0, 0);
@@ -469,6 +503,12 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       const n = (now[i] = stayAt(stays, second));
       if (stays[n]!.phase === "chute") loading.add(stays[n]!.plant);
     });
+    if (flow) {
+      flows = Math.min(1, flows + (r.still ? 1 : s * 1.2));
+      // Lower down the photograph has cars of its own, and a mark for twenty would be as long as a street.
+      flow.set(second, from / (r.camera.projectionMatrix.elements[5]! * r.tall() * 0.5), flows * clamp((from - 24) / 70));
+    }
+
     const u = size.place * M;
     // At its true size a yard lies in the ground, and no frame marks it.
     const real_ = (paved.uTrue.value = look === "city" ? 0 : clamp((2 - size.place) / 0.8));
@@ -556,7 +596,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     /* Trucks. */
     eye.copy(r.camera.position);
     const tall = r.camera.projectionMatrix.elements[5]! * r.tall() * 0.5;
-    near.length = 0;
+    near.length = company.length = 0;
     // From up close a truck is seen by its own paint. On the way up its light and its trail come on as it gets small.
     const lit = look === "city" ? smooth(clamp(Math.log(from / 4) / Math.log(15))) : 0;
     const step = 20 * (size.truck / 62) * (20 / tails.steps);
@@ -567,7 +607,10 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       const close = railed > 0 && [subject, riding].some((k) => i === k || (k >= 0 && Math.hypot(p.x - poses[k]!.x, p.z - poses[k]!.z) < 14));
       locate(stays, n, second, p, close);
       if (close) {
-        if (driving(s)) Object.assign((moving[i] ??= parked()), rolled);
+        if (driving(s)) {
+          Object.assign((moving[i] ??= parked()), rolled);
+          company.push(i);
+        }
         else if (moving[i]) moving[i]!.v = moving[i]!.gain = moving[i]!.pull = 0;
         // Where the ground hasn't come up yet the road goes on as it was.
         if (i === subject && landed && !ride!.ready(p.x / M, -p.z / M)) p.y = held;
@@ -580,7 +623,14 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       if (!driving(s)) return;
       const color = s.load[0] ? FULL : EMPTY;
       const [t, ku] = [Math.atan2(p.dx, p.dz), p.k * M];
-      lamps.put(p.x + p.dx * 14 * ku, p.y + Math.min(0.02, 0.3 * ku), p.z + p.dz * 14 * ku, t, 6 * ku, 11 * ku, true, white, 1.1 * night);
+      // Its light lies on the road, which climbs or falls ahead of it.
+      let climb = 0;
+      if (close && night > 0.02 && moving[i] && moving[i]!.v > 2) {
+        locate(stays, n, Math.min(s.to, second + 16 / moving[i]!.v), past, true);
+        const far = Math.hypot(past.x - p.x, past.z - p.z);
+        if (far > 4 * M) climb = clamp((past.y - p.y) / far + 0.12, 0, 0.24) - 0.12;
+      }
+      lamps.put(p.x + p.dx * 14 * ku, p.y + Math.min(0.02, 0.3 * ku) + climb * 14 * ku, p.z + p.dz * 14 * ku, t, 6 * ku, 11 * ku, true, white, mix(1.1, 0.6, close ? railed : 0) * night, climb);
       if (!lit) return;
       for (let j = 0; j < tails.steps; j++) {
         locate(stays, n, Math.max(s.from, second - j * step), past);
@@ -591,6 +641,36 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       tails.put(line, 1.25 * ku, color, 1.15 * lit);
       lamps.put(p.x, p.y + 0.02, p.z, t, 8 * ku, 8 * ku, false, color, 0.5 * lit);
     });
+    /* Everybody else on the road. */
+    if (others) {
+      const around_ = riding >= 0 ? poses[riding]! : undefined;
+      others.group.visible = !!around_ && !!ride && ride.shown > 0.5;
+      if (others.group.visible) {
+        // Where pictures come seldom the cars catch up in small steps, each with the mixers where they were then.
+        const late = second - carried;
+        carried = second;
+        const steps = late > 0 && late < 4 ? Math.ceil(late / 0.25) : 1;
+        for (let k = steps - 1; k >= 0; k--) {
+          const then = k ? second - (late * k) / steps : second;
+          mixersAt(then);
+          others.step(then, around_!.x / M, -around_!.z / M, mixers);
+        }
+        others.show(heightAt);
+        if (night > 0.02)
+          others.each((x, y, z, t, climb, long, half) => {
+            const [dx, dz] = [Math.sin(t), Math.cos(t)];
+            const put_ = (ahead: number, aside: number, up: number, wide: number, reach: number, beam: boolean, color: THREE.Color, strength: number) =>
+              lamps.put(x + (dx * ahead + dz * aside) * M, y + (up + climb * ahead) * M, z + (dz * ahead - dx * aside) * M, t, wide * M, reach * M, beam, color, strength * night, climb);
+            put_(long / 2 + 9, 0, 0.03, 4.2, 9.4, true, white, 0.34);
+            put_(-long / 2 - 0.5, 0, 0.03, 1.5, 1.3, false, rear, 0.3);
+            // The lamps themselves, which are what one sees of a car in the dark.
+            for (const side of [-1, 1]) {
+              put_(long / 2 + 0.04, side * (half - 0.24), 0.7, 0.42, 0.42, false, white, 1.6);
+              put_(-long / 2 - 0.02, side * (half - 0.2), 0.86, 0.34, 0.3, false, rear, 1.5);
+            }
+          });
+      }
+    }
     near.sort((x, y) => x[0] - y[0]);
     const close = new Set(near.slice(0, REAL).map(([, i]) => i));
     // Those behind them are of a plainer build.
@@ -620,7 +700,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     // It lies over the ground, and further down it would cross the truck's wheels.
     road.uniforms.uShow.value = own && driving(own) ? Math.min(1 - truth, smooth(clamp((drawnAt - 5) / 8))) : 0;
     if (own && driving(own)) {
-      const w = wayOf(own.plant, own.order);
+      const w = wayOf(own);
       const home = own.phase === "home";
       const name = `${own.phase} ${own.plant} ${own.order}`;
       if (name !== laid) {
@@ -665,7 +745,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     shape.drum = (pouring ? -2.2 : s.phase === "chute" ? 2.6 : load > 0 ? 1 : 0) * drum + i;
     shape.load = load;
     const m = truth ? moving[i] : undefined;
-    shape.distance = m ? m.gone : driving(s) ? (wayOf(s.plant, s.order).long * share) / Math.max(1, size.truck) : 0;
+    shape.distance = m ? m.gone : driving(s) ? (wayOf(s).long * share) / Math.max(1, size.truck) : 0;
     shape.steer = m ? m.steer : 0;
     shape.roll = m && i === subject ? lean.roll : 0;
     shape.pitch = m && i === subject ? lean.pitch : 0;
@@ -683,14 +763,15 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
 
   /* ---------- Where to look from ---------- */
   const middle = V(land.X(-2600), land.at(land.X(-2600), land.Z(-1200)), land.Z(-1200));
-  /** The plant with most going on, or the loaded truck that has farthest to go. */
+  /** The plant with most going on, or the loaded truck that has farthest to go. With none of those out it is one at work on a site, and then one on its way home. */
   const best = (look: Scene["look"]) => {
     const busy = all.map((stays) => stays[stayAt(stays, second)]!);
     if (look === "plant") {
       const count = plants.map((_, p) => busy.filter((s) => s.plant === p && /line|chute|rack/.test(s.phase)).length);
       return count.indexOf(Math.max(...count));
     }
-    const left = busy.map((s) => (s.phase === "out" ? s.to - second : -1));
+    const order: readonly Stay["phase"][] = ["home", "wash", "wait", "pour", "out"];
+    const left = busy.map((s) => (order.includes(s.phase) ? order.indexOf(s.phase) * 1e6 + s.to - second : -1));
     return left.indexOf(Math.max(...left));
   };
   const viewOf = (s: Scene): Look | (() => Look) => {
@@ -833,6 +914,13 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       ride = makeRide(town, net, land, YARDS, gates.map((g) => g.drive), () => lots, fog, pictured, r.prepare, light);
       ride.onUp = () => settle();
       r.scene.add(ride.group);
+      void slowly(othersInSteps(net, joints, counts, { uSky: land.sky.uSky, uDim: land.sky.uDim }, light)).then(async (made) => {
+        await r.prepare(made.group);
+        made.group.visible = false;
+        r.scene.add(made.group);
+        others = made;
+        settle();
+      }).catch((e) => console.warn(`Cars: ${e}`));
       void (async () => {
         for (const coarse of [light, true]) {
           const made = await slowly(siteInSteps(coarse));
@@ -1060,6 +1148,13 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   bars = columns([V(0, -90, 0)]);
   r.scene.add(bars.mesh);
   await r.start();
+  void Promise.resolve().then(async () => {
+    const made = await slowly(flowInSteps(net, joints, counts, land));
+    await r.prepare(made.mesh);
+    r.scene.add(made.mesh);
+    flow = made;
+    settle();
+  }).catch((e) => console.warn(`Traffic: ${e}`));
   // The large mixers are only seen up close, so they are built once the map is up.
   void slowly(mixerParts({ detail: light ? "light" : "near" })).then(async (mixer) => {
     const made = convoy(mixer, REAL);

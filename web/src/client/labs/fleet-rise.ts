@@ -53,6 +53,16 @@ export function landings({ bridge }: Profile): number[] {
   return Array.from({ length: Math.max(0, n - 1) }, (_, k) => k + 1).filter((k) => on(k - 1) !== on(k)).map((k) => k / n);
 }
 
+/** The height of a street at a share of its length in the order of its points, m, or nothing where it lies on the ground as that was drawn. */
+export function heightOn(rises: Rises, street: number, share: number): number | undefined {
+  const z = rises.get(street)?.z;
+  if (!z) return undefined;
+  const at = clamp(share) * (z.length - 1);
+  const k = Math.min(z.length - 2, Math.floor(at));
+  const h = k < 0 ? z[0]! : z[k]! + (z[k + 1]! - z[k]!) * (at - k);
+  return Number.isNaN(h) ? undefined : h;
+}
+
 /**
  * The height of the road at each of a drive's places, m, and NaN where it lies on the ground as that was drawn. `roads` are
  * the streets it takes, in its order, so a truck stays on its own road where another crosses over or under it.

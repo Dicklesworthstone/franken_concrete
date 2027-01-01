@@ -90,6 +90,7 @@ const recordFiles: Record<string, string> = {
   pittsburgh: "data/pittsburgh.json",
   country: "data/country.json",
   "san-antonio": "data/san-antonio.json",
+  traffic: "data/traffic.json",
   ...Object.fromEntries(ROUNDS.map((name) => [name, `data/${name}.json`])),
   tape: "data/tape.json",
   plants: "../archive/twin/plants.json",

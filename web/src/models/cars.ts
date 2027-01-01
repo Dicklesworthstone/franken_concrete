@@ -62,6 +62,8 @@ interface Shape {
   handles: number[];
 }
 
+/** How long a car is, and half as wide, m. */
+export const sizeOf = (kind: CarKind): { long: number; half: number } => SHAPES[kind];
 const SHAPES: Record<CarKind, Shape> = {
   sedan: {
     long: 4.9, half: 0.92, houseFoot: 0.8, houseHead: 0.585, square: [5, 5.6], sill: 0.2, shoulder: 0.07,
