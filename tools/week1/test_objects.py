@@ -107,10 +107,9 @@ class Store(unittest.TestCase):
         body = b"only today" * 50
         source, digest = self.root / "new.zip", hashlib.sha256(body).hexdigest()
         source.write_bytes(body)
+        # A file where the store's folder should be keeps root out as well, which a folder without rights does not.
         shut = self.root / "shut"
-        shut.mkdir()
-        shut.chmod(0o500)
-        self.addCleanup(shut.chmod, 0o700)
+        shut.write_bytes(b"")
         told = io.StringIO()
         with contextlib.redirect_stderr(told):
             done = objects.put(source, digest, "new.zip", [self.stores[0], shut / "store", self.stores[1]])
