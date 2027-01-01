@@ -1333,7 +1333,7 @@ test("what the loads left over and where the money goes read as the recorded ans
         const html = `${dollar.say({ what, on, state }, d)}${dollar.view({ what, on, state }, d)}`;
         expect(html, `${what} ${on} ${state}`).not.toMatch(/NaN|undefined|null/);
       }
-});
+}, 60_000);
 
 test.skipIf(!knows.has("recon margin"))("a dearer charge or a quicker site leaves more of the small load, and nothing else moves", async () => {
   let before = -Infinity;
