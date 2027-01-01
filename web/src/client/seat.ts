@@ -106,7 +106,11 @@ export function keepSeat() {
     () => {
       // While the window is changing, it is the browser that scrolls, not the reader. Safari does so before it says that
       // the width is another.
-      if (rest || innerWidth !== width) return;
+      if (rest || innerWidth !== width) {
+        // Somewhere that no browser would go by itself the reader has jumped to, and that is their place from now on.
+        if (innerWidth === width && moved()) sit();
+        return;
+      }
       const off = strayed();
       const went = scrollY - down;
       [down, long] = [scrollY, tall()];

@@ -1504,9 +1504,13 @@ async function ways(browser: Browser, name: string) {
         const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
         const agents = document.querySelector("#agents")!;
         const top = () => agents.getBoundingClientRect().top;
+        // The page has just had a new width and is still coming to rest. Who jumps somewhere now stays there.
+        const near = top();
         agents.scrollIntoView({ block: "start", behavior: "instant" });
-        await wait(900);
+        const aim = top();
+        await wait(1600);
         const was = top();
+        if (Math.abs(was - aim) > innerHeight / 2) return `back ${Math.round(was - aim)} of ${Math.round(near - aim)}`;
         const more = document.createElement("div");
         more.style.height = "1700px";
         agents.previousElementSibling!.before(more);
@@ -1520,7 +1524,8 @@ async function ways(browser: Browser, name: string) {
         await wait(900);
         return Math.round(top() - was);
       });
-      expect(Math.abs(strayed) < most, `${name}: at ${wide} the reader is ${strayed}px from their place when something above grew and shrank`);
+      if (typeof strayed === "string") faults.push(`${name}: at ${wide} a reader who jumps down right after a new width is taken ${strayed}px`);
+      else expect(Math.abs(strayed) < most, `${name}: at ${wide} the reader is ${strayed}px from their place when something above grew and shrank`);
       await turned.done();
     }),
   );
