@@ -763,6 +763,9 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
 
   /* ---------- Where to look from ---------- */
   const middle = V(land.X(-2600), land.at(land.X(-2600), land.Z(-1200)), land.Z(-1200));
+  /** What a truck may be doing when it is worth a look, the best last. */
+  const order: readonly Stay["phase"][] = ["home", "wash", "wait", "pour", "out"];
+  const atWork = (i: number) => order.includes(all[i]![stayAt(all[i]!, second)]!.phase);
   /** The plant with most going on, or the loaded truck that has farthest to go. With none of those out it is one at work on a site, and then one on its way home. */
   const best = (look: Scene["look"]) => {
     const busy = all.map((stays) => stays[stayAt(stays, second)]!);
@@ -770,7 +773,6 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       const count = plants.map((_, p) => busy.filter((s) => s.plant === p && /line|chute|rack/.test(s.phase)).length);
       return count.indexOf(Math.max(...count));
     }
-    const order: readonly Stay["phase"][] = ["home", "wash", "wait", "pour", "out"];
     const left = busy.map((s) => (order.includes(s.phase) ? order.indexOf(s.phase) * 1e6 + s.to - second : -1));
     return left.indexOf(Math.max(...left));
   };
@@ -1122,9 +1124,11 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     if (next.play && !playing && second >= end) second = DAWN * 60;
     playing = next.play && !r.still;
     if (r.still && next.play) tell({ play: false });
-    const moved = !was || was.look !== next.look || was.pick !== next.pick;
+    // By the other plan the truck may stand in its yard by now. Then one that is at work comes instead.
+    const idle = !!was && was.by !== next.by && next.look === "truck" && !atWork(subject) && atWork(Math.max(0, best("truck")));
+    const moved = idle || !was || was.look !== next.look || was.pick !== next.pick;
     const [kind, number] = next.pick.split(" ");
-    if (moved && next.look !== "city") subject = kind === next.look ? Number(number) : Math.max(0, best(next.look));
+    if (moved && next.look !== "city") subject = kind === next.look && !idle ? Number(number) : Math.max(0, best(next.look));
     if (moved) arrived = 0;
     if (moved && was) {
       const view = viewOf(next);
