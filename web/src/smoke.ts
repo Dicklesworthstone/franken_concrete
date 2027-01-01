@@ -1511,10 +1511,14 @@ async function ways(browser: Browser, name: string) {
         await wait(1600);
         const was = top();
         if (Math.abs(was - aim) > innerHeight / 2) return `back ${Math.round(was - aim)} of ${Math.round(near - aim)}`;
+        // The page has to hear of it first. A busy graphics card can go without a picture for longer than 80 ms, and until the
+        // next one a page can't tell what the browser did from a reader who went just as far.
+        const heard = new Promise((go) => addEventListener("scroll", go, { once: true }));
         const more = document.createElement("div");
         more.style.height = "1700px";
         agents.previousElementSibling!.before(more);
         await wait(80);
+        if (CSS.supports("overflow-anchor", "auto")) await Promise.race([heard, wait(5000)]);
         const y = scrollY;
         document.documentElement.style.overflowAnchor = "none";
         more.remove();
