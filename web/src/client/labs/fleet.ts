@@ -13,6 +13,7 @@ import { MIXER } from "../../models/mixer-size";
 import { mixerParts } from "../../models/mixer";
 import type { MixerPose } from "../../models/mixer";
 import { plantInSteps } from "../../models/plant";
+import { feeding, type Yard as Stock, yardInSteps } from "../../models/plant-yard";
 import { type Book, pictureBook } from "../../models/tree-cards";
 import { type Forest, type ForestOptions, makeForest, prepareTrees } from "../../models/trees";
 import { slowly } from "../../models/slowly";
@@ -343,6 +344,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const [REAL, PLAIN] = light ? [4, 0] : [7, 18];
   /** Sites at their true size, with their forms, their pump and their crew: the one that the truck goes to, and the nearest of the others. */
   const grounds: { made: SiteWorks; at: number }[] = [];
+  /** The stone of the plant that the camera is at: its bays, the hopper, and the loader at work between them. */
+  let stock: { made: Stock; group: THREE.Group; clock: number; lit: boolean } | undefined;
 
   /* ---------- The day ---------- */
   let scene: Scene | undefined;
@@ -425,15 +428,15 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const up = leaves();
     // Sizes follow the camera, and glide when it goes from one look to another.
     const want = LOOKS[look];
-    const there = want.from * (r.narrow() ? 1.4 : 1);
-    const from = drawnAt || there;
+    const usual = want.from * (r.narrow() ? 1.4 : 1);
+    const from = drawnAt || usual;
     const k = look === "city" ? (from / want.from) ** 0.72 : Math.max(1, from / TRUE[look]) ** 0.72;
     // From no height does a look draw anything larger than the city does, or every plant would swell up as the camera leaves for a truck.
     const high = (from / LOOKS.city.from) ** 0.72;
     const soft = size.truck && s ? 1 - Math.exp(-s * 4.5) : 1;
     // The camera flies in faster than they glide. On the way nothing looks larger than it does there, or the camera would end up
     // inside a truck. And nothing is ever smaller than it is.
-    const most = look === "city" ? Infinity : Math.max(1, from / there);
+    const most = look === "city" ? Infinity : Math.max(1, from / usual);
     const glide = (was: number, to: number) => clamp(was ? was * (Math.max(1, to) / was) ** soft : to, 1, most);
     size.truck = glide(size.truck, Math.min(want.truck * k, LOOKS.city.truck * high));
     size.place = glide(size.place, Math.min(want.place * k, LOOKS.city.place * high));
@@ -486,6 +489,14 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       put(p, tops[i]!, 0, 6, 0, past);
       lamps.put(past.x, past.y + 0.15 * u, past.z, 0, 58 * u, 58 * u, false, white, 0.55 * night * (1 - real_));
     });
+
+    if (stock) {
+      // It comes up as the camera comes down, and stays with the plant that the camera leaves until that is small.
+      const near = there >= 0 ? there : look === "truck" ? all[subject]![now[subject]!]!.plant : look === "plant" ? subject : -1;
+      const grown = smooth(clamp((2.4 - size.place) / 1.2));
+      if (stock.lit !== night > 0.25) stock.made.lights((stock.lit = night > 0.25));
+      if ((stock.group.visible = near >= 0 && grown > 0)) stock.group.matrix.copy(spun(plants[near]!, tops[near]! + 0.07 * u, 0, 0, 1, Math.max(0.01, grown), 1));
+    }
 
     /* Sites. */
     state = day.orders.map((_, i) => siteAt(day, pours, i, second));
@@ -744,7 +755,21 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   };
   let [there, shown] = [-1, 0];
   let trees_: Wood | undefined;
+  /** Builds the stone yard, once, when the camera first comes down to where one could be seen. */
+  let fetched = false;
+  const pile = async () => {
+    fetched = true;
+    const made = await slowly(yardInSteps({ detail: "light" }));
+    const group = new THREE.Group().add(made.group);
+    group.visible = group.matrixAutoUpdate = false;
+    solid(group);
+    await r.prepare(group);
+    r.scene.add(group);
+    stock = { made, group, clock: 0, lit: false };
+    settle();
+  };
   const visit = (s: number) => {
+    if (!fetched && scene && scene.look !== "city") void pile().catch((e) => console.warn(`Stone yard: ${e}`));
     const at = scene?.look === "plant" ? subject : -1;
     if (at >= 0 && !rounds.has(at)) {
       const got = survey(at);
@@ -992,6 +1017,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     sprung(playing ? s * usual : s);
     show(s);
     for (const w of grounds) if (w.made.group.visible) w.made.step(s);
+    if (stock?.group.visible) stock.made.set(feeding((stock.clock += s)));
     since += s;
     if (since > 0.2) {
       since = 0;

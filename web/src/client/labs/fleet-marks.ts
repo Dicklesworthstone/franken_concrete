@@ -195,9 +195,10 @@ float yn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // Its edge crumbles into gravel.
     float edge = min(min(p.x - ${f(YARD.west)}, ${f(YARD.east)} - p.x), min(p.y - ${f(YARD.south)}, ${f(YARD.north)} - p.y));
     float left = edge - (yn(p * 0.35) * 2.6 + yn(p * 1.9) * 0.9) * uTrue;
-    if (uTrue > 0.0) diffuseColor.a = clamp(left / max(px, 0.002) + 0.5, 0.0, 1.0);
+    // Gravel lies over it there, thinner and thinner, so that nobody could say where it ends.
+    if (uTrue > 0.0) diffuseColor.a = mix(1.0, smoothstep(0.0, 1.0, (left + 1.5 * (yn(p * 2.3) - 0.5)) / 3.4), uTrue);
     if (diffuseColor.a < 0.004) discard;
-    c = mix(c, vec3(0.36, 0.31, 0.24) * (0.75 + 0.5 * yn(p * 4.0)), uTrue * smoothstep(3.2, 0.0, left + 1.6 * yn(p * 0.8)) * 0.85);
+    c = mix(c, vec3(0.42, 0.38, 0.31) * (0.75 + 0.5 * yn(p * 4.0)), uTrue * smoothstep(5.2, 0.6, left + 1.8 * yn(p * 0.8)) * 0.85);
     diffuseColor.rgb = c;
   }`)
       // Damp concrete keeps its grain: it has a dull sheen in patches, and never is a mirror.

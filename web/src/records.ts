@@ -135,6 +135,8 @@ export interface Surroundings {
   /** Packed by `data/make.py`, and read by `client/labs/fleet-round.ts`. */
   buildings: string;
   trees: string;
+  /** What is lower than the survey's least tree, read off the photograph by `data/bushes.py`. San Antonio has it. */
+  bushes?: string;
   decks: string;
 }
 /**

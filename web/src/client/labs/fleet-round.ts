@@ -5,6 +5,7 @@
  * Its group counts in metres from the middle of the yard, east to +x and north to −z.
  */
 import * as THREE from "three";
+import { YARD as STOCK } from "../../models/plant-yard";
 import type { Card } from "../../models/tree-cards";
 import type { Placement, Species } from "../../models/trees";
 import { cells, type Surroundings } from "../../records";
@@ -51,12 +52,19 @@ export interface Around {
   dispose(): void;
 }
 
-/** How far a place lies from the yard's concrete, both in metres from its middle. */
+const box = (u: number, v: number, x0: number, x1: number, z0: number, z1: number) => Math.hypot(Math.max(x0 - u, 0, u - x1), Math.max(z0 - v, 0, v - z1));
+/** How far a place lies from the gravel under the stone, metres in the plant's own frame. */
+export const fromStone = (u: number, v: number) => {
+  const { at, apron } = STOCK;
+  const [s, c] = [Math.sin(at.ry), Math.cos(at.ry)];
+  return box((u - at.x) * c - (v - at.z) * s, (u - at.x) * s + (v - at.z) * c, apron.x0, apron.x1, apron.z0, apron.z1);
+};
+/** How far a place lies from the yard, its concrete and its stone, both in metres from the chute. */
 export const fence = (turn: number) => {
   const [s, c] = [Math.sin(turn), Math.cos(turn)];
   return (x: number, z: number) => {
     const [u, v] = [x * c - z * s, x * s + z * c];
-    return Math.hypot(Math.max(YARD.west - u, 0, u - YARD.east), Math.max(YARD.south - v, 0, v - YARD.north));
+    return Math.min(box(u, v, YARD.west, YARD.east, YARD.south, YARD.north), fromStone(u, v));
   };
 };
 
@@ -280,6 +288,25 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
     const card = { kind, x, y: foot(x, z), z, height, crown: Math.max(crown * 1.12, height * 0.16), yaw };
     if (!light && out < 45) near.push({ species: KINDS[kind]!.species, x, y: card.y, z, height, crown: card.crown, yaw, off: out });
     else woods.push(card);
+    if (count % 2000 === 1999) yield;
+  }
+  /* The brush between them, which no survey counts. */
+  read = numbers(rec.bushes ?? "");
+  [qx, qy] = [0, 0];
+  const low = WOODS[plant]![0]!;
+  const whole = low.reduce((v, w) => v + w, 0);
+  for (let count = 0; ; count++) {
+    const a = next();
+    if (Number.isNaN(a)) break;
+    qx += back(a);
+    qy += back(next());
+    const crown = next() / 8;
+    const [x, z] = [qx / 2 - HALF - ox, HALF + oy - qy / 2];
+    const out = off(x, z);
+    if (out < crown + 1.5 || onWay(x, z, crown + 3) || (light && out > 200)) continue;
+    let left = ((count * 0.7548777) % 1) * whole;
+    const kind = Math.max(0, low.findIndex((w) => (left -= w) < 0));
+    woods.push({ kind, x, y: foot(x, z), z, height: Math.min(2.5, crown * (1.05 + 0.4 * ((count * 0.5698403) % 1))), crown: crown * 1.12, yaw: count * 2.399963 });
     if (count % 2000 === 1999) yield;
   }
   near.sort((a, b) => a.off - b.off);

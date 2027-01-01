@@ -13,6 +13,7 @@ Names of steps after CACHE run only those: pittsburgh, country, yards, rails, wa
 
 import base64, collections, concurrent.futures, csv, functools, importlib.util, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
 
+import bushes
 import contourpy
 import laspy
 import numpy as np
@@ -1765,6 +1766,8 @@ def rounds():
                 for r in rings:
                     draw.polygon([at(*q[:2]) for q in r], outline="#ff2fd0")
             shown.save(pathlib.Path(LOOK) / f"round-{i}.png")
+        # What is lower than the survey's least tree shows in the photograph only.
+        bushes.add(i, LOOK)
 
 
 # A tile of San Antonio's middle ground, m, its points, and how many of them a picture from the server holds each way.

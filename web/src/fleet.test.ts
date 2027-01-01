@@ -6,6 +6,7 @@ import { daylight } from "./client/labs/fleet-land";
 import { slabOf } from "./client/labs/fleet-marks";
 import { gateway, lineOf, meets, nearest, registered, shortest, type Spot, unpack, way } from "./client/labs/fleet-net";
 import { gatesOf, HALF, parked, rail, ridden, setBack, standing } from "./client/labs/fleet-rail";
+import { fence, fromStone } from "./client/labs/fleet-round";
 import { YARDS } from "./client/labs/fleet-yards";
 import { MIXER } from "./models/mixer-size";
 
@@ -115,3 +116,25 @@ test("a drive never jumps, never asks for more than the front wheels turn, and s
     }
   }
 }, 60_000);
+
+test("the stone yard lies beside the plant where the model puts it, and no truck's way leads over it", () => {
+  // Its corners, as three.js turns and moves them.
+  for (const [u, v] of [[-43.8, -54.3], [-8.2, -36.2], [-25.8, -1.6], [-61.4, -19.7]] as const) expect(fromStone(u, v)).toBeLessThan(0.1);
+  expect(fromStone(-34.8, -28)).toBe(0);
+  expect(fromStone(-43.8, -64.3)).toBeGreaterThan(8);
+  YARDS.forEach((yard, i) => {
+    const turn = (yard.turn * Math.PI) / 180;
+    const [s, c] = [Math.sin(turn), Math.cos(turn)];
+    // From the chute to the gate and down the drive, and from the far corner of the parked trucks to the gate.
+    const gates = yard.out.map(([x, y]) => [x - yard.x, yard.y - y] as const).map(([x, z]) => [x * c - z * s, x * s + z * c] as const);
+    for (const from of [[0, 6], [24, -24]] as const) {
+      const way = [from, ...gates];
+      for (let k = 1; k < way.length; k++)
+        for (let f = 0; f <= 1; f += 0.02) {
+          const [u, v] = [0, 1].map((q) => way[k - 1]![q]! * (1 - f) + way[k]![q]! * f) as [number, number];
+          expect(fromStone(u, v), `plant ${i}, ${u.toFixed(0)} ${v.toFixed(0)}`).toBeGreaterThan(3);
+        }
+    }
+    expect(fence(turn)(0, 0)).toBe(0);
+  });
+});

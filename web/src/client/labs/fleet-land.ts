@@ -192,6 +192,57 @@ ${NOISE}
 ${TONE}
 #ifdef ROUND
 ${WALL}
+float grey(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
+float tufts(vec2 m) { return 0.55 * noise(m * 1.7) + 0.45 * noise(mat2(0.8, 0.6, -0.6, 0.8) * m * 2.9); }
+/** How much of what is wide metres across can be seen where a dot of the screen covers dot_ of them. */
+float seen(float wide, float dot_) { return smoothstep(0.95 * wide, 0.3 * wide, dot_); }
+/**
+ * The photograph nearer than its own dots, m in metres. An edge in it is a slope some three dots wide. Each side of
+ * that is fetched from further out, which leaves the edge as sharp as it is in the field. What grows or lies there is
+ * read from the colour: turf stands in tufts that the sun lights from one side, soil has dry grass on it, and what is
+ * grey has been paved.
+ */
+vec3 upClose(vec2 at, vec2 m, float dot_) {
+  vec2 e = vec2(1.0) / vec2(textureSize(uClose, 0));
+  vec3 c = textureLod(uClose, at, 0.0).rgb;
+  float o = grey(c);
+  float l = grey(textureLod(uClose, at - vec2(e.x, 0.0), 0.0).rgb), r = grey(textureLod(uClose, at + vec2(e.x, 0.0), 0.0).rgb);
+  float d = grey(textureLod(uClose, at - vec2(0.0, e.y), 0.0).rgb), u = grey(textureLod(uClose, at + vec2(0.0, e.y), 0.0).rgb);
+  vec2 slope = vec2(r - l, u - d) * 0.5;
+  float steep = length(slope);
+  float bent = l + r + u + d - 4.0 * o;
+  // All the way where the edge runs on to both sides, as a road's or a roof's does, and hardly at all round a bush or a stone.
+  vec3 soft = textureLod(uClose, at, 2.0).rgb;
+  float hard = 1.0 - smoothstep(0.10, 0.36, (soft.r - soft.b) / max(grey(soft), 0.02));
+  vec2 over = slope / (steep + 1e-4), by = vec2(-over.y, over.x) * 2.5;
+  float line = 0.0;
+  if (steep > 0.012 && hard > 0.0) {
+    float one = grey(textureLod(uClose, at + (by + over) * e, 0.0).rgb) - grey(textureLod(uClose, at + (by - over) * e, 0.0).rgb);
+    float two = grey(textureLod(uClose, at + (over - by) * e, 0.0).rgb) - grey(textureLod(uClose, at - (by + over) * e, 0.0).rgb);
+    line = smoothstep(0.3, 0.65, min(one, two) / (2.0 * steep));
+  }
+  float out_ = clamp(-bent / (steep + 0.012) * 0.9, -1.0, 1.0) * smoothstep(0.012, 0.05, steep) * (0.1 + 0.9 * hard * line);
+  c = textureLod(uClose, at + over * out_ * e, 0.0).rgb;
+  // What is dark on open ground is a bush and its shade, and those stand there by themselves.
+  c = mix(max(c + (c - soft) * 0.35, 0.0), soft, 0.5 * (1.0 - hard) * smoothstep(0.95, 0.6, grey(c) / max(grey(soft), 0.02)));
+  float bright = max(grey(c), 0.02);
+  float turf = smoothstep(0.0, 0.10, (c.g * 1.045 - c.r) / bright);
+  float soil = smoothstep(0.10, 0.26, (c.r - c.b) / bright) * (1.0 - turf);
+  float paved = (1.0 - turf) * (1.0 - soil);
+  // Lit from the sun's side and dark on the other, by how the ground rises towards it.
+  vec2 way = normalize(uSun.xz + 1e-4);
+  float clump = noise(mat2(0.9, -0.436, 0.436, 0.9) * m * 0.95) - 0.5, far = seen(1.5, dot_);
+  float big = noise(m * 0.42), tuft = tufts(m), blade = noise(mat2(0.6, 0.8, -0.8, 0.6) * m * 5.3);
+  float lit = tuft - tufts(m + way * 0.28);
+  float grass = 0.34 * (big - 0.5) * seen(2.4, dot_) + 0.5 * clump * far + 0.9 * (tuft - 0.5) * seen(0.6, dot_) + 0.35 * (blade - 0.5) * seen(0.26, dot_) - 0.8 * lit * seen(0.6, dot_);
+  float dry = smoothstep(0.56, 0.74, tuft * 0.75 + big * 0.25);
+  float ground = 0.26 * (big - 0.5) * seen(2.4, dot_) + 0.34 * clump * far + 0.5 * (tuft - 0.5) * seen(0.6, dot_) + 0.24 * (blade - 0.5) * seen(0.26, dot_) - 0.5 * lit * seen(0.6, dot_) - 0.16 * dry * seen(0.6, dot_);
+  float tar = 0.10 * (big - 0.5) * seen(2.4, dot_) + 0.07 * clump * far + 0.16 * (noise(m * 7.0) - 0.5) * seen(0.14, dot_) + 0.06 * (tuft - 0.5) * seen(0.6, dot_);
+  c *= max(1.0 + grass * (0.35 + 0.65 * turf) * turf + ground * soil + tar * paved, 0.2);
+  c = mix(c, c * vec3(1.10, 1.02, 0.80), 0.5 * dry * soil * seen(0.6, dot_));
+  // The camera gave what is grey a tinge of violet.
+  return mix(c, vec3(grey(c)) * vec3(1.055, 0.985, 0.955), 0.7 * paved);
+}
 #endif
 void main() {
   float shade = getShadowMask();
@@ -232,10 +283,11 @@ void main() {
   if (fine > 0.0) {
     vec2 at = (vAt.xz - uNear.xy) / uNear.z * 0.5 + 0.5;
     vec3 c = texture2D(uClose, at).rgb;
-    // The photograph has 78 cm to a dot. Nearer than that its edges are drawn harder, and gravel, turf and tar carry it on.
-    float nearer = smoothstep(0.009, 0.002, px);
-    c = max(c + (c - texture2D(uClose, at, 2.0).rgb) * 0.55 * nearer, 0.0);
-    c *= 1.0 + nearer * (0.34 * (noise(vAt.xz * 130.0) - 0.5) + 0.30 * (noise(vAt.xz * 410.0) - 0.5) * smoothstep(0.004, 0.0015, px));
+    // The photograph has 78 cm to a dot. Nearer than that its edges are drawn harder, and turf, soil and tar carry it on.
+    float nearer = smoothstep(0.014, 0.004, px);
+    #ifdef ROUND
+    if (nearer > 0.0) c = mix(c, upClose(at, vAt.xz * 100.0, px * 100.0), nearer);
+    #endif
     tint = mix(tint, deepen(c, 1.0), fine);
   }
   // The sun counts by the slope it falls on. Flat ground gets what its height in the sky gives.
