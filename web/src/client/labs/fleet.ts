@@ -915,7 +915,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const p = poses[subject]!;
     const on = scene?.look === "truck";
     if (on && !ride) {
-      ride = makeRide(town, net, land, YARDS, gates.map((g) => g.drive), () => lots, fog, pictured, r.prepare, light);
+      ride = makeRide(town, net, land, YARDS, gates.map((g) => g.drive), () => lots, fog, pictured, r.prepare, light, counts, () => second / 60);
       ride.onUp = () => settle();
       r.scene.add(ride.group);
       void slowly(othersInSteps(net, joints, counts, { uSky: land.sky.uSky, uDim: land.sky.uDim }, light)).then(async (made) => {

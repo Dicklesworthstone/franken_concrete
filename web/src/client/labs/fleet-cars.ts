@@ -165,7 +165,7 @@ export function* streetsOf(net: Net, joints: ReturnType<typeof meets>, counts: C
 }
 
 /** A number from 0 to 1 that is always the same for the same car. */
-const chance = (a: number, b: number, c: number) => {
+export const chance = (a: number, b: number, c: number) => {
   let h = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 7, 0x85ebca6b) ^ Math.imul(c + 13, 0xc2b2ae35);
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
   h = Math.imul(h ^ (h >>> 12), 0x297a2d39);

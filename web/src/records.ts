@@ -271,6 +271,11 @@ export interface Tape {
 /** How many vehicles a day go over each of the streets in `Town.links`, and the share of them in each hour. `data/traffic.py` names the sources. */
 export interface Counts {
   hours: number[];
+  /**
+   * Households that own their home, by the number of their cars from none to five and more; the share of all cars that
+   * somebody drives to work; from which minute of the day how many people leave; and how many minutes they are away.
+   */
+  homes: { cars: number[]; work: number; leave: [minute: number, people: number][]; away: number };
   flow: string;
 }
 /** The plants of San Antonio, by their number in `Town.plants`. */

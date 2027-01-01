@@ -15,6 +15,7 @@ import base64, collections, concurrent.futures, csv, functools, importlib.util, 
 
 import bushes
 import parked
+import paved
 import tops
 import contourpy
 import laspy
@@ -1927,8 +1928,8 @@ def driven(town):
 
 def drives():
     """
-    What a truck passes on its way: a file to each square kilometre with a photograph of it, its ground, its buildings and
-    its trees. They go to `media/streets`, or to the folder that STREETS names.
+    What a truck passes on its way: a file to each square kilometre with a photograph of it, its ground, its buildings, its
+    trees and where it is paved. They go to `media/streets`, or to the folder that STREETS names.
     """
     town = json.loads((HERE / "san-antonio.json").read_text())
     sys.path.insert(0, str(REPO / "tools/twin"))
@@ -1998,7 +1999,7 @@ def drives():
         for (g, _), (cx, cy, w, d, turn), ok in zip(some, rects, seen & (rects[:, 2:4].min(1) >= 3.5)):
             if ok:
                 i, j = int((cx - x0) // RIDE), int((cy - y0) // RIDE)
-                built[i, j].append((cx - x0 - i * RIDE, cy - y0 - j * RIDE, w, d, turn, g["attributes"]["HEIGHT"] or 0, g["attributes"]["OCC_CLS"] == "Residential"))
+                built[i, j].append((cx - x0 - i * RIDE, cy - y0 - j * RIDE, w, d, turn, g["attributes"]["HEIGHT"] or 0, USES.get(g["attributes"]["OCC_CLS"], 0)))
     print(sum(map(len, built.values())), "buildings", flush=True)
     to = pathlib.Path(os.environ.get("STREETS") or HERE.parent / "media/streets")
     to.mkdir(parents=True, exist_ok=True)
@@ -2028,9 +2029,16 @@ def drives():
 
     pool = concurrent.futures.ThreadPoolExecutor(7)
     looked = [pool.submit(woods_of, *b, f.result()) for b, f in zip(blocks, photos)]
+    _, links = streets_of(town)
+    red = {b: f.result()[1] for b, f in zip(blocks, photos)}
     for (a, b), it in zip(blocks, looked):
         seen, step, trees = it.result()
         k = seen.width
+        x1, y1 = corner(a, b)
+        hard = paved.paved(
+            seen, PIL.Image.open(red[a, b]).convert("RGB"),
+            [(x + 1000 * i, y + 1000 * j, *more) for i in range(10) for j in range(10) for x, y, *more in built[10 * a + i, 10 * b + j]],
+            [(link[2], link[3] - [x1, y1]) for link in links if (link[3].max(0) > [x1 - 20, y1 - 20]).all() and (link[3].min(0) < [x1 + side + 20, y1 + side + 20]).all()])
         woods = collections.defaultdict(list)
         for x, y, s in trees:
             woods[10 * a + int(x // RIDE), 10 * b + int(y // RIDE)].append((x % RIDE, y % RIDE, s))
@@ -2041,22 +2049,24 @@ def drives():
             q, s = i % 10, 9 - j % 10
             # One dot over on every side, so that neighbours meet without a seam.
             cut = small_.crop((q * DOTS, s * DOTS, (q + 1) * DOTS + 2, (s + 1) * DOTS + 2))
+            places = paved.COARSE
+            bare = paved.runs(hard[s * places:(s + 1) * places, q * places:(q + 1) * places])
             held = io.BytesIO()
             cut.save(held, "webp", quality=30, method=6)
             picture = held.getvalue()
             land = np.round((high[j * GRADE:(j + 1) * GRADE + 1, i * GRADE:(i + 1) * GRADE + 1]) * 10).astype(int).ravel()
             blocks_, last = [], (0, 0)
-            for x, y, w, d, turn, h, home in sorted(built[i, j], key=lambda v: (v[1] // 50, v[0] * (-1) ** (v[1] // 50))):
+            for x, y, w, d, turn, h, use in sorted(built[i, j], key=lambda v: (v[1] // 50, v[0] * (-1) ** (v[1] // 50))):
                 x, y = round(x * 2), round(y * 2)
-                blocks_ += [signed(x - last[0]), signed(y - last[1]), round(w * 2), round(d * 2), round(turn / math.pi * 64) % 64 * 2 + bool(home), round(min(h, 120) * 2)]
+                blocks_ += [signed(x - last[0]), signed(y - last[1]), round(w * 2), round(d * 2), round(turn / math.pi * 64) % 64 * 4 + use, round(min(h, 120) * 2)]
                 last = x, y
             leaves, last = [], (0, 0)
             for x, y, s in sorted(woods[i, j], key=lambda v: (v[1] // 40, v[0] * (-1) ** (v[1] // 40))):
                 x, y = round(x), round(y)
                 leaves += [signed(x - last[0]) * 8 + min(7, round((s - 1.8) / 0.65)), signed(y - last[1])]
                 last = x, y
-            parts = [picture, bytes(small([int(land[0]), *(signed(int(v)) for v in np.diff(land))])), bytes(small(blocks_)), bytes(small(leaves))]
-            for name, part in zip(("photographs", "ground", "buildings", "trees"), parts):
+            parts = [picture, bytes(small([int(land[0]), *(signed(int(v)) for v in np.diff(land))])), bytes(small(blocks_)), bytes(small(leaves)), bytes(small(bare))]
+            for name, part in zip(("photographs", "ground", "buildings", "trees", "paved"), parts):
                 sizes[name] += len(part)
             sizes["squares"] += 1
             sizes["houses"] += len(blocks_) // 6

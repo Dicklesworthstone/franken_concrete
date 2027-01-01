@@ -10,8 +10,9 @@ import * as THREE from "three";
 import { slowly } from "../../models/slowly";
 import { type Book, type Card, tintOf } from "../../models/tree-cards";
 import { type Grove, makeGrove, prepareTrees } from "../../models/trees";
-import type { Town } from "../../records";
+import type { Counts, Town } from "../../records";
 import { bring } from "../sure";
+import { type Home, type Homes, carsOf, homesInSteps, kindOf, longOf } from "./fleet-homes";
 import { M, type Land } from "./fleet-land";
 import { OVER } from "./fleet-marks";
 import { back, type Net, type Spot, TRACK } from "./fleet-net";
@@ -19,13 +20,15 @@ import { type Gate, HALF, setBack, WALK } from "./fleet-rail";
 import { abutment, bridgeAt, grade, type Graded, landings, levelAt, type Piece as Bed, pier, readRises, type Rises, span, type Station } from "./fleet-rise";
 import { fence, KINDS, WOODS } from "./fleet-round";
 import { dyer, makeSward, type Soil } from "./fleet-sward";
-import { DOOR, faces, HOUSE, NOISE, type P, ROOF, SHOP, TONE, WALL } from "./fleet-walls";
+import { DOOR, faces, front, HOUSE, NOISE, type P, ROOF, SHOP, TONE, WALL } from "./fleet-walls";
 import type { Yard } from "./fleet-yards";
 import { clamp, smooth } from "./stage";
 
 /** Metres to a square, dots of its photograph, and steps of its ground, as `data/make.py` cuts them. */
 const [SIDE, DOTS, GRADE] = [1000, 160, 20];
 const CELL = SIDE / GRADE;
+/** So many places to a side say whether it is paved there. */
+const PLACES = 250;
 /** The road lies this high over the ground's own surface, m, or the two would cut through each other on a slope. */
 const LIFT = 0.14;
 /** How long the banks round a levelled lot are, m, and how much the way up to it may climb. */
@@ -149,7 +152,7 @@ const FRAGMENT = `
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 #include <fog_pars_fragment>
-uniform vec3 uSun, uBeam, uSky; uniform float uNight, uDim, uIn; uniform sampler2D uTile;
+uniform vec3 uSun, uBeam, uSky; uniform float uNight, uDim, uIn; uniform sampler2D uTile, uPaved;
 varying vec3 vFace, vOwn; varying vec4 vWall;
 #ifdef LAYER
 varying vec4 vRoad; varying vec2 vEnds;
@@ -314,6 +317,28 @@ void main() {
   float weeds = noise(p * 0.21 + 9.0) * 0.45 + noise(p * 0.8) * 0.30 + noise(p * 3.3) * 0.15 + g3 * 0.10;
   dry = mix(dry, vec3(0.135, 0.132, 0.062) * (0.6 + 0.8 * tuft), smoothstep(0.46, 0.80, weeds) * 0.62);
   c = mix(dry, turf, lush) * (0.86 + 0.28 * broad);
+  // A car park or a yard is as light as the photograph has it: asphalt where it is dark, and concrete where it isn't.
+  float there = texture2D(uPaved, vec2(p.x, SIDE + p.y) / SIDE).r;
+  float slope = max(length(vec2(dFdx(there), dFdy(there))), 1e-4);
+  if (there > 0.02) {
+    float in_ = (there - 0.5) / slope, hard = clamp(in_ + 0.5, 0.0, 1.0);
+    // Half of all paved ground is darker than 0.40 in it, and a twentieth each darker than 0.21 and lighter than 0.62.
+    float light = dot(raw, vec3(0.2126, 0.7152, 0.0722)), pale = smoothstep(0.38, 0.56, light);
+    float grit = mix(0.5, noise(p * 31.0), smoothstep(0.05, 0.02, px));
+    vec3 tar = mix(vec3(0.088, 0.088, 0.089), vec3(0.215, 0.210, 0.199), smoothstep(0.16, 0.44, light)) * (0.86 + 0.28 * (broad * 0.6 + g1 * 0.4));
+    vec3 cast_ = vec3(0.40, 0.385, 0.355) * (0.82 + 0.28 * broad) * (0.94 + 0.12 * g2);
+    vec3 pave = mix(tar, cast_, pale) * (0.90 + 0.20 * grit);
+    // Concrete has joints, and asphalt cracks where it was laid in strips. Both are older in some places than in others.
+    vec2 slab = abs(fract(p / 4.5) - 0.5) * 4.5;
+    pave *= 1.0 - 0.34 * pale * smoothstep(0.02 + px, 0.005, min(slab.x, slab.y)) * smoothstep(0.16, 0.05, px);
+    float strip = abs(fract((p.x * 0.8 + p.y * 0.6 + 0.5 * (g1 - 0.5)) / 7.0) - 0.5) * 7.0;
+    pave *= 1.0 - 0.30 * (1.0 - pale) * smoothstep(0.03 + px, 0.01, strip) * smoothstep(0.46, 0.56, broad) * smoothstep(0.16, 0.05, px);
+    pave *= 1.0 - 0.11 * smoothstep(0.66, 0.90, g2) * smoothstep(0.55, 0.75, g1);
+    // A curb runs round it.
+    float edge = abs(in_ * px);
+    pave = mix(pave, vec3(0.43, 0.415, 0.385), smoothstep(0.15 + px, 0.11, edge) * smoothstep(0.3, 0.08, px));
+    c = mix(c, pave, hard);
+  }
   c = daylight(c, normalize(vFace), shade) + c * vec3(1.0, 0.55, 0.22) * 0.10 * uNight;
   #endif
   gl_FragColor = vec4(c, uIn);
@@ -333,6 +358,8 @@ interface Square {
   rise: THREE.IUniform<number>;
   /** Its trees, the mesh of their cards once that is made, and which of these the grove stands in for. */
   cards: Card[];
+  /** Where the cars of its houses stand. */
+  homes: Home[];
   woods?: THREE.Mesh;
   plant(book: Book): THREE.Mesh;
   out: Set<number>;
@@ -384,7 +411,7 @@ const filmic = (c: THREE.Color, exposure: number) => {
   return c.setRGB(clamp(1.60475 * x - 0.53108 * y - 0.07367 * z), clamp(-0.10208 * x + 1.10813 * y - 0.00605 * z), clamp(-0.00327 * x - 0.07276 * y + 1.07602 * z));
 };
 
-export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: Spot[][], lots: () => Lot[], fog: THREE.Fog, book: () => Promise<Book>, prepare: (o: THREE.Object3D) => Promise<unknown>, light: boolean): Ride {
+export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: Spot[][], lots: () => Lot[], fog: THREE.Fog, book: () => Promise<Book>, prepare: (o: THREE.Object3D) => Promise<unknown>, light: boolean, counts: Counts, minute: () => number): Ride {
   const [wide, tall] = [town.wide / SIDE, town.tall / SIDE];
   const have = Uint8Array.from(atob(STREETS.have), (c) => c.charCodeAt(0));
   const there = (i: number, j: number) => i >= 0 && j >= 0 && i < wide && j < tall && ((have[(j * wide + i) >> 3]! >> ((j * wide + i) & 7)) & 1) === 1;
@@ -499,7 +526,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
         power *= 128;
       }
     };
-    const sizes = [next(), next(), next(), next()] as const;
+    const sizes = [next(), next(), next(), next(), next()] as const;
     p += sizes[0];
     let end = p + sizes[1];
 
@@ -644,6 +671,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     const runs = new Map<number, [x: number, y: number, half: number, toX: number, toY: number][]>();
     /** Points down the middle of the drives, every 2 m, by the same cells. */
     const drives = new Map<number, [x: number, y: number][]>();
+    const homes: Home[] = [];
     const cell = (x: number, y: number) => Math.floor(y / 25 + 40) * 1000 + Math.floor(x / 25 + 40);
     /** Ends and crossings with the widest street that meets there. */
     const nodes = new Map<number, number>();
@@ -902,7 +930,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       const [w, d] = [next() / 2, next() / 2];
       const what = next();
       const h = next() / 2;
-      const turn = ((what >> 1) / 64) * Math.PI;
+      const turn = ((what >> 2) / 64) * Math.PI;
       const near = [];
       for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) near.push(...(runs.get(cell(x + a * 25, y + b * 25)) ?? []));
       let [gate, best] = [undefined as (typeof near)[number] | undefined, 1e9];
@@ -984,7 +1012,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
         }
       };
       // The record calls many small buildings on side streets something else than homes, which most of them are.
-      const lived = (what & 1) === 1 || (gate !== undefined && gate[2] === HALF[3] && best < 60 && w * d < 350);
+      const lived = (what & 3) === 1 || (gate !== undefined && gate[2] === HALF[3] && best < 60 && w * d < 350);
       if (lived && w * d < 1100 && Math.min(w, d) < 26 && Math.min(w, d) > 5) {
         const pick = (count * 0.7548777) % 1;
         const two = h ? h > 6.6 : pick > 0.72;
@@ -1030,6 +1058,20 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
           // The drive, in strips that follow the ground, down to the curb.
           const reachOut = Math.min(26, Math.max(4, (alongU ? Math.abs(tu) : Math.abs(tv)) - deep - out - gate[2] + 0.3));
           const strips = Math.ceil(reachOut / 6);
+          // The cars that the garage has no room for, side by side and then behind each other, as far as they leave the walk free.
+          const ends = [1, 1];
+          carsOf(counts, i, j, count).forEach(({ look, leave }, q) => {
+            const kind = kindOf(look);
+            const mid = ends[q % 2]! + longOf(kind) / 2 + 0.5 * ((look * 37) % 1);
+            if (mid + longOf(kind) / 2 > reachOut - WALK - 0.2) return;
+            ends[q % 2] = mid + longOf(kind) / 2 + 0.9;
+            // Most stand with their nose to the garage.
+            const way = (look * 91) % 1 < 0.78 ? -1 : 1;
+            const at = (f: number) => spot(deep + out + f, slide + (q % 2 === (pick > 0.5 ? 0 : 1) ? 1.2 : -1.2));
+            const [a, b, c_] = [at(mid + 1.4 * way), at(mid - 1.4 * way), at(mid)];
+            const [front, back_] = [foot(a[0], -a[1]), foot(b[0], -b[1])];
+            homes.push({ x: west + c_[0], y: (front + back_) / 2 + LIFT, z: c_[1] - south, yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), climb: Math.atan2(front - back_, 2.8), kind, look, leave });
+          });
           for (let f = 0; f <= reachOut; f += 2) {
             const [m, k] = spot(deep + out + f, slide);
             const key = cell(m, -k);
@@ -1053,7 +1095,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
         const top = base + tallest;
         const [a, b] = [w / 2, d / 2];
         const q = [own(-a, -b), own(a, -b), own(a, b), own(-a, b)] as const;
-        const what_ = (w * d > 160 ? SHOP : HOUSE) + id;
+        const look = front(what & 3, w * d, tallest);
+        const what_ = (look === HOUSE && w * d > 160 ? SHOP : look) + id;
         const rim = w * d > 160 ? 0.7 : 0;
         q.forEach((m, k) => built.wall(m, q[(k + 1) % 4]!, base, 1.5, top + rim, top + rim, what_));
         if (rim) {
@@ -1069,9 +1112,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
         // Air conditioners.
         for (let k = 0; k < Math.min(7, Math.floor((w * d) / 420)); k++) {
           const [u, v] = [(((count + k) * 0.618034) % 1) * 0.7 - 0.35, (((count + k * 3) * 0.754878) % 1) * 0.7 - 0.35];
-          const e = [own(u * w - 1.3, v * d - 0.9), own(u * w + 1.3, v * d - 0.9), own(u * w + 1.3, v * d + 0.9), own(u * w - 1.3, v * d + 0.9)] as const;
-          e.forEach((m, o) => built.wall(m, e[(o + 1) % 4]!, top, 0, top + 1.3, top + 1.3, -1));
-          built.face(e.map(([m, k_]) => [m, top + 1.3, k_] as const), e.map(() => [0, 0, 0, -1] as const));
+          built.cooler(own(u * w, v * d), 2.6, 1.8, turn, top, 1.3, 0.02 + 0.96 * ((id + k * 0.38) % 1));
         }
       }
       if (count % 24 === 23) yield;
@@ -1081,6 +1122,10 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
 
     /* Trees. */
     const cards: Card[] = [];
+    const near_ = (x: number, y: number, reach: number) => {
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (drives.get(cell(x + a * 25, y + b * 25))?.some((q) => Math.hypot(q[0] - x, q[1] - y) < reach)) return true;
+      return false;
+    };
     [qx, qy] = [0, 0];
     end = p + sizes[3];
     // The nearest plant says which woods these are.
@@ -1094,6 +1139,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       if (full[Math.floor(clamp(y / 4, 0, 249)) * 250 + Math.floor(clamp(x / 4, 0, 249))] || (light && count % 2)) continue;
       const [gx, gy] = [x + west, y + south];
       if (sites.some((o) => cleared(o, gx, gy, crown - 1)) || own_.some((o) => taken(o, gx, gy, crown + 1.5)) || graded.taken(x, y, crown * 0.7)) continue;
+      // The drives are ours, and no trunk stands on one.
+      if (near_(x, y, 3.4)) continue;
       const height = Math.min(16, crown * (1.55 + 0.7 * ((count * 0.754878) % 1)) + 1.2);
       const odds = WOODS[zone]![height < 5 ? 0 : height < 10.5 ? 1 : 2]!;
       let left = ((count * 0.618034) % 1) * odds.reduce((v, w) => v + w, 0);
@@ -1101,8 +1148,21 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       if (count % 1500 === 1499) yield;
     }
 
+    /* Where it is paved: from the north-west, row by row, how many places are bare, how many are paved, and so on. */
+    const hard = new Uint8Array(PLACES * PLACES);
+    end = p + sizes[4];
+    for (let [at, on] = [0, false]; p < end; on = !on) {
+      const n = next();
+      if (on) hard.fill(255, at, at + n);
+      at += n;
+    }
+    const pavement = new THREE.DataTexture(hard, PLACES, PLACES, THREE.RedFormat);
+    pavement.minFilter = pavement.magFilter = THREE.LinearFilter;
+    pavement.unpackAlignment = 1;
+    pavement.needsUpdate = true;
+
     const uIn = { value: 0 };
-    const own = { uTile: { value: picture }, uIn };
+    const own = { uTile: { value: picture }, uPaved: { value: pavement }, uIn };
     const [roads, decks] = [roads_, high_].map((l) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(l.at, 3));
@@ -1142,10 +1202,11 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     square.position.set(west, 0, -south);
     /* What grass finds there. */
     const stands = (x: number, y: number) => full[Math.floor(clamp(y / 4, 0, 249)) * 250 + Math.floor(clamp(x / 4, 0, 249))] === 1;
+    const paved = (x: number, y: number) => hard[Math.floor(clamp((SIDE - y) / 4, 0, PLACES - 1)) * PLACES + Math.floor(clamp(x / 4, 0, PLACES - 1))]! > 0;
     const soil: Soil = {
       foot,
       room(x, y) {
-        if (stands(x, y) || graded.taken(x, y, 1.5)) return 0;
+        if (stands(x, y) || paved(x, y) || graded.taken(x, y, 1.5)) return 0;
         const [gx, gy] = [x + west, y + south];
         if (sites.some((o) => cleared(o, gx, gy, 0.5)) || own_.some((o) => taken(o, gx, gy, 1))) return 0;
         // Round a house it is a garden.
@@ -1171,6 +1232,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       deck: graded.deck,
       rise: { value: 0 },
       cards,
+      homes,
       plant(book) {
         const woods = book.plant(cards, tall);
         woods.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(SIDE / 2, heights[(n * n) >> 1]!, -SIDE / 2), SIDE * 0.76);
@@ -1190,6 +1252,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
         for (const o of [...parts, woods]) (o?.material as THREE.Material | undefined)?.dispose();
         woods?.customDepthMaterial?.dispose();
         picture.dispose();
+        pavement.dispose();
       },
     };
   }
@@ -1229,9 +1292,9 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     const [i, j] = name.split("-").map(Number) as [number, number];
     sorted ??= Promise.all([slowly(sort()), bring(STREETS.rises, async (r) => readRises(new Uint8Array(await r.arrayBuffer()))).catch((): Rises => new Map())]).then(([map, rises]) => ([through, heights_] = [map, rises]));
     const [bytes] = await Promise.all([bring(`${STREETS.folder}/${name}.bin`, async (r) => new Uint8Array(await r.arrayBuffer())), sorted]);
-    // The photograph comes first, after the four lengths.
+    // The photograph comes first, after the five lengths.
     let [p, sizes] = [0, [] as number[]];
-    while (sizes.length < 4) {
+    while (sizes.length < 5) {
       let [n, power] = [0, 1];
       for (;;) {
         const b = bytes[p++]!;
@@ -1348,6 +1411,20 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
     }
     grove.shown();
   };
+  /* ---------- Cars at home ---------- */
+  let homes: Homes | undefined;
+  let settled = NaN;
+  void slowly(homesInSteps(counts, { uSky: land.sky.uSky!, uDim: land.sky.uDim! }, light))
+    .then(async (made) => {
+      await prepare(made.group);
+      group.add(made.group);
+      homes = made;
+      ride.onUp?.();
+    })
+    .catch((e) => console.warn(`Cars at home: ${e}`));
+  const lot = function* () {
+    for (const q of squares.values()) if (typeof q === "object" && q.shown === 1) yield q.homes;
+  };
   const high = new THREE.Color();
   /** Whether all that lies round the truck is up, and how far the haze has taken the place of the map since. */
   const whole = () =>
@@ -1437,6 +1514,12 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], ways: 
       if (all.visible && (since > 0.12 || !s)) {
         since = 0;
         thicket(camera);
+        if (homes) {
+          homes.group.visible = ride.shown > 0.5;
+          const now = minute();
+          homes.show(lot(), now, tx, -ty, foot.set(camera.position.x / M, (camera.position.y - group.position.y) / M, camera.position.z / M), !(Math.abs(now - settled) < 3));
+          settled = now;
+        }
       }
       // Squares that come up later, far ahead of the truck, come up out of the haze.
       // On the way out the haze goes with the street, and the map is there under both.

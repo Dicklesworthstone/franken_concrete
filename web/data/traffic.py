@@ -1,14 +1,17 @@
-"""Vehicles a day on every street of San Antonio's map, for `client/labs/fleet-flow.ts`.
+"""Vehicles a day on every street of San Antonio's map, for `client/labs/fleet-flow.ts`, and the cars that people there own, for `fleet-homes.ts`.
 
     python3 data/traffic.py <folder for what is fetched>
 
-needs numpy and scipy, and writes `traffic.json` beside itself. Two records, both public:
+needs numpy and scipy, and writes `traffic.json` beside itself. Three records, all public:
 
 - Annual average daily traffic, Texas Department of Transportation. Each stretch of road with its count.
   https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/TxDOT_AADT/FeatureServer/0
 - The share of a weekday's traffic in each of its hours, San Antonio district, fall: Texas A&M Transportation Institute for the
   Texas Commission on Environmental Quality, October 2021, appendix G, from the department's permanent counting stations.
   https://www.tceq.texas.gov/downloads/air-quality/research/reports/on-road/5822121602023-20211014-tti-statewide-onroad-2019-2023-2026-final.pdf
+- How many cars a household has that owns its home, how many workers drive, when they leave and how long they are on the way:
+  US Census Bureau, American Community Survey 2024, one year, Bexar County, tables B25044, B08301, B08302 and B08013.
+  https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/1YRData/
 
 A ramp is driven the way that its angle with the freeway tells: it leaves where it goes on the way the freeway's cars go, and
 joins where it comes from behind them.
@@ -104,6 +107,33 @@ def fetched(folder, town):
         if len(got) < 2000:
             return rows
     raise SystemExit("more stretches than expected")
+
+
+ACS = "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/1YRData"
+"""When the survey's groups of workers leave home, minutes after midnight, and how long a day at work is with its pause, which is our own guess."""
+LEAVE = [0, 300, 330, 360, 390, 420, 450, 480, 510, 540, 600, 660, 720, 960, 1440]
+WORK = 510
+
+
+def households(folder):
+    """Of the households that own their home how many have no car, one, two, three, four and five or more; of all cars the share that somebody drives to work; who leaves when; and how long such a car is away."""
+    got = {}
+    for name in ("b25044", "b08301", "b08302", "b08013"):
+        path = folder / f"acsdt1y2024-{name}.dat"
+        if not path.exists():
+            with urllib.request.urlopen(f"{ACS}/{path.name}", timeout=60) as r:
+                path.write_bytes(r.read())
+        # Each estimate has its margin of error after it.
+        row = next(line for line in path.read_text().splitlines() if line.startswith("0500000US48029|"))
+        got[name] = [0, *map(int, row.split("|")[1::2])]
+    own, how, when = got["b25044"], got["b08301"], got["b08302"]
+    assert own[1] == own[2] + own[9] and sum(when[2:]) == when[1]
+    cars = sum(n * (own[3 + n] + own[10 + n]) for n in range(5)) + 5.3 * (own[8] + own[15])
+    # Alone, or in twos, threes, fours, fives and sixes, and sevens and more.
+    driven = how[3] + sum(n / k for n, k in zip(how[5:10], (2, 3, 4, 5.5, 7.5)))
+    way = got["b08013"][1] / when[1]
+    print(f"{cars / own[1]:.2f} cars to a household, {driven / cars:.0%} of them driven to work, {way:.1f} minutes each way")
+    return dict(cars=own[3:9], work=round(driven / cars, 3), leave=[[at, n] for at, n in zip(LEAVE, when[2:])], away=round(WORK + 2 * way))
 
 
 def pieces(line, every):
@@ -259,7 +289,7 @@ def main():
 
     # A fifth of a doubling to a step, from 50 a day, and how it is driven in the upper two bits.
     level = np.where(flow > 0, np.clip(1 + np.rint(5 * np.log2(np.maximum(flow, 50) / 50)), 1, 63), 0).astype(int)
-    (HERE / "traffic.json").write_text(json.dumps(dict(hours=HOURS, flow=base64.b64encode(bytes((level + 64 * one).tolist())).decode()), separators=(",", ":")))
+    (HERE / "traffic.json").write_text(json.dumps(dict(hours=HOURS, homes=households(folder), flow=base64.b64encode(bytes((level + 64 * one).tolist())).decode()), separators=(",", ":")))
     told = np.where(level > 0, 50 * 2 ** ((level - 1) / 5), 0)
     print(f"{len(links)} links, {(HERE / 'traffic.json').stat().st_size} bytes, shares of the day add up to {sum(HOURS):.4f}")
     for k, what in enumerate(("freeways", "main roads", "ramps", "streets")):

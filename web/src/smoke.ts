@@ -185,13 +185,24 @@ async function work(page: Page, name: string, id: string) {
     expect(!seen.over.length, `${name} ${id}: words over each other after ${what}: ${seen.over.slice(0, 2).join(", ")}`);
     expect(!seen.cut.length, `${name} ${id}: labels cut off after ${what}: ${seen.cut.join(", ")}`);
   };
-  /** Where a control stands in its figure, for one beside the answer and not in it. */
+  /** Where a control stands in its figure, for one beside the answer and not in it, and where everything above and round it does. */
   const place = (control: Locator) =>
-    control.evaluate((el) => (el.closest(".controls") && el.checkVisibility() ? el.getBoundingClientRect().top - el.closest(".fig")!.getBoundingClientRect().top : undefined));
+    control.evaluate((el) => {
+      if (!el.closest(".controls") || !el.checkVisibility()) return undefined;
+      const fig = el.closest(".fig")!;
+      const from = fig.getBoundingClientRect().top;
+      const at = (e: Element) => {
+        const r = e.getBoundingClientRect();
+        return `${e.tagName.toLowerCase()}.${e.className} at ${(r.top - from).toFixed(0)}, ${r.height.toFixed(0)} high`;
+      };
+      return { top: el.getBoundingClientRect().top - from, parts: [...fig.querySelectorAll("header, header > *, .side, .desk, .say, .controls, .controls > *")].map(at) };
+    });
   /** An answer must not move the control away from under the finger that is on it. */
-  const stands = async (control: Locator, was: number | undefined, what: string) => {
+  const stands = async (control: Locator, was: Awaited<ReturnType<typeof place>>, what: string) => {
     const now = await place(control);
-    if (was !== undefined && now !== undefined) expect(Math.abs(now - was) < 1.5, `${name} ${id}: ${what} moves by ${(now - was).toFixed(0)} px from under the finger`);
+    if (!was || !now) return;
+    const first = was.parts.findIndex((p, i) => p !== now.parts[i]);
+    expect(Math.abs(now.top - was.top) < 1.5, `${name} ${id}: ${what} moves by ${(now.top - was.top).toFixed(0)} px from under the finger (${first < 0 ? "and nothing else does" : `${was.parts[first]}, then ${now.parts[first]}`})`);
   };
   const slide = async (range: Locator, key: string) => {
     const was = await range.inputValue();
