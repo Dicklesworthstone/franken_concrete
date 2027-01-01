@@ -14,7 +14,7 @@ const put = (at: number, run: () => void) => {
   tasks.push({ at, n: ++count, run });
   return count;
 };
-const real = { performance: globalThis.performance, setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout, MessageChannel: globalThis.MessageChannel };
+const real = { OffscreenCanvas: globalThis.OffscreenCanvas, requestAnimationFrame: globalThis.requestAnimationFrame, performance: globalThis.performance, setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout, MessageChannel: globalThis.MessageChannel };
 Object.assign(globalThis, {
   OffscreenCanvas: class {},
   performance: { now: () => clock },

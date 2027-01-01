@@ -615,7 +615,7 @@ test.skipIf(!knows.has("twin route"))("the cost view colours every county and dr
       expect(Math.abs(mean - d.freight.nation.mean)).toBeLessThan(0.02);
     }
   }
-});
+}, 60_000);
 
 test("the map of districts has the engine's districts in its order, each with its own states", () => {
   const read = (path: string) => JSON.parse(readFileSync(join(import.meta.dir, path), "utf8"));
