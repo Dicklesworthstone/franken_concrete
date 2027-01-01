@@ -269,10 +269,10 @@ vec3 below(vec2 m, float dot_) {
 }
 #endif
 void main() {
-  float shade = getShadowMask(), under = 0.0;
+  float shade = getShadowMask(), under = 0.0, lamp = 0.0;
   #ifdef ROUND
   vec3 face = normalize(vFace);
-  bool lane = vWall.w > 2.999;
+  bool lane = vWall.w > 2.999 && vWall.w < 3.5;
   if (vWall.w != 0.0 && !lane) {
     vec3 glow; vec3 stone = wall(vWall, glow);
     // What a wall gets is measured against the ground beside it, like everything here.
@@ -317,7 +317,9 @@ void main() {
     #ifdef ROUND
     if (lane) c = driven(at, vAt.xz * 100.0, px * 100.0);
     else if (nearer > 0.0) c = mix(c, roof ? roofing(at, vAt.xz * 100.0, px * 100.0, (vWall.z - 1.0) * PI) : upClose(at, vAt.xz * 100.0, px * 100.0), nearer);
-    if (!lane && !roof) under = texture2D(uUnder, at).r * fine;
+    vec2 road = texture2D(uUnder, at).rg;
+    lamp = road.g * 1.34 * fine;
+    if (!lane && !roof) under = road.r * fine;
     if (under > 0.0) c = mix(c, below(vAt.xz * 100.0, px * 100.0), under);
     #endif
     tint = mix(tint, deepen(c, 1.0), fine);
@@ -331,11 +333,8 @@ void main() {
   float town = smoothstep(0.05, 0.75, texture2D(uLamps, vUv).r);
   lit += vec3(1.0, 0.50, 0.17) * (0.3 + tint) * (0.10 * town + 0.17 * town * town) * uNight * mix(1.0, 0.35, fine);
   #ifdef ROUND
-  if (lane) {
-    // A lamp every 45 m throws a pool on the road.
-    vec2 pool = fract(vAt.xz / 0.45 + 0.35 * noise(vAt.xz * 0.9)) - 0.5;
-    lit += vec3(1.0, 0.60, 0.27) * (0.25 + tint) * (0.16 + 0.75 * exp(-dot(pool, pool) * 9.0)) * uNight * fine;
-  }
+  // The raised road has lamps of its own. What falls over its edge has further to go, and below it there is none.
+  lit += vec3(1.0, 0.60, 0.27) * (0.2 + tint) * (lane ? 0.05 * fine + 0.55 * lamp : 0.13 * lamp * (1.0 - under)) * uNight;
   #endif
   float edge = inside(vAt.xz);
   gl_FragColor = vec4(mix(uInk, lit, edge), 1.0);

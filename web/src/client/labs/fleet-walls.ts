@@ -5,7 +5,7 @@
 import * as THREE from "three";
 
 /** What a face is, in the last number of `aWall`. A house is from 1 on, a workshop or a store from 2, with what comes after the point to tell one from the next. */
-export const [CONCRETE, HOUSE, SHOP, ROAD, ROOF, DOOR] = [-1, 1, 2, 3, 4, 5];
+export const [CONCRETE, HOUSE, SHOP, ROAD, ROOF, DOOR, LAMP] = [-1, 1, 2, 3, 4, 5, 6];
 
 export const NOISE = `
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -33,6 +33,8 @@ vec3 wall(vec4 w, out vec3 glow) {
   vec2 at = w.xy; glow = vec3(0.0);
   float px = max(fwidth(at.x), fwidth(at.y));
   if (w.w < 0.0) return vec3(0.42, 0.40, 0.37) * (0.9 + 0.2 * noise(at * 0.7)) * (0.94 + 0.12 * noise(at * 9.0));
+  // A street lamp: galvanised steel, and what shines at its end has a one for its first number.
+  if (w.w >= 6.0) { glow = vec3(1.0, 0.70, 0.36) * 3.0 * step(0.5, w.x); return vec3(0.40, 0.41, 0.42); }
   if (w.w >= 5.0) {
     // A sectional door: four rows of pressed panels.
     vec2 cell = abs(fract(at / vec2(0.61, 0.53)) - 0.5) * vec2(0.61, 0.53);

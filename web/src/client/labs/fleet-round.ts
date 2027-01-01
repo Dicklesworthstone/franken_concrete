@@ -12,7 +12,7 @@ import { cells, type Surroundings } from "../../records";
 import { M, type Land } from "./fleet-land";
 import { YARD } from "./fleet-marks";
 import { back, numbers } from "./fleet-net";
-import { CONCRETE, faces, HOUSE, inset, ROAD, SHOP } from "./fleet-walls";
+import { CONCRETE, faces, HOUSE, inset, LAMP, type P, ROAD, SHOP } from "./fleet-walls";
 import type { Yard } from "./fleet-yards";
 import { clamp, mix, smooth } from "./stage";
 
@@ -21,8 +21,10 @@ const [INSIDE, RAIL, THICK] = [3.5, 0.7, 0.35];
 /** Half the side of the piece of ground, m, as `data/make.py` cuts it, and the squares that it is drawn in. */
 const HALF = 800;
 const SQUARES = 128;
-/** How finely it is known where a road hides the ground: 1.6 m. */
+/** How finely it is known where a road hides the ground, and how the lamps on it shine: 1.6 m. */
 const CELLS = 1024;
+/** The lamps along a raised road, m: how far apart, how high, how far their arms reach, and how far their light does. */
+const LAMPS = { every: 48, high: 12, arm: 2.4, reach: 42 };
 type Point = readonly [number, number];
 
 /** The trees of the page's picture book, in its order. */
@@ -52,7 +54,7 @@ export interface Around {
   readonly woods: Card[];
   /** The trees at the fence, which are near enough to be modelled leaf by leaf. */
   readonly near: Placement[];
-  /** Where its ground lies under a raised road, over the same square as its photograph. */
+  /** Where its ground lies under a raised road, and the light of that road's lamps, over the same square as its photograph. */
   readonly under: THREE.Texture;
   /** Height of its ground at a place of the map, in map units, or nothing outside of it. */
   at(X: number, Z: number): number | undefined;
@@ -237,8 +239,25 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
   /* ---------- Raised freeways and bridges ---------- */
   read = numbers(rec.decks);
   let q = [0, 0, 0];
-  /** Where the ground lies under a road that is high enough to see below. The photograph shows the road there. */
-  const under = new Uint8Array(CELLS * CELLS);
+  /**
+   * Two numbers to a cell. The first says where the ground lies under a road that is high enough to see below: the
+   * photograph shows the road there. The second is the light of the road's lamps. A plant without such a road has one cell.
+   */
+  const cellsOf = rec.decks ? CELLS : 1;
+  const under = new Uint8Array(cellsOf * cellsOf * 2);
+  const lamps: { x: number; z: number; ix: number; iz: number }[] = [];
+  /** A beam round `c`: half its length along (ux, uz), half its height and half its width. */
+  const beam = (c: P, ux: number, uz: number, [l, h, w]: readonly [number, number, number], shines: number) => {
+    const at = (i: number, j: number, k: number) => [c[0] + ux * i * l - uz * k * w, c[1] + j * h, c[2] + uz * i * l + ux * k * w] as const;
+    const four = [0, 1, 2, 3].map(() => [shines, 0, 0, LAMP] as const);
+    for (const s of [-1, 1]) {
+      const turn = (a: number, b: number) => (s > 0 ? ([a, b] as const) : ([b, a] as const));
+      const round = [turn(-1, -1), turn(1, -1), turn(1, 1), turn(-1, 1)];
+      built.face(round.map(([a, b]) => at(a, b, s)), four);
+      built.face(round.map(([a, b]) => at(s, a, b)), four);
+      built.face(round.map(([a, b]) => at(b, s, a)), four);
+    }
+  };
   const hide = (t: readonly (readonly [number, number, number])[]) => {
     const [a, b, c] = t.map(([x, , z]) => [((x + ox + HALF) / (2 * HALF)) * CELLS - 0.5, ((z - oy + HALF) / (2 * HALF)) * CELLS - 0.5] as const) as [Point, Point, Point];
     const whole = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -249,7 +268,7 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
       for (let x = x0; x <= x1; x++) {
         const v = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / whole;
         const w = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / whole;
-        if (v >= 0 && w >= 0 && v + w <= 1) under[y * CELLS + x] = 255;
+        if (v >= 0 && w >= 0 && v + w <= 1) under[(y * CELLS + x) * 2] = 255;
       }
   };
   for (;;) {
@@ -291,7 +310,55 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
         for (let k = 0; k < 4; k++) built.wall(ends[(k + 1) % 4]!, ends[k]!, ground, 1, a[1] - 1.5, a[1] - 1.5, CONCRETE);
       });
     });
+    // Lamps stand along the two long sides. Where they stand is ours, and how far apart is what such a road needs.
+    const inside = (x: number, z: number) => {
+      let odd = false;
+      for (const ring of flat)
+        ring.forEach((a, i) => {
+          const b = ring[(i + 1) % ring.length]!;
+          if (a.y > z !== b.y > z && x < a.x + ((z - a.y) / (b.y - a.y)) * (b.x - a.x)) odd = !odd;
+        });
+      return odd;
+    };
+    const edge = THREE.ShapeUtils.area(flat[0]!) > 0 ? [...all[0]!].reverse() : all[0]!;
+    let to = LAMPS.every / 2;
+    edge.forEach((a, i) => {
+      const b = edge[(i + 1) % edge.length]!;
+      const long = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      const [ux, uz] = [(b[0] - a[0]) / long, (b[2] - a[2]) / long];
+      const [ix, iz] = [uz, -ux];
+      for (; to < long; to += LAMPS.every) {
+        const [x, y, z] = [a[0] + ux * to, mix(a[1], b[1], to / long), a[2] + uz * to];
+        // Not across the road where it ends, nor where the piece of ground does.
+        if (Math.max(Math.abs(x + ox), Math.abs(z - oy)) > HALF - 15 || ![-24, 24].some((s) => inside(x + ux * s + ix * 4, z + uz * s + iz * 4))) continue;
+        const [px, pz] = [x + ix * 0.2, z + iz * 0.2];
+        beam([px, y + LAMPS.high / 2, pz], ix, iz, [0.13, LAMPS.high / 2, 0.13], 0);
+        beam([px + (ix * LAMPS.arm) / 2, y + LAMPS.high, pz + (iz * LAMPS.arm) / 2], ix, iz, [LAMPS.arm / 2, 0.07, 0.07], 0);
+        const head = { x: px + ix * (LAMPS.arm + 0.4), z: pz + iz * (LAMPS.arm + 0.4), ix, iz };
+        beam([head.x, y + LAMPS.high - 0.02, head.z], ix, iz, [0.45, 0.1, 0.2], 1);
+        lamps.push(head);
+      }
+      to -= long;
+    });
     yield;
+  }
+  /*
+   * What a lamp gives the road falls off with its height and distance, by the cube of the cosine. It is built to throw more
+   * to the sides than down, and little behind itself. Halfway to the next one a third of the light is left.
+   */
+  for (const { x, z, ix, iz } of lamps) {
+    const size = (2 * HALF) / CELLS;
+    const [u, v] = [(x + ox + HALF) / size - 0.5, (z - oy + HALF) / size - 0.5];
+    const r = LAMPS.reach / size;
+    for (let j = Math.max(0, Math.ceil(v - r)); j <= Math.min(CELLS - 1, v + r); j++)
+      for (let i = Math.max(0, Math.ceil(u - r)); i <= Math.min(CELLS - 1, u + r); i++) {
+        const [dx, dz] = [(i - u) * size, (j - v) * size];
+        const d = Math.hypot(dx, dz);
+        const cos = LAMPS.high / Math.hypot(LAMPS.high, d);
+        const light = cos ** 3 * (1 + 1.2 * (1 - cos * cos)) * smooth(clamp((LAMPS.reach - d) / 8)) * mix(0.3, 1, smooth(clamp((dx * ix + dz * iz + 9) / 7)));
+        const k = (j * CELLS + i) * 2 + 1;
+        under[k] = Math.min(255, under[k]! + light * 190);
+      }
   }
 
   /* ---------- Trees ---------- */
@@ -358,7 +425,7 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
   ground.receiveShadow = stones.receiveShadow = stones.castShadow = true;
   ground.frustumCulled = stones.frustumCulled = false;
   group.add(ground, stones);
-  const shaded = new THREE.DataTexture(under, CELLS, CELLS, THREE.RedFormat);
+  const shaded = new THREE.DataTexture(under, cellsOf, cellsOf, THREE.RGFormat);
   shaded.magFilter = shaded.minFilter = THREE.LinearFilter;
   shaded.needsUpdate = true;
   return {
