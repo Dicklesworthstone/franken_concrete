@@ -1386,15 +1386,29 @@ async function quiet(browser: Browser, name: string) {
   const clock = () => document.querySelector("[data-clock]")!.textContent!;
   const first = await away.page.evaluate(clock);
   await away.page.waitForFunction((was) => document.querySelector("[data-stage]")!.classList.contains("live") && document.querySelector("[data-clock]")!.textContent !== was, first);
-  const moving = await away.page.evaluate(clock);
-  await away.page.waitForFunction((was) => document.querySelector("[data-clock]")!.textContent !== was, moving);
-  const blinked = await away.page.evaluate(() => {
-    (window as any).blink();
-    delete document.querySelector<HTMLElement>("[data-stage]")!.dataset.cost;
-    return document.querySelector("[data-clock]")!.textContent!;
-  });
-  await away.page.waitForFunction((was) => document.querySelector("[data-clock]")!.textContent !== was, blinked).catch(() => faults.push(`${name}: the morning stood still after it left the screen and came back`));
-  await away.page.waitForSelector("[data-stage][data-cost]").catch(() => faults.push(`${name}: the opening scene stood still after it left the screen and came back`));
+  // A picture takes the scene on by 0.05 s at most, and the longest minute of this morning by 10.5 s. Where a busy graphics card
+  // lets few pictures through the clock is slow, so it stands still when both 30 seconds and 240 pictures have not moved it.
+  const goesOn = (blink: boolean) =>
+    away.page.evaluate(async (blink) => {
+      const clock = document.querySelector("[data-clock]")!;
+      let pictures = 0;
+      const count = new MutationObserver((told) => (pictures += 30 * told.length));
+      count.observe(document.querySelector("[data-stage]")!, { attributeFilter: ["data-cost"] });
+      if (blink) (window as any).blink();
+      const was = clock.textContent;
+      const from = performance.now();
+      const past = () => (performance.now() - from) / 1000;
+      while (clock.textContent === was && past() < 120 && (past() < 30 || pictures < 240)) await new Promise((r) => setTimeout(r, 50));
+      const [on, took, drew] = [clock.textContent !== was, Math.round(past()), pictures];
+      while (blink && !pictures && past() < 60) await new Promise((r) => setTimeout(r, 50));
+      count.disconnect();
+      return { on, took, drew, draws: pictures > 0 };
+    }, blink);
+  const before = await goesOn(false);
+  expect(before.on, `${name}: the morning stands still: ${before.took} s and ${before.drew} pictures in the same minute`);
+  const after = await goesOn(true);
+  expect(after.on, `${name}: the morning stood still after it left the screen and came back: ${after.took} s and ${after.drew} pictures in the same minute`);
+  expect(after.draws, `${name}: the opening scene stood still after it left the screen and came back`);
   await away.page.evaluate(() => document.querySelector("#market")!.scrollIntoView({ behavior: "instant" }));
   await away.page.waitForTimeout(1500);
   expect((await frames(away.page)) <= 1, `${name}: the morning keeps drawing out of sight`);
