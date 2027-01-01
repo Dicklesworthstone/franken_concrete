@@ -1443,9 +1443,9 @@ test.skipIf(!knows.has("twin closings"))("the ash that is drawn as gone is what 
       }
 }, 400_000);
 
-test.skipIf(!knows.has("twin weather"))("each city's hours pass the engine's check, and the hours drawn over the limit are the ones it counts", async () => {
-  skies.load = async (station) => textAsCompiled(`archive/twin/weather/${station}.txt`, "twin weather");
-  for (const [k, [place, city]] of PLACES.entries()) {
+for (const [k, [place, city]] of PLACES.entries())
+  test.skipIf(!knows.has("twin weather"))(`${city}: the hours pass the engine's check, and the hours drawn over the limit are the ones it counts`, async () => {
+    skies.load = async (station) => textAsCompiled(`archive/twin/weather/${station}.txt`, "twin weather");
     // A month each, so that every month is read, and February with a day that it doesn't have.
     const s = { ...drying.state, place, month: (k % 12) + 1, day: 31 };
     const d: any = await drying.run(ask, s);
@@ -1458,8 +1458,7 @@ test.skipIf(!knows.has("twin weather"))("each city's hours pass the engine's che
       expect(day.over - drawn >= 0 && day.over - drawn <= level, `${city}, day ${i + 1}: ${day.over} counted and ${drawn} drawn`).toBe(true);
       expect(`${drying.say({ ...s, day: i + 1 }, { ...d, day: i + 1 })}${drying.view({ ...s, day: i + 1 }, { ...d, day: i + 1 })}`, `${city}, day ${i + 1}`).not.toMatch(/NaN|undefined|Infinity|null/);
     }
-  }
-}, 400_000);
+  }, 120_000);
 
 test.skipIf(!knows.has("twin bids"))("the bids near a size are the engine's own, their middle follows its rule, and every item can be read", async () => {
   const { data } = await ask(["twin", "bids"]);
