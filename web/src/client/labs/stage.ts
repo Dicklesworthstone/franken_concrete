@@ -805,6 +805,8 @@ export function room(stage: Stage, o: RoomOptions): Room {
   /** Whether the next picture has had to wait. */
   let stuck = false;
   let [shown, since] = [0, 0];
+  /** What the scene's own reckoning has taken since then, ms. */
+  let reckoned = 0;
   const dots = () => Math.min(layout.dots, narrow() ? 2 : 1.75);
   /** A length of the picture in dots, from its length on the page. */
   const drawn = (length: number) => Math.round(Math.round(length * dots()) * sharp);
@@ -841,7 +843,6 @@ export function room(stage: Stage, o: RoomOptions): Room {
     }
     if (behind()) return void ((stuck = true), poke());
     const from = performance.now();
-    const s = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     if (last && (stuck || now - last < 400)) {
       usual += (Math.min(0.2, (now - last) / 1000) - usual) * 0.08;
       waits += (Number(stuck) - waits) * 0.08;
@@ -863,14 +864,21 @@ export function room(stage: Stage, o: RoomOptions): Room {
       } else if (counted > patience && (usual < 1 / 50 || !heavy) && sharp < 1) [sharp, counted, tried] = [Math.min(1, sharp / 0.78), 0, true];
     }
     stuck = false;
-    passed += last ? Math.min(Math.max(70, usual * 1500), now - last) : 16;
+    const gone = last ? Math.min(Math.max(70, usual * 1500), now - last) : 16;
+    passed += gone;
     last = now;
     for (const [name, m] of moves) {
       const t = clamp((passed - m.from) / m.ms);
       m.step(t);
       if (t === 1 && moves.get(name) === m) moves.delete(name);
     }
-    if (!still) for (const f of loops) f(s);
+    // Down to five pictures a second a truck is as fast as in life, and no scene takes a step longer than 0.05 s. Where the
+    // steps themselves are what takes long, catching up would make the next picture later still, so that ends at a quarter.
+    const long = Math.min(200, gone);
+    const steps = Math.ceil(long / 50);
+    const begun = performance.now();
+    if (!still) for (let i = 0; i < steps && (!i || performance.now() - begun < gone / 4); i++) for (const f of loops) f(long / steps / 1000);
+    reckoned += performance.now() - begun;
     picture(now);
     const gl = renderer.getContext() as WebGL2RenderingContext;
     const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -879,8 +887,8 @@ export function room(stage: Stage, o: RoomOptions): Room {
     busy += ((performance.now() - from) / 1000 - busy) * 0.08;
     if (pinned && ++shown % 30 === 0) {
       const { calls, triangles } = renderer.info.render;
-      stage.say({ cost: [calls, triangles, 30000 / (now - since)] });
-      since = now;
+      stage.say({ cost: [calls, triangles, 30000 / (now - since), reckoned / 30] });
+      [since, reckoned] = [now, 0];
     }
     if (moves.size || (!still && (mouse || loops.length))) poke();
     else last = 0;

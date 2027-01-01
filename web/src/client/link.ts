@@ -45,8 +45,8 @@ export type ToPage =
   | { spots: Float32Array }
   | { cls: string; on: boolean }
   | { choose: Record<string, unknown> }
-  /** For the photo tools: draw calls and triangles of the last frame, with shadows, and frames a second. */
-  | { cost: [calls: number, triangles: number, rate: number] }
+  /** For the photo tools: draw calls and triangles of the last frame, with shadows, frames a second, and ms of reckoning in each. */
+  | { cost: [calls: number, triangles: number, rate: number, reckoning: number] }
   | { tell: unknown }
   | { open: true }
   | { failed: string };

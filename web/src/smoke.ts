@@ -1386,7 +1386,7 @@ async function quiet(browser: Browser, name: string) {
   const clock = () => document.querySelector("[data-clock]")!.textContent!;
   const first = await away.page.evaluate(clock);
   await away.page.waitForFunction((was) => document.querySelector("[data-stage]")!.classList.contains("live") && document.querySelector("[data-clock]")!.textContent !== was, first);
-  // A picture takes the scene on by 0.05 s at most, and the longest minute of this morning by 10.5 s. Where a busy graphics card
+  // A picture takes the scene on by 0.2 s at most, and the longest minute of this morning by 10.5 s. Where a busy graphics card
   // lets few pictures through the clock is slow, so it stands still when both 30 seconds and 240 pictures have not moved it.
   const goesOn = (blink: boolean) =>
     away.page.evaluate(async (blink) => {
