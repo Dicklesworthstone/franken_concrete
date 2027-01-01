@@ -12,10 +12,12 @@ import { cells, type Surroundings } from "../../records";
 import { M, type Land } from "./fleet-land";
 import { YARD } from "./fleet-marks";
 import { back, numbers } from "./fleet-net";
-import { CONCRETE, faces, HOUSE, ROAD, SHOP } from "./fleet-walls";
+import { CONCRETE, faces, HOUSE, inset, ROAD, SHOP } from "./fleet-walls";
 import type { Yard } from "./fleet-yards";
 import { clamp, mix, smooth } from "./stage";
 
+/** How far inside its edge a roof has its colour from, and how high and how thick the wall round a large flat one is, m. */
+const [INSIDE, RAIL, THICK] = [3.5, 0.7, 0.35];
 /** Half the side of the piece of ground, m, as `data/make.py` cuts it, and the squares that it is drawn in. */
 const HALF = 800;
 const SQUARES = 128;
@@ -172,25 +174,24 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
         const end = (kind === 1 && i % 2 === 1) || (kind === 2 && i % 2 === 0);
         built.wall(corner[i]!, corner[j]!, base, 1.5, tops[i]!, tops[j]!, what, end ? top : undefined);
       }
-      if (kind >= 4) built.lid([at(0), at(1), at(2), at(3)]);
+      // The colours of its corners, and of a place on its ridge.
+      const clean = inset(corner, INSIDE);
+      const [ca, cb] = [Math.max(0, a - INSIDE), Math.max(0, b - INSIDE)];
+      if (kind >= 4) built.roof([at(0), at(1), at(2), at(3)], clean, turn / Math.PI);
       else {
         const long = kind === 1 || (kind === 3 && w >= d);
         const run = kind === 3 ? Math.abs(w - d) / 2 : long ? a : b;
-        const [r0, r1] = (long ? [p(-run, 0), p(run, 0)] : [p(0, -run), p(0, run)]).map(([x, z]) => [x, top, z] as const) as [readonly [number, number, number], readonly [number, number, number]];
-        if (long) {
-          built.lid([at(0), at(1), r1, r0]);
-          built.lid([at(2), at(3), r0, r1]);
-          if (kind === 3) {
-            built.lid([at(1), at(2), r1]);
-            built.lid([at(3), at(0), r0]);
-          }
-        } else {
-          built.lid([at(1), at(2), r1, r0]);
-          built.lid([at(3), at(0), r0, r1]);
-          if (kind === 3) {
-            built.lid([at(0), at(1), r0]);
-            built.lid([at(2), at(3), r1]);
-          }
+        const ends = long ? [p(-run, 0), p(run, 0)] : [p(0, -run), p(0, run)];
+        const [r0, r1] = ends.map(([x, z]) => [x, top, z] as const) as [readonly [number, number, number], readonly [number, number, number]];
+        const [s0, s1] = (long ? [p(-Math.min(run, ca), 0), p(Math.min(run, ca), 0)] : [p(0, -Math.min(run, cb)), p(0, Math.min(run, cb))]) as [[number, number], [number, number]];
+        // Two slopes along the ridge, and over the ends of a hipped one two more.
+        const [f, g, h, k] = long ? [0, 1, 2, 3] : [1, 2, 3, 0];
+        const along = (turn / Math.PI + (long ? 0 : 0.5)) % 1;
+        built.roof([at(f!), at(g!), r1, r0], [clean[f!]!, clean[g!]!, s1, s0], along);
+        built.roof([at(h!), at(k!), r0, r1], [clean[h!]!, clean[k!]!, s0, s1], along);
+        if (kind === 3) {
+          built.roof([at(g!), at(h!), r1], [clean[g!]!, clean[h!]!, s1], (along + 0.5) % 1);
+          built.roof([at(k!), at(f!), r0], [clean[k!]!, clean[f!]!, s0], (along + 0.5) % 1);
         }
       }
       continue;
@@ -206,9 +207,25 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
     const base = foot(mx, mz);
     const top = base + tall;
     const what = (Math.abs(turned) / 2 > 420 || tall > 5.5 ? SHOP : HOUSE) + id;
-    ring.forEach((q, i) => built.wall(q, ring[(i + 1) % many]!, base, 1.5, top, top, what));
-    const flat = ring.map(([x, z]) => new THREE.Vector2(x, z));
-    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(flat, []) as [number, number, number][]) built.lid([i, j, k].map((q) => [ring[q]![0], top, ring[q]![1]] as const));
+    const wide = Math.abs(turned) / 2 > 420;
+    // A large flat roof lies behind a low wall.
+    const edge = wide ? top + RAIL : top;
+    const lid = wide ? inset(ring, THICK) : ring;
+    ring.forEach((q, i) => {
+      const j = (i + 1) % many;
+      built.wall(q, ring[j]!, base, 1.5, edge, edge, what);
+      if (!wide) return;
+      const [u, v] = [lid[i]!, lid[j]!];
+      built.lid([[q[0], edge, q[1]], [ring[j]![0], edge, ring[j]![1]], [v[0], edge, v[1]], [u[0], edge, u[1]]], CONCRETE);
+      built.wall(v, u, top, 0, edge, edge, CONCRETE);
+    });
+    const clean = inset(ring, INSIDE);
+    // Its sheets lie along its longest side.
+    const sides = ring.map((q, i) => [ring[(i + 1) % many]![0] - q[0], q[1] - ring[(i + 1) % many]![1]] as const);
+    const [dx, dy] = sides.reduce((m, q) => (Math.hypot(...q) > Math.hypot(...m) ? q : m));
+    const turn = (Math.atan2(dy, dx) / Math.PI + 2) % 1;
+    const flat = lid.map(([x, z]) => new THREE.Vector2(x, z));
+    for (const t of THREE.ShapeUtils.triangulateShape(flat, []) as [number, number, number][]) built.roof(t.map((q) => [lid[q]![0], top, lid[q]![1]] as const), t.map((q) => clean[q]!), turn);
   }
   yield;
 

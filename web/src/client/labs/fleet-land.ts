@@ -243,6 +243,15 @@ vec3 upClose(vec2 at, vec2 m, float dot_) {
   // The camera gave what is grey a tinge of violet.
   return mix(c, vec3(grey(c)) * vec3(1.055, 0.985, 0.955), 0.7 * paved);
 }
+/** A roof from as near: sheets three metres wide side by side along it, no two quite alike, with a lap between them, and dust where water has stood. */
+vec3 roofing(vec2 at, vec2 m, float dot_, float turn) {
+  vec3 c = textureLod(uClose, at, 1.3).rgb;
+  c = mix(c, vec3(grey(c)) * vec3(1.02, 1.0, 0.97), 0.6);
+  float over = dot(m, vec2(sin(turn), cos(turn))) / 3.0;
+  float lap = (0.5 - abs(fract(over) - 0.5)) * 3.0;
+  float sheet = hash(vec2(floor(over), floor(turn * 40.0))) - 0.5;
+  return c * (1.0 + 0.07 * sheet * seen(3.0, dot_) + 0.12 * (noise(m * 0.31) - 0.5) * seen(3.2, dot_) + 0.07 * (noise(m * 1.9) - 0.5) * seen(0.5, dot_) - 0.20 * smoothstep(0.05 + dot_, 0.02, lap) * seen(0.7, dot_));
+}
 #endif
 void main() {
   float shade = getShadowMask();
@@ -282,11 +291,16 @@ void main() {
   tint = deepen(tint, 0.0);
   if (fine > 0.0) {
     vec2 at = (vAt.xz - uNear.xy) / uNear.z * 0.5 + 0.5;
+    #ifdef ROUND
+    // A roof has its colour from further in, as fleet-walls.ts says.
+    bool roof = vWall.w == 0.0 && vWall.z > 0.5;
+    if (roof) at += vWall.xy * 0.01 / uNear.z * 0.5;
+    #endif
     vec3 c = texture2D(uClose, at).rgb;
     // The photograph has 78 cm to a dot. Nearer than that its edges are drawn harder, and turf, soil and tar carry it on.
     float nearer = smoothstep(0.014, 0.004, px);
     #ifdef ROUND
-    if (nearer > 0.0) c = mix(c, upClose(at, vAt.xz * 100.0, px * 100.0), nearer);
+    if (nearer > 0.0) c = mix(c, roof ? roofing(at, vAt.xz * 100.0, px * 100.0, (vWall.z - 1.0) * PI) : upClose(at, vAt.xz * 100.0, px * 100.0), nearer);
     #endif
     tint = mix(tint, deepen(c, 1.0), fine);
   }

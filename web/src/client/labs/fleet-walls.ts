@@ -93,6 +93,28 @@ vec3 wall(vec4 w, out vec3 glow) {
 
 export type P = readonly [x: number, y: number, z: number];
 
+/**
+ * A ring of corners [x, z], against the clock seen from above with south at +z, moved inwards by so many metres. Less
+ * where it is so narrow that the sides would meet.
+ */
+export function inset(ring: readonly (readonly [number, number])[], by: number): [number, number][] {
+  const n = ring.length;
+  let [area, round] = [0, 0];
+  const inward = ring.map(([x, z], i) => {
+    const [a, b] = ring[(i + 1) % n]!;
+    const long = Math.hypot(a - x, b - z) || 1;
+    area += (a * z - x * b) / 2;
+    round += long;
+    return [(b - z) / long, (x - a) / long] as const;
+  });
+  const d = Math.min(by, area / round);
+  return ring.map(([x, z], i) => {
+    const [[a, b], [c, e]] = [inward[(i + n - 1) % n]!, inward[i]!];
+    const k = d / Math.max(0.3, 1 + a * c + b * e);
+    return [x + (a + c) * k, z + (b + e) * k];
+  });
+}
+
 /** Collects faces with what the shader wants to know of each corner. */
 export function faces() {
   const [at, normal, wall]: [number[], number[], number[]] = [[], [], []];
@@ -116,6 +138,16 @@ export function faces() {
     lid(p: readonly P[], what = 0, up = true) {
       const y = (p[1]![2] - p[0]![2]) * (p[2]![0] - p[0]![0]) - (p[1]![0] - p[0]![0]) * (p[2]![2] - p[0]![2]);
       face(y > 0 === up ? p : [...p].reverse(), what ? p.map(() => [0, 0, 0, what] as const) : undefined, what === ROAD);
+    },
+    /**
+     * A roof under a photograph. Each corner has its colour from a place `from`, [x, z], further in: along its edge the
+     * photograph has the shade of its walls and the grass beside it. Its sheets lie along `turn`, half turns from 0 to 1.
+     */
+    roof(p: readonly P[], from: readonly (readonly [number, number])[], turn: number) {
+      const w = p.map(([x, , z], i) => [from[i]![0] - x, from[i]![1] - z, 1 + turn, 0] as const);
+      const y = (p[1]![2] - p[0]![2]) * (p[2]![0] - p[0]![0]) - (p[1]![0] - p[0]![0]) * (p[2]![2] - p[0]![2]);
+      if (y > 0) face(p, w);
+      else face([...p].reverse(), w.reverse());
     },
     /** An upright wall from a to b, seen with a on the left, from `foot` up to a height at each end. */
     wall(a: readonly [number, number], b: readonly [number, number], base: number, down: number, ya: number, yb: number, what: number, peak?: number) {
