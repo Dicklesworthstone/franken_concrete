@@ -21,6 +21,9 @@ const [INSIDE, RAIL, THICK] = [3.5, 0.7, 0.35];
 /** Half the side of the piece of ground, m, as `data/make.py` cuts it, and the squares that it is drawn in. */
 const HALF = 800;
 const SQUARES = 128;
+/** How finely it is known where a road hides the ground: 1.6 m. */
+const CELLS = 1024;
+type Point = readonly [number, number];
 
 /** The trees of the page's picture book, in its order. */
 export const KINDS: { species: Species; seed: number }[] = [
@@ -49,6 +52,8 @@ export interface Around {
   readonly woods: Card[];
   /** The trees at the fence, which are near enough to be modelled leaf by leaf. */
   readonly near: Placement[];
+  /** Where its ground lies under a raised road, over the same square as its photograph. */
+  readonly under: THREE.Texture;
   /** Height of its ground at a place of the map, in map units, or nothing outside of it. */
   at(X: number, Z: number): number | undefined;
   dispose(): void;
@@ -232,6 +237,21 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
   /* ---------- Raised freeways and bridges ---------- */
   read = numbers(rec.decks);
   let q = [0, 0, 0];
+  /** Where the ground lies under a road that is high enough to see below. The photograph shows the road there. */
+  const under = new Uint8Array(CELLS * CELLS);
+  const hide = (t: readonly (readonly [number, number, number])[]) => {
+    const [a, b, c] = t.map(([x, , z]) => [((x + ox + HALF) / (2 * HALF)) * CELLS - 0.5, ((z - oy + HALF) / (2 * HALF)) * CELLS - 0.5] as const) as [Point, Point, Point];
+    const whole = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.abs(whole) < 1e-9) return;
+    const span = (k: 0 | 1) => [Math.max(0, Math.ceil(Math.min(a[k], b[k], c[k]))), Math.min(CELLS - 1, Math.floor(Math.max(a[k], b[k], c[k])))] as const;
+    const [[x0, x1], [y0, y1]] = [span(0), span(1)];
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const v = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / whole;
+        const w = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / whole;
+        if (v >= 0 && w >= 0 && v + w <= 1) under[y * CELLS + x] = 255;
+      }
+  };
   for (;;) {
     const rings = next();
     if (Number.isNaN(rings)) break;
@@ -246,6 +266,7 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
     for (const t of THREE.ShapeUtils.triangulateShape(flat[0]!, flat.slice(1)) as [number, number, number][]) {
       built.lid(t.map((i) => list[i]!), ROAD);
       built.lid(t.map((i) => [list[i]![0], list[i]![1] - 1.5, list[i]![2]] as const), CONCRETE, false);
+      if (t.some((i) => list[i]![1] - foot(list[i]![0], list[i]![2]) > 3)) hide(t.map((i) => list[i]!));
     }
     all.forEach((ring, which) => {
       const area = THREE.ShapeUtils.area(flat[which]!);
@@ -337,10 +358,14 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
   ground.receiveShadow = stones.receiveShadow = stones.castShadow = true;
   ground.frustumCulled = stones.frustumCulled = false;
   group.add(ground, stones);
+  const shaded = new THREE.DataTexture(under, CELLS, CELLS, THREE.RedFormat);
+  shaded.magFilter = shaded.minFilter = THREE.LinearFilter;
+  shaded.needsUpdate = true;
   return {
     group,
     woods,
     near,
+    under: shaded,
     at(X, Z) {
       const [x, z] = [(X - place.x) / M, (Z - place.z) / M];
       if (Math.max(Math.abs(x + ox), Math.abs(z - oy)) >= HALF) return;
@@ -349,6 +374,7 @@ export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: 
     dispose() {
       floor.dispose();
       blocks.dispose();
+      shaded.dispose();
     },
   };
 }

@@ -14,6 +14,7 @@ Names of steps after CACHE run only those: pittsburgh, country, yards, rails, wa
 import base64, collections, concurrent.futures, csv, functools, importlib.util, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
 
 import bushes
+from emptied import emptied
 import contourpy
 import laspy
 import numpy as np
@@ -1460,7 +1461,7 @@ def san_antonio():
     whole.resize((1536, whole.height // 2), PIL.Image.LANCZOS).save(air / "san-antonio-small.webp", quality=58, method=6)
     for i, (x, y) in enumerate(p["at"] for p in table["plants"]):
         near = [gt.MIDDLE[1] + (x - ROUND_PLANT) / east, gt.MIDDLE[0] + (y - ROUND_PLANT) / north, gt.MIDDLE[1] + (x + ROUND_PLANT) / east, gt.MIDDLE[0] + (y + ROUND_PLANT) / north]
-        aerial(f"air/plant-{i}.png", near, 2048, 2048).save(air / f"san-antonio-{i}.webp", quality=50, method=6)
+        emptied(i, aerial(f"air/plant-{i}.png", near, 2048, 2048)).save(air / f"san-antonio-{i}.webp", quality=50, method=6)
     # Each freeway gets its name once, as far as can be from the other names and the plants.
     ways = collections.defaultdict(list)
     for s in shapes("roads/48029.zip", gt.SOURCES["CEN-15"]["url"]).iterShapeRecords():

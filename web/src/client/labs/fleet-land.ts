@@ -29,7 +29,7 @@ export interface Land {
   /** Roads keep their width on the screen as the camera comes and goes, up to a point. */
   from(distance: number): void;
   /** Lays the photograph of a plant's surroundings round a place, and how far it has come in. The ground there is then drawn by whoever has asked. */
-  near(picture: THREE.Texture | undefined, x: number, z: number): void;
+  near(picture: THREE.Texture, x: number, z: number, under: THREE.Texture): void;
   fade(shown: number): void;
   readonly shown: number;
   /** Lays a picture finer than the whole map's round a place, `half` units to each side, and how plainly it shows. */
@@ -158,7 +158,7 @@ export function* makeLand(town: Town, net: Net, picture: THREE.Texture, light: b
     uWide: { value: new THREE.Vector3() },
     uFine: { value: 1 },
   };
-  const pictures = { uRelief: { value: relief }, uLamps: { value: lamps }, uPhoto: { value: picture }, uMiddle: { value: picture }, uClose: { value: picture } };
+  const pictures = { uRelief: { value: relief }, uLamps: { value: lamps }, uPhoto: { value: picture }, uMiddle: { value: picture }, uClose: { value: picture }, uUnder: { value: picture } };
   const lights = () => THREE.UniformsUtils.clone(THREE.UniformsLib.lights);
   const VERTEX = `
 #include <common>
@@ -186,7 +186,7 @@ void main() {
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 ${EDGE}
-uniform sampler2D uRelief, uLamps, uPhoto, uMiddle, uClose; uniform vec3 uSun, uBeam, uSky, uInk, uShown; uniform float uNight, uDim;
+uniform sampler2D uRelief, uLamps, uPhoto, uMiddle, uClose, uUnder; uniform vec3 uSun, uBeam, uSky, uInk, uShown; uniform float uNight, uDim;
 varying vec2 vUv; varying vec3 vAt; varying vec3 vFace; varying vec4 vWall;
 ${NOISE}
 ${TONE}
@@ -252,9 +252,24 @@ vec3 roofing(vec2 at, vec2 m, float dot_, float turn) {
   float sheet = hash(vec2(floor(over), floor(turn * 40.0))) - 0.5;
   return c * (1.0 + 0.07 * sheet * seen(3.0, dot_) + 0.12 * (noise(m * 0.31) - 0.5) * seen(3.2, dot_) + 0.07 * (noise(m * 1.9) - 0.5) * seen(0.5, dot_) - 0.20 * smoothstep(0.05 + dot_, 0.02, lap) * seen(0.7, dot_));
 }
+/** A raised road without the cars that the photograph has on it: of five places nine metres apart the middle value, which is the road wherever three of them are. */
+vec3 driven(vec2 at, vec2 m, float dot_) {
+  float e = 0.045 / uNear.z;
+  vec3 a = textureLod(uClose, at + vec2(e, 0.0), 1.0).rgb, b = textureLod(uClose, at - vec2(e, 0.0), 1.0).rgb;
+  vec3 c = textureLod(uClose, at + vec2(0.0, e), 1.0).rgb, d = textureLod(uClose, at - vec2(0.0, e), 1.0).rgb;
+  vec3 low = max(min(a, b), min(c, d)), high = min(max(a, b), max(c, d)), o = textureLod(uClose, at, 1.0).rgb;
+  c = max(min(low, high), min(max(low, high), o));
+  c = mix(c, vec3(grey(c)) * vec3(1.03, 0.985, 0.985), 0.85);
+  return c * (1.0 + 0.10 * (noise(m * 0.42) - 0.5) * seen(2.4, dot_) + 0.16 * (noise(m * 7.0) - 0.5) * seen(0.14, dot_));
+}
+/** The ground below a raised road, which no photograph shows: trodden gravel. */
+vec3 below(vec2 m, float dot_) {
+  float big = noise(m * 0.11) * 0.6 + noise(m * 0.37) * 0.4, stones = noise(m * 2.3) * 0.6 + noise(m * 5.1) * 0.4;
+  return mix(vec3(0.43, 0.385, 0.35), vec3(0.58, 0.535, 0.495), big) * (1.0 + 0.3 * (stones - 0.5) * seen(0.5, dot_));
+}
 #endif
 void main() {
-  float shade = getShadowMask();
+  float shade = getShadowMask(), under = 0.0;
   #ifdef ROUND
   vec3 face = normalize(vFace);
   bool lane = vWall.w > 2.999;
@@ -300,13 +315,19 @@ void main() {
     // The photograph has 78 cm to a dot. Nearer than that its edges are drawn harder, and turf, soil and tar carry it on.
     float nearer = smoothstep(0.014, 0.004, px);
     #ifdef ROUND
-    if (nearer > 0.0) c = mix(c, roof ? roofing(at, vAt.xz * 100.0, px * 100.0, (vWall.z - 1.0) * PI) : upClose(at, vAt.xz * 100.0, px * 100.0), nearer);
+    if (lane) c = driven(at, vAt.xz * 100.0, px * 100.0);
+    else if (nearer > 0.0) c = mix(c, roof ? roofing(at, vAt.xz * 100.0, px * 100.0, (vWall.z - 1.0) * PI) : upClose(at, vAt.xz * 100.0, px * 100.0), nearer);
+    if (!lane && !roof) under = texture2D(uUnder, at).r * fine;
+    if (under > 0.0) c = mix(c, below(vAt.xz * 100.0, px * 100.0), under);
     #endif
     tint = mix(tint, deepen(c, 1.0), fine);
   }
   // The sun counts by the slope it falls on. Flat ground gets what its height in the sky gives.
   float sun = min(max(dot(n, uSun), 0.0) / max(uSun.y, 0.09), 2.6);
-  vec3 lit = tint * (uBeam * sun * shade + shaded(n.y, fine)) * uDim;
+  vec3 open = shaded(n.y, fine);
+  // Below a road there is less sky, and light from the sunny ground at its sides, which is not blue.
+  if (under > 0.0) open = mix(open, 0.45 * open + 0.19 * uBeam, under);
+  vec3 lit = tint * (uBeam * sun * shade + open) * uDim;
   float town = smoothstep(0.05, 0.75, texture2D(uLamps, vUv).r);
   lit += vec3(1.0, 0.50, 0.17) * (0.3 + tint) * (0.10 * town + 0.17 * town * town) * uNight * mix(1.0, 0.35, fine);
   #ifdef ROUND
@@ -516,10 +537,11 @@ void main() {
       shared.uFine.value = mix(0.55, 0.03, bump(12, 320, distance));
       shared.uDim.value = mix(0.265, 0.21, bump(8, 260, distance));
     },
-    near(close, x, z) {
+    near(close, x, z, under) {
       shared.uNear.value.x = x;
       shared.uNear.value.y = z;
-      if (close) pictures.uClose.value = close;
+      pictures.uClose.value = close;
+      pictures.uUnder.value = under;
     },
     fade: (shown) => void (shared.uNear.value.w = shown),
     middle(picture, x, z, half) {

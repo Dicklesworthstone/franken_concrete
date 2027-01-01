@@ -871,7 +871,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       if (at >= 0)
         void rounds.get(at)?.then(({ picture, round, trees }) => {
           if (subject !== at || scene?.look !== "plant" || around) return;
-          land.near(picture, land.X(town.plants[at]![2]), land.Z(town.plants[at]![3]));
+          land.near(picture, land.X(town.plants[at]![2]), land.Z(town.plants[at]![3]), round.under);
           [around, there] = [round, at];
           r.scene.add(round.group);
           settle();
