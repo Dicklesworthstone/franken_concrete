@@ -833,6 +833,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const [picture, record] = await Promise.all([photo(`san-antonio-${i}`), records.load(ROUNDS[i]!)]);
     const round = await slowly(makeRound(record, i, YARDS[i]!, plants[i]!, land, light));
     await r.send(picture);
+    await r.send(round.under);
     await r.prepare(round.group);
     return { picture, round, trees: wood(round).catch((e) => console.warn(`Trees round ${ROUNDS[i]}: ${e}`)) };
   };

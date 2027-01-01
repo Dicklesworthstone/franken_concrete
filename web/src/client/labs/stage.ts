@@ -257,6 +257,40 @@ const turns = () => {
     from = performance.now();
   };
 };
+/** What stands in for the materials that three.js draws shadows with, by what tells their shaders apart. */
+const shades = new Map<string, THREE.MeshDepthMaterial>();
+let dusk: THREE.WebGLRenderTarget | undefined;
+/**
+ * The things of a model that throw a shadow, one of each kind, made of what their shadow is drawn with. three.js asks for
+ * those shaders only in the picture that first has the shadow, and then the whole scene waits for them. It takes one that is
+ * there if it comes out the same, so a stand-in has all that `getDepthMaterial` in its WebGLShadowMap goes by.
+ */
+function shadesOf(model: THREE.Object3D, scene: THREE.Object3D): THREE.Object3D[] {
+  let sun = false;
+  scene.traverse((o) => void (sun ||= (o as THREE.Light).isLight && o.castShadow));
+  const kinds = new Map<string, THREE.Object3D>();
+  if (sun)
+    model.traverse((c) => {
+      const o = c as THREE.Mesh & { isLine?: true; isPoints?: true; isInstancedMesh?: true; instanceColor?: unknown; isSkinnedMesh?: true };
+      if (!o.castShadow || !(o.isMesh || o.isLine || o.isPoints)) return;
+      for (const m of [o.material].flat() as THREE.MeshStandardMaterial[]) {
+        const side = m.shadowSide ?? [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][m.side]!;
+        const cut = m.alphaToCoverage ? 0.5 : m.alphaTest;
+        const of = `${side} ${cut > 0} ${m.map?.channel} ${m.alphaMap?.channel} ${m.wireframe}`;
+        let shade = o.customDepthMaterial;
+        // Its side is set by what it is drawn for, the same way.
+        if (shade) shade.side = side;
+        else if (!(shade = shades.get(of))) {
+          const plain = (t?: THREE.Texture | null) => (t ? Object.assign(new THREE.Texture(), { channel: t.channel }) : null);
+          shade = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side, alphaTest: cut, map: plain(m.map), alphaMap: plain(m.alphaMap), wireframe: !!m.wireframe });
+          shades.set(of, shade as THREE.MeshDepthMaterial);
+        }
+        const key = `${shade.uuid} ${side} ${!!o.isInstancedMesh} ${!!o.instanceColor} ${!!o.isSkinnedMesh} ${o.geometry.morphAttributes.position?.length}`;
+        if (!kinds.has(key)) kinds.set(key, Object.create(o, { material: { value: shade } }));
+      }
+    });
+  return [...kinds.values()];
+}
 /** Meshes whose shaders are asked for in one step. */
 const FEW = 24;
 /**
@@ -266,20 +300,26 @@ const FEW = 24;
 async function build(renderer: THREE.WebGLRenderer, model: THREE.Object3D, camera: THREE.Camera, scene = model) {
   const drawn: THREE.Object3D[] = [];
   model.traverse((o) => void ((o as THREE.Mesh).material && drawn.push(o)));
-  const target = renderer.getRenderTarget();
   const rest = turns();
   const waiting = new Set<THREE.Material>();
-  while (drawn.length) {
-    const some = drawn.splice(0, FEW);
-    // They stay where they are in the scene. It has the lights already, so this has none to show.
-    const part = Object.assign(new THREE.Object3D(), { traverse: (f: (o: THREE.Object3D) => void) => some.forEach(f), traverseVisible: () => {} });
-    const was = renderer.getRenderTarget();
-    renderer.setRenderTarget(target);
-    for (const m of renderer.compile(part, camera, scene as THREE.Scene)) waiting.add(m);
-    renderer.setRenderTarget(was);
-    await rest();
-  }
-  const ready = (m: THREE.Material) => (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram?.isReady() ?? true;
+  const ask = async (all: THREE.Object3D[], scene: THREE.Object3D, target: THREE.WebGLRenderTarget | null) => {
+    while (all.length) {
+      const some = all.splice(0, FEW);
+      // They stay where they are in the scene. It has the lights already, so this has none to show.
+      const part = Object.assign(new THREE.Object3D(), { traverse: (f: (o: THREE.Object3D) => void) => some.forEach(f), traverseVisible: () => {} });
+      const was = renderer.getRenderTarget();
+      renderer.setRenderTarget(target);
+      for (const m of renderer.compile(part, camera, scene as THREE.Scene)) waiting.add(m);
+      renderer.setRenderTarget(was);
+      await rest();
+    }
+  };
+  await ask(drawn, scene, renderer.getRenderTarget());
+  const throwers = shadesOf(model, scene);
+  // three.js draws shadows as if there were neither fog nor surroundings, and into a picture of their own.
+  if (throwers.length) await ask(throwers, Object.assign(new THREE.Object3D(), { isScene: true, fog: null, environment: null, traverseVisible: (f: (o: THREE.Object3D) => void) => scene.traverseVisible(f) }), (dusk ??= new THREE.WebGLRenderTarget(1, 1)));
+  type Programs = { programs?: Map<string, { isReady(): boolean }> };
+  const ready = (m: THREE.Material) => [...((renderer.properties.get(m) as Programs).programs?.values() ?? [])].every((p) => p.isReady());
   for (;;) {
     for (const m of waiting) if (ready(m)) waiting.delete(m);
     if (!waiting.size) return;
