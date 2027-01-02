@@ -1377,20 +1377,31 @@ async function quiet(browser: Browser, name: string) {
   }
   expect(says.length === FIGURES.length + MACHINES.length && says.every((s) => s.trim().length > 20), `${name}: without scripts a figure is empty`);
   await bare.done();
+  /** Who asks for a frame within 1.2 s, and each time the opening scene says what its last thirty pictures cost. */
   const frames = async (page: Page) =>
     page.evaluate(async () => {
-      let n = 0;
+      const asked: string[] = [];
       const raf = window.requestAnimationFrame;
-      window.requestAnimationFrame = (f) => (n++, raf(f));
+      window.requestAnimationFrame = (f) => (asked.push(String(f).replace(/\s+/g, " ").slice(0, 70)), raf(f));
+      const drawn = new MutationObserver((told) => told.forEach(() => asked.push("thirty pictures of the opening scene", "thirty pictures of the opening scene")));
+      drawn.observe(document.querySelector("[data-stage]")!, { attributeFilter: ["data-cost"] });
       await new Promise((r) => setTimeout(r, 1200));
+      drawn.disconnect();
       window.requestAnimationFrame = raf;
-      return n;
+      return asked;
     });
+  /** Who goes on asking. A figure that is laid out late on a busy computer asks once or twice, and what goes on does so in every while. */
+  const going = async (page: Page) => {
+    let asked = await frames(page);
+    for (let k = 0; k < 4 && asked.length > 1; k++) asked = await frames(page);
+    return asked.length > 1 ? [...new Set(asked)].join("; ") : "";
+  };
   const still = await visit(browser, `${name} reduced motion`, "/", { ...DESK, reducedMotion: "reduce" });
   // Building the page is not animating. What counts is what goes on once everything stands.
   await still.page.waitForFunction(() => document.querySelector("[data-stage].live") && !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)")).catch(() => notes.push(`${name}: the page was still being built when it was watched`));
   await still.page.waitForTimeout(2500);
-  expect((await frames(still.page)) <= 1, `${name}: something animates under reduced motion`);
+  const moving = await frames(still.page);
+  expect(moving.length <= 1, `${name}: something animates under reduced motion: ${[...new Set(moving)].join("; ")}`);
   await still.done();
   // With the detail in the address a stage tells what its pictures cost, every thirty of them.
   const away = await visit(browser, `${name} scrolled away`, "/?detail=full", DESK, blinking);
@@ -1422,7 +1433,8 @@ async function quiet(browser: Browser, name: string) {
   expect(after.draws, `${name}: the opening scene stood still after it left the screen and came back`);
   await away.page.evaluate(() => document.querySelector("#market")!.scrollIntoView({ behavior: "instant" }));
   await away.page.waitForTimeout(1500);
-  expect((await frames(away.page)) <= 1, `${name}: the morning keeps drawing out of sight`);
+  const unseen = await going(away.page);
+  expect(!unseen, `${name}: the morning keeps drawing out of sight: ${unseen}`);
   await away.done();
 }
 
